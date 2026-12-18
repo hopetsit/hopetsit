@@ -16,10 +16,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/chat_shared/chat667_kit.dart';
+import 'package:hopetsit/widgets/ui661.dart' show Secondary661;
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/views/chat_shared/chat_avatar.dart';
 import 'package:hopetsit/views/chat_shared/chat_theme.dart';
-import 'package:hopetsit/widgets/app_text.dart';
 
 /// Ouvre la feuille et renvoie `true` si l'utilisateur confirme.
 ///
@@ -38,14 +40,15 @@ Future<bool> showChatDeleteSheet(
       ? 'chatdel569_sheet_body_generic'.tr
       : 'chatdel569_sheet_body'.tr.replaceAll('{name}', name);
 
+  // 667 — feuille crème des maquettes (coins 32, poignée pâle du rôle),
+  // titre Poppins, texte brun, bouton pilule rouge. Même effet qu'avant.
   final confirmed = await showModalBottomSheet<bool>(
     context: context,
-    backgroundColor: AppColors.card(context),
+    barrierColor: D667.veilOf(context), // 667 — voile brun
+    backgroundColor: sheetColor667(context),
     useSafeArea: true,
     isScrollControlled: true,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(28.r)),
-    ),
+    shape: sheetShape667(),
     builder: (ctx) {
       return Padding(
         padding: EdgeInsets.fromLTRB(
@@ -58,17 +61,7 @@ Future<bool> showChatDeleteSheet(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Center(
-              child: Container(
-                width: 40.w,
-                height: 4.h,
-                decoration: BoxDecoration(
-                  // `divider()` renvoie exactement grey300Color en clair.
-                  color: AppColors.divider(ctx),
-                  borderRadius: BorderRadius.circular(2.r),
-                ),
-              ),
-            ),
+            SheetHandle667(accent: t.accent),
             SizedBox(height: 18.h),
             // Avatar du correspondant, avec une pastille rouge « corbeille »
             // pour dire d'un coup d'œil de quelle action il s'agit.
@@ -84,7 +77,8 @@ Future<bool> showChatDeleteSheet(
                           imageUrl: contactImage,
                           size: 70,
                           online: isOnline ? true : null,
-                          borderColor: t.softTintStrong(ctx),
+                          borderColor: t.accent,
+                          borderWidth: 3,
                         ),
                       ),
                     ),
@@ -98,7 +92,7 @@ Future<bool> showChatDeleteSheet(
                           color: AppColors.errorColor,
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: AppColors.card(ctx),
+                            color: D667.card(ctx),
                             width: 2.5,
                           ),
                         ),
@@ -115,64 +109,42 @@ Future<bool> showChatDeleteSheet(
             ),
             if (name.isNotEmpty) ...[
               SizedBox(height: 12.h),
-              PoppinsText(
-                text: name,
-                fontSize: 15.sp,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textSecondary(ctx),
+              Text(
+                name,
                 textAlign: TextAlign.center,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
+                style: inter667(size: 15, weight: FontWeight.w600, color: D667.soft(ctx)),
               ),
             ],
             SizedBox(height: 8.h),
-            PoppinsText(
-              text: 'chatdel569_sheet_title'.tr,
-              fontSize: 19.sp,
-              fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary(ctx),
+            Text(
+              'chatdel569_sheet_title'.tr,
               textAlign: TextAlign.center,
+              style: pop667(size: 23, color: D667.ink(ctx)),
             ),
             SizedBox(height: 10.h),
-            InterText(
-              text: body,
-              fontSize: 13.5.sp,
-              color: AppColors.textSecondary(ctx),
+            Text(
+              body,
               textAlign: TextAlign.center,
-              height: 1.45,
+              style: inter667(size: 15, color: D667.soft(ctx), height: 1.45),
             ),
             SizedBox(height: 20.h),
-            ElevatedButton.icon(
-              onPressed: () {
+            // 667 — pilule rouge pleine (action destructive), puis « Annuler »
+            // en pilule pâle du rôle.
+            _DangerPill667(
+              label: 'chatdel569_confirm'.tr,
+              onTap: () {
                 HapticFeedback.mediumImpact();
                 Navigator.of(ctx).pop(true);
               },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.errorColor,
-                foregroundColor: Colors.white,
-                elevation: 0,
-                padding: EdgeInsets.symmetric(vertical: 14.h),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(24.r),
-                ),
-              ),
-              icon: Icon(Icons.delete_outline_rounded, size: 18.sp),
-              label: OneLine657(child: Text(
-                'chatdel569_confirm'.tr,
-                style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700),
-                maxLines: 1,
-              )),
             ),
-            SizedBox(height: 6.h),
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: Text(
-                'common_cancel'.tr,
-                style: TextStyle(
-                  fontSize: 13.sp,
-                  color: AppColors.textSecondary(ctx),
-                ),
-              ),
+            const SizedBox(height: 10),
+            Secondary661(
+              key: const ValueKey<String>('chatdel667_cancel'),
+              label: 'common_cancel'.tr,
+              accent: t.accent,
+              onTap: () => Navigator.of(ctx).pop(false),
             ),
           ],
         ),
@@ -180,4 +152,67 @@ Future<bool> showChatDeleteSheet(
     },
   );
   return confirmed == true;
+}
+
+/// 667 — bouton destructif des feuilles : pilule rouge pleine, 54 de haut.
+class _DangerPill667 extends StatelessWidget {
+  const _DangerPill667({required this.label, required this.onTap});
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final BorderRadius r = BorderRadius.circular(D667.hPrimary / 2);
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: r,
+          boxShadow: D667.dark(context)
+              ? const <BoxShadow>[]
+              : <BoxShadow>[
+                  BoxShadow(
+                    color: AppColors.errorColor.withValues(alpha: 0.28),
+                    blurRadius: 14,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
+        ),
+        child: Material(
+          color: AppColors.errorColor,
+          borderRadius: r,
+          child: InkWell(
+            key: const ValueKey<String>('chatdel667_confirm'),
+            borderRadius: r,
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: D667.hPrimary),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: <Widget>[
+                    const Icon(Icons.delete_outline_rounded, size: 20, color: Colors.white),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: OneLine657(
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          softWrap: false,
+                          style: pop667(size: 17, weight: FontWeight.w600, color: Colors.white, height: 1.2, letterSpacing: 0),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

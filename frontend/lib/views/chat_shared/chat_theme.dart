@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/utils/storage_keys.dart';
 
 /// Rouge d'action destructive (supprimer, signaler, bloquer) posé en TEXTE ou
@@ -86,27 +87,32 @@ class ChatRoleTheme {
   bool isDark(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark;
 
-  /// Fond de la zone des messages.
-  Color background(BuildContext context) =>
-      isDark(context) ? AppColors.backgroundDark : tint;
+  /// 667 — couleurs du nouveau design (accueils v2) pour ce rôle.
+  Role667 get r667 => D667.role(role);
 
-  /// Bulle reçue.
-  Color receivedBubble(BuildContext context) =>
-      isDark(context) ? const Color(0xFF39211B) : Colors.white;
+  /// 667 — bulle envoyée : dégradé 135° du rôle.
+  LinearGradient get sentGradient => r667.gradient;
 
-  Color receivedText(BuildContext context) => AppColors.textPrimary(context);
+  /// Fond de la zone des messages. 667 : crème (brun foncé en sombre), les
+  /// 3 rôles — la couleur du rôle vient des bulles, des pastilles et du motif.
+  Color background(BuildContext context) => D667.page(context);
+
+  /// Bulle reçue. 667 : carte crème (brun profond en sombre), jamais blanche.
+  Color receivedBubble(BuildContext context) => D667.card(context);
+
+  Color receivedText(BuildContext context) => D667.ink(context);
 
   /// Fond pâle (aperçu de citation, bandeaux). Les pastels `tint` /
   /// `tintStrong` sont quasi blancs : posés tels quels en mode sombre ils
   /// donnent un pavé éblouissant sous un texte clair. En sombre on garde la
   /// teinte du rôle, mais en voile transparent sur la surface sombre.
   /// Mode clair : valeur d'origine, rendu inchangé.
-  Color softTint(BuildContext context) =>
-      isDark(context) ? AppColors.softTint(accent, 0.14) : tint;
+  /// 667 : la teinte pâle du rôle des maquettes (#FFE4D4 / #E6EDFF /
+  /// #DFF3E6), OPAQUE en sombre (un ton translucide sur du brun vire au gris).
+  Color softTint(BuildContext context) => D667.tint(context, accent);
 
   /// Idem pour les disques / pastilles teintés (bouton « + », icône d'état…).
-  Color softTintStrong(BuildContext context) =>
-      isDark(context) ? AppColors.softTint(accent, 0.22) : tintStrong;
+  Color softTintStrong(BuildContext context) => D667.tint(context, accent);
 
   /// Accent utilisé en TEXTE ou en ICÔNE sur une surface (carte, bulle reçue,
   /// barre du haut) : le rouge propriétaire et le bleu gardien tombent à ~2,9:1
@@ -121,9 +127,9 @@ class ChatRoleTheme {
   Color get sentText => Colors.white;
 
   /// Fond de la citation à l'intérieur d'une bulle.
+  /// 667 : sur ma bulle (teinte pâle), la carte crème ; sur une bulle reçue
+  /// (crème), la teinte pâle PLEINE du rôle.
   Color quoteBackground(bool mine, BuildContext context) => mine
-      ? Colors.white.withValues(alpha: 0.18)
-      : (isDark(context)
-          ? Colors.white.withValues(alpha: 0.06)
-          : accent.withValues(alpha: 0.08));
+      ? D667.card(context)
+      : D667.tint(context, accent);
 }

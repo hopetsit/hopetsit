@@ -356,7 +356,7 @@ void main() {
       expect(n(walkSlotOfBooking663(b, now: DateTime(2027, 3, 1, 9), lang: 'en')), 'Sat, Mar 6 · 7:45 PM–8:45 PM');
     });
 
-    test('une garde de plusieurs jours garde son écriture (« 25 → 28 déc. · 4 jours »)', () {
+    test('une garde de plusieurs jours garde son écriture (« 25 → 28 déc. »), sans nombre inventé (667)', () {
       final BookingModel b = _booking(
         service: 'pet_sitting',
         start: DateTime(2026, 12, 25, 9),
@@ -365,10 +365,10 @@ void main() {
       );
       expect(bookingIsTimedWalk663(b), isFalse);
       expect(bookingMultiDay655(b), isTrue);
-      expect(bookingDays655(b), 4);
+      expect(bookingDays655(b), isNull);
       final String s = n(hubWhenLabel0812(b));
       expect(s, contains('→'));
-      expect(s, contains('4 jours'));
+      expect(s, isNot(contains('jours')));
     });
 
     test('promenade sans heure (jour seul) : libellé d\'avant, jamais une heure inventée', () {
@@ -742,7 +742,7 @@ void main() {
       final BuildContext c = tester.element(find.text('contenu'));
       final Container box = tester
           .widgetList<Container>(find.ancestor(of: find.text('contenu'), matching: find.byType(Container)))
-          .firstWhere((Container x) => x.decoration is BoxDecoration && (x.decoration! as BoxDecoration).border != null);
+          .firstWhere((Container x) => x.decoration is BoxDecoration && (x.decoration! as BoxDecoration).color != null);
       final Color fill = (box.decoration! as BoxDecoration).color!;
       expect(fill, pawSheetFill663(c));
       expect(fill, isNot(Colors.white));

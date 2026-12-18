@@ -13,8 +13,6 @@
 // est ensuite recontrôlé à la création du paiement (feuille « Le total a
 // changé », inchangée).
 
-import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -26,16 +24,20 @@ import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:hopetsit/utils/ux651.dart';
+import 'package:hopetsit/views/meet667/why667.dart' show openWhy667;
 import 'package:hopetsit/views/pet_owner/posts/widgets/cand644.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/dates620_candidates.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/post_candidates_sheet.dart';
-import 'package:hopetsit/views/payment/widgets/payment_ui_kit.dart';
 import 'package:hopetsit/utils/booking_date_format.dart';
 import 'package:hopetsit/utils/duration_label656.dart';
 import 'package:hopetsit/utils/time_phrase656.dart';
-import 'package:hopetsit/widgets/net_image620.dart';
 import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/widgets/status0912.dart';
+import 'package:hopetsit/services/google_pay_tab665.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/payment/widgets/pay667_kit.dart';
+import 'package:hopetsit/views/shared/widgets/home667_kit.dart';
+import 'package:hopetsit/widgets/todo_card661.dart' show Button661;
 
 /// Coupe-circuit (false = boîte « Choisir ? » puis écran de paiement d'avant).
 class Pay661Flags {
@@ -150,10 +152,29 @@ class Pay661Go {
     required this.bookingId,
     required this.total,
     required this.currency,
+    this.method667,
   });
   final String? bookingId;
   final double total;
   final String currency;
+
+  /// 667 — moyen choisi sur le récapitulatif : 'wallet' (Apple Pay / Google
+  /// Pay) ou 'card' ; null = l'écran « Comment veux-tu payer ? » d'avant.
+  final String? method667;
+}
+
+/// 667 — le moyen choisi sur le récapitulatif, remis à l'écran de paiement qui
+/// s'ouvre juste après (`openBookingPay661`, dont la forme ne change pas : les
+/// tests la remplacent). Lu une fois, puis effacé.
+class Pay667 {
+  Pay667._();
+  static String? _pending;
+  static void hold(String? method) => _pending = method;
+  static String? take() {
+    final String? m = _pending;
+    _pending = null;
+    return m;
+  }
 }
 
 /// Envoi de l'accord. Renvoie la réponse du serveur, ou null sur un refus
@@ -228,6 +249,17 @@ class _PayRecapScreen661State extends State<PayRecapScreen661> {
   bool _laterBusy = false;
   String _laterErr = '';
 
+  /// 667 — moyen du téléphone proposé directement ('google', 'apple', '').
+  String _wallet667 = '';
+
+  @override
+  void initState() {
+    super.initState();
+    GooglePayTab665.phoneWallet667().then((String w) {
+      if (mounted && w != _wallet667) setState(() => _wallet667 = w);
+    });
+  }
+
   ApplicationModel get _a => widget.app;
   bool get _walker => _a.providerRole == 'walker';
   Color get _role => _walker ? AppColors.walkerAccent : AppColors.sitterAccent;
@@ -238,7 +270,9 @@ class _PayRecapScreen661State extends State<PayRecapScreen661> {
 
   String _money(double v) => CurrencyHelper.format(widget.recap.currency, v);
 
-  Future<void> _pay() async {
+  /// [method] (667) : 'wallet' | 'card' | null (pas de moyen du téléphone :
+  /// la page de paiement complète, comme avant). L'accord envoyé est le même.
+  Future<void> _pay([String? method]) async {
     if (_inFlight) return;
     _inFlight = true;
     setState(() {
@@ -265,6 +299,7 @@ class _PayRecapScreen661State extends State<PayRecapScreen661> {
           bookingId: bookingIdFromRespond654(res),
           total: widget.recap.total,
           currency: widget.recap.currency,
+          method667: method,
         ),
       );
       return;
@@ -300,8 +335,10 @@ class _PayRecapScreen661State extends State<PayRecapScreen661> {
 
   @override
   Widget build(BuildContext context) {
-    // 661 (PAM, finition) — une seule couleur d'accent : celle du profil
-    // propriétaire, réservée au bouton « Payer ». Le total est anthracite.
+    // 667 (maquettes 08 et 09 validées par Daniel) — « Récapitulatif » : qui,
+    // quoi, quand, puis prix / frais / total, puis les deux moyens affichés
+    // directement (le téléphone en noir, la carte en orange). Même accord, même
+    // contrôle du montant (« Le montant a changé »), même « payer plus tard ».
     const Color owner = AppColors.primaryColor;
     final r = widget.recap;
     final String service = serviceLabel651(
@@ -314,82 +351,115 @@ class _PayRecapScreen661State extends State<PayRecapScreen661> {
     final String when = payWhen661(_a, post: widget.post);
     final String pet = _a.petName.trim();
     final String avatar = _a.sitter.avatar.url;
-    final String payLabel = 'pay661_pay'.tr.replaceAll(
+    final bool wallet = _wallet667.isNotEmpty;
+    final String payLabel = (wallet ? 'pay667_card' : 'pay661_pay').tr.replaceAll(
       '{amount}',
       _money(r.total),
     );
+    final bool locked = _busy || _laterBusy || _inFlight;
+
+    Widget row(Widget lead, String label, String value, {Key? key, Key? valueKey}) => Padding(
+          key: key,
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            children: [
+              lead,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    // Libellé et valeur se partagent la ligne : à 320 px et texte
+                    // agrandi, chacun passe à la ligne au lieu de déborder.
+                    // 667 — la valeur est collée au bord droit (elle flottait au
+                    // milieu : l'espace laissé par un libellé court était perdu).
+                    Flexible(flex: 40, child: Text(label, maxLines: 2, style: G662.secondary(context))),
+                    const SizedBox(width: 12),
+                    Flexible(
+                      flex: 60,
+                      child: KeyedSubtree(
+                        key: valueKey,
+                        child: Text(
+                          value,
+                          textAlign: TextAlign.end,
+                          maxLines: 3,
+                          style: T661.bodyStrong(context),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
 
     final content = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Qui : photo + prénom ; dessous, le service et l'animal.
         Row(
-          key: const Key('pay661_who'),
           children: [
-            Avatar662(
-              initial: _first.isNotEmpty
-                  ? _first.characters.first.toUpperCase()
-                  : '?',
-              accent: _role,
-              size: 56,
-              image: avatar.isNotEmpty
-                  ? CachedNetworkImageProvider(avatar, maxWidth: 180)
-                  : null,
-              onImageError: avatar.isNotEmpty ? netImageOnError620 : null,
-            ),
-            const SizedBox(width: U661.s2),
-            Expanded(
-              child: KeyedSubtree(
-                key: const Key('pay661_name'),
-                child: Text(
-                  _first,
-                  maxLines: 2,
-                  style: T661.screenTitle(context),
-                ),
+            Expanded(child: Text('pay661_title'.tr, style: T661.title(context, 25))),
+            // Même info-bulle que l'ancienne flèche de retour (« Retour à mes candidats »).
+            Tooltip(
+              message: 'pay661_back'.tr,
+              excludeFromSemantics: true,
+              child: RoundButton667(
+                key: const Key('pay667_close'),
+                icon: Icons.close_rounded,
+                accent: owner,
+                label: 'pay661_back'.tr,
+                onTap: _busy ? null : () => Navigator.of(context).maybePop(),
               ),
             ),
           ],
         ),
-        const SizedBox(height: U661.s3),
-        if (service.isNotEmpty || when.isNotEmpty) ...[
-          Card662(
-            padding: const EdgeInsets.symmetric(
-              horizontal: U661.s2,
-              vertical: 10,
-            ),
-            child: Column(
-              children: [
-                if (service.isNotEmpty)
-                  KeyedSubtree(
-                    key: const Key('pay661_service'),
-                    child: Fact662(
-                      icon: Icons.pets_rounded,
-                      label: 'pay661_service'.tr,
-                      text: <String>[
-                        service,
-                        pet,
-                      ].where((x) => x.isNotEmpty).join(' · '),
-                    ),
-                  ),
-                if (service.isNotEmpty && when.isNotEmpty)
-                  const Divider662(vertical: 4, indent: 30),
-                if (when.isNotEmpty)
-                  KeyedSubtree(
-                    key: const Key('pay661_dates'),
-                    child: Fact662(
-                      icon: Icons.event_outlined,
-                      label: 'pay661_dates'.tr,
-                      text: when,
-                    ),
-                  ),
-              ],
-            ),
+        const SizedBox(height: 12),
+        Card662(
+          accent: owner,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          child: Column(
+            children: [
+              if (pet.isNotEmpty)
+                row(
+                  Face667(name: pet, icon: Icons.pets_rounded, accent: owner, size: 40),
+                  'payment_pet_label'.tr,
+                  pet,
+                ),
+              row(
+                Face667(
+                  name: _first,
+                  url: avatar,
+                  accent: _role,
+                  size: 40,
+                ),
+                (_walker ? 'role_walker' : 'role_sitter').tr,
+                _first,
+                key: const Key('pay661_who'),
+                valueKey: const Key('pay661_name'),
+              ),
+              if (service.isNotEmpty)
+                row(
+                  const IconTile667(icon: Icons.home_rounded, accent: owner, size: 40),
+                  'pay661_service'.tr,
+                  service,
+                  key: const Key('pay661_service'),
+                ),
+              if (when.isNotEmpty)
+                row(
+                  const IconTile667(icon: Icons.calendar_month_rounded, accent: owner, size: 40),
+                  'm0812_slot'.tr,
+                  when,
+                  key: const Key('pay661_dates'),
+                ),
+            ],
           ),
-          const SizedBox(height: U661.s2),
-        ],
+        ),
+        const SizedBox(height: 12),
         Card662(
           key: const Key('pay661_prices'),
-          padding: const EdgeInsets.fromLTRB(U661.s2, 10, U661.s2, 12),
+          accent: owner,
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
           child: Column(
             children: [
               if (r.price != null)
@@ -406,46 +476,33 @@ class _PayRecapScreen661State extends State<PayRecapScreen661> {
                   label: 'pay661_fee'.tr,
                   value: _money(r.fee!),
                 ),
-              if (r.price != null) const Divider662(vertical: 6),
-              AmountRow662(
+              if (r.price != null) const Divider662(vertical: 8),
+              Row(
                 key: const Key('pay661_total_row'),
-                label: 'pay661_total'.tr,
-                value: _money(r.total),
-                total: true,
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Expanded(child: Text('pay661_total'.tr, style: T661.bodyStrong(context).copyWith(fontSize: 16))),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      _money(r.total),
+                      style: T661.title(context, 28, color: D667.accent(context, owner), weight: FontWeight.w800),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
         ),
-        const SizedBox(height: U661.s2),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 1),
-              child: Icon(
-                Icons.lock_outline_rounded,
-                size: 16,
-                color: G662.muted(context),
-              ),
-            ),
-            const SizedBox(width: U661.s1),
-            Expanded(
-              // 665 — la suite annonce les vrais choix du téléphone.
-              child: Text(
-                (defaultTargetPlatform == TargetPlatform.iOS ? 'pay665_next_apple' : 'pay665_next_google').tr,
-                style: G662.caption(context),
-              ),
-            ),
-          ],
-        ),
         if (widget.onOffer != null) ...[
-          const SizedBox(height: U661.s2),
+          const SizedBox(height: U661.s1),
           Center(
             child: Link662(
               key: const Key('prix663_recap_offer'),
               label: 'prix663_offer_btn'.tr,
               color: U661.ink(context),
-              onTap: (_busy || _laterBusy || _inFlight)
+              onTap: locked
                   ? null
                   : () {
                       final VoidCallback open = widget.onOffer!;
@@ -455,60 +512,48 @@ class _PayRecapScreen661State extends State<PayRecapScreen661> {
             ),
           ),
         ],
-        if (widget.onPayLater != null) ...[
+        if (widget.onPayLater != null && _laterOpen) ...[
           const SizedBox(height: U661.s2),
-          if (!_laterOpen)
-            Center(
-              child: Link662(
-                key: const Key('pay661_later'),
-                label: 'cand644_later_btn'.tr.replaceAll('{name}', _first),
-                onTap: _busy ? null : () => setState(() => _laterOpen = true),
-              ),
-            )
-          else
-            Card662(
-              key: const Key('pay661_later_zone'),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    // 663 (D7) — « recevra une notification » (plus de
-                    // « sera prévenu(e) »).
-                    'prix663_later_text'.tr
-                        .replaceAll('{name}', _first)
-                        .replaceAll(
-                          '{hours}',
-                          '${_a.payLater?.holdHours ?? 48}',
-                        ),
-                    style: G662.secondary(context),
-                  ),
-                  if (_laterErr.isNotEmpty) ...[
-                    const SizedBox(height: U661.s1),
-                    KeyedSubtree(
-                      key: const Key('pay661_later_error'),
-                      child: Text(
-                        _laterErr,
-                        style: T661.caption(
-                          context,
-                          color: U661.accentText(context, owner),
-                        ),
+          Card662(
+            key: const Key('pay661_later_zone'),
+            accent: owner,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  // 663 (D7) — « recevra une notification » (plus de
+                  // « sera prévenu(e) »).
+                  'prix663_later_text'.tr
+                      .replaceAll('{name}', _first)
+                      .replaceAll(
+                        '{hours}',
+                        '${_a.payLater?.holdHours ?? 48}',
                       ),
-                    ),
-                  ],
+                  style: G662.secondary(context),
+                ),
+                if (_laterErr.isNotEmpty) ...[
                   const SizedBox(height: U661.s1),
-                  Center(
-                    child: Link662(
-                      key: const Key('pay661_later_confirm'),
-                      label: _laterBusy
-                          ? 'cand644_later_busy'.tr
-                          : 'cand644_later_confirm'.tr,
-                      color: U661.ink(context),
-                      onTap: _laterBusy ? null : _later,
+                  KeyedSubtree(
+                    key: const Key('pay661_later_error'),
+                    child: Text(
+                      _laterErr,
+                      style: T661.bodyStrong(context, color: U661.accentText(context, owner)).copyWith(fontSize: 13),
                     ),
                   ),
                 ],
-              ),
+                const SizedBox(height: U661.s1),
+                Button661(
+                  key: const Key('pay661_later_confirm'),
+                  label: _laterBusy
+                      ? 'cand644_later_busy'.tr
+                      : 'cand644_later_confirm'.tr,
+                  color: owner,
+                  soft: true,
+                  onTap: _laterBusy ? () {} : _later,
+                ),
+              ],
             ),
+          ),
         ],
       ],
     );
@@ -518,39 +563,25 @@ class _PayRecapScreen661State extends State<PayRecapScreen661> {
       canPop: !_busy,
       child: Scaffold(
         key: const Key('pay661_recap'),
-        backgroundColor: G662.bg(context),
-        appBar: PaySecureAppBar(
-          accent: owner,
-          refined661: true,
-          title: 'pay661_title'.tr,
-          backTooltip: 'pay661_back'.tr,
-          onBack: _busy ? null : () => Navigator.of(context).maybePop(),
-        ),
-        body: Backdrop662(accent: owner, child: SafeArea(
+        backgroundColor: D667.page(context),
+        body: Scope667(child: Builder(builder: (context) => SafeArea(
           child: Column(
             children: [
               Expanded(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(
-                    U661.gutter,
-                    U661.s1,
-                    U661.gutter,
-                    U661.s2,
-                  ),
+                  padding: const EdgeInsets.fromLTRB(18, 14, 18, 12),
                   child: content,
                 ),
               ),
-              // Bas d'écran FIXE : message éventuel, « Rien n'est débité… »
-              // et le bouton « Payer » toujours visibles (iPhone SE, ×1,5).
+              // Bas d'écran FIXE : message éventuel, les moyens de paiement,
+              // « payer plus tard », le retour et « Rien n'est débité… »
+              // toujours visibles (iPhone SE, ×1,5).
               Container(
-                decoration: BoxDecoration(
-                  color: G662.bg(context),
-                  border: Border(top: BorderSide(color: G662.line(context))),
-                ),
+                color: D667.page(context),
                 padding: EdgeInsets.fromLTRB(
-                  U661.gutter,
-                  12,
-                  U661.gutter,
+                  18,
+                  4,
+                  18,
                   U661.s1 + appBottomInsetInsideSafeArea(context),
                 ),
                 child: Column(
@@ -560,6 +591,7 @@ class _PayRecapScreen661State extends State<PayRecapScreen661> {
                     if (_err.isNotEmpty) ...[
                       Card662(
                         key: const Key('pay661_error'),
+                        accent: owner,
                         padding: const EdgeInsets.all(12),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -586,40 +618,79 @@ class _PayRecapScreen661State extends State<PayRecapScreen661> {
                           ],
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 10),
                     ],
-                    KeyedSubtree(
-                      key: const Key('pay661_nodebit'),
-                      child: Text(
-                        'pay661_nodebit'.tr,
-                        textAlign: TextAlign.center,
-                        style: G662.caption(context),
+                    if (wallet) ...[
+                      PayWalletButton667(
+                        key: const Key('pay667_wallet'),
+                        wallet: _wallet667,
+                        busy: _busy,
+                        onTap: _busy ? null : () => _pay('wallet'),
                       ),
-                    ),
-                    const SizedBox(height: 10),
+                      const SizedBox(height: 8),
+                    ],
                     Primary661(
                       key: const Key('pay661_pay'),
                       label: payLabel,
                       semanticsLabel: _busy ? 'pay661_busy'.tr : payLabel,
+                      icon: Icons.lock_rounded,
                       accent: owner,
-                      loading: _busy,
-                      onTap: _busy ? null : _pay,
+                      height: 52,
+                      fontSize: 16,
+                      loading: _busy && !wallet,
+                      onTap: _busy ? null : () => _pay(wallet ? 'card' : null),
                     ),
-                    if (_err.isNotEmpty)
-                      Center(
-                        child: Link662(
-                          key: const Key('pay661_back_btn'),
-                          label: 'pay661_back'.tr,
-                          color: U661.ink(context),
-                          onTap: () => Navigator.of(context).maybePop(),
-                        ),
+                    if (widget.onPayLater != null && !_laterOpen) ...[
+                      const SizedBox(height: 8),
+                      Button661(
+                        key: const Key('pay661_later'),
+                        label: 'cand644_later_btn'.tr.replaceAll('{name}', _first),
+                        color: owner,
+                        soft: true,
+                        onTap: _busy ? () {} : () => setState(() => _laterOpen = true),
                       ),
+                    ],
+                    Center(
+                      child: Link662(
+                        key: const Key('pay661_back_btn'),
+                        label: 'pay661_back'.tr,
+                        color: D667.accent(context, owner),
+                        onTap: _busy ? null : () => Navigator.of(context).maybePop(),
+                      ),
+                    ),
+                    KeyedSubtree(
+                      key: const Key('pay661_nodebit'),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.verified_user_outlined, size: 16, color: D667.accent(context, AppColors.walkerAccent)),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              'pay661_nodebit'.tr,
+                              textAlign: TextAlign.center,
+                              style: T661.bodyStrong(context, color: D667.accent(context, AppColors.walkerAccent))
+                                  .copyWith(fontSize: 13),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    // 667 — discret : ce que garde un paiement dans l'app.
+                    Center(
+                      child: Link662(
+                        key: const Key('why667_link'),
+                        label: 'why667_title'.tr,
+                        color: D667.accent(context, owner),
+                        onTap: _busy ? null : () => openWhy667(context, owner),
+                      ),
+                    ),
                   ],
                 ),
               ),
             ],
           ),
-        )),
+        ))),
       ),
     );
   }

@@ -1,3 +1,4 @@
+import 'package:hopetsit/utils/pay_state667.dart' show waitWhileBusy667; // double appui (ACTION_BUSY) : on attend
 import 'package:hopetsit/utils/service_day650.dart';
 import 'dart:convert';
 import 'dart:io';
@@ -452,8 +453,12 @@ class OwnerRepository {
     String? serviceDay,
     String? endDay,
     bool? dayOnly,
+
+    /// 667 — le propriétaire a VU la ligne « Animal supplémentaire ».
+    bool extraPet667 = false,
   }) async {
     final body = <String, dynamic>{
+      if (extraPet667) 'extraPet667': true,
       'petIds': petIds,
       'description': description,
       'serviceDate': serviceDate,
@@ -492,12 +497,12 @@ class OwnerRepository {
         ? {'walkerId': sitterId}
         : {'sitterId': sitterId};
 
-    final response = await _apiClient.post(
+    final response = await waitWhileBusy667(() => _apiClient.post(
       ApiEndpoints.bookings,
       queryParameters: queryParams,
       body: body,
       requiresAuth: true,
-    );
+    ));
 
     if (response is Map<String, dynamic>) {
       return response;
@@ -1059,11 +1064,11 @@ class OwnerRepository {
     // intention de paiement. Absent du corps quand il est faux (corps inchangé).
     bool payLater = false,
   }) async {
-    final response = await _apiClient.post(
+    final response = await waitWhileBusy667(() => _apiClient.post(
       '${ApiEndpoints.applications}/$applicationId/respond',
       body: {'action': action, if (payLater) 'payLater': true},
       requiresAuth: true,
-    );
+    ));
 
     if (response is Map<String, dynamic>) {
       return response;

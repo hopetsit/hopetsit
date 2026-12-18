@@ -15,7 +15,7 @@ const Map<String, Map<String, String>> ownerhome571I18n =
     'ownerhome571_action_walking': 'Find a dog walker',
     'ownerhome571_trust_payment': 'Secure payment',
     'ownerhome571_trust_identity': 'Verified identity',
-    'ownerhome571_trust_cancel': 'Free cancellation, 72 h',
+    'ownerhome571_trust_cancel': 'Free cancellation, 72 hours',
     'ownerhome571_first_title': 'Post your first request in 1 minute',
     'ownerhome571_first_step1': 'You post your request',
     'ownerhome571_first_step2': 'Sitters near you send you an offer',

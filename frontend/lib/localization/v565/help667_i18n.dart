@@ -84,13 +84,13 @@ const Map<String, Map<String, String>> help667I18n =
     'h667_wave_t':
         "Le chiot t'appelle",
     'h667_wave_b':
-        "Un ami part en balade ? Des ondes s'animent autour du chiot, dans le menu. Pareil quand c'est toi qui es en direct.",
-    'h667_wave_off':
-        "Ailleurs dans l'app : ondes crème",
-    'h667_wave_on':
-        "Sur la PawMap : ondes vertes",
+        "Un ami part en balade ? Des ondes blanches s'animent autour du chiot, dans le menu. Quand c'est toi qui es en direct, elles sont vertes. Les deux ? Tu vois les deux couleurs.",
+    'h667_wave_me':
+        "Tu es en direct : ondes vertes",
+    'h667_wave_friend':
+        "Un ami est en direct : ondes blanches",
     'h667_wave_tap':
-        "Touche le chiot : la carte va droit sur ton ami. Ils sont plusieurs ? Choisis dans la liste.",
+        "Touche le chiot : tu vois qui est en direct et tu choisis. Sinon, la carte reste sur toi.",
     'h667_wave_set':
         "Ce signal se règle dans {path}.",
     'h667_walk_b':
@@ -248,7 +248,7 @@ const Map<String, Map<String, String>> help667I18n =
     'h667_st2':
         "Start a Walk: your friends follow you live.",
     'h667_st3':
-        "Spot a danger? Report it: the neighbourhood is warned.",
+        "Spot a danger? Report it: the neighborhood is warned.",
     'h667_s_see':
         "People",
     'h667_s_live':
@@ -268,11 +268,11 @@ const Map<String, Map<String, String>> help667I18n =
     'h667_s_subs':
         "Free or subscription",
     'h667_see_lead':
-        "A circle is a person. Its colour tells you their profile.",
+        "A circle is a person. Its color tells you their profile.",
     'h667_me_t':
         "You",
     'h667_me_b':
-        "Your circle says “{me}”, in your profile colour.",
+        "Your circle says “{me}”, in your profile color.",
     'h667_friend_t':
         "A friend",
     'h667_friend_b':
@@ -280,7 +280,7 @@ const Map<String, Map<String, String>> help667I18n =
     'h667_duo_t':
         "Several profiles",
     'h667_duo_b':
-        "One circle, several colours. Tap it: the prices open.",
+        "One circle, several colors. Tap it: the prices open.",
     'h667_group_t':
         "A group",
     'h667_group_b':
@@ -312,13 +312,13 @@ const Map<String, Map<String, String>> help667I18n =
     'h667_wave_t':
         "The puppy is calling",
     'h667_wave_b':
-        "Is a friend out walking? Waves pulse around the puppy in the menu. Same when you're the one who's live.",
-    'h667_wave_off':
-        "Elsewhere in the app: cream waves",
-    'h667_wave_on':
-        "On the PawMap: green waves",
+        "Is a friend out walking? White waves pulse around the puppy in the menu. When you're the one who's live, they're green. Both? You see both colors.",
+    'h667_wave_me':
+        "You're live: green waves",
+    'h667_wave_friend':
+        "A friend is live: white waves",
     'h667_wave_tap':
-        "Tap the puppy: the map goes straight to your friend. More than one? Pick from the list.",
+        "Tap the puppy: see who's live and pick. Otherwise, the map stays on you.",
     'h667_wave_set':
         "You can change this signal in {path}.",
     'h667_walk_b':
@@ -348,7 +348,7 @@ const Map<String, Map<String, String>> help667I18n =
     'h667_act_mine':
         "Your way",
     'h667_locate_b':
-        "Centres the map on you.",
+        "Centers the map on you.",
     'h667_zoom_b':
         "Closer or further. Two fingers work too.",
     'h667_everyone_b':
@@ -370,7 +370,7 @@ const Map<String, Map<String, String>> help667I18n =
     'h667_subs_b':
         "What you already have, and what you can add.",
     'h667_custom_b':
-        "Keep your favourite buttons, in your order.",
+        "Keep your favorite buttons, in your order.",
     'h667_bars_t':
         "The side tabs",
     'h667_bars_b':
@@ -378,7 +378,7 @@ const Map<String, Map<String, String>> help667I18n =
     'h667_fade_t':
         "A nice clear map",
     'h667_rep_lead':
-        "Tap “{report}”, place the point, send. Your neighbours see it for 48 h.",
+        "Tap “{report}”, place the point, send. Your neighbors see it for 48 hours.",
     'h667_rep_red':
         "Danger",
     'h667_rep_orange':
@@ -388,7 +388,7 @@ const Map<String, Map<String, String>> help667I18n =
     'h667_rep_all':
         "Everyone sees every report, subscriber or not.",
     'h667_rep_fresh':
-        "A glow around the circle: reported less than 2 h ago.",
+        "A glow around the circle: reported less than 2 hours ago.",
     'h667_rep_free_t':
         "A danger? It's free",
     'h667_rep_free_b':
@@ -404,9 +404,9 @@ const Map<String, Map<String, String>> help667I18n =
     'h667_rep_sam_t':
         "Good Samaritan",
     'h667_rep_sam_b':
-        "3 neighbours confirm your danger? 24 h of Premium on us.",
+        "3 neighbors confirm your danger? 24 hours of Premium on us.",
     'h667_places_lead':
-        "A drop is a place. Its colour tells you which kind.",
+        "A drop is a place. Its color tells you which kind.",
     'h667_spot_b':
         "A nice spot shared by a member: black and gold drop. Up close, its name appears.",
     'h667_gold_t':
@@ -422,7 +422,7 @@ const Map<String, Map<String, String>> help667I18n =
     'h667_p20':
         "each plushie, 2 a day",
     'h667_p200':
-        "the golden one, very rare, with 24 h of PawBoost",
+        "the golden one, very rare, with 24 hours of PawBoost",
     'h667_p500':
         "all 5 plushies together",
     'h667_p7':
@@ -440,7 +440,7 @@ const Map<String, Map<String, String>> help667I18n =
     'h667_money':
         "It's just for fun: points have no cash value.",
     'h667_pro_b':
-        "Sitter or walker? Send your page to your neighbours: hopetsit.com/s/camille. They see your rates and book you.",
+        "Sitter or walker? Send your page to your neighbors: hopetsit.com/s/camille. They see your rates and book you.",
     'h667_pioneer_b':
         "Nobody else within 25 km? The badge is yours.",
     'h667_free_b':
@@ -540,13 +540,13 @@ const Map<String, Map<String, String>> help667I18n =
     'h667_wave_t':
         "El cachorro te llama",
     'h667_wave_b':
-        "¿Un amigo sale de paseo? Unas ondas se mueven alrededor del cachorro, en el menú. Igual cuando tú estás en directo.",
-    'h667_wave_off':
-        "En el resto de la app: ondas crema",
-    'h667_wave_on':
-        "En la PawMap: ondas verdes",
+        "¿Un amigo sale de paseo? Unas ondas blancas se mueven alrededor del cachorro, en el menú. Cuando tú estás en directo, son verdes. ¿Los dos? Ves los dos colores.",
+    'h667_wave_me':
+        "Estás en directo: ondas verdes",
+    'h667_wave_friend':
+        "Un amigo está en directo: ondas blancas",
     'h667_wave_tap':
-        "Toca el cachorro: el mapa va directo a tu amigo. ¿Son varios? Elige en la lista.",
+        "Toca el cachorro: ves quién está en directo y eliges. Si no, el mapa se queda en ti.",
     'h667_wave_set':
         "Esta señal se ajusta en {path}.",
     'h667_walk_b':
@@ -768,13 +768,13 @@ const Map<String, Map<String, String>> help667I18n =
     'h667_wave_t':
         "Der Welpe ruft dich",
     'h667_wave_b':
-        "Ein Freund geht Gassi? Wellen bewegen sich um den Welpen im Menü. Genauso, wenn du selbst live bist.",
-    'h667_wave_off':
-        "Sonst in der App: cremefarbene Wellen",
-    'h667_wave_on':
-        "Auf der PawMap: grüne Wellen",
+        "Ein Freund geht Gassi? Weiße Wellen bewegen sich um den Welpen im Menü. Bist du selbst live, sind sie grün. Beide? Dann siehst du beide Farben.",
+    'h667_wave_me':
+        "Du bist live: grüne Wellen",
+    'h667_wave_friend':
+        "Ein Freund ist live: weiße Wellen",
     'h667_wave_tap':
-        "Tippe auf den Welpen: Die Karte springt direkt zu deinem Freund. Es sind mehrere? Wähle in der Liste.",
+        "Tippe auf den Welpen: Du siehst, wer live ist, und wählst. Sonst bleibt die Karte bei dir.",
     'h667_wave_set':
         "Dieses Signal stellst du hier ein: {path}.",
     'h667_walk_b':
@@ -996,13 +996,13 @@ const Map<String, Map<String, String>> help667I18n =
     'h667_wave_t':
         "Il cucciolo ti chiama",
     'h667_wave_b':
-        "Un amico esce a passeggio? Delle onde si muovono intorno al cucciolo, nel menu. Lo stesso quando sei tu in diretta.",
-    'h667_wave_off':
-        "Nel resto dell'app: onde color crema",
-    'h667_wave_on':
-        "Sulla PawMap: onde verdi",
+        "Un amico esce a passeggio? Delle onde bianche si muovono intorno al cucciolo, nel menu. Quando sei tu in diretta, sono verdi. Tutti e due? Vedi i due colori.",
+    'h667_wave_me':
+        "Sei in diretta: onde verdi",
+    'h667_wave_friend':
+        "Un amico è in diretta: onde bianche",
     'h667_wave_tap':
-        "Tocca il cucciolo: la mappa va dritta dal tuo amico. Sono in tanti? Scegli dalla lista.",
+        "Tocca il cucciolo: vedi chi è in diretta e scegli. Altrimenti la mappa resta su di te.",
     'h667_wave_set':
         "Questo segnale si regola in {path}.",
     'h667_walk_b':
@@ -1224,13 +1224,13 @@ const Map<String, Map<String, String>> help667I18n =
     'h667_wave_t':
         "O cachorrinho chama-te",
     'h667_wave_b':
-        "Um amigo foi passear? Há ondas a mexer à volta do cachorrinho, no menu. O mesmo quando és tu em direto.",
-    'h667_wave_off':
-        "No resto da app: ondas creme",
-    'h667_wave_on':
-        "Na PawMap: ondas verdes",
+        "Um amigo foi passear? Há ondas brancas a mexer à volta do cachorrinho, no menu. Quando és tu em direto, são verdes. Os dois? Vês as duas cores.",
+    'h667_wave_me':
+        "Estás em direto: ondas verdes",
+    'h667_wave_friend':
+        "Um amigo está em direto: ondas brancas",
     'h667_wave_tap':
-        "Toca no cachorrinho: o mapa vai direto ao teu amigo. São vários? Escolhe na lista.",
+        "Toca no cachorrinho: vês quem está em direto e escolhes. Senão, o mapa fica em ti.",
     'h667_wave_set':
         "Este sinal regula-se em {path}.",
     'h667_walk_b':
@@ -1452,13 +1452,13 @@ const Map<String, Map<String, String>> help667I18n =
     'h667_wave_t':
         "강아지가 불러요",
     'h667_wave_b':
-        "친구가 산책 중인가요? 메뉴의 강아지 주변에 물결이 움직여요. 내가 라이브 중일 때도 똑같아요.",
-    'h667_wave_off':
-        "앱의 다른 화면: 크림색 물결",
-    'h667_wave_on':
-        "PawMap에서: 초록색 물결",
+        "친구가 산책 중인가요? 메뉴의 강아지 주변에 하얀 물결이 움직여요. 내가 라이브 중이면 초록색이에요. 둘 다라면 두 색이 모두 보여요.",
+    'h667_wave_me':
+        "내가 라이브 중: 초록색 물결",
+    'h667_wave_friend':
+        "친구가 라이브 중: 하얀 물결",
     'h667_wave_tap':
-        "강아지를 누르면 지도가 바로 친구에게 가요. 여러 명인가요? 목록에서 고르세요.",
+        "강아지를 누르면 라이브 중인 친구가 보이고, 직접 고를 수 있어요. 고르지 않으면 지도는 내 위치에 있어요.",
     'h667_wave_set':
         "이 신호는 여기서 바꿀 수 있어요: {path}.",
     'h667_walk_b':
@@ -1680,13 +1680,13 @@ const Map<String, Map<String, String>> help667I18n =
     'h667_wave_t':
         "子犬が呼んでいます",
     'h667_wave_b':
-        "友だちがお散歩中？メニューの子犬のまわりで波が動きます。あなたがライブ中のときも同じです。",
-    'h667_wave_off':
-        "アプリのほかの画面：クリーム色の波",
-    'h667_wave_on':
-        "PawMapでは：緑の波",
+        "友だちがお散歩中？メニューの子犬のまわりで白い波が動きます。あなたがライブ中なら緑です。両方なら、二つの色が見えます。",
+    'h667_wave_me':
+        "あなたがライブ中：緑の波",
+    'h667_wave_friend':
+        "友だちがライブ中：白い波",
     'h667_wave_tap':
-        "子犬をタップすると、地図がまっすぐ友だちへ。何人もいるときは一覧から選べます。",
+        "子犬をタップすると、ライブ中の友だちが見えて選べます。選ばなければ、地図は自分の場所のままです。",
     'h667_wave_set':
         "この合図はここで変えられます：{path}。",
     'h667_walk_b':
@@ -1908,13 +1908,13 @@ const Map<String, Map<String, String>> help667I18n =
     'h667_wave_t':
         "Szczeniak cię woła",
     'h667_wave_b':
-        "Znajomy wyszedł na spacer? Wokół szczeniaka w menu poruszają się fale. Tak samo, gdy to ty jesteś na żywo.",
-    'h667_wave_off':
-        "W innych miejscach aplikacji: fale kremowe",
-    'h667_wave_on':
-        "Na PawMap: fale zielone",
+        "Znajomy wyszedł na spacer? Wokół szczeniaka w menu poruszają się białe fale. Gdy to ty jesteś na żywo, są zielone. Oboje? Widzisz dwa kolory.",
+    'h667_wave_me':
+        "Jesteś na żywo: zielone fale",
+    'h667_wave_friend':
+        "Znajomy jest na żywo: białe fale",
     'h667_wave_tap':
-        "Dotknij szczeniaka: mapa leci prosto do znajomego. Jest ich kilku? Wybierz z listy.",
+        "Dotknij szczeniaka: widzisz, kto jest na żywo, i wybierasz. W przeciwnym razie mapa zostaje na tobie.",
     'h667_wave_set':
         "Ten sygnał ustawisz tutaj: {path}.",
     'h667_walk_b':

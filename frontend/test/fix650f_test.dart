@@ -384,11 +384,18 @@ void main() {
       expect(find.ancestor(of: box, matching: find.byType(IgnorePointer)), findsWidgets);
       // Voile posé : l'heure devient sombre sur un voile clair.
       final region = find.ancestor(of: box, matching: find.byType(AnnotatedRegion<SystemUiOverlayStyle>));
-      expect(tester.widget<AnnotatedRegion<SystemUiOverlayStyle>>(region.first).value, SystemUiOverlayStyle.dark);
+      // 667 — les DEUX champs : Android (icônes) et iOS (fond).
+      final SystemUiOverlayStyle posed = tester.widget<AnnotatedRegion<SystemUiOverlayStyle>>(region.first).value;
+      expect(posed.statusBarIconBrightness, Brightness.dark);
+      expect(posed.statusBarBrightness, Brightness.light);
     });
     test('icônes de la barre lisibles sur le voile', () {
-      expect(StatusBarVeil650.overlayFor(const Color(0xFFF5F8FF)), SystemUiOverlayStyle.dark);
-      expect(StatusBarVeil650.overlayFor(const Color(0xFF101522)), SystemUiOverlayStyle.light);
+      final SystemUiOverlayStyle pale = StatusBarVeil650.overlayFor(const Color(0xFFF5F8FF));
+      expect(pale.statusBarIconBrightness, Brightness.dark);
+      expect(pale.statusBarBrightness, Brightness.light);
+      final SystemUiOverlayStyle ink = StatusBarVeil650.overlayFor(const Color(0xFF101522));
+      expect(ink.statusBarIconBrightness, Brightness.light);
+      expect(ink.statusBarBrightness, Brightness.dark);
     });
   });
 }

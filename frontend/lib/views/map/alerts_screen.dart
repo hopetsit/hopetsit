@@ -217,7 +217,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
       buf.writeln('');
       buf.writeln('━━━ MES REPORTS (${mine.length}) ━━━');
       if (mine.isEmpty) {
-        buf.writeln('Aucun report cree par moi.');
+        buf.writeln('Aucun report créé par moi.');
       }
       for (final f in mine) {
         if (f is! Map) continue;

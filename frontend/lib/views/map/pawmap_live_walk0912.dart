@@ -17,12 +17,12 @@
 // GET /walks/pawmap toutes les 60 s). Les permissions de position sont celles
 // du partage existant (même demande que `LiveShareStarter`), rien de plus.
 //
-// Montage : UN point d'insertion dans `paw_map_screen.dart` (en-tête flottant,
-// sous les cartes de focus / demande d'ami) : `PawMapLiveWalk0912(role: _role)`.
+// Montage (667) : la barre Direct du bas de la PawMap montre l'état le plus
+// important (widgets/pawmap_direct667.dart) ; les cartes de ce fichier vivent
+// dans la feuille « Direct », une par réservation.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
 
@@ -30,10 +30,12 @@ import 'package:hopetsit/data/network/api_client.dart';
 import 'package:hopetsit/data/network/api_endpoints.dart';
 import 'package:hopetsit/data/network/api_exception.dart';
 import 'package:hopetsit/services/socket_service.dart';
-import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/pawmap_theme.dart';
+import 'package:hopetsit/views/map/widgets/pawmap_chrome667.dart';
+import 'package:hopetsit/views/map/widgets/pawmap_direct667.dart' show showPawStopDirect667;
+import 'package:hopetsit/views/map/widgets/pawmap_line667.dart';
 import 'package:hopetsit/views/pet_owner/walk/live_walk_map_screen.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
-import 'package:hopetsit/widgets/paw_button_kit.dart';
 
 /// Route d'état pour la PawMap (3 profils).
 const String kLiveWalkPawmapPath0912 = '/walks/pawmap';
@@ -376,8 +378,21 @@ class LiveWalk0912Controller extends GetxController {
 // Widget branché (PawMap)
 // ─────────────────────────────────────────────────────────────────────────────
 
+/// Ce que la barre Direct lit ; `controller` est null sans compte.
+typedef PawLiveWalkData667 = ({
+  List<LiveWalkItem0912> items,
+  Set<String> busy,
+  Set<String> dismissed,
+  DateTime now,
+  LiveWalk0912Controller? controller,
+});
+
 class PawMapLiveWalk0912 extends StatefulWidget {
-  const PawMapLiveWalk0912({super.key, required this.role});
+  const PawMapLiveWalk0912({super.key, required this.role, this.builder});
+
+  /// 667 — la barre Direct de la carte : même contrôleur, rendu libre. Sans lui,
+  /// une carte par réservation (feuille « Direct »).
+  final Widget Function(BuildContext context, PawLiveWalkData667 data)? builder;
 
   /// Rôle actif : 'owner' | 'sitter' | 'walker' ('' = invité → rien).
   final String role;
@@ -426,10 +441,30 @@ class _PawMapLiveWalk0912State extends State<PawMapLiveWalk0912> {
     super.dispose();
   }
 
+  /// 667 (pack « trois rôles ») — arrêt CONFIRMÉ : un appui perdu ne coupe pas
+  /// la promenade suivie par le propriétaire.
+  Future<void> _confirmStop667(LiveWalk0912Controller c, LiveWalkItem0912 i) async {
+    final String? walkId = i.walk?.id;
+    if (walkId == null) return;
+    final bool ok = await showPawStopDirect667(context,
+        name: i.petLabel.isEmpty ? 'live0912_live'.tr : i.petLabel);
+    if (ok) await c.stop(i.bookingId, walkId);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final c = _c;
-    if (c == null || !_known) return const SizedBox.shrink();
+    final c = _known ? _c : null;
+    final builder = widget.builder;
+    if (builder != null) {
+      return Obx(() => builder(context, (
+            items: c?.items.toList() ?? const <LiveWalkItem0912>[],
+            busy: c?.busy.toSet() ?? const <String>{},
+            dismissed: c?.dismissed.toSet() ?? const <String>{},
+            now: c?.clock.value ?? DateTime.now(),
+            controller: c,
+          )));
+    }
+    if (c == null) return const SizedBox.shrink();
     return Obx(() {
       // Lecture DIRECTE des .value (règle d'or GetX).
       final list = c.items.toList();
@@ -443,7 +478,7 @@ class _PawMapLiveWalk0912State extends State<PawMapLiveWalk0912> {
         dismissed: dismissed,
         now: now,
         onStart: (i) => unawaited(c.start(i.bookingId)),
-        onStop: (i) => unawaited(c.stop(i.bookingId, i.walk!.id)),
+        onStop: (i) => unawaited(_confirmStop667(c, i)),
         onResume: (i) => unawaited(c.resume(i.bookingId, i.walk!.id)),
         onWatch: c.watch,
         onDismiss: (i) => c.dismiss(i.bookingId),
@@ -484,8 +519,9 @@ class PawMapLiveWalkCard0912 extends StatelessWidget {
 
   bool get _provider => role == 'sitter' || role == 'walker';
 
-  static const Color _liveRed = Color(0xFFE63131);
-
+  // 667 (PAM, pack « trois rôles », 03-Direct) — une carte par réservation ET
+  // animal, dans la feuille « Direct » : pastille d'état, nom, phrase, Rex,
+  // puis les boutons. Mêmes actions et mêmes clés qu'avant.
   @override
   Widget build(BuildContext context) {
     final shown = items.where((i) {
@@ -495,143 +531,151 @@ class PawMapLiveWalkCard0912 extends StatelessWidget {
     }).take(3).toList();
     if (shown.isEmpty) return const SizedBox.shrink();
     final several = shown.length > 1;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(66.w, 8.h, 66.w, 0),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final i in shown) ...[
-            _card(context, i, several),
-            SizedBox(height: 6.h),
-          ],
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final i in shown) ...[
+          _card(context, i, several),
+          const SizedBox(height: 12),
         ],
-      ),
+      ],
     );
   }
 
   Widget _card(BuildContext context, LiveWalkItem0912 i, bool several) {
-    final Color accent = AppColors.roleAccent(role);
+    final bool dark = PawMapTheme.isDark(context);
     final bool loading = busy.contains(i.bookingId);
     final String pet = i.petLabel;
-    final List<Widget> rows = <Widget>[];
+    final PawTone667 roleTone = switch (role) {
+      'sitter' => PawTone667.blue,
+      'walker' => PawTone667.green,
+      _ => PawTone667.orange,
+    };
 
-    if (_provider) {
-      if (i.isLive) {
-        rows.add(_liveLine(context,
-            pet.isEmpty ? 'live0912_live'.tr : 'live0912_live_pet'.trParams({'pet': pet})));
-        if (i.walk!.signalStale) rows.add(_noPosition(context));
-        final left = _remaining(i.walk!);
-        if (left != null && left <= kLiveWalkWarnBefore0912) {
-          rows.add(_note(context, 'live0912_auto_soon'
-              .trParams({'min': '${(left.inSeconds / 60).ceil().clamp(1, 30)}'})));
-          rows.add(PawButton(
+    late final Widget flag;
+    late final String title;
+    String text = '';
+    final List<Widget> actions = <Widget>[];
+
+    if (_provider && i.isLive) {
+      flag = PawFlag667('live0912_live'.tr, PawTone667.green);
+      title = pet.isEmpty ? 'live0912_live'.tr : 'live0912_live_pet'.trParams({'pet': pet});
+      text = pawRoleLabel667(role);
+      if (i.walk!.signalStale) {
+        actions.add(PawWarn667('pm667_gps_lost'.tr));
+      }
+      final Duration? left = _remaining(i.walk!);
+      if (left != null && left <= kLiveWalkWarnBefore0912) {
+        actions
+          ..add(PawWarn667('live0912_auto_soon'
+              .trParams({'min': '${(left.inSeconds / 60).ceil().clamp(1, 30)}'})))
+          ..add(PawAct667(
             key: ValueKey<String>('live0912_resume_${i.bookingId}'),
             label: 'live0912_still_walking'.tr,
-            kind: PawButtonKind.link,
-            color: accent,
-            compact: true,
+            icon: PawLine667.check,
+            color: PawChrome667.start,
             onTap: loading ? null : () => onResume?.call(i),
           ));
-        }
-        rows.add(SizedBox(height: 6.h));
-        rows.add(PawButton(
+      }
+      actions
+        ..add(PawAct667(
           key: ValueKey<String>('live0912_stop_${i.bookingId}'),
           label: 'live0912_stop'.tr,
-          kind: PawButtonKind.danger,
-          icon: Icons.stop_rounded,
-          compact: true,
+          icon: PawLine667.stop,
+          color: PawChrome667.stop,
           loading: loading,
           onTap: () => onStop?.call(i),
-        ));
-      } else {
-        final ended = i.lastEnded;
-        if (ended != null && ended.endedByInactivity) {
-          rows.add(_endedLine(context, 'live0912_stopped_inactive'.tr));
-          rows.add(SizedBox(height: 6.h));
-        } else if (several && pet.isNotEmpty) {
-          rows.add(_note(context, 'live0912_walk_of'.trParams({'pet': pet})));
-          rows.add(SizedBox(height: 4.h));
-        }
-        final again = ended != null && ended.endedByInactivity;
-        rows.add(PawButton(
+        ))
+        ..add(Text('pm667_stop_note'.tr,
+            style: PawChrome667.text(dark, 12, color: PawChrome667.sub(dark), height: 1.4)));
+    } else if (_provider) {
+      final bool again = i.lastEnded?.endedByInactivity ?? false;
+      flag = loading
+          ? PawFlag667('pm667_starting'.tr, PawTone667.blue)
+          : again
+              ? PawFlag667('pawmap590_direct_off'.tr, PawTone667.blue)
+              : PawFlag667('pm667_paid'.tr, roleTone);
+      title = pet.isEmpty ? pawRoleLabel667(role) : pet;
+      text = loading
+          ? 'pm667_gps'.tr
+          : !i.eligible
+              ? 'live0912_not_eligible'.tr
+              : again
+                  ? 'live0912_stopped_inactive'.tr
+                  : pet.isEmpty
+                      ? ''
+                      : pawRoleLabel667(role);
+      if (i.eligible) {
+        actions.add(PawAct667(
           key: ValueKey<String>('live0912_start_${i.bookingId}'),
           label: again
               ? 'live0912_restart'.tr
               : (several && pet.isNotEmpty
                   ? 'live0912_start_pet'.trParams({'pet': pet})
                   : 'live0912_start'.tr),
-          color: accent,
-          icon: Icons.podcasts_rounded,
-          compact: true,
+          icon: again ? PawLine667.refresh : PawLine667.radio,
+          color: again ? PawChrome667.again : PawChrome667.start,
           loading: loading,
-          enabled: i.eligible,
-          disabledReason: 'live0912_not_eligible'.tr,
           onTap: () => onStart?.call(i),
         ));
       }
+    } else if (i.isLive) {
+      final bool lost = i.walk!.signalStale;
+      flag = PawFlag667('live0912_live'.tr, lost ? PawTone667.orange : PawTone667.green);
+      title = pet.isEmpty
+          ? 'live0912_owner_live_generic'.tr
+          : 'live0912_owner_live'.trParams({'pet': pet});
+      if (lost) actions.add(PawWarn667('pm667_owner_wait'.tr));
+      actions.add(PawAct667(
+        key: ValueKey<String>('live0912_watch_${i.bookingId}'),
+        label: 'live0912_watch'.tr,
+        icon: PawLine667.map,
+        color: PawChrome667.watch,
+        onTap: () => onWatch?.call(i),
+      ));
     } else {
-      if (i.isLive) {
-        rows.add(_liveLine(
-            context,
-            pet.isEmpty
-                ? 'live0912_owner_live_generic'.tr
-                : 'live0912_owner_live'.trParams({'pet': pet})));
-        if (i.walk!.signalStale) rows.add(_noPosition(context));
-        rows.add(SizedBox(height: 6.h));
-        rows.add(PawButton(
-          key: ValueKey<String>('live0912_watch_${i.bookingId}'),
-          label: 'live0912_watch'.tr,
-          color: accent,
-          icon: Icons.map_rounded,
-          compact: true,
-          onTap: () => onWatch?.call(i),
-        ));
-      } else {
-        rows.add(Row(
-          children: [
-            Expanded(
-              child: _endedLine(
-                  context,
-                  i.lastEnded!.endedByInactivity
-                      ? 'live0912_stopped_inactive'.tr
-                      : 'live0912_stopped'.tr),
-            ),
-            Semantics(
-              button: true,
-              label: 'live0912_close'.tr,
-              child: GestureDetector(
-                key: ValueKey<String>('live0912_close_${i.bookingId}'),
-                behavior: HitTestBehavior.opaque,
-                onTap: () => onDismiss?.call(i),
-                child: SizedBox(
-                  width: 44,
-                  height: 44,
-                  child: Icon(Icons.close_rounded,
-                      size: 20.sp, color: AppColors.textSecondary(context)),
-                ),
-              ),
-            ),
-          ],
-        ));
-      }
+      final bool auto = i.lastEnded!.endedByInactivity;
+      flag = PawFlag667(pet.isEmpty ? 'pawmap590_direct_off'.tr : pet, PawTone667.blue);
+      title = auto ? 'live0912_stopped_inactive'.tr : 'live0912_stopped'.tr;
+      text = 'pm667_owner_end_body'.tr;
+      actions.add(PawAct667(
+        key: ValueKey<String>('live0912_close_${i.bookingId}'),
+        label: 'live0912_close'.tr,
+        color: PawChrome667.watch,
+        onTap: () => onDismiss?.call(i),
+      ));
     }
 
-    return Container(
+    return Semantics(
       key: ValueKey<String>('live0912_card_${i.bookingId}'),
-      width: double.infinity,
-      padding: EdgeInsets.fromLTRB(12.w, 10.h, 12.w, 10.h),
-      decoration: BoxDecoration(
-        color: AppColors.card(context),
-        borderRadius: BorderRadius.circular(18.r),
-        border: Border.all(
-            color: i.isLive ? _liveRed.withValues(alpha: 0.55) : accent.withValues(alpha: 0.35),
-            width: 1.4),
-        boxShadow: AppColors.cardShadow(context),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: rows,
+      container: true,
+      explicitChildNodes: true,
+      liveRegion: true,
+      child: PawCard667(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  flag,
+                  const SizedBox(height: 9),
+                  Text(title, style: PawChrome667.title(dark, 17, height: 1.25)),
+                  if (text.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(text,
+                        style: PawChrome667.text(dark, 13,
+                            color: PawChrome667.sub(dark), height: 1.4)),
+                  ],
+                ]),
+              ),
+              const SizedBox(width: 8),
+              Image.asset(kRex667, width: 56, height: 56, excludeFromSemantics: true),
+            ]),
+            for (final w in actions) ...[const SizedBox(height: 10), w],
+          ],
+        ),
       ),
     );
   }
@@ -642,79 +686,8 @@ class PawMapLiveWalkCard0912 extends StatelessWidget {
     final d = exp.difference(now ?? DateTime.now());
     return d.isNegative ? Duration.zero : d;
   }
-
-  // Point rouge FIXE + texte : l'état ne repose jamais sur la couleur seule,
-  // et rien ne clignote (réduction des animations respectée d'office).
-  Widget _liveLine(BuildContext context, String text) => Semantics(
-        liveRegion: true,
-        child: Row(
-          children: [
-            Container(
-              width: 10.w,
-              height: 10.w,
-              decoration: const BoxDecoration(color: _liveRed, shape: BoxShape.circle),
-            ),
-            SizedBox(width: 8.w),
-            Expanded(
-              child: Text(
-                text,
-                style: TextStyle(
-                  fontSize: 13.5.sp,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary(context),
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-
-  Widget _noPosition(BuildContext context) => Padding(
-        padding: EdgeInsets.only(top: 4.h),
-        child: Row(
-          children: [
-            Icon(Icons.location_off_rounded, size: 15.sp, color: const Color(0xFFBA3408)),
-            SizedBox(width: 6.w),
-            Expanded(
-              child: Text(
-                'live0912_no_position'.tr,
-                style: TextStyle(
-                  fontSize: 12.sp,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary(context),
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-
-  Widget _endedLine(BuildContext context, String text) => Semantics(
-        liveRegion: true,
-        child: Row(
-          children: [
-            Icon(Icons.stop_circle_outlined,
-                size: 17.sp, color: AppColors.textSecondary(context)),
-            SizedBox(width: 6.w),
-            Expanded(
-              child: Text(
-                text,
-                style: TextStyle(
-                  fontSize: 12.5.sp,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary(context),
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-
-  Widget _note(BuildContext context, String text) => Padding(
-        padding: EdgeInsets.only(top: 4.h),
-        child: Text(
-          text,
-          style: TextStyle(fontSize: 12.sp, color: AppColors.textSecondary(context)),
-        ),
-      );
 }
+
+/// « Gardien » / « Promeneur » sous le nom de l'animal.
+String pawRoleLabel667(String role) =>
+    role == 'sitter' ? 'pm667_role_sitter'.tr : 'pm667_role_walker'.tr;

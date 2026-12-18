@@ -20,8 +20,7 @@ String placePetKey667(List<String> types, int count) {
   return 'place667_pet';
 }
 
-/// La phrase, ou '' (promenade : la prise en charge est déjà écrite ailleurs ;
-/// lieu inconnu). Pure, hors traductions.
+/// La phrase, ou '' (lieu inconnu, point de rendez-vous). Pure, hors traductions.
 String placeSentence667({
   required String? serviceType,
   required String? serviceLocation,
@@ -31,9 +30,16 @@ String placeSentence667({
   int petCount = 1,
 }) {
   final family = serviceLocationFamily(serviceType);
-  if (family == null || family == ServiceLocationFamily.walk) return '';
+  if (family == null) return '';
   final raw = (serviceLocation ?? '').trim().toLowerCase();
   final name = ownerFirst.trim();
+  // 667 (maquettes v2) — promenade : « Départ de chez Camille », seulement quand
+  // le propriétaire a vraiment choisi la prise en charge chez lui. Un point de
+  // rendez-vous reste dit ailleurs (masqué avant la réservation).
+  if (family == ServiceLocationFamily.walk) {
+    if (raw != 'pickup' || !chosen || name.isEmpty) return '';
+    return 'place667_walk_pickup'.tr.replaceAll('{name}', name);
+  }
   final String key;
   if (family == ServiceLocationFamily.visit) {
     key = 'place667_visit';

@@ -254,13 +254,15 @@ class _VoiceMessagePlayerState extends State<VoiceMessagePlayer> {
         children: [
           GestureDetector(
             onTap: _toggle,
+            // 667 — bouton rond des maquettes : sur ma bulle (dégradé), rond
+            // blanc et icône du rôle ; sur la bulle reçue (crème), rond en
+            // dégradé du rôle et icône blanche.
             child: Container(
-              width: 38.w,
-              height: 38.w,
+              width: 40.w,
+              height: 40.w,
               decoration: BoxDecoration(
-                color: widget.mine
-                    ? Colors.white.withValues(alpha: 0.22)
-                    : t.softTintStrong(context),
+                color: widget.mine ? Colors.white : null,
+                gradient: widget.mine ? null : t.sentGradient,
                 shape: BoxShape.circle,
               ),
               child: _loading
@@ -268,7 +270,8 @@ class _VoiceMessagePlayerState extends State<VoiceMessagePlayer> {
                       padding: EdgeInsets.all(10.w),
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        valueColor: AlwaysStoppedAnimation<Color>(fg),
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                            widget.mine ? t.accent : Colors.white),
                       ),
                     )
                   : Icon(
@@ -277,7 +280,7 @@ class _VoiceMessagePlayerState extends State<VoiceMessagePlayer> {
                           : playing
                               ? Icons.pause_rounded
                               : Icons.play_arrow_rounded,
-                      color: fg,
+                      color: widget.mine ? t.accent : Colors.white,
                       size: 24.sp,
                     ),
             ),

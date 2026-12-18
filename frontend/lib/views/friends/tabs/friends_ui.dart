@@ -16,6 +16,8 @@ import 'package:hopetsit/data/network/api_client.dart';
 import 'package:hopetsit/models/friendship_model.dart';
 import 'package:hopetsit/services/live_map_service.dart';
 import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/chat_shared/chat667_kit.dart' show pop667;
 import 'package:hopetsit/utils/storage_keys.dart';
 import 'package:hopetsit/views/chat_shared/chat_avatar.dart';
 import 'package:hopetsit/utils/map_ui_state.dart';
@@ -102,7 +104,7 @@ class FriendsCard extends StatelessWidget {
         boxShadow: AppColors.cardShadow(context),
         border: tint == null
             ? null
-            : Border.all(color: tint!.withValues(alpha: 0.28), width: 1.2),
+            : Border.all(color: D667.line(context, tint!), width: 1.2),
       ),
       child: Material(
         color: Colors.transparent,
@@ -165,13 +167,12 @@ class FriendsBadge extends StatelessWidget {
     // v571 — audit mode sombre : une pastelle « fond teinté + texte de la même
     // couleur » devient illisible sur une carte sombre (ambre #B45309 ≈ 2,4:1).
     // En sombre : fond un peu plus dense et texte éclairci. Clair inchangé.
-    final bool isDark = Theme.of(context).brightness == Brightness.dark;
-    final Color fg =
-        isDark ? Color.lerp(color, Colors.white, 0.45)! : color;
+    // 667 — teinte opaque et texte lisible (4,5), clair comme sombre.
+    final Color fg = D667.onTint(context, color);
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
       decoration: BoxDecoration(
-        color: AppColors.softTint(color, isDark ? 0.18 : 0.12),
+        color: D667.tint(context, color),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
@@ -197,6 +198,13 @@ class FriendsBadge extends StatelessWidget {
 }
 
 /// Compteur rond (onglet Demandes, en-têtes de section).
+/// 667 — fond plein sous un texte blanc : la nuance foncée de la couleur
+/// (4,5 et plus), jamais l'orange ou le rose trop clairs.
+Color solidFill667(Color c) {
+  final Color full = AppColors.textFor(c);
+  return full.computeLuminance() > 0.18 ? D667.of(c).onTint : full;
+}
+
 class FriendsCountDot extends StatelessWidget {
   const FriendsCountDot({super.key, required this.count, required this.color});
   final int count;
@@ -208,7 +216,7 @@ class FriendsCountDot extends StatelessWidget {
       padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 1.5.h),
       constraints: BoxConstraints(minWidth: 18.w),
       decoration: BoxDecoration(
-        color: color,
+        color: solidFill667(color),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
@@ -247,14 +255,8 @@ class FriendsSectionHeader extends StatelessWidget {
       child: Row(
         children: [
           Flexible(
-            child: OneLine657(child: InterText(
-              text: title.toUpperCase(),
-              fontSize: 11.5.sp,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.6,
-              color: AppColors.textSecondary(context),
-              maxLines: 1,
-            )),
+            // 667 — titre de section Poppins, sans capitales.
+            child: Text(title, maxLines: 2, style: pop667(size: 16, color: D667.ink(context))),
           ),
           if (count != null && count! > 0) ...[
             SizedBox(width: 8.w),
@@ -315,7 +317,7 @@ class FriendsSearchField extends StatelessWidget {
           border: InputBorder.none,
           hintText: hint,
           hintStyle: TextStyle(fontSize: 13.5.sp, color: AppColors.textSecondary(context)),
-          prefixIcon: Icon(Icons.search_rounded, color: accent, size: 20.sp),
+          prefixIcon: Icon(Icons.search_rounded, color: D667.accent(context, accent), size: 20.sp),
           suffixIcon: loading
               ? Padding(
                   padding: EdgeInsets.all(13.w),
@@ -380,12 +382,10 @@ class FriendsPillButton extends StatelessWidget {
     // v571 — mode sombre : la variante teintée (texte = `color` sur `color` à
     // 10 %) manque de contraste sur une carte sombre → texte éclairci et fond
     // un peu plus dense. La variante pleine (blanc sur couleur) ne bouge pas.
-    final bool isDark = Theme.of(context).brightness == Brightness.dark;
-    final fg = filled
-        ? Colors.white
-        : (isDark ? Color.lerp(color, Colors.white, 0.40)! : color);
-    final bg =
-        filled ? color : color.withValues(alpha: isDark ? 0.16 : 0.10);
+    // 667 (lot A) — teinte pâle opaque et son texte (4,5 et plus), plein du
+    // rôle assez foncé pour un texte blanc. Plus d'alpha (gris sur crème).
+    final fg = filled ? Colors.white : D667.onTint(context, color);
+    final bg = filled ? solidFill667(color) : D667.tint(context, color);
     return Opacity(
       opacity: enabled || loading ? 1 : 0.55,
       child: Material(
@@ -443,7 +443,7 @@ class FriendsSkeletonList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final base = AppColors.divider(context);
+    final base = D667.quiet(context); // 667 — crème foncée, jamais grise
     Widget bar(double w, double h) => Container(
           width: w,
           height: h,
@@ -566,10 +566,10 @@ Future<bool> confirmFriendsAction(
             width: 56.w,
             height: 56.w,
             decoration: BoxDecoration(
-              color: AppColors.softTint(c, 0.10),
+              color: D667.tint(ctx, c),
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, color: c, size: 26.sp),
+            child: Icon(icon, color: D667.onTint(ctx, c), size: 26.sp),
           ),
           SizedBox(height: 12.h),
           PoppinsText(
@@ -633,10 +633,10 @@ class FriendsSheetHeader extends StatelessWidget {
               width: 36.w,
               height: 36.w,
               decoration: BoxDecoration(
-                color: AppColors.softTint(color, 0.12),
+                color: D667.tint(context, color),
                 borderRadius: BorderRadius.circular(12.r),
               ),
-              child: Icon(icon, color: color, size: 19.sp),
+              child: Icon(icon, color: D667.onTint(context, color), size: 19.sp),
             ),
             SizedBox(width: 10.w),
             Expanded(

@@ -15,9 +15,9 @@ class PawMapTheme {
   PawMapTheme._();
 
   // ── Maquette ────────────────────────────────────────────────────────────
-  static const Color ink = Color(0xFF210702);
-  static const Color sub = Color(0xFF8C5640);
-  static const Color bg = Color(0xFFFFEEE2);
+  static const Color ink = Color(0xFF2B1712); // 667 — pack « trois rôles »
+  static const Color sub = Color(0xFF795549);
+  static const Color bg = Color(0xFFFFFAF1);
   static const Color mapBg = Color(0xFFFFEDCC);
   static const Color border = Color(0x12210702); // rgba(23,19,15,.07)
   static const Color accent = Color(0xFFE53715); // v592 — Daniel : « l'orange foncé, pas clair » (ex-D83C28)
@@ -28,8 +28,8 @@ class PawMapTheme {
 
   // ── Couleurs produit conservées (consigne Daniel) ───────────────────────
   static const Color owner = Color(0xFFE53715); // propriétaire
-  static const Color sitter = Color(0xFF2B6AFD); // gardien
-  static const Color walker = Color(0xFF078A3C); // promeneur
+  static const Color sitter = Color(0xFF255BE0); // gardien
+  static const Color walker = Color(0xFF058547); // promeneur
   static const Color pawFollow = Color(0xFFE02F68); // PawFollow / PawFamily
   static const Color pawSpot = Color(0xFFE28800); // PawSpot
 
@@ -60,14 +60,27 @@ class PawMapTheme {
   // Ce qui suit ne concerne QUE les surfaces posées par-dessus la carte
   // (panneau des filtres, cartes, bandeaux) et les feuilles/écrans annexes :
   // en sombre, un panneau crème avec du texte `ink` était illisible.
-  static const Color inkDark = Color(0xFFFFEDE1);
-  static const Color subDark = Color(0xFFCEA18C);
-  static const Color bgDark = Color(0xFF210702); // fond de feuille / d'écran
-  static const Color panelDark = Color(0xFF321E18); // panneau, carte, pilule
-  static const Color borderDarkTone = Color(0x33FFFFFF);
+  static const Color inkDark = Color(0xFFFFF7F0);
+  static const Color subDark = Color(0xFFEBCBBB);
+  static const Color bgDark = Color(0xFF38241F); // fond de feuille / d'écran
+  static const Color panelDark = Color(0xFF49342F); // panneau, carte, pilule
+  static const Color borderDarkTone = Color(0xFF654736);
+
+  /// 667 — l'écran carte, tant que SA carte est en mode nuit : ses commandes et
+  /// ses feuilles passent en nuit avec elle, même si l'app est en thème clair.
+  static BuildContext? nightContext;
 
   static bool isDark(BuildContext context) =>
+      identical(context, nightContext) ||
       Theme.of(context).brightness == Brightness.dark;
+
+  /// 667 — aplat teinté selon CE contexte. `AppColors.softTint` demande le thème
+  /// de l'app entière : sur une carte de nuit avec une app claire, il posait un
+  /// fond pâle sous un texte blanc (illisible, vu au banc le 17/12).
+  static Color softOn(BuildContext context, Color accent, double alpha) =>
+      isDark(context)
+          ? AppColors.nightTint(accent, alpha)
+          : AppColors.softTint(accent, alpha);
 
   /// Texte principal d'un panneau (noir en clair, presque blanc en sombre).
   static Color inkOn(BuildContext context) => isDark(context) ? inkDark : ink;
@@ -229,22 +242,32 @@ class PawMapTheme {
         ]
       : pillShadow;
 
-  /// Police de la PawMap et de ses sous-pages (666 : Poppins, la police de la charte).
-  /// Le reste de l'app garde ses polices existantes.
+  /// Police de la PawMap et de ses sous-pages. 667 (pack « trois rôles ») :
+  /// Poppins pour les titres (15 et plus, gras), Inter pour le texte.
   static TextStyle font({
     required double size,
     FontWeight weight = FontWeight.w600,
     Color color = ink,
     double? height,
     double letterSpacing = 0,
-  }) =>
-      GoogleFonts.poppins(
-        fontSize: size,
-        fontWeight: weight,
-        color: color,
-        height: height,
-        letterSpacing: letterSpacing,
-      );
+  }) {
+    final bool title = size >= 15 && weight.value >= 700;
+    return title
+        ? GoogleFonts.poppins(
+            fontSize: size,
+            fontWeight: FontWeight.w700,
+            color: color,
+            height: height,
+            letterSpacing: letterSpacing == 0 ? -0.3 : letterSpacing,
+          )
+        : GoogleFonts.inter(
+            fontSize: size,
+            fontWeight: weight,
+            color: color,
+            height: height,
+            letterSpacing: letterSpacing,
+          );
+  }
 
   /// Même police, mais la couleur par défaut suit le thème (`inkOn`).
   /// À utiliser dans les panneaux et feuilles, pas sur la carte elle-même.
@@ -256,9 +279,9 @@ class PawMapTheme {
     double? height,
     double letterSpacing = 0,
   }) =>
-      GoogleFonts.poppins(
-        fontSize: size,
-        fontWeight: weight,
+      font(
+        size: size,
+        weight: weight,
         color: color ?? inkOn(context),
         height: height,
         letterSpacing: letterSpacing,

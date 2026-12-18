@@ -1,6 +1,7 @@
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:flutter/services.dart';
@@ -164,6 +165,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
           ),
         ],
       ),
+      barrierColor: D667.veilOf(context), // 667 — voile brun
     );
     if (ok == true) {
       await controller.deleteReview();

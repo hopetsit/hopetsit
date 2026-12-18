@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/dates_notice667.dart';
 import 'package:hopetsit/utils/units657.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:hopetsit/controllers/home_controller.dart';
@@ -594,6 +595,7 @@ class PublishReservationRequestController extends GetxController {
       currency: targetProvider?.currency,
       providerId: targetProvider?.id,
       providerRole: targetProvider?.role,
+      dayOnly: isDatesTbd || isDatesApprox ? null : anytime661, // 667 — même règle qu'à la publication
     );
     final res = await fetchEstimate620(Get.find<ApiClient>(), body);
     if (seq != _estimateSeq) return; // une demande plus récente est partie
@@ -612,6 +614,7 @@ class PublishReservationRequestController extends GetxController {
         currency: targetProvider?.currency,
         providerId: targetProvider?.id,
         providerRole: targetProvider?.role,
+        dayOnly: isDatesTbd || isDatesApprox ? null : anytime661,
       );
   final RxnString houseSittingVenue = RxnString();
   /// Sprint 5 UI step 1 — service location ('at_owner' | 'at_sitter' | 'both').
@@ -1897,7 +1900,7 @@ class PublishReservationRequestController extends GetxController {
           if (userLat.value != null) 'lat': userLat.value,
           if (userLng.value != null) 'lng': userLng.value,
         };
-        await _postRepository.updatePost(
+        final Map<String, dynamic> res667 = await _postRepository.updatePost(
           editPostId,
           body: body,
           startDate: start,
@@ -1924,7 +1927,9 @@ class PublishReservationRequestController extends GetxController {
           ownerNoCar: ownerNoCar.value,
           foodProvided: foodProvidedWire, // 639 — seulement si touché
           animalTypes: speciesToSend,
-          animalCount: countToSend,
+          // 667 — le nombre suit les fiches cochées (une demande née « 2 chiens »
+          // sans fiche gardait 2 après le choix d'un seul animal).
+          animalCount: countToSend ?? petIdsList.length,
         );
 
         // v449 — Daniel : « modifier l'annonce MÊME les photos ». Si l'owner a
@@ -1940,10 +1945,11 @@ class PublishReservationRequestController extends GetxController {
         }
 
         await _refreshFeedsAfterPublish();
+        await acknowledgeDates667(res667); // 667 — nouveau compte, nouveau prix : lus avant de continuer
 
         CustomSnackbar.showSuccess(
           title: 'common_success'.tr,
-          message: 'edit_post_saved'.tr,
+          message: <String>['edit_post_saved'.tr, datesNotice667(res667)].where((String x) => x.isNotEmpty).join(' '),
         );
         Get.back();
         return;
@@ -2115,9 +2121,10 @@ class PublishReservationRequestController extends GetxController {
       if (code663 == 'START_IN_PAST') pastError663.value = true;
       CustomSnackbar.showError(
         title: 'common_error'.tr,
-        message: error.message.isNotEmpty
-            ? error.message
-            : 'publish_request_error'.tr,
+        // 667 — déjà payée : la phrase simple, jamais l'anglais du serveur.
+        message: postLockedText667(error).isNotEmpty
+            ? postLockedText667(error)
+            : (error.message.isNotEmpty ? error.message : 'publish_request_error'.tr),
       );
     } on ApiTimeoutException {
       // 663 — la demande est peut-être arrivée : au renvoi, le serveur le dira (409) au lieu d'en créer une 2e.

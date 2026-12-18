@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -299,14 +300,16 @@ class _WalletScreenState extends State<WalletScreen> {
   Widget _heldFundsBanner() {
     return Container(
       padding: EdgeInsets.all(14.w),
+      // 667 (essai Android, p_61) — teinte du rôle et son texte (contraste
+      // ≥ 4,5 en clair et en sombre) ; la règle des 48 h est dans le texte.
       decoration: BoxDecoration(
-        color: AppColors.softTint(_roleColor, 0.08),
+        color: D667.tint(context, _roleColor),
         borderRadius: BorderRadius.circular(16.r),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.lock_clock_rounded, color: _roleColor, size: 20.sp),
+          Icon(Icons.lock_clock_rounded, color: D667.onTint(context, _roleColor), size: 20.sp),
           SizedBox(width: 10.w),
           Expanded(
             child: Column(
@@ -324,7 +327,7 @@ class _WalletScreenState extends State<WalletScreen> {
                     fontSize: 13.sp,
                     height: 1.4,
                     fontWeight: FontWeight.w700,
-                    color: _roleColor,
+                    color: D667.onTint(context, _roleColor),
                     maxLines: 3,
                   ),
                   SizedBox(height: 4.h),
@@ -333,7 +336,7 @@ class _WalletScreenState extends State<WalletScreen> {
                   text: 'wallet_held_funds_info'.tr,
                   fontSize: 12.sp,
                   height: 1.4,
-                  color: AppColors.textSecondary(context),
+                  color: D667.ink(context),
                   maxLines: 6,
                 ),
               ],
@@ -361,7 +364,7 @@ class _WalletScreenState extends State<WalletScreen> {
                     CustomSnackbar.showWarning(
                       title: 'wallet_withdraw_button'.tr,
                       message: 'wallet_withdraw_min_required'.trParams({
-                        'amount': CurrencyHelper.number(_minWithdrawal), // 624
+                        'amount': CurrencyHelper.format(_currency, _minWithdrawal), // 18/12 : devise du compte, plus de « € » dans le texte
                       }),
                     );
                   },
@@ -395,7 +398,9 @@ class _WalletScreenState extends State<WalletScreen> {
       child: Container(
         height: 52.h,
         decoration: BoxDecoration(
-          color: primary ? _roleColor : AppColors.softTint(_roleColor, 0.10),
+          // 18/12 (contrôle 667) — bouton secondaire : teinte pâle du kit et son
+          // texte foncé (« Dépenser » en bleu brut faisait 4,02 sur le bleu pâle).
+          color: primary ? _roleColor : D667.tint(context, _roleColor),
           borderRadius: BorderRadius.circular(16.r),
         ),
         child: Row(
@@ -403,14 +408,14 @@ class _WalletScreenState extends State<WalletScreen> {
           children: [
             Icon(icon,
                 size: 18.sp,
-                color: primary ? Colors.white : _roleColor),
+                color: primary ? Colors.white : D667.onTint(context, _roleColor)),
             SizedBox(width: 8.w),
             Flexible(
               child: OneLine657(child: PoppinsText(
                 text: label,
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w700,
-                color: primary ? Colors.white : _roleColor,
+                color: primary ? Colors.white : D667.onTint(context, _roleColor),
                 maxLines: 1,
               )),
             ),
@@ -647,7 +652,7 @@ class _WithdrawSheetState extends State<_WithdrawSheet> {
       CustomSnackbar.showError(
         title: 'common_error',
         message: 'wallet_amount_min'
-            .trParams({'min': CurrencyHelper.number(widget.minWithdrawal)}), // 624
+            .trParams({'min': CurrencyHelper.format(widget.currency, widget.minWithdrawal)}), // 624
         cause: 'withdraw_amount_min',
       );
       return;
@@ -727,7 +732,7 @@ class _WithdrawSheetState extends State<_WithdrawSheet> {
         CustomSnackbar.showError(
           title: 'common_error',
           message: 'wallet_amount_min'
-              .trParams({'min': CurrencyHelper.number(widget.minWithdrawal)}),
+              .trParams({'min': CurrencyHelper.format(widget.currency, widget.minWithdrawal)}),
           cause: e,
         );
       } else if (code == 'AMOUNT_MUST_BE_WHOLE') {

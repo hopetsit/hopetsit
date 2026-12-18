@@ -9,9 +9,8 @@ import 'package:hopetsit/utils/app_colors.dart';
 import 'package:firebase_messaging/firebase_messaging.dart'
     show AuthorizationStatus;
 import 'package:flutter/material.dart';
-import 'package:hopetsit/views/pet_owner/reservation_request/widgets/pub662_kit.dart';
 import 'package:hopetsit/widgets/ui661.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:hopetsit/views/pet_owner/reservation_request/widgets/pub662_kit.dart' show Link662;
 import 'package:get/get.dart';
 import 'package:hopetsit/controllers/posts_controller.dart';
 import 'package:hopetsit/controllers/quick_request649.dart';
@@ -19,9 +18,11 @@ import 'package:hopetsit/services/firebase_analytics_service.dart';
 import 'package:hopetsit/services/location_service.dart';
 import 'package:hopetsit/services/meta_events_service.dart';
 import 'package:hopetsit/services/push_notification_service.dart';
-import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/views/guest/need649_screen.dart' show countryName650;
-import 'package:hopetsit/widgets/app_text.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/auth/widgets/entry667.dart';
+import 'package:hopetsit/widgets/rex667.dart';
+import 'package:hopetsit/views/chat_shared/chat667_kit.dart';
 
 /// Phrase « N gardiens prévenus » (promenade → promeneurs). Pure.
 ///
@@ -170,248 +171,145 @@ class _Published649ScreenState extends State<Published649Screen> {
 
   @override
   Widget build(BuildContext context) {
-    final ink = P662.ink(context);
-    final muted = P662.soft(context);
-    final ok = P662.on(context, P662.walker);
-    final brand = P662.accentText(context);
-    final mustAsk = _mustAsk == true;
-    final place = placeLine650(widget.done);
-    // 661 (PAM, finition) — fond ivoire du kit, sans motif de pattes.
-    return Scaffold(
-      backgroundColor: U661.bg(context, accent: P662.owner),
-      body: Backdrop661(accent: P662.owner, child: KeyedSubtree(
-        child: SafeArea(
-          child: Column(
-            children: [
+    const Color accent = AppColors.primaryColor;
+    final Color ink = D667.ink(context);
+    final Color muted = D667.soft(context);
+    final Color ok = entryOk667(context);
+    final bool mustAsk = _mustAsk == true;
+    final String place = placeLine650(widget.done);
+    // 667 — page crème, bandeau avec Rex, les trois étapes en tuiles.
+    return EntryPage667(
+      bottom: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (mustAsk) ...[
+            Primary661(
+              key: const Key('need649_notif_cta'),
+              label: 'need649_done_notif_cta'.tr,
+              accent: accent,
+              loading: _asking,
+              onTap: _asking ? null : _allow,
+            ),
+            Link662(
+              key: const Key('need649_done_later'),
+              label: 'need649_done_later'.tr,
+              color: muted,
+              onTap: _seeRequest,
+            ),
+          ] else
+            Primary661(
+              key: const Key('need649_done_see'),
+              label: 'need649_done_see'.tr,
+              accent: accent,
+              onTap: _seeRequest,
+            ),
+        ],
+      ),
+      children: [
+        const SizedBox(height: 8),
+        EntryHero667(
+          accent: AppColors.walkerAccent,
+          titleKey: const Key('need649_done_title'),
+          title: (widget.done.alreadyOnline ? 'need649_done_existing_title' : 'need649_done_title').tr,
+          subKey: const Key('need649_done_line'),
+          sub: widget.done.alreadyOnline
+              ? 'need649_done_existing_line'.tr
+              : notifiedLine649(widget.done.notified, widget.done.service),
+          pose: RexPose667.happy,
+        ),
+        if (place.isNotEmpty)
+          Container(
+            key: const Key('need650_done_place'),
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+            decoration: BoxDecoration(color: D667.card(context), borderRadius: BorderRadius.circular(18)),
+            child: Row(children: [
+              Icon(Icons.place_rounded, size: 20, color: D667.accent(context, accent)),
+              const SizedBox(width: 10),
               Expanded(
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(22.w, 36.h, 22.w, 16.h),
-                  child: Column(
+                child: Text(place, style: inter667(size: 14.5, weight: FontWeight.w700, color: ink)),
+              ),
+            ]),
+          ),
+        Container(
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+          decoration: BoxDecoration(color: D667.card(context), borderRadius: BorderRadius.circular(22)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = 1; i <= 3; i++)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Container(
-                        width: 84.w,
-                        height: 84.w,
+                        width: 26,
+                        height: 26,
                         alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: AppColors.softTint(ok, 0.14),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(Icons.check_rounded, color: ok, size: 48.sp),
+                        decoration: BoxDecoration(color: D667.tint(context, accent), shape: BoxShape.circle),
+                        child: Text('$i',
+                            style: pop667(size: 13, color: D667.onTint(context, accent))),
                       ),
-                      SizedBox(height: 18.h),
-                      PoppinsText(
-                        key: const Key('need649_done_title'),
-                        text: (widget.done.alreadyOnline
-                                ? 'need649_done_existing_title'
-                                : 'need649_done_title')
-                            .tr,
-                        fontSize: 24.sp,
-                        fontWeight: FontWeight.w800,
-                        color: ink,
-                        textAlign: TextAlign.center,
-                        maxLines: 2,
-                      ),
-                      SizedBox(height: 8.h),
-                      InterText(
-                        key: const Key('need649_done_line'),
-                        text: widget.done.alreadyOnline
-                            ? 'need649_done_existing_line'.tr
-                            : notifiedLine649(widget.done.notified, widget.done.service),
-                        fontSize: 15.sp,
-                        fontWeight: FontWeight.w600,
-                        color: ink,
-                        textAlign: TextAlign.center,
-                        maxLines: 5,
-                      ),
-                      if (place.isNotEmpty) ...[
-                        SizedBox(height: 10.h),
-                        Container(
-                          key: const Key('need650_done_place'),
-                          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 7.h),
-                          decoration: BoxDecoration(
-                            color: AppColors.softTint(brand, 0.10),
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(color: brand.withValues(alpha: 0.45)),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.place_rounded, size: 15.sp, color: brand),
-                              SizedBox(width: 6.w),
-                              Flexible(
-                                child: InterText(
-                                  text: place,
-                                  fontSize: 13.sp,
-                                  fontWeight: FontWeight.w700,
-                                  color: ink,
-                                  textAlign: TextAlign.center,
-                                  maxLines: 3,
-                                ),
-                              ),
-                            ],
+                      const SizedBox(width: 11),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 3),
+                          child: Text(
+                            // 0 gardien prévenu : on ne promet pas une réponse
+                            // « dans l'heure ». 650c — demande déjà en ligne :
+                            // le serveur ne redit pas combien de gardiens ont
+                            // été prévenus.
+                            (i == 1 ? step1Key652(widget.done) : 'need649_done_step$i').tr,
+                            style: inter667(size: 14, weight: FontWeight.w600, color: ink, height: 1.35),
                           ),
                         ),
-                      ],
-                      SizedBox(height: 22.h),
-                      _card(
-                        context,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            for (var i = 1; i <= 3; i++)
-                              Padding(
-                                padding: EdgeInsets.symmetric(vertical: 5.h),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Container(
-                                      width: 22.w,
-                                      height: 22.w,
-                                      alignment: Alignment.center,
-                                      decoration: BoxDecoration(
-                                        color: AppColors.softTint(brand, 0.14),
-                                        shape: BoxShape.circle,
-                                      ),
-                                      child: InterText(
-                                        text: '$i',
-                                        fontSize: 12.sp,
-                                        fontWeight: FontWeight.w800,
-                                        color: brand,
-                                      ),
-                                    ),
-                                    SizedBox(width: 10.w),
-                                    Expanded(
-                                      child: InterText(
-                                        // 0 gardien prévenu : on ne promet
-                                        // pas une réponse « dans l'heure ».
-                                        // 650c — demande déjà en ligne : le
-                                        // serveur ne redit pas combien de
-                                        // gardiens ont été prévenus.
-                                        text: (i == 1
-                                                ? step1Key652(widget.done)
-                                                : 'need649_done_step$i')
-                                            .tr,
-                                        fontSize: 13.5.sp,
-                                        fontWeight: FontWeight.w600,
-                                        color: ink,
-                                        maxLines: 3,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                          ],
-                        ),
                       ),
-                      SizedBox(height: 14.h),
-                      if (mustAsk)
-                        _card(
-                          context,
-                          key: const Key('need649_notif_card'),
-                          border: brand,
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              // Lot 8 (ZOE P3 n°12) — icône de la maison, plus d'émoji.
-                              Icon(Icons.notifications_active_rounded, size: 24.sp, color: brand),
-                              SizedBox(width: 10.w),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    PoppinsText(
-                                      text: 'need649_done_notif_title'.tr,
-                                      fontSize: 14.5.sp,
-                                      fontWeight: FontWeight.w700,
-                                      color: ink,
-                                      maxLines: 3,
-                                    ),
-                                    SizedBox(height: 4.h),
-                                    InterText(
-                                      text: 'need649_done_notif_sub'.tr,
-                                      fontSize: 12.5.sp,
-                                      color: muted,
-                                      maxLines: 4,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        )
-                      else if (_granted)
-                        Row(
-                          key: const Key('need649_notif_on'),
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.notifications_active_rounded, color: ok, size: 18.sp),
-                            SizedBox(width: 6.w),
-                            Flexible(
-                              child: InterText(
-                                text: 'need649_done_notif_on'.tr,
-                                fontSize: 12.5.sp,
-                                fontWeight: FontWeight.w600,
-                                color: ok,
-                                maxLines: 3,
-                              ),
-                            ),
-                          ],
-                        ),
                     ],
                   ),
                 ),
-              ),
-              Padding(
-                padding: EdgeInsets.fromLTRB(
-                    20.w, 6.h, 20.w, 14.h + appBottomInsetInsideSafeArea(context)),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (mustAsk) ...[
-                      Primary661(
-                        key: const Key('need649_notif_cta'),
-                        label: 'need649_done_notif_cta'.tr,
-                        accent: P662.owner,
-                        loading: _asking,
-                        onTap: _asking ? null : _allow,
-                      ),
-                      SizedBox(height: 4.h),
-                      Link662(
-                        key: const Key('need649_done_later'),
-                        label: 'need649_done_later'.tr,
-                        color: muted,
-                        onTap: _seeRequest,
-                      ),
-                    ] else
-                      Primary661(
-                        key: const Key('need649_done_see'),
-                        label: 'need649_done_see'.tr,
-                        accent: P662.owner,
-                        onTap: _seeRequest,
-                      ),
-                  ],
-                ),
-              ),
             ],
           ),
         ),
-      )),
+        const SizedBox(height: 10),
+        if (mustAsk)
+          Container(
+            key: const Key('need649_notif_card'),
+            padding: const EdgeInsets.fromLTRB(14, 13, 14, 13),
+            decoration: BoxDecoration(color: D667.tint(context, accent), borderRadius: BorderRadius.circular(22)),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.notifications_active_rounded, size: 24, color: D667.onTint(context, accent)),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('need649_done_notif_title'.tr, style: pop667(size: 15, color: ink)),
+                      const SizedBox(height: 3),
+                      Text('need649_done_notif_sub'.tr,
+                          style: inter667(size: 13, color: muted, height: 1.4)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          )
+        else if (_granted)
+          Row(
+            key: const Key('need649_notif_on'),
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.notifications_active_rounded, color: ok, size: 18),
+              const SizedBox(width: 7),
+              Flexible(
+                child: Text('need649_done_notif_on'.tr,
+                    style: inter667(size: 13, weight: FontWeight.w600, color: ok)),
+              ),
+            ],
+          ),
+      ],
     );
   }
-
-  Widget _card(BuildContext context, {Key? key, required Widget child, Color? border}) =>
-      Container(
-        key: key,
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: BoxDecoration(
-          color: P662.surface(context),
-          borderRadius: BorderRadius.circular(U661.rCard),
-          border: Border.all(
-            color: border ?? P662.line(context),
-            width: border == null ? 1 : 1.5,
-          ),
-        ),
-        child: child,
-      );
 }

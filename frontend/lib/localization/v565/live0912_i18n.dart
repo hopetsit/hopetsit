@@ -37,7 +37,7 @@ const Map<String, Map<String, String>> live0912I18n = <String, Map<String, Strin
     'live0912_owner_live_generic': 'Your walk is live',
     'live0912_walk_of': '@pet’s walk',
     'live0912_no_position': 'Location unavailable',
-    'live0912_stopped_inactive': 'Live stopped after 3 h without activity',
+    'live0912_stopped_inactive': 'Live stopped after 3 hours without activity',
     'live0912_stopped': 'The live has ended',
     'live0912_restart': 'Restart live',
     'live0912_auto_soon': 'Without movement, the live stops in @min min',

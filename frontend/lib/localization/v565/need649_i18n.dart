@@ -8,7 +8,7 @@ const Map<String, Map<String, String>> need649I18n =
     'need649_title': "What do you need?",
     'need649_sub': "Tell us in 1 minute. Sitters near you reply.",
     'need649_svc_garde': "Overnight sitting",
-    'need649_svc_garde_sub': "Holidays, weekends, trips away",
+    'need649_svc_garde_sub': "Vacations, weekends, trips away",
     'need649_svc_journee': "Daytime care",
     'need649_svc_journee_sub': "While you are at work",
     'need649_svc_promenade': "Dog walk",

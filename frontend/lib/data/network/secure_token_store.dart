@@ -200,10 +200,23 @@ class SecureTokenStore {
     return dropped;
   }
 
+  /// 667 (essai iPhone, simulateur) — la déconnexion aboutit TOUJOURS : le
+  /// jeton en mémoire et l'ancien GetStorage sont vidés d'abord ; si le
+  /// trousseau refuse l'effacement (`PlatformException`), on le note au
+  /// journal et on continue (avant : l'exception arrêtait la déconnexion).
   Future<void> clear() async {
-    await _secure.delete(key: StorageKeys.authToken);
     _cachedToken = null;
+    _hydrated = true;
     _purgeLegacy();
+    try {
+      await _secure.delete(key: StorageKeys.authToken);
+    } catch (e, st) {
+      AppLogger.logError(
+        'SecureTokenStore.clear: keychain delete failed — logout continues',
+        error: e,
+        stackTrace: st,
+      );
+    }
   }
 
   /// Vire le token legacy de GetStorage. Best-effort.

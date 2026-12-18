@@ -25,6 +25,7 @@ import 'package:get/get.dart';
 import 'package:hopetsit/utils/time_phrase656.dart';
 import 'package:hopetsit/widgets/paw_button_kit.dart';
 import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/views/chat_shared/pawfollow_widgets.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:intl/intl.dart';
@@ -165,11 +166,11 @@ class PawfollowRequestCard extends StatelessWidget {
     IconData statusIcon;
     if (expired) {
       statusBadge = 'cs_pf_status_expired'.tr;
-      statusColor = AppColors.greyColor;
+      statusColor = D667.soft(context); // 667 — brun discret (jamais gris)
       statusIcon = Icons.timer_off_rounded;
     } else if (ended) {
       statusBadge = 'cs_pf_status_ended'.tr;
-      statusColor = AppColors.greyColor;
+      statusColor = D667.soft(context); // 667 — brun discret (jamais gris)
       statusIcon = Icons.flag_rounded;
     } else if (status == 'accepted') {
       statusBadge = 'pawfollow_status_accepted'.tr;
@@ -192,19 +193,11 @@ class PawfollowRequestCard extends StatelessWidget {
           // v23.1.276 — Daniel : "en dark mode la police se lit mal" sur les
           // cartes partage de position. Fond adaptatif : le texte textPrimary
           // (blanc en dark) était invisible sur fond blanc hardcodé.
-          color: AppColors.card(context),
-          borderRadius: BorderRadius.circular(20.r),
-          border: Border.all(
-            color: _orangeBrand.withValues(alpha: 0.30),
-            width: 1.4,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: _orangeBrand.withValues(alpha: 0.10),
-              blurRadius: 16,
-              offset: const Offset(0, 6),
-            ),
-          ],
+          // 667 — carte crème des maquettes : coins 22, sans contour, ombre
+          // douce teintée.
+          color: D667.card(context),
+          borderRadius: BorderRadius.circular(D667.rTile - 6),
+          boxShadow: D667.cardShadow(context, _orangeBrand),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -252,7 +245,7 @@ class PawfollowRequestCard extends StatelessWidget {
                         InterText(
                           text: headerText,
                           fontSize: 11.sp,
-                          color: AppColors.textSecondary(context),
+                          color: D667.soft(context),
                           maxLines: 2,
                         ),
                       ],
@@ -344,7 +337,7 @@ class PawfollowRequestCard extends StatelessWidget {
                             InterText(
                               text: _serviceLabel(serviceType!),
                               fontSize: 11.sp,
-                              color: AppColors.textSecondary(context),
+                              color: D667.soft(context),
                             ),
                           ],
                         ],
@@ -429,7 +422,7 @@ class PawfollowRequestCard extends StatelessWidget {
                             InterText(
                               text: 'pawfollow_gps_section_subtitle'.tr,
                               fontSize: 10.sp,
-                              color: AppColors.textSecondary(context),
+                              color: D667.soft(context),
                               maxLines: 2,
                             ),
                           ],
@@ -535,7 +528,7 @@ class PawfollowRequestCard extends StatelessWidget {
                           text: 'cs_pf_refuse'.tr,
                           fontSize: 13.sp,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.textSecondary(context),
+                          color: D667.soft(context),
                         ),
                       ),
                     ),
@@ -681,7 +674,7 @@ class PawfollowRequestCard extends StatelessWidget {
                           InterText(
                             text: 'pawfollow_trust_msg'.tr,
                             fontSize: 10.sp,
-                            color: AppColors.textSecondary(context),
+                            color: D667.soft(context),
                             maxLines: 2,
                           ),
                         ],
@@ -740,7 +733,7 @@ class PawfollowRequestCard extends StatelessWidget {
           child: InterText(
             text: text,
             fontSize: 11.sp,
-            color: AppColors.textSecondary(context),
+            color: D667.soft(context),
             maxLines: 3,
           ),
         ),

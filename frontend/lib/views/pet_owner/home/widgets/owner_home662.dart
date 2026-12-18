@@ -16,7 +16,6 @@
 // Zéro gris : surfaces crème du kit, filets et pastilles teintés du profil.
 import 'dart:async';
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -25,27 +24,23 @@ import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:hopetsit/utils/ret655.dart';
 import 'package:hopetsit/utils/video655.dart';
-import 'package:hopetsit/widgets/net_image620.dart';
 import 'package:hopetsit/widgets/ret655_widgets.dart'
     show FavHeart655, openRetProfile655;
 import 'package:hopetsit/widgets/ui661.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/shared/widgets/home667_kit.dart';
 import 'package:hopetsit/widgets/video655_owner.dart';
 
 const Color _kOwner662 = Color(0xFFE53715);
 const Color _kSitter662 = Color(0xFF2B6AFD);
 const Color _kWalker662 = Color(0xFF078A3C);
 
-/// Dégradés des tuiles (mêmes couleurs que le menu et les boutons du rôle).
-const List<Color> kSittingGradient662 = <Color>[
-  Color(0xFF2B6AFD),
-  Color(0xFF215DEB),
-];
-const List<Color> kWalkingGradient662 = <Color>[
-  Color(0xFF0A9A45),
-  Color(0xFF077A38),
-];
-
 // ───────────────────────── « De quoi as-tu besoin ? » ─────────────────────────
+
+/// 667 (Daniel, 17/12 : « fais gaffe que ce soit pas gêné ») — taille des deux
+/// tuiles. L'accueil prend la plus grande qui tient ENTIÈRE au-dessus du menu :
+/// dessin plein, petit dessin, ou titre seul. Jamais un titre coupé.
+enum NeedFit667 { full, small, mini }
 
 class OwnerNeeds662 extends StatelessWidget {
   const OwnerNeeds662({
@@ -53,8 +48,10 @@ class OwnerNeeds662 extends StatelessWidget {
     required this.onSitting,
     required this.onWalking,
     this.anchorKey,
+    this.fit = NeedFit667.full,
   });
 
+  final NeedFit667 fit;
   final VoidCallback onSitting;
   final VoidCallback onWalking;
 
@@ -69,21 +66,21 @@ class OwnerNeeds662 extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         Padding(
-          padding: const EdgeInsets.only(left: 2),
+          padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Text(
             'home662_need_title'.tr,
             key: const ValueKey<String>('home662_need_title'),
-            style: T661.screenTitle(context).copyWith(fontSize: 21),
+            style: T661.title(context, 23),
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 14),
         LayoutBuilder(
           builder: (BuildContext context, BoxConstraints box) {
             // 662 (retouche) — les deux titres sur UNE ligne, à la MÊME taille :
             // la taille commune est celle qui fait tenir le plus long (mesuré
             // avec la vraie police et le vrai agrandissement du texte).
             final double avail = box.hasBoundedWidth
-                ? (box.maxWidth - 12) / 2 - 30
+                ? (box.maxWidth - 12) / 2 - 20
                 : 200;
             final TextScaler scaler = MediaQuery.textScalerOf(context);
             double widest = 0;
@@ -92,7 +89,7 @@ class OwnerNeeds662 extends StatelessWidget {
               'home662_need_walking'.tr,
             ]) {
               final TextPainter tp = TextPainter(
-                text: TextSpan(text: t, style: _tileTitle(context, 18)),
+                text: TextSpan(text: t, style: _tileTitle(context, 19)),
                 textDirection:
                     Directionality.maybeOf(context) ?? TextDirection.ltr,
                 textScaler: scaler,
@@ -102,8 +99,8 @@ class OwnerNeeds662 extends StatelessWidget {
               tp.dispose();
             }
             final double size = widest <= avail || widest == 0
-                ? 18
-                : (18 * avail / widest).clamp(11.0, 18.0).floorToDouble();
+                ? 19
+                : (19 * avail / widest).clamp(11.0, 19.0).floorToDouble();
             return KeyedSubtree(
               key: anchorKey,
               // Table : les deux tuiles ont TOUJOURS la même hauteur (celle de la
@@ -123,9 +120,10 @@ class OwnerNeeds662 extends StatelessWidget {
                         key: const ValueKey<String>('home662_need_sitting'),
                         title: 'home662_need_sitting'.tr,
                         subtitle: 'home662_need_sitting_sub'.tr,
-                        icon: Icons.home_rounded,
+                        art: Art667.garder,
                         titleSize: size,
-                        colors: kSittingGradient662,
+                        fit: fit,
+                        accent: _kSitter662,
                         onTap: onSitting,
                       ),
                       const SizedBox.shrink(),
@@ -133,9 +131,10 @@ class OwnerNeeds662 extends StatelessWidget {
                         key: const ValueKey<String>('home662_need_walking'),
                         title: 'home662_need_walking'.tr,
                         subtitle: 'home662_need_walking_sub'.tr,
-                        icon: Icons.directions_walk_rounded,
+                        art: Art667.promener,
                         titleSize: size,
-                        colors: kWalkingGradient662,
+                        fit: fit,
+                        accent: _kWalker662,
                         onTap: onWalking,
                       ),
                     ],
@@ -150,30 +149,31 @@ class OwnerNeeds662 extends StatelessWidget {
   }
 }
 
-/// Style du titre des tuiles (Poppins, blanc).
-TextStyle _tileTitle(BuildContext context, double size) => T661
-    .cardTitle(context)
-    .copyWith(color: Colors.white, fontSize: size, height: 1.2);
+/// Style du titre des tuiles (Poppins).
+TextStyle _tileTitle(BuildContext context, double size) => T661.title(context, size);
 
-/// Grande tuile colorée : dégradé du rôle, disque blanc avec l'icône pleine,
-/// titre et sous-titre blancs, flèche ; grande patte décorative en filigrane.
+/// Grande tuile (667) : teinte pâle du rôle, dessin, titre et phrase centrés,
+/// flèche ronde pleine en haut à droite (jamais posée sur le dessin).
 class NeedTile662 extends StatefulWidget {
   const NeedTile662({
     super.key,
     required this.title,
     required this.subtitle,
-    required this.icon,
-    required this.colors,
+    required this.art,
+    required this.accent,
     required this.onTap,
-    this.titleSize = 18,
+    this.titleSize = 19,
+    this.fit = NeedFit667.full,
   });
+
+  final NeedFit667 fit;
 
   /// Taille commune des deux titres (une ligne chacun).
   final double titleSize;
   final String title;
   final String subtitle;
-  final IconData icon;
-  final List<Color> colors;
+  final Art667 art;
+  final Color accent;
   final VoidCallback onTap;
 
   @override
@@ -185,8 +185,10 @@ class _NeedTile662State extends State<NeedTile662> {
 
   @override
   Widget build(BuildContext context) {
-    final Color deep = widget.colors.last;
-    final BorderRadius r = BorderRadius.circular(22);
+    final bool mini = widget.fit == NeedFit667.mini;
+    final bool small = widget.fit == NeedFit667.small;
+    // Petite tuile : la flèche ne touche jamais le dessin.
+    final double arrow = mini ? 26 : (small ? 22 : 32);
     return Semantics(
       button: true,
       label: '${widget.title}. ${widget.subtitle}',
@@ -202,116 +204,69 @@ class _NeedTile662State extends State<NeedTile662> {
           duration: const Duration(milliseconds: 160),
           curve: Curves.easeOut,
           child: Container(
-            constraints: const BoxConstraints(minHeight: 148),
             decoration: BoxDecoration(
-              borderRadius: r,
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: widget.colors,
-              ),
-              boxShadow: <BoxShadow>[
-                BoxShadow(
-                  color: deep.withValues(
-                    alpha: U661.dark(context) ? 0.0 : 0.20,
-                  ),
-                  blurRadius: 14,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+              color: D667.tile(context, widget.accent),
+              borderRadius: BorderRadius.circular(D667.rTile),
             ),
-            child: ClipRRect(
-              borderRadius: r,
-              child: Stack(
-                children: <Widget>[
-                  // Patte en filigrane (bleu / vert plus clair, jamais gris).
-                  // (entièrement DANS la tuile : rien ne déborde.)
-                  PositionedDirectional(
-                    end: 12,
-                    bottom: 10,
-                    child: ExcludeSemantics(
-                      child: Icon(
-                        Icons.pets_rounded,
-                        size: 30,
-                        color: Color.lerp(
-                          widget.colors.first,
-                          Colors.white,
-                          0.10,
+            child: Stack(
+              children: <Widget>[
+                PositionedDirectional(
+                  top: mini ? 0 : (small ? 8 : 12),
+                  bottom: mini ? 0 : null,
+                  end: mini || small ? 8 : 12,
+                  child: Container(
+                    width: arrow,
+                    height: arrow,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: D667.of(widget.accent).main,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(Icons.arrow_forward_rounded, size: arrow * 0.6, color: Colors.white),
+                  ),
+                ),
+                Padding(
+                  padding: mini
+                      ? const EdgeInsetsDirectional.fromSTEB(12, 15, 40, 15)
+                      : EdgeInsetsDirectional.fromSTEB(
+                          10, small ? 14 : 42, 10, small ? 12 : 18),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      if (!mini) ...<Widget>[
+                        SizedBox(
+                          width: double.infinity,
+                          height: small ? 58 : 108,
+                          child: HomeArt667(widget.art, height: small ? 58 : 108),
+                        ),
+                        const SizedBox(height: 6),
+                      ],
+                      // Une ligne, taille commune aux deux tuiles ; le
+                      // FittedBox n'est qu'un filet de sécurité.
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          widget.title,
+                          maxLines: 1,
+                          softWrap: false,
+                          style: _tileTitle(context, widget.titleSize),
                         ),
                       ),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 14, 16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        Row(
-                          children: <Widget>[
-                            Container(
-                              width: 44,
-                              height: 44,
-                              decoration: const BoxDecoration(
-                                color: Colors.white,
-                                shape: BoxShape.circle,
-                              ),
-                              alignment: Alignment.center,
-                              child: Icon(widget.icon, size: 24, color: deep),
-                            ),
-                            const Spacer(),
-                            Container(
-                              width: 30,
-                              height: 30,
-                              decoration: BoxDecoration(
-                                color: Color.lerp(
-                                  widget.colors.first,
-                                  Colors.white,
-                                  0.20,
-                                ),
-                                shape: BoxShape.circle,
-                              ),
-                              alignment: Alignment.center,
-                              child: const Icon(
-                                Icons.arrow_forward_rounded,
-                                size: 17,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 14),
-                        // Une ligne, taille commune aux deux tuiles ; le
-                        // FittedBox n'est qu'un filet de sécurité.
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: AlignmentDirectional.centerStart,
-                          child: Text(
-                            widget.title,
-                            maxLines: 1,
-                            softWrap: false,
-                            style: _tileTitle(context, widget.titleSize),
-                          ),
-                        ),
-                        const SizedBox(height: 4),
+                      if (!mini) ...<Widget>[
+                        const SizedBox(height: 3),
                         Text(
                           widget.subtitle,
-                          style: T661
-                              .caption(context, color: const Color(0xFFF5F8FF))
-                              .copyWith(
+                          textAlign: TextAlign.center,
+                          style: T661.caption(context, color: D667.soft(context)).copyWith(
                                 // Jamais plus grand que le titre réduit.
-                                fontSize: (widget.titleSize * 0.8).clamp(10.5, 13.5).toDouble(),
-                                fontWeight: FontWeight.w500,
+                                fontSize: (widget.titleSize * 0.68).clamp(10.5, 12.5).toDouble(),
                               ),
                         ),
-                        // Bande réservée à la patte décorative : la phrase ne
-                        // passe jamais dessus.
-                        const SizedBox(height: 34),
                       ],
-                    ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
@@ -401,100 +356,65 @@ class _OwnerFavorites662State extends State<OwnerFavorites662> {
       final favs = ctrl.favorites.where((p) => ids.contains(p.id)).toList();
       final viewed = viewedWithoutFavs657(ctrl.viewed, favs.map((p) => p.id));
       if (favs.isEmpty && viewed.isEmpty) return const SizedBox.shrink();
-      final Color red = U661.accentText(context, _kOwner662);
+      // 667 — deux sections à même le fond, vignettes crème ; « Tout effacer »
+      // est le lien à droite du titre « Vus récemment ».
       return Padding(
-        padding: widget.padding,
-        child: Card661u(
+        padding: EdgeInsets.only(top: widget.padding.top),
+        child: Column(
           key: const Key('home662_favorites'),
-          color: U661.surface(context),
-          borderColor: U661.lineFor(context, _kOwner662),
-          padding: const EdgeInsets.fromLTRB(18, 16, 0, 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Padding(
+              padding: _side,
+              child: SectionTitle667(
+                'home662_fav_title'.tr,
+                // Le compteur à droite du titre (même ligne).
+                trailing: favs.isEmpty ? null : _Count662(n: favs.length),
+              ),
+            ),
+            if (favs.isEmpty)
               Padding(
-                padding: const EdgeInsets.only(right: 18),
-                child: Row(
-                  children: <Widget>[
-                    Container(
-                      width: 36,
-                      height: 36,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: U661.quietFor(context, _kOwner662),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(Icons.favorite_rounded, size: 19, color: red),
-                    ),
-                    const SizedBox(width: 10),
-                    Flexible(
-                      child: Text(
-                        'home662_fav_title'.tr,
-                        style: T661.cardTitle(context),
-                      ),
-                    ),
-                    if (favs.isNotEmpty) ...<Widget>[
-                      const SizedBox(width: 8),
-                      _Count662(n: favs.length),
-                    ],
-                  ],
+                padding: _side.add(const EdgeInsets.symmetric(horizontal: 4)),
+                child: Text(
+                  'ret655_row_fav_empty'.tr,
+                  key: const Key('ret655_row_fav_empty'),
+                  style: T661.secondary(context),
+                ),
+              )
+            else
+              _Strip662(keyName: 'fav', items: favs, side: _side),
+            if (viewed.isNotEmpty) ...<Widget>[
+              const SizedBox(height: D667.beforeTitle - 8),
+              Padding(
+                padding: _side,
+                child: SectionTitle667(
+                  'ret655_row_viewed'.tr,
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  trailing: SectionLink667(
+                    key: const Key('ret661_viewed_clear_all'),
+                    label: 'ret661_viewed_clear_all'.tr,
+                    accent: _kOwner662,
+                    chevron: false,
+                    onTap: () => unawaited(_clear()),
+                  ),
                 ),
               ),
-              const SizedBox(height: 12),
-              if (favs.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(right: 18, bottom: 2),
-                  child: Text(
-                    'ret655_row_fav_empty'.tr,
-                    key: const Key('ret655_row_fav_empty'),
-                    style: T661.secondary(context),
-                  ),
-                )
-              else
-                _Strip662(keyName: 'fav', items: favs),
-              if (viewed.isNotEmpty) ...<Widget>[
-                const SizedBox(height: 16),
-                Padding(
-                  padding: const EdgeInsets.only(right: 18),
-                  child: Row(
-                    children: <Widget>[
-                      Icon(
-                        Icons.history_rounded,
-                        size: 17,
-                        color: U661.softFor(context, _kOwner662),
-                      ),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          'ret655_row_viewed'.tr,
-                          style: T661
-                              .bodyStrong(
-                                context,
-                                color: U661.softFor(context, _kOwner662),
-                              )
-                              .copyWith(fontSize: 14),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      _Count662(n: viewed.length),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 10),
-                _Strip662(
-                  keyName: 'viewed',
-                  items: viewed,
-                  onRemove: _remove,
-                  onClearAll: _clear,
-                ),
-              ],
+              const SizedBox(height: 4),
+              _Strip662(
+                keyName: 'viewed',
+                items: viewed,
+                side: _side,
+                onRemove: _remove,
+              ),
             ],
-          ),
+          ],
         ),
       );
     });
   }
+
+  EdgeInsets get _side => EdgeInsets.only(left: widget.padding.left, right: widget.padding.right);
 }
 
 class _Count662 extends StatelessWidget {
@@ -502,32 +422,22 @@ class _Count662 extends StatelessWidget {
   final int n;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-    decoration: BoxDecoration(
-      color: U661.quietFor(context, _kOwner662),
-      borderRadius: BorderRadius.circular(999),
-    ),
-    child: Text(
-      '$n',
-      style: T661
-          .caption(context, color: U661.accentDeep(context, _kOwner662))
-          .copyWith(fontWeight: FontWeight.w700),
-    ),
-  );
+  Widget build(BuildContext context) => DotPill667(label: '$n', accent: _kOwner662, dot: false);
 }
 
 class _Strip662 extends StatelessWidget {
   const _Strip662({
     required this.keyName,
     required this.items,
+    required this.side,
     this.onRemove,
-    this.onClearAll,
   });
   final String keyName;
   final List<RetProfile655> items;
+
+  /// Marge de la page : la rangée défile de bord à bord.
+  final EdgeInsets side;
   final Future<void> Function(RetProfile655 p)? onRemove;
-  final Future<void> Function()? onClearAll;
 
   @override
   Widget build(BuildContext context) {
@@ -536,7 +446,8 @@ class _Strip662 extends StatelessWidget {
     return SingleChildScrollView(
       key: Key('home662_strip_$keyName'),
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.only(right: 18, top: 2, bottom: 2),
+      clipBehavior: Clip.none,
+      padding: EdgeInsets.fromLTRB(side.left, 4, side.right, 8),
       child: IntrinsicHeight(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -548,10 +459,6 @@ class _Strip662 extends StatelessWidget {
                 p: items[i],
                 onRemove: onRemove == null ? null : () => onRemove!(items[i]),
               ),
-            ],
-            if (onClearAll != null && items.isNotEmpty) ...<Widget>[
-              const SizedBox(width: 10),
-              _ClearAll662(onTap: onClearAll!),
             ],
           ],
         ),
@@ -566,10 +473,13 @@ class _Tile662 extends StatelessWidget {
   final RetProfile655 p;
   final VoidCallback? onRemove;
 
+  static const double _w = 112;
+  static const double _photo = 66;
+  static const double _left = (_w - _photo) / 2;
+
   @override
   Widget build(BuildContext context) {
     final Color role = p.isWalker ? _kWalker662 : _kSitter662;
-    final Color roleOn = U661.accentText(context, role);
     final c = p.openCandidacy;
     final String price = retPrice655(
       c,
@@ -581,276 +491,192 @@ class _Tile662 extends StatelessWidget {
         ? '★ ${p.rating.toStringAsFixed(1)}'
         : p.city;
     final String first = p.displayFirst;
-    final BorderRadius r = BorderRadius.circular(18);
-    return Stack(
-      children: <Widget>[
-        Semantics(
-          button: true,
-          label: first,
-          child: Material(
-            color: U661.quietFor(context, role),
-            borderRadius: r,
-            child: InkWell(
-              key: Key('ret655_tile_${keyName}_${p.id}'),
-              borderRadius: r,
-              onTap: () => openRetProfile655(context, p),
-              child: Container(
-                width: 120,
-                padding: const EdgeInsets.fromLTRB(8, 12, 8, 10),
-                decoration: BoxDecoration(
-                  borderRadius: r,
-                  border: Border.all(color: U661.lineFor(context, role)),
+    final BorderRadius r = BorderRadius.circular(22);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: r,
+        boxShadow: D667.dark(context)
+            ? const <BoxShadow>[]
+            : <BoxShadow>[
+                BoxShadow(
+                  color: D667.owner.main.withValues(alpha: 0.07),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
                 ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    VideoAvatarPlay655(
-                      video: video,
-                      name: first,
-                      size: 12,
-                      color: role,
-                      onPlay: () => showVideoSheet655(
-                        context,
-                        video: video!,
-                        name: first,
-                        role: p.role,
-                        providerId: p.id,
-                      ),
-                      child: Container(
-                        width: 58,
-                        height: 58,
-                        padding: const EdgeInsets.all(2.5),
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: role,
-                        ),
-                        child: CircleAvatar(
-                          backgroundColor: Color.lerp(role, Colors.white, 0.35),
-                          onBackgroundImageError: p.avatarUrl.isNotEmpty
-                              ? netImageOnError620
-                              : null,
-                          backgroundImage: p.avatarUrl.isNotEmpty
-                              ? CachedNetworkImageProvider(
-                                  p.avatarUrl,
-                                  maxWidth: 160,
-                                )
-                              : null,
-                          child: p.avatarUrl.isEmpty
-                              ? Text(
-                                  first.isEmpty
-                                      ? '?'
-                                      : first.characters.first.toUpperCase(),
-                                  style: T661
-                                      .cardTitle(context)
-                                      .copyWith(
-                                        color: Colors.white,
-                                        fontSize: 20,
-                                      ),
-                                )
-                              : null,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    // 662 (Daniel 11/12 : « la ville ne dépasse pas du petit
-                    // cadre ») — prénom, ville / note : une ligne chacun,
-                    // centrés, TOUJOURS dans le cadre ; trop long → « … ».
-                    // L'icône de rôle fait partie de la même ligne de texte
-                    // (WidgetSpan) : elle ne peut pas sortir du cadre.
-                    Padding(
-                      key: Key('home662_tile_name_${keyName}_${p.id}'),
-                      padding: const EdgeInsets.symmetric(horizontal: 2),
-                      child: Text(
-                        first,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        softWrap: false,
-                        textAlign: TextAlign.center,
-                        style: T661.bodyStrong(context).copyWith(fontSize: 14),
-                      ),
-                    ),
-                    if (sub.isNotEmpty)
+              ],
+      ),
+      child: Stack(
+        children: <Widget>[
+          Semantics(
+            button: true,
+            label: first,
+            child: Material(
+              color: D667.card(context),
+              borderRadius: r,
+              child: InkWell(
+                key: Key('ret655_tile_${keyName}_${p.id}'),
+                borderRadius: r,
+                onTap: () => openRetProfile655(context, p),
+                child: Container(
+                  width: _w,
+                  padding: const EdgeInsets.fromLTRB(8, 12, 8, 12),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Face667(name: first.isEmpty ? '?' : first, url: p.avatarUrl, accent: role, size: _photo),
+                      const SizedBox(height: 8),
+                      // 662 (Daniel 11/12 : « la ville ne dépasse pas du petit
+                      // cadre ») — prénom, ville / note : une ligne chacun,
+                      // centrés, TOUJOURS dans le cadre ; trop long → « … ».
+                      // L'icône de rôle fait partie de la même ligne de texte
+                      // (WidgetSpan) : elle ne peut pas sortir du cadre.
                       Padding(
-                        key: Key('home662_tile_sub_${keyName}_${p.id}'),
-                        padding: const EdgeInsets.fromLTRB(2, 2, 2, 0),
-                        child: Text.rich(
-                          TextSpan(children: <InlineSpan>[
-                            WidgetSpan(
-                              alignment: PlaceholderAlignment.middle,
-                              child: Padding(
-                                padding: const EdgeInsetsDirectional.only(end: 3),
-                                child: Icon(
-                                  p.isWalker
-                                      ? Icons.directions_walk_rounded
-                                      : Icons.home_rounded,
-                                  size: 13,
-                                  color: roleOn,
-                                ),
-                              ),
-                            ),
-                            TextSpan(text: sub),
-                          ]),
+                        key: Key('home662_tile_name_${keyName}_${p.id}'),
+                        padding: const EdgeInsets.symmetric(horizontal: 2),
+                        child: Text(
+                          first,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           softWrap: false,
                           textAlign: TextAlign.center,
-                          style: T661.caption(context, color: roleOn).copyWith(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 12,
-                          ),
+                          style: T661.title(context, 14.5),
                         ),
                       ),
-                    if (price.isNotEmpty) ...<Widget>[
-                      const SizedBox(height: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 2,
+                      if (sub.isNotEmpty)
+                        Padding(
+                          key: Key('home662_tile_sub_${keyName}_${p.id}'),
+                          padding: const EdgeInsets.fromLTRB(2, 1, 2, 0),
+                          child: Text.rich(
+                            TextSpan(children: <InlineSpan>[
+                              WidgetSpan(
+                                alignment: PlaceholderAlignment.middle,
+                                child: Padding(
+                                  padding: const EdgeInsetsDirectional.only(end: 3),
+                                  child: Icon(
+                                    p.isWalker
+                                        ? Icons.directions_walk_rounded
+                                        : Icons.home_rounded,
+                                    size: 13,
+                                    color: D667.accent(context, role),
+                                  ),
+                                ),
+                              ),
+                              TextSpan(text: sub),
+                            ]),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            softWrap: false,
+                            textAlign: TextAlign.center,
+                            style: T661.caption(context, color: D667.soft(context)).copyWith(fontSize: 12),
+                          ),
                         ),
-                        decoration: BoxDecoration(
-                          color: U661.surface(context),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: FittedBox(
+                      if (price.isNotEmpty) ...<Widget>[
+                        const SizedBox(height: 3),
+                        FittedBox(
                           fit: BoxFit.scaleDown,
                           child: Text(
                             price,
                             key: Key('ret655_price_${keyName}_${p.id}'),
                             maxLines: 1,
                             style: T661
-                                .caption(
-                                  context,
-                                  color: U661.accentText(context, _kOwner662),
-                                )
-                                .copyWith(
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 12.5,
-                                ),
+                                .caption(context, color: D667.accent(context, _kOwner662))
+                                .copyWith(fontWeight: FontWeight.w700, fontSize: 12.5),
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 2),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          'ret655_applied'.tr,
-                          maxLines: 1,
-                          style: T661
-                              .caption(
-                                context,
-                                color: U661.softFor(context, role),
-                              )
-                              .copyWith(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w700,
-                              ),
+                        const SizedBox(height: 4),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: D667.tint(context, _kOwner662),
+                            borderRadius: BorderRadius.circular(9),
+                          ),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              'ret655_applied'.tr,
+                              maxLines: 1,
+                              style: T661
+                                  .caption(context, color: D667.onTint(context, _kOwner662))
+                                  .copyWith(fontSize: 11, fontWeight: FontWeight.w700),
+                            ),
+                          ),
                         ),
-                      ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-        Positioned(
-          top: 0,
-          right: 0,
-          child: FavHeart655(
-            providerId: p.id,
-            providerRole: p.role,
-            name: first,
-            size: 13,
-            disc: true,
-          ),
-        ),
-        if (onRemove != null)
+          // Cœur : coin bas-droit de la photo (zone d'appui 44).
           Positioned(
-            top: 0,
-            left: 0,
-            child: Semantics(
-              button: true,
-              label: 'ret661_viewed_remove_name'.tr.replaceAll('{name}', first),
-              excludeSemantics: true,
-              child: InkResponse(
-                key: Key('ret661_remove_${p.id}'),
-                radius: 22,
-                onTap: onRemove,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    minWidth: 40,
-                    minHeight: 40,
-                  ),
-                  child: Center(
-                    child: Container(
-                      width: 24,
-                      height: 24,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: U661.surface(context),
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: U661.lineFor(context, _kOwner662),
+            top: 12 + _photo - 32,
+            left: _left + _photo - 30,
+            child: FavHeart655(
+              providerId: p.id,
+              providerRole: p.role,
+              name: first,
+              size: 13,
+              disc: true,
+            ),
+          ),
+          // Vidéo de présentation : au centre de la photo.
+          if (showVideo655(video))
+            Positioned(
+              top: 12,
+              left: _left,
+              width: _photo,
+              height: _photo,
+              child: VideoAvatarPlay655(
+                video: video,
+                name: first,
+                center667: true,
+                color: role,
+                onPlay: () => showVideoSheet655(
+                  context,
+                  video: video!,
+                  name: first,
+                  role: p.role,
+                  providerId: p.id,
+                ),
+                child: const SizedBox.shrink(),
+              ),
+            ),
+          if (onRemove != null)
+            Positioned(
+              top: 0,
+              left: 4,
+              child: Semantics(
+                button: true,
+                label: 'ret661_viewed_remove_name'.tr.replaceAll('{name}', first),
+                excludeSemantics: true,
+                child: InkResponse(
+                  key: Key('ret661_remove_${p.id}'),
+                  radius: 22,
+                  onTap: onRemove,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                    child: Center(
+                      child: Container(
+                        width: 26,
+                        height: 26,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: D667.tint(context, _kOwner662),
+                          shape: BoxShape.circle,
                         ),
-                      ),
-                      child: Icon(
-                        Icons.close_rounded,
-                        size: 14,
-                        color: U661.accentDeep(context, _kOwner662),
+                        child: Icon(
+                          Icons.close_rounded,
+                          size: 15,
+                          color: D667.onTint(context, _kOwner662),
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
-      ],
-    );
-  }
-}
-
-class _ClearAll662 extends StatelessWidget {
-  const _ClearAll662({required this.onTap});
-  final Future<void> Function() onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final Color fg = U661.accentDeep(context, _kOwner662);
-    final BorderRadius r = BorderRadius.circular(18);
-    return Semantics(
-      button: true,
-      label: 'ret661_viewed_clear_all'.tr,
-      excludeSemantics: true,
-      child: Material(
-        color: U661.surface(context),
-        borderRadius: r,
-        child: InkWell(
-          key: const Key('ret661_viewed_clear_all'),
-          borderRadius: r,
-          onTap: () => onTap(),
-          child: Container(
-            width: 92,
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-            decoration: BoxDecoration(
-              borderRadius: r,
-              border: Border.all(color: U661.lineFor(context, _kOwner662)),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: <Widget>[
-                Icon(Icons.delete_sweep_rounded, size: 24, color: fg),
-                const SizedBox(height: 6),
-                Text(
-                  'ret661_viewed_clear_all'.tr,
-                  textAlign: TextAlign.center,
-                  style: T661
-                      .caption(context, color: fg)
-                      .copyWith(fontWeight: FontWeight.w700),
-                ),
-              ],
-            ),
-          ),
-        ),
+        ],
       ),
     );
   }

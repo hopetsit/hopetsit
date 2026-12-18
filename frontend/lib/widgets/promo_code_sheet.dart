@@ -3,6 +3,7 @@
 // retirée (Daniel offre lui-même 3 mois à chaque inscription).
 // Rempli par le lot app-profile ; l'API ci-dessous est FIGÉE (voir
 // docs/v565_contracts.md §9), le lot app-home-bookings l'appelle.
+import 'package:hopetsit/utils/server_error_message.dart';
 import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
@@ -313,7 +314,7 @@ class _PromoCodeSheetBodyState extends State<_PromoCodeSheetBody> {
                         SizedBox(width: 6.w),
                         Expanded(
                           child: InterText(
-                            text: _controller.errorMessage.value,
+                            text: displayError667(_controller.errorMessage.value), // 667
                             fontSize: 12.sp,
                             color: AppColors.errorColor,
                             maxLines: 3,

@@ -133,6 +133,16 @@ String? choiceErrorKey654(ApiException error) {
       final String server = (d is Map ? (d['error'] ?? d['message'] ?? '') : '').toString().trim();
       if (server.isNotEmpty && !server.startsWith('Request failed')) return null;
       return 'pay654_choice_error';
+    // 667 — double appui, paiement déjà en cours ou déjà accepté.
+    case 'ACTION_BUSY':
+      return 'pay667_busy';
+    case 'PAYMENT_PROCESSING':
+    case 'PAYMENT_IN_PROGRESS':
+      return 'pay667_in_progress';
+    case 'PAYMENT_STATUS_UNKNOWN':
+      return 'pay667_unknown';
+    case 'PAYMENT_ALREADY_SUCCEEDED':
+      return 'pay667_already';
   }
   // 409 sans code : « Application already accepted / rejected ».
   if (error.statusCode == 409 && error.message.toLowerCase().contains('already')) {

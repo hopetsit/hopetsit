@@ -3,7 +3,7 @@
 // Enregistré dans `v565_i18n.dart`.
 const Map<String, Map<String, String>> dates620I18n = <String, Map<String, String>>{
   'en': <String, String>{
-    'dates620_signup_svc_visit': 'Home visit (30 min or 1 h, per visit)',
+    'dates620_signup_svc_visit': 'Home visit (30 min or 1 hour, per visit)',
     'dates620_mode_title': 'When?',
     'dates620_mode_exact': 'Exact dates',
     'dates620_mode_exact_sub': 'I know the start and the end',

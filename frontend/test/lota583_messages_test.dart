@@ -24,7 +24,7 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:hopetsit/localization/v565/chat_i18n.dart';
 import 'package:hopetsit/localization/v565/lota583_i18n.dart';
-import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/views/chat_shared/chat_avatar.dart';
 import 'package:hopetsit/views/chat_shared/chat_bubble.dart';
 import 'package:hopetsit/views/chat_shared/chat_conversation_body.dart';
@@ -288,23 +288,36 @@ void main() {
         expect(a.borderWidth, greaterThanOrEqualTo(2.0));
       }
 
-      // Liseré gauche PLEIN (5 px) à la couleur du rôle.
+      // 667 (maquettes « accueils v2 ») — carte crème SANS contour : plus de
+      // liseré ; la carte ressort par son ombre douce TEINTÉE du rôle.
       final bars = tester.widgetList<Container>(find.byType(Container)).where((c) {
         final d = c.decoration;
         if (d is! BoxDecoration || d.border is! Border) return false;
-        final b = d.border! as Border;
-        return b.left.width == 5 && b.left.color == theme.accent;
+        return (d.border! as Border).left.width == 5;
       });
-      expect(bars.length, 2, reason: 'un liseré par carte');
+      expect(bars, isEmpty, reason: 'cartes sans contour (667)');
+      final shadows = tester.widgetList<DecoratedBox>(find.byType(DecoratedBox)).where((b) {
+        final d = b.decoration;
+        if (d is! BoxDecoration || d.boxShadow == null || d.boxShadow!.isEmpty) return false;
+        final Color c = d.boxShadow!.first.color;
+        return c.toARGB32() & 0xFFFFFF == theme.accent.toARGB32() & 0xFFFFFF && c.a < 0.2;
+      });
+      expect(shadows.length, 2, reason: 'une ombre douce teintée du rôle par carte');
+      final cards = tester.widgetList<Material>(find.byType(Material))
+          .where((m) => m.color == D667.cardLight && m.borderRadius == BorderRadius.circular(D667.rCard))
+          .toList();
+      // 667 — les filtres « Non lus » et « Amis » sont aussi crème (coins 22).
+      expect(cards.length, 2, reason: 'cartes crème (#FFFAF1)');
 
       // Non lu : nom et aperçu à l'accent (mode clair = accent tel quel).
       final leaName = tester.widget<Text>(find.text('Léa Martin'));
       expect(leaName.style?.color, theme.accent);
       final marcName = tester.widget<Text>(find.text('Marc Dupont'));
-      expect(marcName.style?.color, AppColors.blackColor);
+      expect(marcName.style?.color, D667.inkLight);
       final previews = tester.widgetList<Text>(find.text('Bonjour, Rex est prêt.')).toList();
+      // Lu : brun discret des maquettes (#6B3A26), jamais gris.
       expect(previews.map((t) => t.style?.color).toSet(),
-          {theme.accent, AppColors.greyText});
+          {theme.accent, D667.softLight});
 
       // Pastille « hors ligne » : teinte chaude PLEINE (saturation), jamais grise.
       final offline = HSLColor.fromColor(ChatRoleTheme.offline);
@@ -344,8 +357,9 @@ void main() {
       final clocks = tester.widgetList<Text>(find.text(clock)).toList();
       expect(clocks.length, 2, reason: 'une heure par bulle');
       final inks = clocks.map((t) => t.style?.color).toSet();
-      expect(inks, {Colors.white, AppColors.greyText},
-          reason: 'blanc sur ma bulle, encre chaude pleine sur la bulle reçue');
+      // 667 (maquettes) — ma bulle est pâle : heure au ton foncé du rôle.
+      expect(inks, {D667.onTint(ctx, ChatRoleTheme.owner.accent), D667.softLight},
+          reason: 'ton foncé du rôle sur ma bulle, brun plein sur la bulle reçue');
       for (final c in inks) {
         expect(c!.a, 1.0, reason: 'aucune encre translucide');
       }

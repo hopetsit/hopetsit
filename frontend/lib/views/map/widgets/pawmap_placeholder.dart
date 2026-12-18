@@ -26,8 +26,9 @@ class PawMapPlaceholder extends StatelessWidget {
   final Color roleColor;
 
   /// Beige clair validé (clair) / brun du style de nuit (nuit).
-  static const Color day = Color(0xFFFFEDE0);
-  static const Color darkNight = Color(0xFF210702);
+  // 667 — mêmes fonds que les styles de carte (jour, nuit) : aucun saut de couleur.
+  static const Color day = Color(0xFFF5E9DA);
+  static const Color darkNight = Color(0xFF38241F);
 
   @override
   Widget build(BuildContext context) {

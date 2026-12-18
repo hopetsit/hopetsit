@@ -19,7 +19,6 @@
 // champ absent = pas de ligne et pas de bouton ; `meeting661` null (non payé,
 // verrou contacts, serveur d'avant 661) = aucun bloc, l'affichage d'avant.
 // ⚠️ Jamais de numéro de téléphone dans un journal.
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -39,8 +38,9 @@ import 'package:hopetsit/utils/slot663.dart';
 import 'package:hopetsit/utils/slot_display663.dart';
 import 'package:hopetsit/views/map/pawmap_friend_focus.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
-import 'package:hopetsit/widgets/net_image620.dart';
 import 'package:hopetsit/widgets/ui661.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/shared/widgets/home667_kit.dart' show Face667, IconTile667;
 import 'package:hopetsit/widgets/status0912.dart';
 
 // ───────────────────────────── textes purs ─────────────────────────────
@@ -443,14 +443,22 @@ class RdvBlock661 extends StatelessWidget {
             () => rdvDirections661(m)),
     ];
 
-    return Card662(
+    // 667 — carte principale crème des accueils v2 (coins 28, ombre douce
+    // du rôle un peu plus large, titre Poppins), cases d'icône teintées.
+    return Container(
       key: const ValueKey<String>('rdv661_block'),
-      padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(D667.pad, D667.pad, D667.pad, D667.pad),
+      decoration: BoxDecoration(
+        color: D667.card(context),
+        borderRadius: BorderRadius.circular(D667.rMain),
+        boxShadow: D667.cardShadow(context, accent, main: true),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Text('rdv661_block_title'.tr, style: T661.cardTitle(context).copyWith(fontSize: 17)),
+          Text('rdv661_block_title'.tr, style: T661.title(context, 19)),
           const SizedBox(height: 14),
           _line(
             context,
@@ -476,13 +484,13 @@ class RdvBlock661 extends StatelessWidget {
               margin: const EdgeInsets.only(top: 4, bottom: 4),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               decoration: BoxDecoration(
-                color: G662.quiet(context),
+                color: D667.tint(context, accent),
                 borderRadius: BorderRadius.circular(U661.rButton),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Icon(Icons.key_rounded, size: 19, color: G662.muted(context)),
+                  Icon(Icons.key_rounded, size: 19, color: D667.onTint(context, accent)),
                   const SizedBox(width: 10),
                   Expanded(child: Text(code, style: T661.bodyStrong(context))),
                 ],
@@ -515,16 +523,14 @@ class RdvBlock661 extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Padding(
-            padding: const EdgeInsets.only(top: 1),
-            child: Icon(icon, size: 20, color: G662.muted(context)),
-          ),
+          IconTile667(icon: icon, accent: accent, size: 36),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
+                const SizedBox(height: 1),
                 Text(title, style: T661.bodyStrong(context).copyWith(fontSize: 15.5)),
                 if (sub.trim().isNotEmpty) ...<Widget>[
                   const SizedBox(height: 2),
@@ -545,14 +551,9 @@ class RdvBlock661 extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(
         children: <Widget>[
-          Avatar662(
-            initial: n == '—' ? '·' : n.characters.first.toUpperCase(),
-            accent: accent,
-            size: 32,
-            image: avatarUrl.isNotEmpty ? CachedNetworkImageProvider(avatarUrl, maxWidth: 120) : null,
-            onImageError: netImageOnError620,
-          ),
-          const SizedBox(width: 10),
+          // 667 — portrait cerclé de la couleur du rôle (accueils v2).
+          Face667(name: n == '—' ? '' : n, url: avatarUrl, accent: accent, size: 36),
+          const SizedBox(width: 12),
           Expanded(
             child: Text(
               'rdv661_with'.tr.replaceAll('{name}', n),
@@ -591,8 +592,8 @@ class RdvBlock661 extends StatelessWidget {
   }
 
   Widget _tile(BuildContext context, _RdvAct a, {required bool vertical}) {
-    final Color fg = U661.accentText(context, accent);
-    final BorderRadius r = BorderRadius.circular(U661.rButton);
+    final Color fg = D667.onTint(context, accent);
+    final BorderRadius r = BorderRadius.circular(22);
     final Widget label = Text(
       a.label,
       textAlign: TextAlign.center,
@@ -602,9 +603,10 @@ class RdvBlock661 extends StatelessWidget {
       button: true,
       label: a.label,
       excludeSemantics: true,
+      // 667 — tuile pâle du rôle, SANS contour (boutons secondaires v2).
       child: Material(
         key: ValueKey<String>(a.keyName),
-        color: G662.quiet(context, accent: accent),
+        color: D667.tint(context, accent),
         borderRadius: r,
         child: InkWell(
           borderRadius: r,
@@ -612,10 +614,6 @@ class RdvBlock661 extends StatelessWidget {
           child: Container(
             constraints: BoxConstraints(minHeight: vertical ? 68 : U661.hSecondary, minWidth: double.infinity),
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-            decoration: BoxDecoration(
-              borderRadius: r,
-              border: Border.all(color: G662.outline(context, accent: accent).withValues(alpha: 0.55)),
-            ),
             child: vertical
                 ? Column(
                     mainAxisAlignment: MainAxisAlignment.center,

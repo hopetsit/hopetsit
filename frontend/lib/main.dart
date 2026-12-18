@@ -36,6 +36,7 @@ import 'package:hopetsit/utils/storage_keys.dart';
 import 'package:hopetsit/utils/units657.dart';
 import 'package:hopetsit/controllers/theme_controller.dart';
 import 'package:hopetsit/utils/app_theme662.dart';
+import 'package:hopetsit/utils/status_bar667.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:hopetsit/services/airwallex_payment_service.dart';
 import 'package:hopetsit/services/firebase_analytics_service.dart';
@@ -128,6 +129,9 @@ void main() async {
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.dark,
+    // 667 (ZOE) — iOS lit CELUI-CI (luminosité du fond) : sans lui, l'heure
+    // gardait la couleur de l'écran précédent (voir utils/status_bar667.dart).
+    statusBarBrightness: Brightness.light,
     // v23.1.164 — fond clair + icônes SOMBRES = lisible dans toutes les
     // langues. 662 — orange très pâle (#FBE6DF), plus jamais de gris.
     systemNavigationBarColor: Color(0xFFFFE8D9),
@@ -395,6 +399,7 @@ class MyApp extends StatelessWidget {
           value: SystemUiOverlayStyle(
             statusBarColor: Colors.transparent,
             statusBarIconBrightness: Brightness.dark,
+            statusBarBrightness: Brightness.light, // 667 — iOS (voir le builder plus bas)
             // 664 — teinte du profil actif : la bande restait rose sous les pages vertes et bleues (vu le 13/12).
             systemNavigationBarColor: AppColors.scaffoldLightForRole(),
             systemNavigationBarIconBrightness: Brightness.dark,
@@ -437,7 +442,19 @@ class MyApp extends StatelessWidget {
               return MediaQuery(
                 data: data.copyWith(textScaler: TextScaler.linear(clamped)),
                 // 666 — mode sombre à la couleur du profil actif.
-                child: AppTheme662.followNight(context, child!),
+                // 667 (ZOE) — heure lisible sur toute page sans en-tête : foncée
+                // sur le fond clair, blanche en thème sombre, iOS ET Android
+                // (règle unique : utils/status_bar667.dart). Un en-tête coloré,
+                // une AppBar ou la PawMap posent leur propre style par-dessus.
+                child: AppTheme662.followNight(
+                  context,
+                  Builder(
+                    builder: (BuildContext c) => StatusBar667.region(
+                      style: StatusBar667.page(c),
+                      child: child!,
+                    ),
+                  ),
+                ),
               );
             },
             // Sprint 8 step 1 — named-route registry. Legacy Get.to(() => Screen())

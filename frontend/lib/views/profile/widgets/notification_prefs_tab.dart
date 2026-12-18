@@ -8,7 +8,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
 import 'package:hopetsit/controllers/notification_prefs_controller.dart';
-import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/auth/widgets/entry667.dart';
 import 'package:hopetsit/views/profile/widgets/notif_diag_card664.dart';
 import 'package:hopetsit/views/profile/widgets/profile_ui_kit.dart';
 import 'package:hopetsit/widgets/app_switch.dart';
@@ -181,7 +182,7 @@ class _NotificationPrefsTabState extends State<NotificationPrefsTab> {
               text: 'sound664_when'.tr,
               fontSize: 12.5.sp,
               height: 1.4,
-              color: AppColors.textSecondaryStrong(context),
+              color: D667.soft(context),
             ),
           ),
           ProfileSectionTitle('diag664_title'.tr, icon: Icons.phone_iphone_rounded),
@@ -210,7 +211,7 @@ class _NotificationPrefsTabState extends State<NotificationPrefsTab> {
             child: InterText(
               text: 'notif_prefs_footer'.tr,
               fontSize: 11.5.sp,
-              color: AppColors.textSecondary(context),
+              color: D667.soft(context),
               maxLines: 4,
               height: 1.35,
             ),
@@ -270,12 +271,12 @@ class _SoundRow extends StatelessWidget {
               height: 36.w,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: selected ? accent : AppColors.softTint(accent, 0.10),
+                color: selected ? chipFill667(accent) : D667.tint(context, accent),
                 borderRadius: BorderRadius.circular(11.r),
               ),
               child: PawIconWidget(emoji,
                   size: 20.sp,
-                  color: selected ? Colors.white : accent,
+                  color: selected ? Colors.white : D667.onTint(context, accent),
                   fill: selected ? Colors.white.withValues(alpha: 0.3) : null),
             ),
             SizedBox(width: 12.w),
@@ -284,7 +285,7 @@ class _SoundRow extends StatelessWidget {
                 text: label,
                 fontSize: 14.sp,
                 fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                color: selected ? accent : AppColors.textPrimary(context),
+                color: selected ? D667.accent(context, accent) : D667.ink(context),
                 maxLines: 1,
               )),
             ),
@@ -297,13 +298,13 @@ class _SoundRow extends StatelessWidget {
                 // l'écoute, l'icône figée `graphic_eq` est remplacée par un
                 // haut-parleur dont les ondes sortent en cascade.
                 icon: playing
-                    ? SpeakerPlayingIcon(color: accent, size: 26.sp)
+                    ? SpeakerPlayingIcon(color: D667.accent(context, accent), size: 26.sp)
                     : Icon(
                         Icons.play_circle_fill_rounded,
                         size: 26.sp,
                         // v578 — « aucun gris » : le bouton d'écoute prend la
                         // couleur du rôle, il ne se fond plus dans le texte.
-                        color: accent,
+                        color: D667.accent(context, accent),
                       ),
               ),
             SizedBox(width: 4.w),
@@ -312,7 +313,8 @@ class _SoundRow extends StatelessWidget {
               size: 22.sp,
               // v577 — « aucun gris nulle part » : le cercle vide prend une
               // teinte pâle de la couleur du rôle, plus le gris neutre.
-              color: selected ? accent : accent.withValues(alpha: 0.32),
+              // 667 : teinte opaque du kit (l'alpha virait au gris sur la carte).
+              color: selected ? D667.accent(context, accent) : D667.line(context, accent),
             ),
           ],
         ),

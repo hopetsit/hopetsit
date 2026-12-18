@@ -18,7 +18,7 @@ const Map<String, Map<String, String>> pay628I18n = <String, Map<String, String>
   'en': <String, String>{
     'home628_see_candidates': 'See the candidates',
     'home628_offer_services': 'Offer my services',
-    'cand628_g_cancel': 'Free cancellation up to 72 h before, full refund',
+    'cand628_g_cancel': 'Free cancellation up to 72 hours before, full refund',
     'cand628_g_escrow': 'Your money is only released once the service is done',
     'cand628_g_holiday': 'Sitters are in high demand over the holidays: book yours now, risk-free.',
     'cand628_chat_title': '{name} applied to your request',

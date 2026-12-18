@@ -30,6 +30,7 @@ import 'paw_rail_button.dart' show pawSiteGlass;
 import 'pawmap_alerts613.dart';
 import 'pawmap_pins.dart';
 import 'pawmap_plush_month618.dart';
+import 'pawmap_plush607.dart' show pawPlushAsset;
 import 'pawmap_rail.dart' show kPawDockSpecs;
 import 'pawmap_report_pin613.dart';
 import 'pawmap_sheet.dart' show PawMapDockRow;
@@ -354,8 +355,9 @@ class _PawHelpHero619State extends State<PawHelpHero619> with SingleTickerProvid
 
 // ── Le menu et ses ondes ───────────────────────────────────────────────────
 
-/// Le VRAI menu du bas, deux fois : sur un autre onglet (ondes crème) et sur
-/// la PawMap (ondes vertes). Couleur du menu = celle du profil.
+/// Le VRAI menu du bas, deux fois : moi en direct (ondes vertes), puis un ami
+/// en direct (ondes blanches). Couleur du menu = celle du profil.
+/// 667 (Daniel, 14/12) : la couleur dit QUI est en direct.
 class PawHelpMenuWaves667 extends StatelessWidget {
   const PawHelpMenuWaves667({super.key, required this.role});
   final String role;
@@ -367,7 +369,7 @@ class PawHelpMenuWaves667 extends StatelessWidget {
       'walker' => PawNavRole.walker,
       _ => PawNavRole.owner,
     };
-    Widget bar(bool onMap) {
+    Widget bar({required bool me}) {
       const double w = 390;
       final MediaQueryData mq = MediaQuery.of(context);
       return HelpStill(
@@ -381,11 +383,12 @@ class PawHelpMenuWaves667 extends StatelessWidget {
                 width: w,
                 height: kPawTabBarPillHeight + kPawTabBarBottomMargin,
                 child: PawTabBar(
-                  key: ValueKey<String>('help667_menu_${onMap ? 'on' : 'off'}'),
-                  currentIndex: onMap ? 2 : 0,
+                  key: ValueKey<String>('help667_menu_${me ? 'me' : 'friend'}'),
+                  currentIndex: 0,
                   onTap: (_) {},
                   role: nav,
-                  liveFriends: 1,
+                  liveFriends: me ? 0 : 1,
+                  myLive: me,
                   systemInset: 0,
                   labels: <String>[
                     'nav_home'.tr,
@@ -409,11 +412,11 @@ class PawHelpMenuWaves667 extends StatelessWidget {
     return Center(
       child: Column(
         children: [
-          bar(false),
-          caption('h667_wave_off'),
+          bar(me: true),
+          caption('h667_wave_me'),
           SizedBox(height: 6.h),
-          bar(true),
-          caption('h667_wave_on'),
+          bar(me: false),
+          caption('h667_wave_friend'),
         ],
       ),
     );
@@ -843,12 +846,12 @@ class PawHelpPlushGallery667 extends StatelessWidget {
         children: [
           for (var i = 0; i < types.length; i++)
             item(
-              'assets/images/plush607_${types[i]}.png',
+              pawPlushAsset(types[i]), // 667 — la peluche entière, comme sur la carte
               'help607_plush_names_${i + 1}'.tr,
               ValueKey<String>('help607_plush_${types[i]}'),
             ),
           item(
-            'assets/images/plush607_teddy_gold.png',
+            pawPlushAsset('teddy', golden: true),
             'help607_plush_gold'.tr,
             const ValueKey<String>('help607_plush_golden'),
           ),

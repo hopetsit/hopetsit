@@ -35,7 +35,7 @@ const Map<String, Map<String, String>> pioneer607I18n =
     'neo607_err_city_invalid': "This city isn't valid: enter the name of your city (no email address, link or phone number).",
     'neo607_home_more_btn': "QR poster",
     'neo607_card_title': "Bring your own clients",
-    'neo607_card_body': "Neighbours, friends, past clients: send them your link. They book you and pay securely on HoPetSit.",
+    'neo607_card_body': "Neighbors, friends, past clients: send them your link. They book you and pay securely on HoPetSit.",
     'neo607_sheet_title': "Your personal link",
     'neo607_copy': "Copy link",
     'neo607_copied': "Link copied",
@@ -55,7 +55,7 @@ const Map<String, Map<String, String>> pioneer607I18n =
     'neo607_pioneer_title_walker_nocity': "You're the first dog walker in your area.",
     'neo607_pioneer_body': "We'll let you know as soon as an owner posts near you. Meanwhile, bring your own clients: they pay securely and leave you a review.",
     'help607_pioneer_title': 'Bring your clients · Pioneer badge',
-    'help607_pioneer_body': 'Sitter or walker, you have your own page: hopetsit.com/s/your-name. Send it to your neighbours and clients (WhatsApp, text, email) or print your poster with its QR code: they see your rates and reviews and book you on HoPetSit.\nIf nobody else offers your services within 25 km, you get the “Pioneer” badge: you are the first in your area. The badge does not guarantee bookings; it shows you were there first.',
+    'help607_pioneer_body': 'Sitter or walker, you have your own page: hopetsit.com/s/your-name. Send it to your neighbors and clients (WhatsApp, text, email) or print your poster with its QR code: they see your rates and reviews and book you on HoPetSit.\nIf nobody else offers your services within 25 km, you get the “Pioneer” badge: you are the first in your area. The badge does not guarantee bookings; it shows you were there first.',
   },
   'es': <String, String>{
     'neo607_err_city_invalid': "Esta ciudad no es válida: escribe el nombre de tu ciudad (sin correo electrónico, enlace ni número).",

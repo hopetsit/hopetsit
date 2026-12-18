@@ -9,6 +9,8 @@
 // Ici : les coupe-circuits, la logique PURE (testée par test/app644_test.dart)
 // et les blocs d'interface posés dans `post_candidates_sheet.dart`.
 // Aucun prix n'est calculé dans l'app : tout vient du serveur.
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/utils/server_error_message.dart';
 import 'dart:async';
 import 'package:hopetsit/utils/units657.dart';
 import 'package:hopetsit/controllers/bookings_controller.dart';
@@ -28,6 +30,7 @@ import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:hopetsit/widgets/action_banner_kit.dart';
 import 'package:hopetsit/widgets/app_text.dart';
+import 'package:hopetsit/utils/de_nom667.dart';
 
 // ───────────────────────────── coupe-circuits ─────────────────────────────
 // `flutter build … --dart-define=PRICE_OFFER_644=false` masque la nouveauté.
@@ -318,7 +321,7 @@ String offerErrorText655(
       ? _money644(currency, price)
       : '';
   String t(String key) => key.tr
-      .replaceAll('{name}', name)
+      .nom667('{name}', name)
       .replaceAll('{price}', p)
       .replaceAll('{date}', deadline != null ? heldDate644(deadline) : '')
       .replaceAll(
@@ -662,11 +665,11 @@ String offerHint661(ApplicationModel a, String name, String currency) {
     return 'cand661_offer_range'.tr
         .replaceAll('{min}', _money644(currency, b.min ?? 0))
         .replaceAll('{max}', _money644(currency, b.max!))
-        .replaceAll('{name}', name);
+        .nom667('{name}', name);
   }
   // 663 (D7) — même phrase, sans « prévenu(e) ».
   return 'prix663_offer_hint_lower'.tr
-      .replaceAll('{name}', name)
+      .nom667('{name}', name)
       .replaceAll('{min}', _money644(currency, b.min ?? 0))
       .replaceAll('{max}', _money644(currency, b.current ?? 0));
 }
@@ -678,7 +681,7 @@ String offerHint663(ApplicationModel a, String name, String currency) {
   if (!offerInBase663(a)) return offerHint661(a, name, currency);
   final b = offerBoundsBase663(a);
   return (b.raise ? 'prix663_base_hint' : 'prix663_base_hint_lower').tr
-      .replaceAll('{name}', name)
+      .nom667('{name}', name)
       .replaceAll('{min}', _money644(currency, b.min ?? 0))
       .replaceAll('{max}', _money644(currency, b.max ?? 0));
 }
@@ -754,7 +757,7 @@ String laterErrorText644(String code) =>
   // 663 (G7) — « 8,00 € (9,60 € frais compris) » : la base tapée, puis le total.
   final price = offerPriceLabel663(a);
   String t(String key) =>
-      key.tr.replaceAll('{name}', firstName).replaceAll('{price}', price);
+      key.tr.nom667('{name}', firstName).replaceAll('{price}', price);
   switch (o.status) {
     case 'pending':
       // 663 — « Proposition envoyée · En attente de réponse », puis le
@@ -771,7 +774,7 @@ String laterErrorText644(String code) =>
       if (until == null) return (text: base, good: true);
       return (
         text:
-            '$base\n${'cand655_offer_until'.tr.replaceAll('{name}', firstName).replaceAll('{date}', heldDate644(until))}',
+            '$base\n${'cand655_offer_until'.tr.nom667('{name}', firstName).replaceAll('{date}', heldDate644(until))}',
         good: true,
       );
     case 'accepted':
@@ -979,7 +982,7 @@ class HeldBox644 extends StatelessWidget {
           SizedBox(height: 3.h),
           InterText(
             // 663 (D7) — « a reçu une notification » (plus de « prévenu(e) »).
-            text: 'prix663_later_held_sub'.tr.replaceAll('{name}', firstName),
+            text: 'prix663_later_held_sub'.tr.nom667('{name}', firstName),
             fontSize: 11.5.sp,
             height: 1.35,
             color: AppColors.textSecondary(context),
@@ -1018,7 +1021,7 @@ class OfferSplit663 extends StatelessWidget {
         AmountRow661(
           key: Key('cand661_offer_net_${app.id}'),
           label: 'prix663_row_base'.tr,
-          hint: 'prix663_row_base_hint'.tr.replaceAll('{name}', firstName),
+          hint: 'prix663_row_base_hint'.tr.nom667('{name}', firstName),
           value: _money644(cur, split.base),
         ),
         AmountRow661(
@@ -1089,7 +1092,7 @@ class OfferWait663 extends StatelessWidget {
                     child: Text(
                       'prix663_wait_who'.tr
                           .replaceAll('{price}', price)
-                          .replaceAll('{name}', firstName),
+                          .nom667('{name}', firstName),
                       style: T661.caption(context, color: U661.ink(context)),
                     ),
                   ),
@@ -1098,7 +1101,7 @@ class OfferWait663 extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     'cand655_offer_until'.tr
-                        .replaceAll('{name}', firstName)
+                        .nom667('{name}', firstName)
                         .replaceAll('{date}', heldDate644(until)),
                     style: T661.caption(context),
                   ),
@@ -1504,7 +1507,7 @@ class _CandExtras644State extends State<CandExtras644>
       if (canLater && _zone != 'later')
         ActionPillButton(
           key: Key('cand644_later_btn_${a.id}'),
-          label: 'cand644_later_btn'.tr.replaceAll('{name}', name),
+          label: 'cand644_later_btn'.tr.nom667('{name}', name),
           icon: Icons.event_available_rounded,
           tone: owner,
           kind: ActionPillKind.ghost,
@@ -1527,7 +1530,7 @@ class _CandExtras644State extends State<CandExtras644>
               children: [
                 InterText(
                   text: 'cand644_later_text'.tr
-                      .replaceAll('{name}', name)
+                      .nom667('{name}', name)
                       .replaceAll('{hours}', '${a.payLater?.holdHours ?? 48}'),
                   fontSize: 13.sp,
                   fontWeight: FontWeight.w700,
@@ -1595,7 +1598,7 @@ class _CandExtras644State extends State<CandExtras644>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'cand644_offer_title'.tr.replaceAll('{name}', name),
+                  'cand644_offer_title'.tr.nom667('{name}', name),
                   style: T661.cardTitle(context).copyWith(fontSize: 16),
                 ),
                 const SizedBox(height: 4),
@@ -1660,7 +1663,7 @@ class _CandExtras644State extends State<CandExtras644>
                     fillColor: U661.surface(context),
                     // 663 (G7) — « Prix pour Paul » (plus « Ton prix total »).
                     hintText: offerInBase663(a)
-                        ? 'prix663_base_label'.tr.replaceAll('{name}', name)
+                        ? 'prix663_base_label'.tr.nom667('{name}', name)
                         : 'cand644_offer_label'.tr,
                     hintStyle: T661.body(context, color: U661.muted(context)),
                     suffixText: cur,
@@ -1687,7 +1690,7 @@ class _CandExtras644State extends State<CandExtras644>
                   KeyedSubtree(
                     key: Key('cand644_error_${a.id}'),
                     child: Text(
-                      _error,
+                      displayError667(_error), // 667 — jamais un texte technique
                       style: T661.caption(context,
                           color: U661.accentText(context, owner)),
                     ),
@@ -1762,7 +1765,7 @@ class _CandExtras644State extends State<CandExtras644>
       if (_error.isNotEmpty && pay.isEmpty && !(canOffer && _zone == 'offer'))
         _note644(
           context,
-          _error,
+          displayError667(_error), // 667
           good: false,
           key: Key('cand644_error_${a.id}'),
         ),
@@ -1828,6 +1831,7 @@ Future<String?> showTalkSheet644(
 }) {
   return showModalBottomSheet<String>(
     context: context,
+    barrierColor: D667.veilOf(context), // 667 — voile brun
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
@@ -1865,7 +1869,7 @@ Future<String?> showTalkSheet644(
                 ),
               ),
               PoppinsText(
-                text: 'cand644_ask_title'.tr.replaceAll('{name}', firstName),
+                text: 'cand644_ask_title'.tr.nom667('{name}', firstName),
                 fontSize: 16.sp,
                 fontWeight: FontWeight.w800,
                 color: AppColors.textPrimary(ctx),
@@ -1873,7 +1877,7 @@ Future<String?> showTalkSheet644(
               SizedBox(height: 3.h),
               InterText(
                 // 663 (D7) — « tu reçois une notification » (plus de « prévenu(e) »).
-                text: 'prix663_ask_hint'.tr.replaceAll('{name}', firstName),
+                text: 'prix663_ask_hint'.tr.nom667('{name}', firstName),
                 fontSize: 12.sp,
                 height: 1.35,
                 color: AppColors.textSecondary(ctx),

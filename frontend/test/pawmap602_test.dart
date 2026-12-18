@@ -17,6 +17,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:hopetsit/views/map/pawmap_bars667.dart';
 import 'package:hopetsit/localization/app_translations.dart';
 import 'package:hopetsit/localization/v565/pawmap602_i18n.dart';
 import 'package:hopetsit/services/deep_link_service.dart';
@@ -102,13 +103,12 @@ void main() {
 
     test('source : bouton dessiné dans la barre de droite, même action', () {
       final src = File('lib/views/map/paw_map_screen.dart').readAsStringSync();
-      final slot = src.indexOf("case 'feed':", src.indexOf('Widget? _buildCapsuleSlot('));
+      // 667 — l'action de « Voir signaux » (barre de droite ou « ••• »).
+      final slot = src.indexOf("case 'feed':", src.indexOf('_onRightTap667('));
       expect(slot, greaterThan(0));
-      final end = src.indexOf("case 'eye':", slot);
-      final body = src.substring(slot, end);
-      expect(body, contains('kJewelFeed'));
-      expect(body, contains('PawJewelDot()'));
-      expect(body, contains('AlertsScreen()'));
+      expect(src.substring(slot, slot + 260), contains('AlertsScreen()'));
+      expect(kPawRightSpecs667.any((s) => s.id == 'feed'), isTrue);
+      expect(kPawToolLooks667.containsKey('feed'), isTrue);
     });
 
     test('aide : « Voir signaux » dit « barre de droite » dans les 9 langues', () {

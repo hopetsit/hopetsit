@@ -19,17 +19,20 @@ import 'package:get/get.dart';
 
 import 'package:hopetsit/models/application_model.dart';
 import 'package:hopetsit/models/booking_model.dart';
+import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:hopetsit/utils/service_day650.dart';
 import 'package:hopetsit/utils/slot663.dart' show dayDiff663;
 import 'package:hopetsit/utils/slot_display663.dart' show offerTodoSub663;
 import 'package:hopetsit/utils/suivi661.dart';
 import 'package:hopetsit/utils/ux651.dart' show MyApplication651;
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/booking/widgets/booking667_kit.dart';
 import 'package:hopetsit/views/booking/widgets/booking_actions0812.dart';
 import 'package:hopetsit/views/booking/widgets/booking_hub0812.dart';
 import 'package:hopetsit/views/booking/widgets/booking_ui_kit.dart';
 import 'package:hopetsit/views/booking/widgets/hub_labels664.dart';
-import 'package:hopetsit/widgets/action_banner_kit.dart';
+import 'package:hopetsit/views/shared/widgets/home667_kit.dart' show IconTile667;
 import 'package:hopetsit/widgets/cand_banner655.dart'
     show
         CandFaces655,
@@ -43,6 +46,7 @@ import 'package:hopetsit/widgets/cand_banner655.dart'
 import 'package:hopetsit/widgets/status0912.dart';
 import 'package:hopetsit/widgets/todo_card661.dart' show ownerWaitsOfferAnswer661;
 import 'package:hopetsit/widgets/ui661.dart';
+import 'package:hopetsit/utils/de_nom667.dart';
 
 // ───────────────────────────── données (pures) ─────────────────────────────
 
@@ -206,46 +210,67 @@ class HubActionAccess664 extends StatelessWidget {
     final String sub = one
         ? <String>[actions.first.label, actions.first.about].where((x) => x.isNotEmpty).join(' · ')
         : labels.join(' · ');
-    final BorderRadius r = BorderRadius.circular(U661.rCard);
+    // 667 — carte « À faire » des accueils v2 : jaune doux plein, SANS
+    // contour, ombre douce, case d'icône, titre Poppins, chevron rond.
+    final BorderRadius r = BorderRadius.circular(D667.rCard);
+    final Color tile = d ? const Color(0xFF4A3A12) : const Color(0xFFFFDFA0);
     return Semantics(
       button: true,
       label: '$title. $sub',
       excludeSemantics: true,
-      child: Material(
-        color: bg,
-        borderRadius: r,
-        child: InkWell(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
           borderRadius: r,
-          onTap: onTap,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 60),
-            padding: const EdgeInsets.fromLTRB(16, 12, 10, 12),
-            decoration: BoxDecoration(
-              borderRadius: r,
-              border: Border.all(color: fg.withValues(alpha: 0.45)),
-            ),
-            child: Row(
-              children: <Widget>[
-                Icon(Icons.bolt_rounded, size: 24, color: fg),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      Text(title,
-                          key: const ValueKey<String>('resa664_action_title'),
-                          style: T661.bodyStrong(context, color: fg).copyWith(fontSize: 16)),
-                      const SizedBox(height: 2),
-                      Text(sub,
-                          key: const ValueKey<String>('resa664_action_sub'),
-                          style: T661.body(context, color: fg).copyWith(fontSize: 14)),
-                    ],
+          boxShadow: d
+              ? const <BoxShadow>[]
+              : <BoxShadow>[
+                  BoxShadow(color: const Color(0xFFB06300).withValues(alpha: 0.12), blurRadius: 22, offset: const Offset(0, 8)),
+                ],
+        ),
+        child: Material(
+          color: bg,
+          borderRadius: r,
+          child: InkWell(
+            borderRadius: r,
+            onTap: onTap,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 72),
+              padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+              child: Row(
+                children: <Widget>[
+                  Container(
+                    width: 44,
+                    height: 44,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(color: tile, borderRadius: BorderRadius.circular(D667.rIcon)),
+                    child: Icon(Icons.bolt_rounded, size: 24, color: fg),
                   ),
-                ),
-                const SizedBox(width: 6),
-                Icon(Icons.chevron_right_rounded, size: 24, color: fg),
-              ],
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Text(title,
+                            key: const ValueKey<String>('resa664_action_title'),
+                            style: T661.title(context, 17, color: fg)),
+                        const SizedBox(height: 2),
+                        Text(sub,
+                            key: const ValueKey<String>('resa664_action_sub'),
+                            style: T661.body(context, color: fg).copyWith(fontSize: 14)),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    width: 32,
+                    height: 32,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(color: tile, shape: BoxShape.circle),
+                    child: Icon(Icons.chevron_right_rounded, size: 22, color: fg),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -261,25 +286,11 @@ class HubStatusPill664 extends StatelessWidget {
   final StatusLabel0912 status;
 
   @override
-  Widget build(BuildContext context) {
-    final c = statusColors0912(context, status.kind);
-    return Container(
-      key: ValueKey<String>('st0912_chip_${status.kind.name}'),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(color: c.bg, borderRadius: BorderRadius.circular(U661.rChip)),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Icon(statusIcon0912(status.kind), size: 16, color: c.fg),
-          const SizedBox(width: 7),
-          Flexible(
-            child: Text(status.label,
-                style: T661.bodyStrong(context, color: c.fg).copyWith(fontSize: 13.5, height: 1.25)),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => KeyedSubtree(
+        key: ValueKey<String>('st0912_chip_${status.kind.name}'),
+        // 667 — pastille pilule des accueils v2 (mêmes mots, même couleur de sens).
+        child: ResaStatusPill667(status: status),
+      );
 }
 
 /// Le propriétaire propose un autre prix : le prestataire répond. Mêmes textes
@@ -321,9 +332,9 @@ class HubCandCard664 extends StatelessWidget {
     final po = a.priceOffer;
     return _DemandCard664(
       title: group.waits
-          ? 'suivi661_owner_wait'.tr.replaceAll('{name}', name)
+          ? 'suivi661_owner_wait'.tr.nom667('{name}', name)
           : n == 1
-              ? 'home661_cand_one'.tr.replaceAll('{name}', name)
+              ? 'home661_cand_one'.tr.nom667('{name}', name)
               : 'home661_cand_many'.tr.replaceAll('{n}', '$n'),
       sub: candBannerWhat655(a),
       extra: group.waits
@@ -369,13 +380,13 @@ class _DemandCard664 extends StatelessWidget {
   Widget build(BuildContext context) {
     return BookingCard(
       accent: accent,
-      margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.all(16),
+      margin: const EdgeInsets.only(bottom: D667.gap),
+      padding: const EdgeInsets.all(D667.pad),
       onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(title, style: T661.cardTitle(context).copyWith(fontSize: 17, height: 1.25)),
+          Text(title, style: T661.title(context, 18)),
           if (sub.isNotEmpty) ...<Widget>[
             const SizedBox(height: 2),
             Text(sub, style: T661.body(context, color: G662.soft(context)).copyWith(fontSize: 15)),
@@ -386,14 +397,13 @@ class _DemandCard664 extends StatelessWidget {
             Text(extra, style: T661.bodyStrong(context).copyWith(fontSize: 14.5)),
           ],
           const SizedBox(height: 14),
-          ActionPillButton(
+          // 667 — pilule du kit ; même clé, même appel, même « en cours ».
+          ResaAction667(
             key: const ValueKey<String>('resa664_demand_button'),
             label: button,
             icon: icon,
-            tone: accent,
-            kind: primary ? ActionPillKind.filled : ActionPillKind.outlined,
-            expand: true,
-            flat661: true,
+            accent: accent,
+            primary: primary,
             onPressed: onTap,
           ),
         ],
@@ -410,13 +420,7 @@ class HubSectionTitle664 extends StatelessWidget {
   final bool first;
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: EdgeInsets.only(top: first ? 2 : 14, bottom: 10, left: 2, right: 2),
-        child: Semantics(
-          header: true,
-          child: Text(text, style: T661.cardTitle(context).copyWith(fontSize: 16)),
-        ),
-      );
+  Widget build(BuildContext context) => ResaSectionTitle667(text: text, first: first);
 }
 
 /// Ligne d'accès (« Mes candidatures », « Mes demandes ») ou dossier court :
@@ -442,21 +446,14 @@ class HubRow664 extends StatelessWidget {
       button: true,
       label: <String>[title, sub, note].where((x) => x.isNotEmpty).join('. '),
       excludeSemantics: true,
-      child: Card662(
+      // 667 — carte crème sans contour, case d'icône teintée du rôle.
+      child: Card661u(
         onTap: onTap,
+        accent: AppColors.activeRoleAccent(),
         padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
         child: Row(
           children: <Widget>[
-            Container(
-              width: 40,
-              height: 40,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: G662.quiet(context),
-                borderRadius: BorderRadius.circular(U661.rChip),
-              ),
-              child: Icon(icon, size: 20, color: G662.deep(context)),
-            ),
+            IconTile667(icon: icon, accent: AppColors.activeRoleAccent(), size: 42),
             const SizedBox(width: 12),
             Expanded(
               child: Column(

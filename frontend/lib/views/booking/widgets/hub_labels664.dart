@@ -26,6 +26,7 @@ import 'package:hopetsit/views/booking/widgets/booking_hub_view0812.dart'
 import 'package:hopetsit/views/booking/widgets/booking_when655.dart';
 import 'package:hopetsit/views/booking/widgets/rdv661.dart';
 import 'package:hopetsit/widgets/status0912.dart';
+import 'package:hopetsit/utils/de_nom667.dart';
 
 String _lang664() => Get.locale?.languageCode ?? 'fr';
 
@@ -127,7 +128,7 @@ StatusLabel0912 hubCardStatus664(Hub0812State s, {required bool isOwner}) {
 /// la pastille et le bouton disent déjà tout.
 String hubCardPhrase664(BookingModel b, Hub0812State s, {required bool isOwner}) {
   final String other = hubFirstName0812(isOwner ? b.sitter.name : b.owner.name);
-  String r(String k) => k.tr.replaceAll('{name}', other);
+  String r(String k) => k.tr.nom667('{name}', other);
   switch (s.situation) {
     case Hub0812Situation.toPay:
       return isOwner ? '' : r('resa664_wait_pay');

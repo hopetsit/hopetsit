@@ -16,6 +16,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/nbsp655.dart';
 
 import 'package:hopetsit/models/application_model.dart';
 import 'package:hopetsit/utils/app_colors.dart';
@@ -31,6 +32,7 @@ import 'package:hopetsit/widgets/ret655_widgets.dart';
 import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/widgets/video655_owner.dart';
 import 'package:hopetsit/widgets/status0912.dart';
+import 'package:hopetsit/utils/de_nom667.dart';
 
 /// `--dart-define=CAND_CARD_661=false` rend la ligne repliée de la 655.
 const bool kCandCard661 = bool.fromEnvironment(
@@ -55,7 +57,7 @@ class Cand661Flags {
   final String bio = clean(a.sitter.bio ?? '');
   if (bio.isNotEmpty) return (text: bio, invite: false);
   return (
-    text: 'cand661_no_pitch'.tr.replaceAll('{name}', first),
+    text: 'cand661_no_pitch'.tr.nom667('{name}', first),
     invite: true,
   );
 }
@@ -233,7 +235,7 @@ class CandCard661 extends StatelessWidget {
 
     final Widget header = Semantics(
       button: true,
-      label: 'cand655_open'.tr.replaceAll('{name}', first),
+      label: 'cand655_open'.tr.nom667('{name}', first),
       child: InkWell(
         key: Key('cand655_row_${app.id}'),
         borderRadius: const BorderRadius.vertical(
@@ -425,7 +427,7 @@ class CandCard661 extends StatelessWidget {
                   KeyedSubtree(
                     key: Key('cand661_pitch_${app.id}'),
                     child: Text(
-                      pitch.invite ? pitch.text : '« ${pitch.text} »',
+                      pitch.invite ? pitch.text : quote667(pitch.text, Get.locale?.languageCode), // 667 — guillemets de la langue
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: pitch.invite
@@ -443,7 +445,7 @@ class CandCard661 extends StatelessWidget {
                     KeyedSubtree(
                       key: Key('prix663_chosen_${app.id}'),
                       child: Text(
-                        'prix663_chosen_title'.tr.replaceAll('{name}', first),
+                        'prix663_chosen_title'.tr.nom667('{name}', first),
                         maxLines: 2,
                         style: T661
                             .caption(context, color: U661.ink(context))
@@ -468,7 +470,7 @@ class CandCard661 extends StatelessWidget {
                         child: Text(
                           'prix663_wait_who'.tr
                               .replaceAll('{price}', offerPrice663)
-                              .replaceAll('{name}', first),
+                              .nom667('{name}', first),
                           maxLines: 2,
                           style: G662.caption(context),
                         ),
@@ -528,7 +530,7 @@ class CandCard661 extends StatelessWidget {
                       KeyedSubtree(
                         key: Key('price665_owner_tag_${app.id}'),
                         child: Text(
-                          'price665_owner_tag'.tr.replaceAll('{name}', first),
+                          'price665_owner_tag'.tr.nom667('{name}', first),
                           maxLines: 2,
                           style: T661.caption(context, color: U661.accentDeep(context, owner)).copyWith(fontWeight: FontWeight.w600),
                         ),

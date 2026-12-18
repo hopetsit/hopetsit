@@ -24,9 +24,8 @@ class PetsitterOnboardingController extends GetxController {
   final RxList<String> selectedServices = <String>[].obs;
   final RxString selectedCurrency = CurrencyHelper.eur.obs;
 
-  final List<String> currencyOptions = CurrencyHelper.supportedCurrencies
-      .map((c) => CurrencyHelper.label(c))
-      .toList();
+  List<String> get currencyOptions =>
+      CurrencyHelper.supportedCurrencies.map(CurrencyHelper.label).toList();
 
   void updateCurrency(String? label) {
     if (label == null || label.isEmpty) return;

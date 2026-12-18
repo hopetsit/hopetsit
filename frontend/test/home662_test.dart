@@ -399,12 +399,24 @@ void main() {
           final box = tester.widget<AnimatedContainer>(
             find.descendant(of: f, matching: find.byType(AnimatedContainer)),
           );
-          final Color bg = (box.decoration! as BoxDecoration).color!;
-          expect(
-            spread(bg),
-            greaterThanOrEqualTo(24),
-            reason: 'chip $i fond $bg',
-          );
+          // 667 (maquettes v2) — onglet actif : dégradé du profil ; onglets au
+          // repos : posés sur la rangée teintée (fond transparent), libellé
+          // dans le foncé du profil. Jamais noir ni gris.
+          final BoxDecoration d = box.decoration! as BoxDecoration;
+          final List<Color> paints = <Color>[
+            if (d.gradient is LinearGradient) ...(d.gradient! as LinearGradient).colors,
+            if (d.color != null && d.color!.a > 0.1) d.color!,
+            for (final Text t in tester.widgetList<Text>(find.descendant(of: f, matching: find.byType(Text))))
+              if (t.style?.color != null && t.style!.color != Colors.white) t.style!.color!,
+          ];
+          expect(paints, isNotEmpty, reason: 'chip $i');
+          for (final Color bg in paints) {
+            expect(
+              spread(bg),
+              greaterThanOrEqualTo(24),
+              reason: 'chip $i couleur $bg',
+            );
+          }
         }
         await tester.tap(find.byKey(const ValueKey<String>('owner_chip_2')));
         expect(picked, 2);

@@ -56,3 +56,33 @@ class AgreementQty650 {
     return n > 0 ? AgreementQty650('day', n) : null;
   }
 }
+
+/// 667 — le tarif à écrire dans le détail d'une réservation, ou null s'il ne
+/// retombe pas sur le prix du service (jamais une multiplication fausse). Pure.
+///   · semaine, mois : le tarif ANNONCÉ, si le prix en est un nombre entier
+///     (une semaine, deux mois) ; jamais prix ÷ jours ;
+///   · jour, nuit, visite, promenade : le tarif annoncé × [count] ; à défaut
+///     de tarif, ou s'il comprenait les frais (anciennes réservations), le prix
+///     divisé par [count].
+double? agreementRate667({
+  required String tier,
+  required double? applied,
+  required int count,
+  required double service,
+  double fee = 0,
+}) {
+  if (!(service > 0)) return null;
+  bool fits(double rate, int n) => n >= 1 && (rate * n - service).abs() <= 0.011 + 0.005 * (n - 1);
+  final double? a = applied != null && applied > 0 ? applied : null;
+  if (tier == 'weekly' || tier == 'monthly') {
+    if (a == null) return null;
+    final int n = (service / a).round();
+    return n >= 1 && (a * n - service).abs() <= 0.011 ? a : null;
+  }
+  if (count < 1) return null;
+  if (a != null && (a * count - service).abs() <= 0.011) return a;
+  final bool feesInside = a != null && (a * count - service - fee).abs() <= 0.011 * count;
+  if (a != null && !feesInside) return null;
+  final double each = (service / count * 100).round() / 100;
+  return fits(each, count) ? each : null;
+}

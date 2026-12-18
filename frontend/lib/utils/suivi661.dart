@@ -35,6 +35,7 @@ import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:hopetsit/utils/ux651.dart';
 import 'package:hopetsit/views/booking/widgets/booking_hub0812.dart';
 import 'package:hopetsit/widgets/status0912.dart' show StatusKind0912;
+import 'package:hopetsit/utils/de_nom667.dart';
 
 // ───────────────────────────── états de la candidature ─────────────────────────────
 
@@ -123,7 +124,7 @@ class ProvCandView661 {
       case ProvWho661.you:
         return 'suivi661_who_you'.tr;
       case ProvWho661.other:
-        return 'suivi661_who_other'.tr.replaceAll('{name}', name);
+        return 'suivi661_who_other'.tr.nom667('{name}', name);
       case ProvWho661.nobody:
         return '';
     }
@@ -248,7 +249,7 @@ ProvCandView661 providerCandStep661(
   final step = provStep661(a, booking: booking, now: now);
   final name = candOwner661(a);
   final net = candNet661(a);
-  String r(String key) => key.tr.replaceAll('{name}', name).replaceAll('{amount}', net);
+  String r(String key) => key.tr.nom667('{name}', name).replaceAll('{amount}', net);
   final String price = net.isEmpty ? '' : r('suivi661_price_get');
   ProvCandView661 v(
     String status,
@@ -280,7 +281,7 @@ ProvCandView661 providerCandStep661(
       final offerNet = _fmt661(o.currency, o.netFor(a.commissionRate));
       final until = o.expiresAt == null ? '' : _shortDate661(o.expiresAt!.toLocal());
       return v(
-        'suivi661_st_offer'.tr.replaceAll('{name}', name),
+        'suivi661_st_offer'.tr.nom667('{name}', name),
         until.isEmpty
             ? 'suivi661_next_offer'.tr
             : _until661(until),
@@ -413,7 +414,7 @@ String offerTodoTitle661(MyApplication651 a) {
   final o = a.offer!;
   return 'ux655_offer_title_net'
       .tr
-      .replaceAll('{name}', candOwner661(a))
+      .nom667('{name}', candOwner661(a))
       .replaceAll('{amount}', _fmt661(o.currency, o.netFor(a.commissionRate)));
 }
 

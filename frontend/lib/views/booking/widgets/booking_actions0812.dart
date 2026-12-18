@@ -14,9 +14,9 @@
 //   · tous : « Message » = le fil existant (startConversation… puis l'écran de
 //     discussion du rôle), le refus du serveur passe par ChatAccessUpsellHelper.
 // Les fonctions rechargent la liste du rôle après une action réussie.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
 import 'package:hopetsit/controllers/bookings_controller.dart';
@@ -29,8 +29,10 @@ import 'package:hopetsit/repositories/sitter_repository.dart';
 import 'package:hopetsit/repositories/walker_repository.dart';
 import 'package:hopetsit/services/service_tracking_helper.dart';
 import 'package:hopetsit/utils/app_colors.dart';
-import 'package:hopetsit/utils/bottom_inset.dart';
+import 'package:hopetsit/utils/send_once667.dart';
 import 'package:hopetsit/views/booking/handover/handover_action_sheet.dart';
+import 'package:hopetsit/views/booking/handover/handover_windows667.dart';
+import 'package:hopetsit/views/booking/handover/return_status667.dart';
 import 'package:hopetsit/views/pet_owner/booking/provider_sheet656.dart';
 import 'package:hopetsit/views/pet_owner/chat/individual_chat_screen.dart';
 import 'package:hopetsit/views/pet_sitter/booking-application/sitter_booking_detail_screen.dart';
@@ -39,7 +41,6 @@ import 'package:hopetsit/views/payment/airwallex_payment_screen.dart';
 import 'package:hopetsit/views/profile/widgets/contact_info_gate.dart';
 import 'package:hopetsit/views/reviews/reviews_screen.dart';
 import 'package:hopetsit/views/shared/pet_sheet655.dart';
-import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/cancel_72h_sheet.dart';
 import 'package:hopetsit/widgets/chat_access_upsell_helper.dart';
 import 'package:hopetsit/widgets/custom_confirmation_dialog.dart';
@@ -95,7 +96,27 @@ class BookingActions0812 {
           : 'common_error_generic'.tr;
 
   /// Relit la liste du rôle (silencieux si le contrôleur n'existe pas).
+  /// 667 (essai Android, p_77) — chaque geste réussi relit les listes ici ;
+  /// la fiche « Mon rendez-vous » restée sous le chat écoute ce compteur et se
+  /// relit aussi (sinon : « Promenade en cours » et « J'ai rendu Rex » encore
+  /// affichés au retour).
+  static final ValueNotifier<int> changed667 = ValueNotifier<int>(0);
+
+  /// 667 — un geste (« pickup », « return », « confirm_return ») ne part
+  /// qu'une fois par réservation, même si un écran pas encore relu remontre
+  /// le bouton.
+  ///
+  /// Gardé dans GetX (permanent) : une session remise à zéro (`Get.reset`,
+  /// déconnexion complète, chaque test) repart d'un verrou vide.
+  static SendOnce667 get once667 {
+    if (!Get.isRegistered<SendOnce667>(tag: 'once667')) {
+      Get.put<SendOnce667>(SendOnce667(), tag: 'once667', permanent: true);
+    }
+    return Get.find<SendOnce667>(tag: 'once667');
+  }
+
   static Future<void> reload(String role) async {
+    changed667.value++;
     try {
       if (role == 'sitter' && Get.isRegistered<SitterBookingsController>()) {
         await Get.find<SitterBookingsController>().loadBookings();
@@ -157,7 +178,13 @@ class BookingActions0812 {
 
   static Future<bool> ownerConfirmReturn(BookingModel booking) async {
     try {
-      await Get.find<OwnerRepository>().confirmReturn(bookingId: booking.id);
+      // 667 — déjà confirmé (ou en cours) : rien n'est renvoyé.
+      final bool sent = await once667.run(booking.id, 'confirm_return',
+          () => Get.find<OwnerRepository>().confirmReturn(bookingId: booking.id));
+      if (!sent) {
+        await reload('owner');
+        return false;
+      }
       CustomSnackbar.showSuccess(
         title: 'service_confirmed_snack_title'.tr,
         message: 'service_confirmed_snack_msg'.tr,
@@ -211,96 +238,40 @@ class BookingActions0812 {
     BuildContext context,
     BookingModel booking, {
     Color accent = AppColors.ownerAccent,
+
+    /// 667 — montré pendant la garde : le MÊME code, pour le retour.
+    bool isReturn = false,
   }) async {
-    final code = (booking.handoverCode ?? '').trim();
-    if (code.isEmpty) return;
-    final pet = hubPetName0812(booking);
-    final who = hubFirstName0812(booking.sitter.name);
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) {
-        final fg = AppColors.accentOn(ctx, accent);
-        return Container(
-          decoration: BoxDecoration(
-            color: AppColors.card(ctx),
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
-          ),
-          padding: EdgeInsets.fromLTRB(
-              22.w, 14.h, 22.w, 20.h + appBottomInset(ctx)),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Container(
-                width: 40.w,
-                height: 4.h,
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.30),
-                  borderRadius: BorderRadius.circular(99),
-                ),
-              ),
-              SizedBox(height: 18.h),
-              Icon(Icons.vpn_key_rounded, color: fg, size: 30.sp),
-              SizedBox(height: 10.h),
-              PoppinsText(
-                text: 'bh0812_code_title'.tr,
-                fontSize: 18.sp,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary(ctx),
-                textAlign: TextAlign.center,
-              ),
-              SizedBox(height: 8.h),
-              InterText(
-                text: 'bh0812_code_body'
-                    .tr
-                    .replaceAll('{name}', who)
-                    .replaceAll('{pet}', pet.isNotEmpty ? pet : '—'),
-                fontSize: 14.sp,
-                color: AppColors.textSecondary(ctx),
-                textAlign: TextAlign.center,
-              ),
-              SizedBox(height: 18.h),
-              GestureDetector(
-                key: const ValueKey<String>('bh0812_code_value'),
-                onLongPress: () {
-                  Clipboard.setData(ClipboardData(text: code));
-                  CustomSnackbar.showSuccess(
-                    title: 'handover_owner_code_copied'.tr,
-                    message: '',
-                  );
-                },
-                child: Container(
-                  padding:
-                      EdgeInsets.symmetric(horizontal: 26.w, vertical: 14.h),
-                  decoration: BoxDecoration(
-                    color: AppColors.softTint(accent, 0.10),
-                    borderRadius: BorderRadius.circular(18.r),
-                    border: Border.all(color: accent.withValues(alpha: 0.35)),
-                  ),
-                  child: Text(
-                    code,
-                    style: TextStyle(
-                      fontSize: 40.sp,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 10,
-                      color: fg,
-                    ),
-                  ),
-                ),
-              ),
-              SizedBox(height: 10.h),
-              InterText(
-                text: 'bh0812_code_hint'.tr,
-                fontSize: 12.sp,
-                color: AppColors.textSecondary(ctx),
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ),
-        );
-      },
-    );
+    // 667 — fenêtre des maquettes (`Code`) : panneau avec Rex, 4 cases. Le code
+    // n'est plus copiable : il se donne sur place, jamais dans le chat.
+    await showHandoverCode667(context, booking, accent: accent, isReturn: isReturn);
+  }
+
+  /// 667 — « Retour de Rex » (maquette `Retour`) : la règle du versement est
+  /// écrite avant le geste, puis l'écran « Retour confirmé ». Remplace l'envoi
+  /// direct de [ownerConfirmReturn] (gardé pour les accès anciens).
+  static Future<bool> ownerReturn667(
+    BuildContext context,
+    BookingModel booking, {
+    Color accent = AppColors.ownerAccent,
+  }) async {
+    // 667 — retour déjà confirmé : la page « Attente », jamais un second envoi.
+    if (once667.wasSent(booking.id, 'confirm_return')) {
+      await reload('owner');
+      unawaited(openReturnStatus667(booking, role: 'owner', confirmed: true));
+      return false;
+    }
+    return showOwnerReturn667(
+        context,
+        booking,
+        accent: accent,
+        confirm: () async {
+          await Get.find<OwnerRepository>().confirmReturn(bookingId: booking.id);
+          once667.markSent(booking.id, 'confirm_return');
+          await reload('owner');
+        },
+        dispute: () => ownerDispute(booking),
+      );
   }
 
   // ── Gardien / promeneur ─────────────────────────────────────────────────
@@ -312,28 +283,40 @@ class BookingActions0812 {
     required String role,
     required Color accent,
   }) async {
-    final proof = await HandoverActionSheet.show(
-      isPickup: true,
-      accent: accent,
-      // 661 — code faux : « appelle Camille » + « Appeler » (si le numéro existe).
-      callName: rdvOtherFirstName661(booking, isOwner: false),
-      callPhone: rdvOtherPhone661(booking, isOwner: false),
-      onSubmit: (proof) => role == 'walker'
-          ? Get.find<WalkerRepository>().startService(
+    // 667 — déjà récupéré : rien n'est renvoyé, la fiche se relit.
+    if (once667.wasSent(booking.id, 'pickup')) {
+      await reload(role);
+      return false;
+    }
+    final HandoverActionResult? proof = await HandoverActionSheet.show(
+        isPickup: true,
+        accent: accent,
+        booking: booking,
+        role: role,
+        // 661 — code faux : « appelle Camille » + « Appeler » (si le numéro existe).
+        callName: rdvOtherFirstName661(booking, isOwner: false),
+        callPhone: rdvOtherPhone661(booking, isOwner: false),
+        onSubmit: (proof) async {
+          if (role == 'walker') {
+            await Get.find<WalkerRepository>().startService(
               bookingId: booking.id,
               photo: proof.photo,
               code: proof.code,
               lat: proof.lat,
               lng: proof.lng,
-            )
-          : Get.find<SitterRepository>().startService(
+            );
+          } else {
+            await Get.find<SitterRepository>().startService(
               bookingId: booking.id,
               photo: proof.photo,
               code: proof.code,
               lat: proof.lat,
               lng: proof.lng,
-            ),
-    );
+            );
+          }
+          once667.markSent(booking.id, 'pickup');
+        },
+      );
     if (proof == null) return false;
     try {
       await ServiceTrackingHelper.startForService();
@@ -358,32 +341,47 @@ class BookingActions0812 {
     required String role,
     required Color accent,
   }) async {
-    final proof = await HandoverActionSheet.show(
-      isPickup: false,
-      accent: accent,
-      petName: hubPetName0812(booking),
-      onSubmit: (proof) => role == 'walker'
-          ? Get.find<WalkerRepository>().completeService(
+    // 667 — déjà rendu : la page « Attente », jamais un second envoi.
+    if (once667.wasSent(booking.id, 'return')) {
+      await reload(role);
+      unawaited(openReturnStatus667(booking, role: role));
+      return false;
+    }
+    final HandoverActionResult? proof = await HandoverActionSheet.show(
+        isPickup: false,
+        accent: accent,
+        booking: booking,
+        role: role,
+        callName: rdvOtherFirstName661(booking, isOwner: false),
+        callPhone: rdvOtherPhone661(booking, isOwner: false),
+        onSubmit: (proof) async {
+          if (role == 'walker') {
+            await Get.find<WalkerRepository>().completeService(
               bookingId: booking.id,
               photo: proof.photo,
+              code: proof.code,
               lat: proof.lat,
               lng: proof.lng,
-            )
-          : Get.find<SitterRepository>().completeService(
+            );
+          } else {
+            await Get.find<SitterRepository>().completeService(
               bookingId: booking.id,
               photo: proof.photo,
+              code: proof.code,
               lat: proof.lat,
               lng: proof.lng,
-            ),
-    );
+            );
+          }
+          once667.markSent(booking.id, 'return');
+        },
+      );
     if (proof == null) return false;
     try {
       await ServiceTrackingHelper.stopForService();
-      CustomSnackbar.showSuccess(
-        title: 'service_completed_snack_title'.tr,
-        message: 'service_completed_snack_msg'.tr,
-      );
       await reload(role);
+      // 667 — maquette `Attente` : ce qui est fait, ce qu'on attend, et quand
+      // part le versement. Remplace le petit bandeau.
+      unawaited(openReturnStatus667(booking, role: role));
       return true;
     } catch (e) {
       CustomSnackbar.showError(

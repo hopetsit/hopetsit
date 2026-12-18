@@ -86,7 +86,7 @@ void main() {
     expect(find.text('Numéro ABA (routing number)'), findsOneWidget);
     expect(find.textContaining('chéquier'), findsWidgets); // aide « le numéro ABA est sur ton chéquier »
     expect(_field('iban'), findsNothing); // pas d'IBAN aux États-Unis
-    expect(find.text('ADRESSE DU TITULAIRE'), findsOneWidget);
+    expect(find.text('Adresse du titulaire'), findsOneWidget);
 
     await tester.enterText(_field('holder'), 'Jane Doe');
     await tester.enterText(_field('routingNumber'), '021000022'); // clé de contrôle fausse
@@ -190,7 +190,7 @@ void main() {
     expect(_field('iban'), findsOneWidget);
     expect(find.byKey(const Key('bank0912_pill_CHF')), findsOneWidget);
     expect(find.byKey(const Key('bank0912_pill_EUR')), findsOneWidget);
-    expect(find.text('ADRESSE DU TITULAIRE'), findsNothing);
+    expect(find.text('Adresse du titulaire'), findsNothing);
 
     await tester.enterText(_field('holder'), 'Hans Muster');
     await tester.enterText(_field('iban'), 'DE89370400440532013000'); // IBAN d'un autre pays

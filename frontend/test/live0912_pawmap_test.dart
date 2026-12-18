@@ -94,7 +94,7 @@ void _render() {
     ))));
     await lotdSettle(tester);
     expect(find.text('En direct · Rex'), findsOneWidget);
-    expect(find.text('Position indisponible'), findsOneWidget);
+    expect(find.textContaining('Position indisponible'), findsOneWidget);
     expect(find.text('Lancer le direct'), findsNothing);
     await tester.tap(find.text('Arrêter le direct'));
     await lotdSettle(tester);

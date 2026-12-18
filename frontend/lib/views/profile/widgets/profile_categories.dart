@@ -136,6 +136,10 @@ void showThemeDialog([BuildContext? context]) {
   );
 }
 
+/// Les sections du profil. `work` = « Mes animaux » (propriétaire) ou « Mon
+/// activité » (prestataires).
+enum ProfileSection667 { account, work, payments, shop, prefs, security, help }
+
 class ProfileCategories extends StatelessWidget {
   final String role; // 'owner' | 'sitter' | 'walker'
   final Color accent;
@@ -148,22 +152,32 @@ class ProfileCategories extends StatelessWidget {
     required this.accent,
     required this.host,
     required this.onEditProfile,
+    this.only,
+    this.titles = true,
   });
+
+  /// 667 — sections à montrer (une page par section depuis la maquette « profil ») ;
+  /// null = toutes, dans l'ordre d'avant.
+  final Set<ProfileSection667>? only;
+
+  /// Faux : pas de titre de section (la page porte déjà son nom).
+  final bool titles;
+
+  bool _has(ProfileSection667 s) => only == null || only!.contains(s);
+
+  Widget _title(String text, IconData icon) =>
+      titles ? ProfileSectionTitle(text, icon: icon) : const SizedBox.shrink();
 
   bool get _isOwner => role == 'owner';
   bool get _isSitter => role == 'sitter';
 
   static const Color _purple = Color(0xFFFC5383);
-  static const Color _amber = Color(0xFFE28800);
-  static const Color _gold = Color(0xFFE28800);
-  static const Color _blue = Color(0xFF2B6AFD);
   /// v600 — encre chaude (terre cuite) pour « Conditions » : l'ancien taupe
   /// #B69C96 à 12 % sur blanc rendait GRIS (règle zéro gris, Daniel 29/09).
   static const Color _ink = Color(0xFF6E3C28);
 
   /// Exposée pour le test `guest600_titles_test` (saturation ≥ 0,25).
   static const Color helpInk = _ink;
-  static const Color _warn = Color(0xFFF09300);
 
   @override
   Widget build(BuildContext context) {
@@ -172,13 +186,14 @@ class ProfileCategories extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _account(context, p),
-          if (_isOwner) _pets(context) else _activity(context),
-          _payments(context),
-          _shop(context),
-          _prefs(context),
-          _security(context),
-          _help(context),
+          if (_has(ProfileSection667.account)) _account(context, p),
+          if (_has(ProfileSection667.work))
+            if (_isOwner) _pets(context) else _activity(context),
+          if (_has(ProfileSection667.payments)) _payments(context),
+          if (_has(ProfileSection667.shop)) _shop(context),
+          if (_has(ProfileSection667.prefs)) _prefs(context),
+          if (_has(ProfileSection667.security)) _security(context),
+          if (_has(ProfileSection667.help)) _help(context),
         ],
       );
     });
@@ -192,7 +207,7 @@ class ProfileCategories extends StatelessWidget {
           icon: PawIcon.friends,
           title: 'profile585_friends_title'.tr,
           subtitle: subtitle,
-          color: const Color(0xFFFC4076),
+          color: accent,
           onTap: () => Get.to(() => const FriendsScreen()),
         );
     if (!Get.isRegistered<FriendController>()) {
@@ -214,7 +229,7 @@ class ProfileCategories extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ProfileSectionTitle('profile_cat_account'.tr, icon: Icons.person_rounded),
+        _title('profile_cat_account'.tr, Icons.person_rounded),
         ProfileGroupCard(children: [
           // v585 (bug 14, Daniel : « où est la section Amis ? ») — en tête
           // du Profil des 3 rôles : Mes amis (amis, demandes, en direct,
@@ -225,9 +240,10 @@ class ProfileCategories extends StatelessWidget {
             icon: PawIcon.home,
             title: 'profile585_family_title'.tr,
             subtitle: 'profile585_family_sub'.tr,
-            color: const Color(0xFFE02F68),
+            color: accent,
             onTap: () => Get.to(() => const FriendsScreen(initialIndex: 3)),
           ),
+          if (only == null)
           ProfileRow(
             icon: PawIcon.user,
             title: 'profile_edit_profile'.tr,
@@ -242,27 +258,12 @@ class ProfileCategories extends StatelessWidget {
             color: accent,
             onTap: () => showChangeEmailSheet(context, accent: accent, currentEmail: p?.email ?? ''),
           ),
-          if (_isOwner)
-            ProfileRow(
-              icon: PawIcon.check,
-              title: 'profile_view_tasks'.tr,
-              subtitle: 'profile_view_tasks_subtitle'.tr,
-              color: AppColors.greenColor,
-              onTap: () => Get.to(() => const ViewTaskScreen()),
-            ),
-          if (_isOwner)
-            ProfileRow(
-              icon: PawIcon.plus,
-              title: 'profile_add_tasks'.tr,
-              subtitle: 'profile_add_tasks_subtitle'.tr,
-              color: AppColors.greenColor,
-              onTap: () => Get.to(() => const AddTaskScreen()),
-            ),
+          if (_isOwner && only == null) ..._tasks(),
           ProfileRow(
             icon: PawIcon.map,
             title: 'profile_pawmap'.tr,
             subtitle: _isOwner ? 'profile_pawmap_subtitle'.tr : 'sitter_pawmap_subtitle'.tr,
-            color: _purple,
+            color: accent,
             onTap: () => openPawMap(),
           ),
         ]),
@@ -270,12 +271,30 @@ class ProfileCategories extends StatelessWidget {
     );
   }
 
+  /// « Voir les fiches » et « Ajouter une fiche » (propriétaire).
+  List<Widget> _tasks() => [
+            ProfileRow(
+              icon: PawIcon.check,
+              title: 'profile_view_tasks'.tr,
+              subtitle: 'profile_view_tasks_subtitle'.tr,
+              color: accent,
+              onTap: () => Get.to(() => const ViewTaskScreen()),
+            ),
+            ProfileRow(
+              icon: PawIcon.plus,
+              title: 'profile_add_tasks'.tr,
+              subtitle: 'profile_add_tasks_subtitle'.tr,
+              color: accent,
+              onTap: () => Get.to(() => const AddTaskScreen()),
+            ),
+      ];
+
   // ── Mes animaux (owner) ───────────────────────────────────────────────
   Widget _pets(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ProfileSectionTitle('profile_cat_pets'.tr, icon: Icons.pets_rounded),
+        _title('profile_cat_pets'.tr, Icons.pets_rounded),
         ProfileGroupCard(children: [
           ProfileRow(
             icon: PawIcon.paw,
@@ -291,6 +310,7 @@ class ProfileCategories extends StatelessWidget {
             color: accent,
             onTap: () => Get.to(() => const EditPetScreen()),
           ),
+          if (only != null) ..._tasks(),
         ]),
       ],
     );
@@ -301,7 +321,7 @@ class ProfileCategories extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ProfileSectionTitle('profile_cat_activity'.tr, icon: Icons.work_rounded),
+        _title('profile_cat_activity'.tr, Icons.work_rounded),
         if (_isSitter) const TopSitterCard() else const TopWalkerCard(),
         SizedBox(height: 8.h),
         ProfileGroupCard(children: [
@@ -331,14 +351,14 @@ class ProfileCategories extends StatelessWidget {
             icon: PawIcon.star,
             title: 'reviews_title'.tr,
             subtitle: 'profile_reviews_subtitle'.tr,
-            color: _gold,
+            color: accent,
             onTap: () => openMyReviews(role: role, accent: accent),
           ),
           ProfileRow(
             icon: PawIcon.shield,
             title: 'kyc_tile_title'.tr,
             subtitle: 'kyc_tile_subtitle'.tr,
-            color: _blue,
+            color: accent,
             onTap: () => Get.to(() => const KycVerificationScreen()),
           ),
         ]),
@@ -351,7 +371,7 @@ class ProfileCategories extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ProfileSectionTitle('profile_cat_payments'.tr, icon: Icons.account_balance_wallet_rounded),
+        _title('profile_cat_payments'.tr, Icons.account_balance_wallet_rounded),
         if (_isOwner) ...[
           const LoyaltyCard(),
           SizedBox(height: 8.h),
@@ -362,7 +382,7 @@ class ProfileCategories extends StatelessWidget {
               icon: PawIcon.wallet,
               title: 'wallet_menu_title'.tr,
               subtitle: 'wallet_menu_subtitle'.tr,
-              color: _blue,
+              color: accent,
               onTap: () => Get.to(() => const WalletScreen()),
             ),
           if (_isOwner)
@@ -410,7 +430,7 @@ class ProfileCategories extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ProfileSectionTitle('profile_cat_shop'.tr, icon: Icons.storefront_rounded),
+        _title('profile_cat_shop'.tr, Icons.storefront_rounded),
         ProfileGroupCard(children: [
           // v565 — point 27 : entrée « Code promo » VISIBLE en tête.
           // 606 — masquée sur iOS (refus Apple 3.1.1 : codes maison).
@@ -419,7 +439,7 @@ class ProfileCategories extends StatelessWidget {
             icon: PawIcon.gift,
             title: 'promo_screen_title'.tr,
             subtitle: 'promo_profile_tile_subtitle'.tr,
-            color: _purple,
+            color: accent,
             onTap: () => showPromoCodeSheet(context, accent: accent),
             // v573 — audit mode sombre : le violet de marque sert ici de TEXTE
             // sur une pastille posée sur la carte → version `accentOn`.
@@ -456,14 +476,14 @@ class ProfileCategories extends StatelessWidget {
             icon: PawIcon.coin,
             title: 'referrals_title'.tr,
             subtitle: 'referrals_subtitle'.tr,
-            color: _amber,
+            color: accent,
             onTap: () => Get.to(() => const MyReferralsScreen()),
           ),
           ProfileRow(
             icon: PawIcon.medal,
             title: 'pawspot_profile_tile'.tr,
             subtitle: 'pawspot_profile_tile_sub'.tr,
-            color: _gold,
+            color: accent,
             onTap: () => Get.to(() => const PawspotLeaderboardScreen()),
           ),
         ]),
@@ -476,7 +496,7 @@ class ProfileCategories extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ProfileSectionTitle('profile_cat_prefs'.tr, icon: Icons.tune_rounded),
+        _title('profile_cat_prefs'.tr, Icons.tune_rounded),
         ProfileGroupCard(children: [
           ProfileRow(
             icon: PawIcon.gear,
@@ -511,14 +531,14 @@ class ProfileCategories extends StatelessWidget {
             icon: PawIcon.globe,
             title: 'pref_app_language'.tr,
             subtitle: 'pref_app_language_sub'.tr,
-            color: _blue,
+            color: accent,
             onTap: host.showLanguageDialog,
           ),
           ProfileRow(
             icon: PawIcon.moon,
             title: 'theme_setting_title'.tr,
             subtitle: 'theme_setting_subtitle'.tr,
-            color: _purple,
+            color: accent,
             onTap: () => showThemeDialog(context),
           ),
         ]),
@@ -531,7 +551,7 @@ class ProfileCategories extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ProfileSectionTitle('profile_cat_security'.tr, icon: Icons.shield_rounded),
+        _title('profile_cat_security'.tr, Icons.shield_rounded),
         ProfileGroupCard(children: [
           ProfileRow(
             icon: PawIcon.lock,
@@ -577,27 +597,27 @@ class ProfileCategories extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ProfileSectionTitle('profile_cat_help'.tr, icon: Icons.help_rounded),
+        _title('profile_cat_help'.tr, Icons.help_rounded),
         ProfileGroupCard(children: [
           ProfileRow(
             icon: PawIcon.map,
             title: 'pawmap_help_title'.tr,
             subtitle: 'help_pawmap_sub'.tr,
-            color: _purple,
+            color: accent,
             onTap: () => Get.to(() => const PawMapHelpScreen()),
           ),
           ProfileRow(
             icon: PawIcon.bulb,
             title: 'feedback_title'.tr,
             subtitle: 'feedback_sub'.tr,
-            color: _warn,
+            color: accent,
             onTap: () => Get.to(() => const IdeaBoxScreen()),
           ),
           ProfileRow(
             icon: PawIcon.doc,
             title: 'terms_read_button'.tr,
             subtitle: 'terms_read_subtitle'.tr,
-            color: _ink,
+            color: accent,
             onTap: () => Get.to(() => const TermsAndConditionsScreen()),
           ),
           ProfileRow(

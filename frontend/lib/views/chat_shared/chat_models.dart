@@ -352,6 +352,9 @@ abstract class ChatMessageBase {
 
   bool get isPawfollowRequest => type == 'pawfollow_request';
 
+  /// 667 — carte « Rencontre gratuite » (services/pre_meet667.dart).
+  bool get isPreMeet667 => systemKind == 'pre_meet_667' && !isDeleted;
+
   // v449 — type 'phone_share' : le numéro est dans `body` et metadata.phone.
   bool get isPhoneShare => type == 'phone_share';
   String get phoneShareNumber {
@@ -445,6 +448,8 @@ String chatPreviewForKind(String kind, String body) {
       return 'cs_kind_phone'.tr;
     case 'address_share':
       return 'cs_kind_address'.tr;
+    case 'pre_meet_667':
+      return 'meet667_eyebrow'.tr;
     default:
       return body.trim().isNotEmpty ? body.trim() : 'cs_kind_attachment'.tr;
   }

@@ -10,7 +10,10 @@ import 'package:hopetsit/utils/post_price_estimator.dart';
 
 PostModel _post(String service, int days, {String? venue, int? visitsPerDay, int? walkMinutes, bool noEnd = false, Duration? span}) {
   final start = DateTime.utc(2026, 12, 1, 9);
-  final end = span != null ? start.add(span) : DateTime.utc(2026, 12, days, 9);
+  // 667 (« 2 jours partout ») — N jours de garde chez le propriétaire = N tranches de 24 h : fin N jours plus tard.
+  // Chez le gardien, N jours affichés = N − 1 nuits, comme avant ; garderie, visites, balades : jours de présence.
+  final bool slices = venue == 'owners_home' && service != 'day_care';
+  final end = span != null ? start.add(span) : DateTime.utc(2026, 12, slices ? days + 1 : days, 9);
   return PostModel.fromJson(<String, dynamic>{
     'id': 'p646z', 'postType': 'request', 'body': 'ZOE 646', 'serviceTypes': <String>[service],
     'startDate': start.toIso8601String(),

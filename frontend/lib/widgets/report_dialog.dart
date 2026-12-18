@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/data/network/api_client.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/logger.dart';
@@ -30,11 +31,19 @@ class ReportDialog {
     String? postId,
     String? photoUrl,
     String? snapshot,
+
+    /// 667 — dans une conversation : motif « Propose de payer en dehors de
+    /// l'app ». Il n'envoie JAMAIS le contenu du message (aucune copie de la
+    /// conversation) : la décision est humaine, dans l'admin.
+    bool offPlatform = false,
+    String initialReason = 'inappropriate',
   }) async {
-    final reason = RxString('inappropriate');
+    final reason = RxString(initialReason);
+    bool sending = false; // 667 — un double appui n'envoie qu'un signalement
     final detailsCtrl = TextEditingController();
     bool submitted = false;
     final reasons = <MapEntry<String, String>>[
+      if (offPlatform) MapEntry('off_platform', 'report667_off_platform'.tr),
       MapEntry('spam', 'report_reason_spam'.tr),
       MapEntry('harassment', 'report_reason_harassment'.tr),
       MapEntry('inappropriate', 'report_reason_inappropriate'.tr),
@@ -45,6 +54,7 @@ class ReportDialog {
 
     await showDialog(
       context: context,
+      barrierColor: D667.veilOf(context), // 667 — voile brun
       builder: (ctx) {
         final bool dark = Theme.of(ctx).brightness == Brightness.dark;
         return Dialog(
@@ -185,6 +195,8 @@ class ReportDialog {
                   bgColor: _amber,
                   textColor: AppColors.whiteColor,
                   onTap: () async {
+                    if (sending) return;
+                    sending = true;
                     try {
                       final api = Get.find<ApiClient>();
                       await api.post(
@@ -195,20 +207,21 @@ class ReportDialog {
                           'targetId': targetId,
                           'reason': reason.value,
                           'details': detailsCtrl.text.trim(),
-                          if (snapshot != null) 'snapshot': snapshot,
+                          if (snapshot != null && reason.value != 'off_platform') 'snapshot': snapshot,
                           if (conversationId != null)
                             'conversationId': conversationId,
                           if (postId != null) 'postId': postId,
-                          if (photoUrl != null) 'photoUrl': photoUrl,
+                          if (photoUrl != null && reason.value != 'off_platform') 'photoUrl': photoUrl,
                         },
                       );
                       submitted = true;
                       if (ctx.mounted) Navigator.of(ctx).pop();
                       CustomSnackbar.showSuccess(
                         title: 'common_success'.tr,
-                        message: 'report_submit_success'.tr,
+                        message: reason.value == 'off_platform' ? 'report667_thanks'.tr : 'report_submit_success'.tr,
                       );
                     } catch (e) {
+                      sending = false;
                       AppLogger.logError('Report submit failed', error: e);
                       CustomSnackbar.showError(
                         title: 'common_error'.tr,

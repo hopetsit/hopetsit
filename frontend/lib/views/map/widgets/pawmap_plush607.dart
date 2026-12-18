@@ -13,8 +13,10 @@
 
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'dart:typed_data';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -28,8 +30,9 @@ import '../../../data/network/api_client.dart';
 import '../../../data/network/api_exception.dart';
 import '../../../utils/app_colors.dart';
 import 'pawmap_plush_month618.dart';
+import 'pawmap_plush667.dart';
 import 'package:hopetsit/services/app_log655.dart';
-import 'package:hopetsit/widgets/one_line657.dart';
+import 'package:hopetsit/widgets/paw_button_kit.dart';
 
 /// Clé du calque dans `pawMap.layers` (même nom côté serveur et site).
 const String kPawPlushLayerKey = 'plush';
@@ -40,10 +43,44 @@ const List<String> kPawPlushTypes = <String>['teddy', 'bunny', 'kitty', 'puppy',
 /// Rayon de capture (m) — le serveur refuse au-delà.
 const double kPawPlushCatchM = 30;
 
-/// Visuel PNG d'une peluche (64 px logiques, variantes 2.0x / 3.0x).
-/// [golden] : peluche dorée (anneau or, étoiles) — 1 par ville et par semaine.
+/// Visuel PNG d'une peluche (96 px logiques, variantes 2.0x / 3.0x).
+/// 667 (Daniel 15/12 : « améliore les peluches ») — peluche ENTIÈRE assise
+/// (corps, pattes, coutures, étiquette) au contour blanc d'autocollant ;
+/// dessin : ~/hopetsit-social/peluches_667/dessiner.py. L'ancienne tête dans
+/// un rond (`plush607_*`) ne sert plus qu'au bouton PawPoints du rail.
+/// [golden] : peluche dorée (tissu doré, contour or, halo, étincelles).
 String pawPlushAsset(String type, {bool golden = false}) =>
-    'assets/images/plush607_${kPawPlushTypes.contains(type) ? type : 'teddy'}${golden ? '_gold' : ''}.png';
+    'assets/images/plush667_${kPawPlushTypes.contains(type) ? type : 'teddy'}${golden ? '_gold' : ''}.png';
+
+/// 667 — épingle de carte : image de 72 dp (la dorée 80) dont la PELUCHE
+/// elle-même mesure ~58 dp de haut (le reste : contour, ombre au sol, halo).
+/// Mesuré sur la planche à taille réelle : une image de 56 dp donnait une
+/// peluche visible PLUS PETITE que l'ancienne tête ronde de 44 dp.
+const double kPawPlushPinDp667 = 72;
+const double kPawPlushGoldPinDp667 = 80;
+double pawPlushPinDp667(bool golden) => golden ? kPawPlushGoldPinDp667 : kPawPlushPinDp667;
+
+/// 667 — ancre = le SOL sous les pattes (ombre au sol à 88 % de l'image) :
+/// la peluche est « assise » sur son point, comme une épingle.
+const Offset kPawPlushAnchor667 = Offset(0.5, 0.88);
+
+/// 667 — sous « Moi » (z 10) et au-dessus des lieux et des membres (≤ 8) :
+/// une peluche ne cache jamais ma position.
+const int kPawPlushZ667 = 9;
+
+/// 667 — centre VISIBLE (px écran) d'une peluche posée au point [at] avec
+/// l'ancre [anchor] (le dessin est au-dessus de son point).
+Offset pawPlushVisualCenter667(Offset at, {required bool golden, Offset anchor = kPawPlushAnchor667}) {
+  final double w = pawPlushPinDp667(golden);
+  return at + Offset((0.5 - anchor.dx) * w, (0.5 - anchor.dy) * w);
+}
+
+/// 667 — ancre décalée de [off] px écran (peluche dessinée à côté de Moi).
+Offset pawPlushShiftedAnchor667(Offset off, {required bool golden}) {
+  if (off == Offset.zero) return kPawPlushAnchor667;
+  final double w = pawPlushPinDp667(golden);
+  return Offset(kPawPlushAnchor667.dx - off.dx / w, kPawPlushAnchor667.dy - off.dy / w);
+}
 
 /// Lecture tolérante du réglage : absent = affichées.
 bool pawPlushFromLayers(Map<String, bool> layers) => layers[kPawPlushLayerKey] ?? true;
@@ -464,10 +501,17 @@ class PawPlushLayer {
       // dessinées sur iOS. On passe par des octets PNG (comme toutes les
       // autres épingles de la carte, qui s'affichent) : la version 3× du
       // dessin, affichée à 44 dp (50 pour la dorée).
+      // 667 — peluche entière 72 dp (dorée 80), image RÉDUITE une fois à la
+      // taille exacte de l'écran (texture légère, gardée en cache).
+      final double dpr =
+          (MediaQuery.maybeDevicePixelRatioOf(context) ?? 3.0).clamp(1.0, 3.0).toDouble();
       for (final t in kPawPlushTypes) {
-        _icons[t] = BitmapDescriptor.bytes(await _png(t, false), width: 44);
-        _icons['${t}_gold'] =
-            BitmapDescriptor.bytes(await _png(t, true), width: 50);
+        _icons[t] = BitmapDescriptor.bytes(
+            await _pinPng667(await _png(t, false), (kPawPlushPinDp667 * dpr).round()),
+            width: kPawPlushPinDp667);
+        _icons['${t}_gold'] = BitmapDescriptor.bytes(
+            await _pinPng667(await _png(t, true), (kPawPlushGoldPinDp667 * dpr).round()),
+            width: kPawPlushGoldPinDp667);
       }
     } catch (e) {
       // Visuel indisponible : la peluche n'est pas posée (jamais d'épingle Google).
@@ -487,11 +531,30 @@ class PawPlushLayer {
     return data.buffer.asUint8List();
   }
 
+  /// 667 — réduit le PNG à [px] de large (une fois) ; en cas d'échec, l'image
+  /// d'origine (affichée à la même taille par la carte).
+  static Future<Uint8List> _pinPng667(Uint8List src, int px) async {
+    try {
+      final codec = await ui.instantiateImageCodec(src, targetWidth: px, targetHeight: px);
+      final frame = await codec.getNextFrame();
+      final data = await frame.image.toByteData(format: ui.ImageByteFormat.png);
+      frame.image.dispose();
+      return data == null ? src : data.buffer.asUint8List();
+    } catch (_) {
+      return src;
+    }
+  }
+
   static final RxBool iconsReadyRx = false.obs;
   static bool get iconsReady => _icons.length == kPawPlushTypes.length * 2;
 
   /// Marqueurs à poser (aucun si le réglage est éteint ou les visuels absents).
-  Set<Marker> markers({required String Function(String key) tr}) {
+  /// 667 — [onTap] : la petite carte claire (nom, distance, « Y aller ») ;
+  /// sans [onTap], l'ancienne bulle Google (titre + règle des 30 m).
+  Set<Marker> markers({
+    required String Function(String key) tr,
+    void Function(PawPlush p)? onTap,
+  }) {
     if (!shown.value || items.isEmpty || !iconsReady) return const <Marker>{};
     return <Marker>{
       for (final p in items)
@@ -499,9 +562,13 @@ class PawPlushLayer {
           markerId: MarkerId('plush_${p.id}'),
           position: p.position,
           icon: _icons[p.golden ? '${p.type}_gold' : p.type] ?? _icons['teddy']!,
-          anchor: const Offset(0.5, 0.5),
-          zIndexInt: 40,
-          infoWindow: InfoWindow(title: tr('plush607_marker_title'), snippet: pawUnitsText657(tr('plush607_marker_hint'))),
+          anchor: kPawPlushAnchor667,
+          zIndexInt: kPawPlushZ667,
+          consumeTapEvents: onTap != null,
+          onTap: onTap == null ? null : () => onTap(p),
+          infoWindow: onTap != null
+              ? InfoWindow.noText
+              : InfoWindow(title: tr('plush607_marker_title'), snippet: pawUnitsText657(tr('plush607_marker_hint'))),
         ),
     };
   }
@@ -543,10 +610,12 @@ bool pawPlushHintVisible({
 }) =>
     loggedIn && !walking && layerShown && count > 0 && !closedToday;
 
-/// Petit rappel discret posé à côté du bouton Balade : peluche, une phrase,
-/// une croix. Un appui = la feuille Balade ; la croix = plus rien jusqu'à
-/// demain. Couleurs : blanc nacré (sombre : prune), liseré et ombre de la
-/// couleur du rôle.
+/// Rappel posé à côté du bouton Balade, hors Balade seulement.
+/// 667 (Daniel 15/12 : « améliore les peluches ») — plus visible et joyeux :
+/// les visages des peluches, la phrase, et un vrai bouton « Démarrer ma
+/// balade » qui ouvre le lancement EXISTANT (la feuille Balade, [onTap]).
+/// La croix = plus rien jusqu'à demain. Une entrée douce, une seule fois
+/// (« Réduire les animations » = aucune) ; rien ne bouge ensuite.
 class PawPlushHint extends StatelessWidget {
   const PawPlushHint({
     super.key,
@@ -555,7 +624,7 @@ class PawPlushHint extends StatelessWidget {
     required this.onTap,
     required this.onClose,
     this.dark = false,
-    this.maxWidth = 214,
+    this.maxWidth = 230,
   });
 
   final int count;
@@ -572,81 +641,110 @@ class PawPlushHint extends StatelessWidget {
         : 'plush607_hint'.trParams(<String, String>{'count': '$count'});
     final bg = dark ? const Color(0xFF351207) : const Color(0xFFFFFAF1);
     final ink = dark ? const Color(0xFFFFEDE1) : const Color(0xFF210702);
-    return ConstrainedBox(
+    final bool reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final card = ConstrainedBox(
       constraints: BoxConstraints(maxWidth: maxWidth),
       child: Material(
         key: const ValueKey<String>('pawmap_plush_hint'),
         color: Colors.transparent,
         child: Container(
           decoration: BoxDecoration(
-            color: bg.withValues(alpha: 0.97),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: accent.withValues(alpha: 0.55), width: 1.2),
+            color: bg,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: kPawPlushRose667.withValues(alpha: dark ? 0.8 : 0.6), width: 1.4),
             boxShadow: [
-              BoxShadow(color: accent.withValues(alpha: 0.22), blurRadius: 14, offset: const Offset(0, 5)),
+              BoxShadow(color: kPawPlushRose667.withValues(alpha: 0.26), blurRadius: 16, offset: const Offset(0, 6)),
             ],
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Flexible(
-                child: InkWell(
-                  key: const ValueKey<String>('pawmap_plush_hint_open'),
-                  borderRadius: const BorderRadius.horizontal(left: Radius.circular(16)),
-                  onTap: onTap,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(8, 7, 2, 7),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Image.asset(pawPlushAsset('teddy'), width: 28, height: 28),
-                        const SizedBox(width: 7),
-                        Flexible(
-                          child: Text(
-                            text,
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.poppins(
-                              fontSize: 11,
-                              height: 1.25,
-                              fontWeight: FontWeight.w600,
-                              color: ink,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(10, 6, 4, 10),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        // 3 visages = 2 × la taille : ils tiennent à côté
+                        // de la croix, même dans le rappel le plus étroit.
+                        child: PawPlushFaces667(
+                            count: count, size: ((maxWidth - 58) / 2).clamp(36.0, 56.0).toDouble()),
+                      ),
+                      const Spacer(),
+                      Semantics(
+                        button: true,
+                        label: 'plush607_hint_close'.tr,
+                        child: InkWell(
+                          key: const ValueKey<String>('pawmap_plush_hint_close'),
+                          customBorder: const CircleBorder(),
+                          onTap: onClose,
+                          child: SizedBox(
+                            width: 36,
+                            height: 36,
+                            child: Center(
+                              child: Container(
+                                width: 22,
+                                height: 22,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: AppColors.softTint(kPawPlushRose667, dark ? 0.35 : 0.14),
+                                ),
+                                child: Icon(Icons.close_rounded, size: 14,
+                                    color: dark ? Colors.white : kPawPlushRoseDark667),
+                              ),
                             ),
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                ),
-              ),
-              Semantics(
-                button: true,
-                label: 'plush607_hint_close'.tr,
-                child: InkWell(
-                  key: const ValueKey<String>('pawmap_plush_hint_close'),
-                  customBorder: const CircleBorder(),
-                  onTap: onClose,
-                  child: SizedBox(
-                    width: 30,
-                    height: 34,
-                    child: Center(
-                      child: Container(
-                        width: 18,
-                        height: 18,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: AppColors.softTint(accent, dark ? 0.35 : 0.14),
-                        ),
-                        child: Icon(Icons.close_rounded, size: 12, color: dark ? Colors.white : accent),
+                  const SizedBox(height: 4),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: Text(
+                      text,
+                      style: GoogleFonts.poppins(
+                        fontSize: 12.5,
+                        height: 1.28,
+                        fontWeight: FontWeight.w700,
+                        color: ink,
                       ),
                     ),
                   ),
-                ),
+                  const SizedBox(height: 8),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: KeyedSubtree(
+                      key: const ValueKey<String>('pawmap_plush_hint_open'),
+                      child: PawButton(
+                        label: 'pm605_live_start'.tr,
+                        icon: Icons.directions_walk_rounded,
+                        color: accent,
+                        compact: true,
+                        onTap: onTap,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),
+    );
+    if (reduce) return card;
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0.86, end: 1),
+      duration: const Duration(milliseconds: 320),
+      curve: Curves.easeOutBack,
+      builder: (_, v, child) =>
+          Transform.scale(scale: v, alignment: Alignment.centerRight, child: child),
+      child: card,
     );
   }
 }
@@ -698,7 +796,7 @@ class PawNearestPlushPill extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Image.asset(pawPlushAsset(type, golden: golden), width: 26, height: 26),
+              Image.asset(pawPlushAsset(type, golden: golden), width: 32, height: 32),
               const SizedBox(width: 6),
               Text(
                 label,
@@ -832,6 +930,7 @@ class _PawPlushCollectionSectionState extends State<PawPlushCollectionSection> {
   List<Map<String, dynamic>> _monthBadges = const []; // 618 — mois déjà gagnés
   Map<String, List<String>> _album = const {}; // 618 — 'YYYY-MM' → types (thème)
   Map<String, String> _albumTheme = const {};
+  Set<String> _goldenTypes = const {}; // 667 — types dont une DORÉE a été attrapée
 
   @override
   void initState() {
@@ -864,6 +963,10 @@ class _PawPlushCollectionSectionState extends State<PawPlushCollectionSection> {
               .toList();
           final album = <String, List<String>>{};
           final albumTheme = <String, String>{};
+          _goldenTypes = <String>{
+            for (final it in (res['items'] as List? ?? const []).whereType<Map>())
+              if (it['golden'] == true && kPawPlushTypes.contains(it['type'])) it['type'].toString(),
+          };
           for (final it in (res['items'] as List? ?? const []).whereType<Map>()) {
             final th = (it['theme'] ?? '').toString();
             final mk = (it['month'] ?? '').toString();
@@ -907,7 +1010,7 @@ class _PawPlushCollectionSectionState extends State<PawPlushCollectionSection> {
             ),
             if (_ready)
               Text('plush607_total'.trParams({'count': '$_total'}),
-                  style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w700, color: _rose)),
+                  style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w700, color: D667.onTint(context, _rose))),
           ]),
           SizedBox(height: 3.h),
           Text(_ready && _total == 0 ? 'plush607_collection_empty'.tr : 'plush607_collection_sub'.tr,
@@ -928,33 +1031,10 @@ class _PawPlushCollectionSectionState extends State<PawPlushCollectionSection> {
             ]),
           ],
           SizedBox(height: 12.h),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              for (final t in kPawPlushTypes)
-                Expanded(
-                  child: Column(children: [
-                    Opacity(
-                      opacity: (_counts[t] ?? 0) > 0 ? 1 : 0.45,
-                      child: Image.asset(pawPlushAsset(t), width: 44.w, height: 44.w),
-                    ),
-                    SizedBox(height: 4.h),
-                    Text('×${_counts[t] ?? 0}',
-                        key: ValueKey<String>('plush607_count_$t'),
-                        style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w800, color: ink)),
-                    // 657 (raccord 8) — « Cachorrinho » (pt) finissait en « … »
-                    // à 320 pt : nom entier, rétréci ou sur deux lignes.
-                    OneLine657(
-                      alignment: Alignment.center,
-                      child: Text('plush607_type_$t'.tr,
-                          maxLines: 1,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 10.sp, color: sub)),
-                    ),
-                  ]),
-                ),
-            ],
-          ),
+          // 667 — grandes cartes : en couleur une fois attrapée (« ×N »),
+          // silhouette « À trouver » sinon, carte dorée si une dorée a été
+          // attrapée. Grille fixe (3 + 2), jamais de défilement horizontal.
+          PawPlushCards667(counts: _counts, goldenTypes: _goldenTypes),
           SizedBox(height: 10.h),
           Text('plush607_rules'.tr, style: TextStyle(fontSize: 10.5.sp, color: sub, height: 1.3)),
           ..._month618(context),
@@ -1015,7 +1095,7 @@ class _PawPlushCollectionSectionState extends State<PawPlushCollectionSection> {
                     type: t,
                     theme: _albumTheme[mk] ?? '',
                     color: kPawMonthThemeColors618[_albumTheme[mk]] ?? _rose,
-                    size: 30.w,
+                    size: 40.w,
                   ),
                 ),
             ]),

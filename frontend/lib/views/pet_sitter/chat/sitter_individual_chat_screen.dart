@@ -10,10 +10,15 @@ import 'package:hopetsit/controllers/sitter_chat_controller.dart';
 import 'package:hopetsit/repositories/chat_repository.dart';
 import 'package:hopetsit/repositories/sitter_repository.dart';
 import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/utils/storage_keys.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/views/chat_shared/chat_composer.dart';
 import 'package:hopetsit/views/chat_shared/chat_context0812.dart'; // 08/12 lot C
+import 'package:hopetsit/services/pre_meet667.dart';
+import 'package:hopetsit/utils/meet_time667.dart';
+import 'package:hopetsit/views/chat_shared/chat_relation667.dart';
+import 'package:hopetsit/views/chat_shared/chat_thread667.dart';
 import 'package:hopetsit/views/chat_shared/chat_open0812.dart'; // 08/12 lot C
 import 'package:hopetsit/views/chat_shared/chat_conversation_body.dart';
 import 'package:hopetsit/views/chat_shared/chat_gates.dart';
@@ -64,6 +69,27 @@ class _SitterIndividualChatScreenState
   /// TOUS les rebuilds.
   final FocusNode _inputFocusNode = FocusNode();
 
+  /// 667 — carte de Rex, barre d'actions et gestes de la conversation.
+  late final ChatThread667 _thread667;
+
+  /// Un message prêt va dans le champ : la personne le relit et l'envoie.
+  void _setDraft667(String text) {
+    if (!mounted) return;
+    // Un message commencé n'est jamais écrasé : le texte prêt s'ajoute.
+    final String had = _localMessageController.text.trim();
+    final String next = had.isEmpty || had == text ? text : '$had\n$text';
+    _localMessageController.value =
+        TextEditingValue(text: next, selection: TextSelection.collapsed(offset: next.length));
+    _inputFocusNode.requestFocus();
+  }
+
+  /// « Rencontre : demain à 18 h » dans le bandeau, tant qu'elle est devant.
+  String _meetLine667() {
+    final PreMeet667? m = PreMeetStore667.convs[widget.conversationId]?.meet;
+    if (!PreMeetStore667.enabled.value || m == null || m.after || !(m.open || m.accepted)) return '';
+    return 'meet667_line'.tr.replaceAll('{when}', meetWhen667(m.startAt, m.tz));
+  }
+
   @override
   void initState() {
     super.initState();
@@ -105,6 +131,14 @@ class _SitterIndividualChatScreenState
       }
     };
     chatController.messageController.addListener(_sharedControllerListener!);
+    _thread667 = ChatThread667(
+      conversationId: widget.conversationId,
+      session: chatController,
+      theme: _theme,
+      contactName: widget.contactName,
+      contactImage: widget.contactImage,
+      setDraft: _setDraft667,
+    )..start();
     // Set contact information in controller
     chatController.setContactInfo(widget.contactName, widget.contactImage);
     // Load messages after the build is complete to avoid setState during build
@@ -159,6 +193,7 @@ class _SitterIndividualChatScreenState
         _sharedControllerListener!,
       );
     }
+    _thread667.dispose();
     _localMessageController.dispose();
     _inputFocusNode.dispose();
     ChatOpen0812.markClosed(widget.conversationId, _route0812); // 08/12 lot C
@@ -375,21 +410,22 @@ class _SitterIndividualChatScreenState
   Future<void> _onSharePhoneTap() async {
     final confirmed = await showDialog<bool>(
       context: context,
+      barrierColor: D667.veilOf(context), // 667 — voile brun
       builder: (dctx) => AlertDialog(
-        backgroundColor: AppColors.card(dctx),
+        backgroundColor: D667.card(dctx),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18.r),
+          borderRadius: BorderRadius.circular(D667.rCard),
         ),
         title: InterText(
           text: 'phone_share_confirm_title'.tr,
           fontSize: 16.sp,
           fontWeight: FontWeight.w800,
-          color: AppColors.textPrimary(dctx),
+          color: D667.ink(dctx),
         ),
         content: InterText(
           text: 'phone_share_confirm_msg'.tr,
           fontSize: 13.sp,
-          color: AppColors.textSecondary(dctx),
+          color: D667.soft(dctx),
         ),
         actions: [
           TextButton(
@@ -398,7 +434,7 @@ class _SitterIndividualChatScreenState
               text: 'common_cancel'.tr,
               fontSize: 14.sp,
               fontWeight: FontWeight.w600,
-              color: AppColors.textSecondary(dctx),
+              color: D667.soft(dctx),
             ),
           ),
           ElevatedButton(
@@ -505,7 +541,7 @@ class _SitterIndividualChatScreenState
         serviceType: m.pawfollowServiceType,
       ));
     }
-    return null;
+    return _thread667.cardOf(m); // 667 — rencontre gratuite
   }
 
   /// P3 (ZOE 06/12) — partager sa position : réservation payée en cours avec
@@ -529,6 +565,9 @@ class _SitterIndividualChatScreenState
     return providerShareChipVisible655(
         existingShare: h.kind != PawFollowHeaderKind.none, paid: paid, friend: friend);
   }
+
+  /// 667 — la pilule « Partager » occupe déjà la place de « Ajouter ».
+  bool get _followShown667 => _shareAllowed655();
 
   List<ChatMenuItem> _roleMenuItems() => [
         ChatMenuItem(
@@ -592,7 +631,8 @@ class _SitterIndividualChatScreenState
   Widget build(BuildContext context) {
     final t = _theme;
     return Scaffold(
-      backgroundColor: AppColors.scaffold(context),
+      // 667 — crème des accueils v2 (brun foncé en sombre).
+      backgroundColor: D667.page(context),
       appBar: ChatHeaderBar(
         session: chatController,
         theme: t,
@@ -609,6 +649,7 @@ class _SitterIndividualChatScreenState
         )),
         contactName: widget.contactName,
         contactImage: widget.contactImage,
+        contactRole: () => _thread667.peerRoleShown,
         actions: [
           // v566 — pilule violette PawFollow ; suivi EN COURS → point vert
           // animé + « En direct · voir la carte ».
@@ -637,6 +678,12 @@ class _SitterIndividualChatScreenState
             if (h.kind == PawFollowHeaderKind.none && !_shareAllowed655()) {
               return const SizedBox.shrink(key: ValueKey<String>('chat655_no_share'));
             }
+            // 667 — pendant la garde ou la balade, « Gérer » porte le partage
+            // GPS : la pilule ne coupe plus le nom (« Ca… »). Un direct en
+            // cours ou arrêté garde sa pilule.
+            if (h.kind == PawFollowHeaderKind.none && _thread667.inCare) {
+              return const SizedBox.shrink(key: ValueKey<String>('act667_gps_in_manage'));
+            }
             return PawFollowPill(
               key: ValueKey<String>('chat_pf_pill_${h.kind.name}'),
               icon: Icons.share_location_rounded,
@@ -662,22 +709,45 @@ class _SitterIndividualChatScreenState
               },
             );
           }),
+          Obx(() {
+            final bool follow667 = _followShown667; // réservations, amis, partage : observables
+            return ChatRelation667(
+              session: chatController,
+              conversationId: widget.conversationId,
+              contactName: widget.contactName,
+              contactImage: widget.contactImage,
+              theme: t,
+              onReport: () => unawaited(_thread667.report(context)),
+              room: !follow667,
+            );
+          }),
         ],
       ),
+      // 667 — motif très pâle sur la crème : pêche pour les 3 profils en clair
+      // (un bleu ou un vert translucide virerait au gris), rôle en sombre.
       body: PawPatternBackground(
-        color: t.accent,
+        color: D667.dark(context) ? t.accent : AppColors.brandLight,
+        paintBase: false,
+        opacity: D667.dark(context) ? 0.07 : 0.05,
         // 08/12 (ZOE, lot C) — résumé de la demande liée en tête du fil
         // (animal, créneau, prix NET, qui doit répondre) + « Accepter » /
         // « Garder mon prix » quand le propriétaire a proposé un prix.
         // Column + Expanded hors de tout défilement.
         child: Column(
           children: [
-            ChatContextBar0812(
+            Obx(() {
+              // 667 — la ligne « Rencontre » suit l'état en direct.
+              final String line667 = _meetLine667();
+              return ChatContextBar0812(
+              key: const ValueKey<String>('chat667_ctx'),
               conversationId: widget.conversationId,
               peerName: widget.contactName,
               accent: t.accent,
               watch: chatController.currentChatMessages,
-            ),
+              onContext: (c) => _thread667.ctx.value = c,
+              extraLine: () => line667,
+            );
+            }),
             Expanded(
               child: ChatConversationBody(
                 session: chatController,
@@ -686,6 +756,8 @@ class _SitterIndividualChatScreenState
                 contactName: widget.contactName,
                 specialCardBuilder: _specialCard,
                 bottomBuilder: _bottom,
+                footerBuilder: _thread667.footer,
+                actionsBuilder: _thread667.actionBar,
               ),
             ),
           ],

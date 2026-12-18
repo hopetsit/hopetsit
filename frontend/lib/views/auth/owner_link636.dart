@@ -1,14 +1,15 @@
-import 'package:hopetsit/utils/app_colors.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/data/network/api_client.dart';
 import 'package:hopetsit/data/network/api_exception.dart';
 import 'package:hopetsit/services/deep_link_service.dart';
-import 'package:hopetsit/widgets/paw_button_kit.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/utils/logger.dart';
-import 'package:hopetsit/widgets/app_text.dart';
+import 'package:hopetsit/views/auth/widgets/entry667.dart';
+import 'package:hopetsit/views/chat_shared/chat667_kit.dart' show inter667, pop667;
+import 'package:hopetsit/views/profile/widgets/profile_ui_kit.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 
 /// 636 — connexion SANS mot de passe pour les propriétaires créés par le site
 /// (pub Meta : compte « lead »). Encart sur l'écran de connexion → feuille
@@ -42,43 +43,12 @@ class OwnerLinkCard636 extends StatelessWidget {
   final Color? muted;
 
   @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      child: GestureDetector(
+  Widget build(BuildContext context) => EntryRow667(
         key: const Key('ownerlink636_card'),
-        behavior: HitTestBehavior.opaque,
+        icon: Icons.mark_email_unread_outlined,
+        label: 'ownerlink636_title'.tr,
         onTap: () => OwnerLinkSheet636.show(context, email: emailOf()),
-        child: Container(
-          padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
-          decoration: BoxDecoration(
-            color: AppColors.softTint(_orange, 0.07),
-            borderRadius: BorderRadius.circular(16.r),
-            border: Border.all(color: _orange.withValues(alpha: 0.25)),
-          ),
-          child: Row(
-            children: [
-              Icon(
-                Icons.mark_email_unread_outlined,
-                color: _orange,
-                size: 20.sp,
-              ),
-              SizedBox(width: 10.w),
-              Expanded(
-                child: InterText(
-                  text: 'ownerlink636_title'.tr,
-                  fontSize: 12.5.sp,
-                  fontWeight: FontWeight.w700,
-                  color: _orange,
-                ),
-              ),
-              Icon(Icons.chevron_right_rounded, color: _orange, size: 20.sp),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+      );
 }
 
 /// Feuille : e-mail + bouton « Recevoir mon lien ».
@@ -87,13 +57,8 @@ class OwnerLinkSheet636 extends StatefulWidget {
   final String email;
 
   static Future<void> show(BuildContext context, {String email = ''}) {
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
+    return showProfileSheet<void>(
+      context,
       builder: (_) => OwnerLinkSheet636(email: email),
     );
   }
@@ -155,52 +120,51 @@ class _OwnerLinkSheet636State extends State<OwnerLinkSheet636> {
 
   @override
   Widget build(BuildContext context) {
-    final bottom = MediaQuery.of(context).viewInsets.bottom;
     return Padding(
-      padding: EdgeInsets.fromLTRB(20.w, 18.h, 20.w, 20.h + bottom),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          PoppinsText(
-            text: 'ownerlink636_title'.tr,
-            fontSize: 17.sp,
-            fontWeight: FontWeight.w800,
-            color: _orange,
-          ),
-          SizedBox(height: 8.h),
-          InterText(
-            text: 'ownerlink636_body'.tr,
-            fontSize: 13.sp,
-            fontWeight: FontWeight.w500,
-            color: Theme.of(
-              context,
-            ).colorScheme.onSurface.withValues(alpha: 0.8),
-          ),
-          SizedBox(height: 14.h),
-          TextField(
-            key: const Key('ownerlink636_email'),
-            controller: _email,
-            keyboardType: TextInputType.emailAddress,
-            autocorrect: false,
-            textInputAction: TextInputAction.send,
-            onSubmitted: (_) => _sending ? null : _send(),
-            decoration: InputDecoration(
-              hintText: 'ownerlink636_email_hint'.tr,
-              prefixIcon: const Icon(Icons.alternate_email_rounded),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14.r),
+          const ProfileSheetHandle(),
+          Text('ownerlink636_title'.tr,
+              textAlign: TextAlign.center, style: pop667(size: 18, color: D667.ink(context))),
+          const SizedBox(height: 6),
+          Text('ownerlink636_body'.tr,
+              textAlign: TextAlign.center,
+              style: inter667(size: 14, weight: FontWeight.w500, color: D667.soft(context), height: 1.4)),
+          const SizedBox(height: 14),
+          Container(
+            decoration: BoxDecoration(
+              color: D667.card(context),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: D667.line(context, _orange)),
+            ),
+            child: TextField(
+              key: const Key('ownerlink636_email'),
+              controller: _email,
+              keyboardType: TextInputType.emailAddress,
+              autocorrect: false,
+              textInputAction: TextInputAction.send,
+              onSubmitted: (_) => _sending ? null : _send(),
+              style: inter667(size: 15.5, weight: FontWeight.w600, color: D667.ink(context)),
+              decoration: InputDecoration(
+                filled: false,
+                hintText: 'ownerlink636_email_hint'.tr,
+                hintStyle: inter667(size: 14.5, color: D667.soft(context)),
+                prefixIcon: Icon(Icons.alternate_email_rounded, size: 20, color: D667.soft(context)),
+                contentPadding: const EdgeInsets.symmetric(vertical: 17),
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
               ),
             ),
           ),
-          SizedBox(height: 14.h),
-          // Bouton du kit (garde-fou lotd_raw_buttons_guard : jamais de
-          // bouton Material brut) ; `loading` affiche la roue et bloque le tap.
-          PawButton(
+          const SizedBox(height: 12),
+          Primary661(
             key: const Key('ownerlink636_send'),
             label: 'ownerlink636_send'.tr,
-            color: _orange,
-            height: 52.h,
+            accent: _orange,
             loading: _sending,
             onTap: _sending ? null : _send,
           ),

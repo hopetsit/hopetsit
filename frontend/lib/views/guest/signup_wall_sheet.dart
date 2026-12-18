@@ -1,19 +1,20 @@
-import 'package:flutter/material.dart';
-import 'package:hopetsit/widgets/one_line657.dart';
-import 'package:hopetsit/widgets/paw_icons.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:get/get.dart';
-
 import 'dart:io' show Platform;
+
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
 import 'package:hopetsit/controllers/auth_controller.dart';
 import 'package:hopetsit/services/firebase_analytics_service.dart';
 import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/app_images.dart';
+import 'package:hopetsit/utils/bottom_inset.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/views/auth/login_screen.dart';
 import 'package:hopetsit/views/auth/signup_wizard_screen.dart';
-import 'package:hopetsit/widgets/app_text.dart';
-import 'package:hopetsit/widgets/rounded_text_button.dart';
-import 'package:hopetsit/utils/bottom_inset.dart';
+import 'package:hopetsit/views/auth/widgets/entry667.dart';
+import 'package:hopetsit/views/chat_shared/chat667_kit.dart' show inter667, pop667;
+import 'package:hopetsit/views/profile/widgets/profile_ui_kit.dart' show ProfileSheetHandle;
+import 'package:hopetsit/widgets/ui661.dart';
 
 /// v535 — SPEC ONBOARDING P1.2 : le MUR D'INSCRIPTION CONTEXTUEL.
 ///
@@ -96,56 +97,34 @@ class SignupWallSheet extends StatelessWidget {
     }
   }
 
+  static const Map<String, (EntryTone667, String, String, String)> _roles667 =
+      <String, (EntryTone667, String, String, String)>{
+    'pet_owner': (EntryTone667.orange, EntryRex667.heart, 'pm667_role_owner', 'guest_role_owner_sub'),
+    'pet_sitter': (EntryTone667.blue, EntryRex667.cat, 'pm667_role_sitter', 'guest_role_sitter_sub'),
+    'pet_walker': (EntryTone667.green, EntryRex667.leash, 'pm667_role_walker', 'guest_role_walker_sub'),
+  };
+
   @override
   Widget build(BuildContext context) {
     final title = (name != null && name!.isNotEmpty)
         ? 'guest_wall_title_named'.trParams({'name': name!})
         : 'guest_wall_title'.tr;
-    // v573 — harmonisation avec le design 567-571 : plus de `AppColors.greyColor` ni
-    // de ternaire `isDark` écrit à la main, poignée et coins alignés sur les
-    // autres feuilles, boutons sociaux au langage `CustomButton`.
-    final Color muted = AppColors.textSecondary(context);
-
-    final roles = <_WallRole>[
-      _WallRole(
-        userType: 'pet_owner',
-        titleKey: 'role_pet_owner',
-        subtitleKey: 'guest_role_owner_sub',
-        icon: PawIcon.paw,
-        color: AppColors.primaryColor,
-      ),
-      _WallRole(
-        userType: 'pet_sitter',
-        titleKey: 'role_pet_sitter',
-        subtitleKey: 'guest_role_sitter_sub',
-        icon: PawIcon.house,
-        color: AppColors.sitterAccent,
-      ),
-      _WallRole(
-        userType: 'pet_walker',
-        titleKey: 'role_pet_walker',
-        subtitleKey: 'guest_role_walker_sub',
-        icon: PawIcon.walker,
-        color: AppColors.greenColor,
-      ),
-    ];
     final recommended = _recommended;
-    roles.sort((a, b) => a.userType == recommended
-        ? -1
-        : b.userType == recommended
-            ? 1
-            : 0);
-
+    final List<String> roles = <String>[
+      recommended,
+      for (final String r in _roles667.keys)
+        if (r != recommended) r,
+    ];
+    final Color soft = D667.soft(context);
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.card(context),
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+        color: D667.page(context),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(D667.rSheet)),
       ),
       // v569 — `Get.bottomSheet` ne protège pas le bas : sur le Samsung de
       // Daniel le SafeArea n'applique rien, les 3 tuiles de rôle et le bouton
       // finissaient sous la barre système.
-      padding: EdgeInsets.fromLTRB(
-          20.w, 14.h, 20.w, 20.h + appBottomInsetInsideSafeArea(context)),
+      padding: EdgeInsets.fromLTRB(16, 0, 16, 14 + appBottomInsetInsideSafeArea(context)),
       child: SafeArea(
         top: false,
         child: SingleChildScrollView(
@@ -153,300 +132,51 @@ class SignupWallSheet extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Center(
-                child: Container(
-                  width: 44.w,
-                  height: 4.h,
-                  decoration: BoxDecoration(
-                    color: AppColors.divider(context),
-                    borderRadius: BorderRadius.circular(999.r),
-                  ),
+              const ProfileSheetHandle(),
+              Text(title,
+                  textAlign: TextAlign.center, style: pop667(size: 20, color: D667.ink(context))),
+              const SizedBox(height: 5),
+              Text('guest_wall_subtitle'.tr,
+                  textAlign: TextAlign.center,
+                  style: inter667(size: 13.5, weight: FontWeight.w500, color: soft, height: 1.4)),
+              const SizedBox(height: 14),
+              for (final String r in roles)
+                EntryRoleCard667(
+                  key: Key('wall667_$r'),
+                  tone: _roles667[r]!.$1,
+                  asset: _roles667[r]!.$2,
+                  title: _roles667[r]!.$3.tr,
+                  body: _roles667[r]!.$4.tr,
+                  badge: r == recommended ? 'guest_wall_recommended'.tr : '',
+                  picture: 62,
+                  onTap: () => _toWizard(r),
                 ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(0, 6, 0, 10),
+                child: Text('guest_wall_or_social'.tr,
+                    textAlign: TextAlign.center, style: inter667(size: 13, color: soft)),
               ),
-              SizedBox(height: 16.h),
-              Center(
-                child: Image.asset(
-                  'assets/brand/png/logo-mark.png',
-                  width: 52.w,
-                  height: 52.w,
-                  // v598 — source 1024 px décodée en petit (voir guest_landing).
-                  cacheWidth: 192,
+              if (Platform.isIOS) ...[
+                EntrySocial667(
+                  label: 'auth569_apple_continue'.tr,
+                  icon: Icons.apple,
+                  onTap: () => _social('apple'),
                 ),
-              ),
-              SizedBox(height: 12.h),
-              PoppinsText(
-                text: title,
-                fontSize: 18.sp,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary(context),
-                textAlign: TextAlign.center,
-                maxLines: 3,
-              ),
-              SizedBox(height: 6.h),
-              InterText(
-                text: 'guest_wall_subtitle'.tr,
-                fontSize: 13.sp,
-                color: muted,
-                textAlign: TextAlign.center,
-                maxLines: 3,
-              ),
-              SizedBox(height: 16.h),
-              InterText(
-                text: 'guest_wall_choose_role'.tr,
-                fontSize: 12.sp,
-                fontWeight: FontWeight.w700,
-                color: muted,
-                maxLines: 2,
-              ),
-              SizedBox(height: 8.h),
-              for (final r in roles) ...[
-                _RoleCard(
-                  role: r,
-                  recommended: r.userType == recommended,
-                  onTap: () => _toWizard(r.userType),
-                ),
-                SizedBox(height: 8.h),
+                const SizedBox(height: 8),
               ],
-              SizedBox(height: 6.h),
-              Row(
-                children: [
-                  Expanded(child: Divider(color: muted.withValues(alpha: 0.35))),
-                  Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 10.w),
-                    child: InterText(
-                      text: 'guest_wall_or_social'.tr,
-                      fontSize: 11.sp,
-                      fontWeight: FontWeight.w600,
-                      color: muted,
-                    ),
-                  ),
-                  Expanded(child: Divider(color: muted.withValues(alpha: 0.35))),
-                ],
+              EntrySocial667(
+                label: 'auth569_google_continue'.tr,
+                image: AppImages.googleIcon,
+                onTap: () => _social('google'),
               ),
-              SizedBox(height: 10.h),
-              Row(
-                children: [
-                  if (Platform.isIOS) ...[
-                    Expanded(
-                      child: _SocialBtn(
-                        label: 'button_apple'.tr,
-                        icon: Icons.apple,
-                        bg: const Color(0xFF210702),
-                        fg: Colors.white,
-                        onTap: () => _social('apple'),
-                      ),
-                    ),
-                    SizedBox(width: 10.w),
-                  ],
-                  Expanded(
-                    child: _SocialBtn(
-                      label: 'button_google'.tr,
-                      icon: Icons.g_mobiledata,
-                      bg: AppColors.card(context),
-                      fg: AppColors.textPrimary(context),
-                      border: true,
-                      onTap: () => _social('google'),
-                    ),
-                  ),
-                ],
-              ),
-              SizedBox(height: 10.h),
-              CustomButton(
-                bgColor: Colors.transparent,
-                borderColor:
-                    AppColors.accentOn(context, AppColors.primaryColor),
-                textColor:
-                    AppColors.accentOn(context, AppColors.primaryColor),
-                title: 'guest_wall_login'.tr,
-                fontSize: 13,
-                fontWeight: FontWeight.w800,
-                radius: 16.r,
-                height: 46.h,
-                onTap: () {
-                  Get.back();
-                  Get.to(() => const LoginScreen());
-                },
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _WallRole {
-  final String userType;
-  final String titleKey;
-  final String subtitleKey;
-  final PawIcon icon;
-  final Color color;
-  const _WallRole({
-    required this.userType,
-    required this.titleKey,
-    required this.subtitleKey,
-    required this.icon,
-    required this.color,
-  });
-}
-
-class _RoleCard extends StatelessWidget {
-  final _WallRole role;
-  final bool recommended;
-  final VoidCallback onTap;
-  const _RoleCard({
-    required this.role,
-    required this.recommended,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final Color c = AppColors.accentOn(context, role.color);
-    final BorderRadius br = BorderRadius.circular(18.r);
-    return Material(
-      color: recommended
-          ? AppColors.softTint(c, 0.10)
-          : AppColors.card(context),
-      borderRadius: br,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        borderRadius: br,
-        onTap: onTap,
-        child: Container(
-          padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
-          decoration: BoxDecoration(
-            borderRadius: br,
-            border: Border.all(
-              color: recommended
-                  ? c
-                  : AppColors.divider(context).withValues(alpha: 0.8),
-              width: recommended ? 1.6 : 1,
-            ),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 42.w,
-                height: 42.w,
-                decoration: BoxDecoration(
-                  color: AppColors.softTint(c, 0.14),
-                  shape: BoxShape.circle,
-                ),
-                alignment: Alignment.center,
-                child: PawIconWidget(role.icon, size: 22.sp, color: c),
-              ),
-              SizedBox(width: 12.w),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // 650b — le libellé du rôle reste ENTIER (« Garde
-                    // d'animaux » était rogné par la pastille) : `Wrap`, la
-                    // pastille « Recommandé » passe sous le titre dès qu'elle
-                    // ne tient plus à côté (9 langues, jusqu'à 320 px).
-                    Wrap(
-                      spacing: 8.w,
-                      runSpacing: 4.h,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        PoppinsText(
-                          text: role.titleKey.tr,
-                          fontSize: 14.5.sp,
-                          fontWeight: FontWeight.w800,
-                          color: c,
-                          maxLines: 3,
-                        ),
-                        if (recommended)
-                          Container(
-                            padding: EdgeInsets.symmetric(
-                                horizontal: 8.w, vertical: 2.h),
-                            decoration: BoxDecoration(
-                              color: role.color,
-                              borderRadius: BorderRadius.circular(999.r),
-                            ),
-                            child: OneLine657(child: InterText(
-                              text: 'guest_wall_recommended'.tr,
-                              fontSize: 10.sp,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.white,
-                              maxLines: 1,
-                            )),
-                          ),
-                      ],
-                    ),
-                    SizedBox(height: 2.h),
-                    InterText(
-                      text: role.subtitleKey.tr,
-                      fontSize: 12.sp,
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.textSecondary(context),
-                    ),
-                  ],
-                ),
-              ),
-              SizedBox(width: 4.w),
-              Icon(Icons.chevron_right_rounded, color: c, size: 22.sp),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SocialBtn extends StatelessWidget {
-  final String label;
-  final IconData icon;
-  final Color bg;
-  final Color fg;
-  final bool border;
-  final VoidCallback onTap;
-  const _SocialBtn({
-    required this.label,
-    required this.icon,
-    required this.bg,
-    required this.fg,
-    this.border = false,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final BorderRadius br = BorderRadius.circular(14.r);
-    return Material(
-      color: bg,
-      borderRadius: br,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        borderRadius: br,
-        onTap: onTap,
-        child: Container(
-          height: 46.h,
-          padding: EdgeInsets.symmetric(horizontal: 10.w),
-          decoration: BoxDecoration(
-            borderRadius: br,
-            border: border
-                ? Border.all(color: AppColors.divider(context), width: 1)
-                : null,
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 18.sp, color: fg),
-              SizedBox(width: 7.w),
-              Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: InterText(
-                    text: label,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    color: fg,
-                    maxLines: 1,
-                  ),
+              Center(
+                child: Link661(
+                  label: 'guest_wall_login'.tr,
+                  color: D667.accent(context, AppColors.primaryColor),
+                  onTap: () {
+                    Get.back();
+                    Get.to(() => const LoginScreen());
+                  },
                 ),
               ),
             ],

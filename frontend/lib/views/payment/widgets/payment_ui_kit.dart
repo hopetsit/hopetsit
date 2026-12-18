@@ -21,6 +21,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/ui661.dart';
+import 'package:hopetsit/utils/server_error_message.dart' show displayError667;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Barre du haut
@@ -725,7 +726,9 @@ class PayErrorPanel extends StatelessWidget {
             ),
             SizedBox(height: 8.h),
             InterText(
-              text: message,
+              // 667 (BOB, ZOE) — jamais le texte technique du serveur
+              // (« ApiException 500… ») : la phrase traduite à la place.
+              text: displayError667(message),
               fontSize: 13.sp,
               color: AppColors.textSecondary(context),
               textAlign: TextAlign.center,

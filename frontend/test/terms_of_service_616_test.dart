@@ -6,12 +6,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hopetsit/data/static/terms_of_service.dart';
 
 void main() {
-  test('termsVersion = 2.4 et chaque langue annonce la version 2.4', () {
-    expect(termsVersion, '2.4');
+  test('termsVersion = 2.5 et chaque langue annonce la version 2.5', () {
+    expect(termsVersion, '2.5');
     for (final l in ['en', 'fr', 'es', 'de', 'it', 'pt']) {
       final t = termsOfServiceForLocale(l);
-      expect(RegExp(r'(Version|Versión|Versione|Versão) 2\.4').hasMatch(t), isTrue,
-          reason: '$l : en-tête « Version 2.4 » absent');
+      expect(RegExp(r'(Version|Versión|Versione|Versão) 2\.5').hasMatch(t), isTrue,
+          reason: '$l : en-tête « Version 2.5 » absent');
       expect(RegExp(r'(Version|Versión|Versione|Versão) 2\.3').hasMatch(t), isFalse,
           reason: '$l : il reste un « 2.3 »');
     }

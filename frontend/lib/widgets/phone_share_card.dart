@@ -15,6 +15,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/views/chat_shared/chat_theme.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
@@ -63,20 +64,12 @@ class PhoneShareCard extends StatelessWidget {
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: 320.w),
           child: Container(
+            // 667 — carte crème des maquettes : coins 22, sans contour, ombre
+            // douce teintée.
             decoration: BoxDecoration(
-              color: AppColors.card(context),
-              borderRadius: BorderRadius.circular(20.r),
-              border: Border.all(
-                color: _orangeBrand.withValues(alpha: 0.30),
-                width: 1.4,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: _orangeBrand.withValues(alpha: 0.10),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+              color: D667.card(context),
+              borderRadius: BorderRadius.circular(D667.rTile - 6),
+              boxShadow: D667.cardShadow(context, _orangeBrand),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -123,7 +116,7 @@ class PhoneShareCard extends StatelessWidget {
                             InterText(
                               text: 'phone_share_subtitle'.tr,
                               fontSize: 11.sp,
-                              color: AppColors.textSecondary(context),
+                              color: D667.soft(context),
                               maxLines: 2,
                             ),
                           ],

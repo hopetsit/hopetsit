@@ -4,9 +4,10 @@
 // accueil propriétaire, Mes candidatures, Mes comptes bancaires.
 //
 // Règles (PROMPT_DANIEL_BUILD_661 §3) :
-//   · fond ivoire (clair) / brun très sombre (sombre), surfaces claires, texte
-//     anthracite, séparateurs discrets ; aucun motif de pattes, aucun dégradé,
-//     aucun halo, aucune ombre colorée ;
+//   · 667 (maquettes « accueils v2 » validées par Daniel, 15/12) — cartes très
+//     rondes SANS contour, à ombre douce teintée ; bouton principal en pilule,
+//     dégradé 135° du rôle ; bouton secondaire en pilule de la teinte pâle du
+//     rôle. Les valeurs viennent de `utils/design667.dart`, un seul endroit ;
 //   · UNE couleur d'accent par écran : celle du profil (propriétaire rouge
 //     #C92A12, gardien bleu #2563EB, promeneur vert #16A34A) ;
 //   · le TOTAL est anthracite gras, jamais rouge (le rouge se lit « erreur ») ;
@@ -28,8 +29,10 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/widgets/app_text.dart' show cjkFontFallback;
 import 'package:hopetsit/widgets/paw_pattern_background.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 
 /// Jetons du kit (couleurs, espacements, rayons).
 class U661 {
@@ -46,12 +49,12 @@ class U661 {
   static const double gutter = 20;
 
   // ── Rayons ──────────────────────────────────────────────────────────────
-  static const double rCard = 20;
-  static const double rButton = 16;
-  static const double rChip = 12;
+  static const double rCard = D667.rCard;
+  static const double rButton = 29; // pilule
+  static const double rChip = D667.rIcon;
 
   // ── Hauteurs ────────────────────────────────────────────────────────────
-  static const double hPrimary = 52;
+  static const double hPrimary = D667.hPrimary;
   static const double hSecondary = 48;
   static const double hTap = 44;
 
@@ -106,6 +109,7 @@ class U661 {
   static Color bg(BuildContext c, {Color? accent}) {
     final Color a = accent ?? AppColors.activeRoleAccent();
     _role = a;
+    if (Scope667.on(c)) return D667.page(c);
     return dark(c)
         ? Color.lerp(const Color(0xFF210702), a, 0.15)!
         : AppColors.pageFor(a);
@@ -119,7 +123,9 @@ class U661 {
   /// 662 (Daniel 11/12 : « aucun gris ») — teintée du PROFIL : crème bleu /
   /// vert / orange très pâle en clair, encre foncée du profil en sombre (le
   /// brun unique ressortait au milieu des écrans bleus et verts).
-  static Color surface(BuildContext c) => dark(c)
+  static Color surface(BuildContext c) => Scope667.on(c)
+      ? D667.card(c) // 667 — crème, les 3 rôles
+      : dark(c)
       ? Color.lerp(const Color(0xFF210702), _role, 0.20)!
       // ZOE phase 5 : la crème (jaune) + 6 % de bleu donnait un gris neutre
       // (242,242,245) chez le gardien. On part du BLANC : blanc rosé / bleuté /
@@ -137,7 +143,9 @@ class U661 {
   static Color soft(BuildContext c) => softFor(c, _role);
 
   /// Légendes, icônes discrètes : la couleur du profil assourdie.
-  static Color muted(BuildContext c) => dark(c)
+  static Color muted(BuildContext c) => Scope667.on(c)
+      ? D667.soft(c)
+      : dark(c)
       ? Color.lerp(_role, inkDark, 0.35)!
       : Color.lerp(_role, inkLight, 0.35)!;
 
@@ -145,22 +153,30 @@ class U661 {
   static Color quiet(BuildContext c) => quietFor(c, _role);
 
   /// 662 — filet teinté de [accent].
-  static Color lineFor(BuildContext c, Color accent) => dark(c)
+  static Color lineFor(BuildContext c, Color accent) => Scope667.on(c)
+      ? D667.line(c, accent)
+      : dark(c)
       ? Color.lerp(surfaceDark, accent, 0.42)!
       : AppColors.wash(accent, 0.28);
 
   /// 662 — fond de pastille / encart teinté de [accent] (très pâle, opaque).
-  static Color quietFor(BuildContext c, Color accent) => dark(c)
+  static Color quietFor(BuildContext c, Color accent) => Scope667.on(c)
+      ? D667.tint(c, accent)
+      : dark(c)
       ? Color.lerp(surfaceDark, accent, 0.28)!
       : AppColors.wash(accent, 0.15);
 
   /// 662 — texte secondaire teinté de [accent].
-  static Color softFor(BuildContext c, Color accent) => dark(c)
+  static Color softFor(BuildContext c, Color accent) => Scope667.on(c)
+      ? D667.soft(c)
+      : dark(c)
       ? Color.lerp(accent, inkDark, 0.55)!
       : Color.lerp(accent, inkLight, 0.60)!;
 
   /// 662 — l'accent foncé (texte d'une pastille pâle, libellé secondaire).
-  static Color accentDeep(BuildContext c, Color accent) => dark(c)
+  static Color accentDeep(BuildContext c, Color accent) => Scope667.on(c)
+      ? D667.onTint(c, accent)
+      : dark(c)
       ? Color.lerp(accent, Colors.white, 0.45)!
       : Color.lerp(accent, Colors.black, 0.28)!;
 
@@ -256,6 +272,9 @@ class U661 {
         todayBackgroundColor: WidgetStateProperty.resolveWith((Set<WidgetState> st) =>
             st.contains(WidgetState.selected) ? accent : Colors.transparent),
         todayBorder: BorderSide(color: accentLine(c, accent)),
+        // 667 — « décembre 2026 » et ses flèches : l'encre du profil, jamais grise.
+        subHeaderForegroundColor: ink(c),
+        toggleButtonTextStyle: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w700),
         yearForegroundColor: WidgetStateProperty.resolveWith((Set<WidgetState> st) =>
             st.contains(WidgetState.selected) ? Colors.white : ink(c)),
         yearBackgroundColor: WidgetStateProperty.resolveWith((Set<WidgetState> st) =>
@@ -322,6 +341,25 @@ class T661 {
   static TextStyle button(Color color) =>
       _inter(16, FontWeight.w600, color, h: 1.2);
 
+  /// 667 — libellé du bouton principal (Poppins 600).
+  static TextStyle action(Color color, double size) => GoogleFonts.poppins(
+        fontSize: size,
+        fontWeight: FontWeight.w600,
+        height: 1.2,
+        color: color,
+      ).copyWith(fontFamilyFallback: cjkFontFallback);
+
+  /// 667 — titre Poppins des cartes et sections ([size] : 23 carte « À faire »,
+  /// 21 section, 18 carte, 17 rappel).
+  static TextStyle title(BuildContext c, double size, {Color? color, FontWeight weight = FontWeight.w700}) =>
+      GoogleFonts.poppins(
+        fontSize: size,
+        fontWeight: weight,
+        height: 1.26,
+        letterSpacing: -0.2,
+        color: color ?? U661.ink(c),
+      ).copyWith(fontFamilyFallback: cjkFontFallback);
+
   /// Montant : chiffres alignés.
   static TextStyle amount(BuildContext c, {bool total = false, Color? color}) =>
       _inter(total ? 20 : 15, total ? FontWeight.w700 : FontWeight.w500,
@@ -332,7 +370,9 @@ class T661 {
       );
 }
 
-/// Carte blanche : rayon 20, filet 1 px, aucune ombre. [onTap] facultatif.
+/// Carte : rayon 26, SANS contour, ombre douce teintée du profil (667).
+/// [borderColor] : seulement quand le contour veut dire quelque chose (« un
+/// prix t'attend »). [onTap] facultatif.
 class Card661u extends StatelessWidget {
   const Card661u({
     super.key,
@@ -341,37 +381,55 @@ class Card661u extends StatelessWidget {
     this.padding = const EdgeInsets.all(U661.s2),
     this.color,
     this.borderColor,
+    this.radius = U661.rCard,
+    this.accent,
+    this.main = false,
   });
   final Widget child;
   final VoidCallback? onTap;
   final EdgeInsetsGeometry padding;
   final Color? color;
   final Color? borderColor;
+  final double radius;
+
+  /// Teinte de l'ombre (défaut : le profil du fond posé).
+  final Color? accent;
+
+  /// Carte principale : ombre un peu plus large.
+  final bool main;
 
   @override
   Widget build(BuildContext context) {
-    final BorderRadius r = BorderRadius.circular(U661.rCard);
+    final BorderRadius r = BorderRadius.circular(radius);
     final Widget box = Container(
       width: double.infinity,
       padding: padding,
-      decoration: BoxDecoration(
-        borderRadius: r,
-        border: Border.all(color: borderColor ?? U661.line(context)),
-      ),
+      decoration: borderColor == null
+          ? null
+          : BoxDecoration(
+              borderRadius: r,
+              border: Border.all(color: borderColor!, width: 1.6),
+            ),
       child: child,
     );
-    return Material(
-      color: color ?? U661.surface(context),
-      borderRadius: r,
-      clipBehavior: Clip.antiAlias,
-      child: onTap == null
-          ? box
-          : InkWell(
-              onTap: onTap,
-              splashColor: U661.line(context).withValues(alpha: 0.5),
-              highlightColor: U661.line(context).withValues(alpha: 0.35),
-              child: box,
-            ),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: r,
+        boxShadow: D667.cardShadow(context, accent ?? U661.roleTint, main: main),
+      ),
+      child: Material(
+        color: color ?? U661.surface(context),
+        borderRadius: r,
+        clipBehavior: Clip.antiAlias,
+        child: onTap == null
+            ? box
+            : InkWell(
+                onTap: onTap,
+                splashColor: U661.line(context).withValues(alpha: 0.5),
+                highlightColor: U661.line(context).withValues(alpha: 0.35),
+                child: box,
+              ),
+      ),
     );
   }
 }
@@ -393,9 +451,8 @@ class Divider661 extends StatelessWidget {
       );
 }
 
-/// Bouton principal PLEIN et À PLAT : couleur du profil, texte blanc,
-/// hauteur 52, rayon 16. Pas de dégradé, pas d'ombre, pas de pastille autour
-/// de l'icône. Le libellé passe sur deux lignes plutôt que d'être coupé.
+/// Bouton principal (667) : pilule de 54, dégradé 135° du rôle, ombre douce
+/// teintée, texte blanc Poppins. Une seule ligne, rétrécie si besoin.
 /// Désactivé = couleur du rôle pâle (jamais gris). Chargement = petit rond
 /// à côté du libellé, qui reste lisible.
 class Primary661 extends StatefulWidget {
@@ -405,14 +462,27 @@ class Primary661 extends StatefulWidget {
     required this.accent,
     required this.onTap,
     this.icon,
+    this.trailing,
     this.loading = false,
     this.height = U661.hPrimary,
     this.semanticsLabel,
+    this.fontSize,
+    this.twoLines = false,
   });
   final String label;
   final Color accent;
   final VoidCallback? onTap;
+
+  /// 667 — libellé long (polonais, 320 pt) : rétrécit jusqu'à 78 % puis passe
+  /// sur deux lignes (règle 657 des boutons « Publier… »), jamais coupé.
+  final bool twoLines;
   final IconData? icon;
+
+  /// Flèche après le libellé (cartes « À faire »).
+  final IconData? trailing;
+
+  /// Taille du libellé (défaut : 17, ou 15 sous 50 de haut).
+  final double? fontSize;
   final bool loading;
   final double height;
   final String? semanticsLabel;
@@ -428,10 +498,9 @@ class _Primary661State extends State<Primary661> {
   Widget build(BuildContext context) {
     final bool enabled = widget.onTap != null && !widget.loading;
     final bool pale = widget.onTap == null && !widget.loading;
-    final Color bg = pale
-        ? U661.disabledBg(context, widget.accent)
-        : (_down ? Color.lerp(widget.accent, Colors.black, 0.10)! : widget.accent);
+    final Role667 role = D667.of(widget.accent);
     final Color fg = pale ? U661.disabledFg(context, widget.accent) : Colors.white;
+    final double size = widget.fontSize ?? (widget.height < 50 ? 15 : 17);
     return Semantics(
       button: true,
       enabled: enabled,
@@ -455,10 +524,20 @@ class _Primary661State extends State<Primary661> {
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 160),
             constraints: BoxConstraints(minHeight: widget.height, minWidth: double.infinity),
-            padding: const EdgeInsets.symmetric(horizontal: U661.s2, vertical: 12),
+            padding: EdgeInsets.symmetric(horizontal: U661.s2, vertical: widget.height < 50 ? 8 : 12),
             decoration: BoxDecoration(
-              color: bg,
+              color: pale ? U661.disabledBg(context, widget.accent) : null,
+              gradient: pale
+                  ? null
+                  : LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: _down
+                          ? <Color>[role.main, Color.lerp(role.end, D667.inkLight, 0.10)!]
+                          : <Color>[role.start, role.end],
+                    ),
               borderRadius: BorderRadius.circular(U661.rButton),
+              boxShadow: pale ? null : D667.buttonShadow(context, widget.accent),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -478,17 +557,32 @@ class _Primary661State extends State<Primary661> {
                 // seule ligne ; un libellé long rétrécit légèrement au lieu
                 // de passer à la ligne ou d'être coupé.
                 Flexible(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      widget.label,
-                      maxLines: 1,
-                      softWrap: false,
-                      textAlign: TextAlign.center,
-                      style: T661.button(fg),
-                    ),
-                  ),
+                  child: widget.twoLines
+                      ? OneLine657(
+                          alignment: Alignment.center,
+                          child: Text(
+                            widget.label,
+                            maxLines: 1,
+                            softWrap: false,
+                            textAlign: TextAlign.center,
+                            style: T661.action(fg, size),
+                          ),
+                        )
+                      : FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            widget.label,
+                            maxLines: 1,
+                            softWrap: false,
+                            textAlign: TextAlign.center,
+                            style: T661.action(fg, size),
+                          ),
+                        ),
                 ),
+                if (widget.trailing != null && !widget.loading) ...<Widget>[
+                  const SizedBox(width: 8),
+                  Icon(widget.trailing, size: 20, color: fg),
+                ],
               ],
             ),
           ),
@@ -498,9 +592,8 @@ class _Primary661State extends State<Primary661> {
   }
 }
 
-/// Bouton secondaire : contour à la couleur du profil, texte dans le foncé
-/// du profil, hauteur 48 (NORME_DESIGN « Secondaire » ; 662 : plus jamais un
-/// contour gris).
+/// Bouton secondaire (667) : pilule de la teinte pâle du rôle, texte dans le
+/// foncé du rôle, sans contour.
 class Secondary661 extends StatelessWidget {
   const Secondary661({
     super.key,
@@ -511,10 +604,14 @@ class Secondary661 extends StatelessWidget {
     this.color,
     this.loading = false,
     this.accent,
+    this.background,
   });
 
-  /// 662 — couleur du profil (contour, texte) ; défaut : le profil actif.
+  /// 662 — couleur du profil (fond pâle, texte) ; défaut : le profil actif.
   final Color? accent;
+
+  /// 667 — fond (sur une zone déjà teintée : la crème de la carte).
+  final Color? background;
   final String label;
   final VoidCallback? onTap;
   final IconData? icon;
@@ -529,7 +626,7 @@ class Secondary661 extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Color a = accent ?? AppColors.activeRoleAccent();
-    final Color fg = color ?? U661.accentDeep(context, a);
+    final Color fg = color ?? D667.onTint(context, a);
     final BorderRadius r = BorderRadius.circular(U661.rButton);
     return Semantics(
       button: true,
@@ -537,7 +634,7 @@ class Secondary661 extends StatelessWidget {
       label: label,
       excludeSemantics: true,
       child: Material(
-        color: U661.surface(context),
+        color: background ?? D667.tint(context, a),
         borderRadius: r,
         child: InkWell(
           borderRadius: r,
@@ -545,10 +642,6 @@ class Secondary661 extends StatelessWidget {
           child: Container(
             constraints: BoxConstraints(minHeight: height, minWidth: double.infinity),
             padding: const EdgeInsets.symmetric(horizontal: U661.s2, vertical: 10),
-            decoration: BoxDecoration(
-              borderRadius: r,
-              border: Border.all(color: U661.accentLine(context, a), width: 1.5),
-            ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: <Widget>[
@@ -572,7 +665,7 @@ class Secondary661 extends StatelessWidget {
                       maxLines: 1,
                       softWrap: false,
                       textAlign: TextAlign.center,
-                      style: T661.button(fg).copyWith(fontSize: 15),
+                      style: T661.button(fg).copyWith(fontSize: 15, fontWeight: FontWeight.w700),
                     ),
                   ),
                 ),

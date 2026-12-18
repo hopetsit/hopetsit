@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/widgets/rex667.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/controllers/chat_controller.dart';
 import 'package:hopetsit/data/network/api_client.dart';
 import 'package:hopetsit/models/booking_model.dart';
@@ -43,7 +47,12 @@ class PaymentResultScreen extends StatelessWidget {
     this.booking,
     this.pending654 = false,
     this.onRecheck654,
+    this.checking667 = false,
   });
+
+  /// 667 — la banque n'a pas encore répondu : « On vérifie ton paiement »
+  /// (jamais « Paiement reçu »). L'état est relu tout seul, sans rien débiter.
+  final bool checking667;
 
   /// 654 (A5) — la banque a accepté le paiement mais notre serveur n'a pas
   /// encore confirmé la réservation : « Paiement reçu, on finalise ». Jamais
@@ -78,7 +87,28 @@ class PaymentResultScreen extends StatelessWidget {
 
               // v569 — grand disque animé : le cercle grandit puis la coche
               // (ou la croix) se dessine ; retour haptique au montage.
-              PayResultBadge(success: isSuccess || pending654),
+              // 667 — tant que la banque n'a pas répondu : un sablier, JAMAIS la
+              // coche verte (elle voudrait dire « payé »).
+              if (checking667)
+                Semantics(
+                  label: 'pay667_check_chip'.tr,
+                  child: SizedBox(
+                    key: const Key('pay667_waiting'),
+                    width: 116,
+                    height: 116,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        SizedBox.expand(
+                          child: CircularProgressIndicator(strokeWidth: 5, color: accent, backgroundColor: D667.tint(context, accent)),
+                        ),
+                        const Rex667(RexPose667.heart, size: 80),
+                      ],
+                    ),
+                  ),
+                )
+              else
+                PayResultBadge(success: isSuccess || pending654),
 
               SizedBox(height: 18.h),
 
@@ -101,7 +131,7 @@ class PaymentResultScreen extends StatelessWidget {
                     ? 'pay654_result_pending'
                     : (isSuccess ? 'pay654_result_paid' : 'pay654_result_failed')),
                 text: pending654
-                    ? 'pay654_pending_title'.tr
+                    ? (checking667 ? 'pay667_check_title' : 'pay654_pending_title').tr
                     : (isSuccess ? 'payment_success_title'.tr : 'payment_failed_title'.tr),
                 fontSize: 24.sp,
                 fontWeight: FontWeight.w700,
@@ -112,7 +142,7 @@ class PaymentResultScreen extends StatelessWidget {
               SizedBox(height: 10.h),
               PayStatusChip(
                 label: pending654
-                    ? 'pay654_pending_chip'.tr
+                    ? (checking667 ? 'pay667_check_chip' : 'pay654_pending_chip').tr
                     : (isSuccess
                         ? 'status_paid_label'.tr
                         : 'status_payment_failed_label'.tr),
@@ -186,7 +216,7 @@ class PaymentResultScreen extends StatelessWidget {
 
               // 654 (A5) — « on finalise » : un seul geste, relire l'état.
               if (pending654 && onRecheck654 != null) ...[
-                _RecheckButton654(accent: accent, onRecheck: onRecheck654!),
+                _RecheckButton654(accent: accent, onRecheck: onRecheck654!, auto667: checking667),
                 SizedBox(height: 10.h),
               ],
               if (!pending654)
@@ -516,7 +546,10 @@ class PaymentResultScreen extends StatelessWidget {
 /// finalise » : relit l'état réel de la réservation. Payée → l'appelant
 /// affiche le succès ; sinon un mot rassurant, et le bouton reste là.
 class _RecheckButton654 extends StatefulWidget {
-  const _RecheckButton654({required this.accent, required this.onRecheck});
+  const _RecheckButton654({required this.accent, required this.onRecheck, this.auto667 = false});
+
+  /// 667 — relit l'état toutes les 4 s (30 fois au plus) sans appui.
+  final bool auto667;
   final Color accent;
   final Future<bool> Function() onRecheck;
 
@@ -526,8 +559,26 @@ class _RecheckButton654 extends StatefulWidget {
 
 class _RecheckButton654State extends State<_RecheckButton654> {
   bool _busy = false;
+  Timer? _auto;
+  int _ticks = 0;
 
-  Future<void> _tap() async {
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.auto667) return;
+    _auto = Timer.periodic(const Duration(seconds: 4), (Timer t) {
+      if (++_ticks >= 30) t.cancel();
+      unawaited(_tap(silent: true));
+    });
+  }
+
+  @override
+  void dispose() {
+    _auto?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _tap({bool silent = false}) async {
     if (_busy) return;
     setState(() => _busy = true);
     bool paid = false;
@@ -538,10 +589,12 @@ class _RecheckButton654State extends State<_RecheckButton654> {
     }
     if (!mounted) return;
     setState(() => _busy = false);
-    if (!paid) {
+    if (paid) {
+      _auto?.cancel();
+    } else if (!silent) {
       CustomSnackbar.showInfo(
-        title: 'pay654_pending_title'.tr,
-        message: 'pay654_pending_wait'.tr,
+        title: (widget.auto667 ? 'pay667_check_title' : 'pay654_pending_title').tr,
+        message: (widget.auto667 ? 'pay667_check_wait' : 'pay654_pending_wait').tr,
       );
     }
   }

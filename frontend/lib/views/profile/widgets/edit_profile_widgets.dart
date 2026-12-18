@@ -13,6 +13,7 @@ import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:hopetsit/utils/paw_menu_theme.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/views/profile/widgets/profile_ui_kit.dart';
 import 'package:hopetsit/widgets/app_switch.dart';
@@ -29,6 +30,11 @@ class ProfileFormCard extends StatelessWidget {
   final EdgeInsetsGeometry? padding;
   final EdgeInsetsGeometry? margin;
 
+  /// 667 (lot B) : les champs sont déjà des tuiles ; `flat667` retire la carte
+  /// autour (« champs dans une carte dans une carte »). Faux par défaut : les
+  /// écrans d'argent et de vérification gardent leur carte.
+  final bool flat667;
+
   const ProfileFormCard({
     super.key,
     required this.children,
@@ -38,6 +44,7 @@ class ProfileFormCard extends StatelessWidget {
     this.gap = 14,
     this.padding,
     this.margin,
+    this.flat667 = false,
   });
 
   @override
@@ -55,12 +62,14 @@ class ProfileFormCard extends StatelessWidget {
         Container(
           width: double.infinity,
           margin: margin ?? EdgeInsets.only(bottom: 6.h),
-          padding: padding ?? EdgeInsets.all(16.w),
-          decoration: BoxDecoration(
-            color: AppColors.card(context),
-            borderRadius: BorderRadius.circular(20.r),
-            boxShadow: AppColors.cardShadow(context),
-          ),
+          padding: flat667 ? EdgeInsets.only(bottom: 8.h) : (padding ?? EdgeInsets.all(16.w)),
+          decoration: flat667
+              ? null
+              : BoxDecoration(
+                  color: AppColors.card(context),
+                  borderRadius: BorderRadius.circular(20.r),
+                  boxShadow: AppColors.cardShadow(context),
+                ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
@@ -601,20 +610,21 @@ class ProfileStatusPill extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
       decoration: BoxDecoration(
-        color: AppColors.softTint(color, 0.12),
+        // 667 (lot B) : teinte opaque + texte foncé de la même couleur (4,5).
+        color: D667.tint(context, color),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 13.sp, color: color),
+          Icon(icon, size: 13.sp, color: D667.onTint(context, color)),
           SizedBox(width: 5.w),
           Flexible(
             child: OneLine657(child: InterText(
               text: text,
               fontSize: 11.5.sp,
               fontWeight: FontWeight.w700,
-              color: color,
+              color: D667.onTint(context, color),
               maxLines: 1,
             )),
           ),

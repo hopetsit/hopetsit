@@ -8,7 +8,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/controllers/enriched_pet_form_state.dart';
-import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/auth/widgets/entry667.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/paw_icons.dart';
 
@@ -36,7 +37,8 @@ class PetPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = selected ? Colors.white : AppColors.textPrimary(context);
+    // 667 (lot B) : pâle au repos, pleine du rôle une fois prise, sans contour.
+    final fg = selected ? Colors.white : D667.onTint(context, accent);
     return GestureDetector(
       onTap: () {
         HapticFeedback.selectionClick();
@@ -47,12 +49,8 @@ class PetPill extends StatelessWidget {
         curve: Curves.easeOut,
         padding: EdgeInsets.symmetric(horizontal: 13.w, vertical: 9.h),
         decoration: BoxDecoration(
-          color: selected ? accent : AppColors.card(context),
+          color: selected ? chipFill667(accent) : D667.tint(context, accent),
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: selected ? accent : AppColors.divider(context),
-            width: 1.2,
-          ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -61,10 +59,10 @@ class PetPill extends StatelessWidget {
               Icon(Icons.check_rounded, size: 15.sp, color: Colors.white),
               SizedBox(width: 5.w),
             ] else if (icon != null) ...[
-              Icon(icon, size: 15.sp, color: accent),
+              Icon(icon, size: 15.sp, color: D667.onTint(context, accent)),
               SizedBox(width: 5.w),
             ] else if (pawIcon != null) ...[
-              PawIconWidget(pawIcon!, size: 15.sp, color: accent),
+              PawIconWidget(pawIcon!, size: 15.sp, color: D667.onTint(context, accent)),
               SizedBox(width: 5.w),
             ] else if (emoji != null && emoji!.isNotEmpty) ...[
               Text(emoji!, style: TextStyle(fontSize: 14.sp)),
@@ -225,7 +223,7 @@ class PetFieldLabel extends StatelessWidget {
               text: text,
               fontSize: 12.5.sp,
               fontWeight: FontWeight.w600,
-              color: AppColors.textSecondary(context),
+              color: D667.soft(context),
             ),
           ),
           if (required)
@@ -233,7 +231,7 @@ class PetFieldLabel extends StatelessWidget {
               text: ' *',
               fontSize: 12.5.sp,
               fontWeight: FontWeight.w700,
-              color: AppColors.errorColor,
+              color: entryDanger667(context),
             ),
         ],
       ),
@@ -271,10 +269,10 @@ class PetToggleRow extends StatelessWidget {
               width: 34.w,
               height: 34.w,
               decoration: BoxDecoration(
-                color: AppColors.softTint(accent, 0.12),
+                color: D667.tint(context, accent),
                 borderRadius: BorderRadius.circular(10.r),
               ),
-              child: Icon(icon, size: 17.sp, color: accent),
+              child: Icon(icon, size: 17.sp, color: D667.onTint(context, accent)),
             ),
             SizedBox(width: 12.w),
             Expanded(
@@ -282,13 +280,13 @@ class PetToggleRow extends StatelessWidget {
                 text: label,
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary(context),
+                color: D667.ink(context),
               ),
             ),
             SizedBox(width: 8.w),
             Switch.adaptive(
               value: on,
-              activeTrackColor: accent,
+              activeTrackColor: chipFill667(accent),
               onChanged: (v) {
                 HapticFeedback.selectionClick();
                 value.value = v;
@@ -340,31 +338,11 @@ class _PetParticularityInputState extends State<PetParticularityInput> {
                 style: TextStyle(
                   fontSize: 14.sp,
                   fontWeight: FontWeight.w500,
-                  color: AppColors.textPrimary(context),
+                  color: D667.ink(context),
                 ),
-                decoration: InputDecoration(
-                  hintText: 'pet_particularity_add_hint'.tr,
-                  hintStyle: TextStyle(
-                    fontSize: 13.sp,
-                    color: AppColors.textSecondary(context).withValues(alpha: 0.8),
-                  ),
-                  isDense: true,
-                  filled: true,
-                  fillColor: AppColors.card(context),
-                  contentPadding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14.r),
-                    borderSide: BorderSide(color: AppColors.divider(context)),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14.r),
-                    borderSide: BorderSide(color: AppColors.divider(context)),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14.r),
-                    borderSide: BorderSide(color: accent, width: 1.6),
-                  ),
-                ),
+                // 667 (lot B) : même tuile que les autres champs.
+                decoration: tileInput667(context,
+                    hint: 'pet_particularity_add_hint'.tr, accent: accent),
                 onSubmitted: (_) => _add(),
               ),
             ),
@@ -375,7 +353,7 @@ class _PetParticularityInputState extends State<PetParticularityInput> {
                 width: 42.w,
                 height: 42.w,
                 decoration: BoxDecoration(
-                  color: accent,
+                  color: chipFill667(accent),
                   borderRadius: BorderRadius.circular(14.r),
                 ),
                 child: Icon(Icons.add_rounded, color: Colors.white, size: 22.sp),
@@ -395,7 +373,7 @@ class _PetParticularityInputState extends State<PetParticularityInput> {
                   .map((p) => Container(
                         padding: EdgeInsets.only(left: 12.w, right: 6.w, top: 6.h, bottom: 6.h),
                         decoration: BoxDecoration(
-                          color: AppColors.softTint(accent, 0.10),
+                          color: D667.tint(context, accent),
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Row(
@@ -406,7 +384,7 @@ class _PetParticularityInputState extends State<PetParticularityInput> {
                                 text: p,
                                 fontSize: 12.5.sp,
                                 fontWeight: FontWeight.w600,
-                                color: accent,
+                                color: D667.onTint(context, accent),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -414,7 +392,7 @@ class _PetParticularityInputState extends State<PetParticularityInput> {
                             SizedBox(width: 4.w),
                             GestureDetector(
                               onTap: () => widget.state.removeParticularity(p),
-                              child: Icon(Icons.cancel_rounded, size: 17.sp, color: accent),
+                              child: Icon(Icons.cancel_rounded, size: 17.sp, color: D667.onTint(context, accent)),
                             ),
                           ],
                         ),

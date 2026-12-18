@@ -14,7 +14,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/data/network/api_client.dart';
-import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/views/profile/widgets/profile_ui_kit.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
@@ -174,11 +174,11 @@ class _IdeaBoxScreenState extends State<IdeaBoxScreen> {
             width: 84.w,
             height: 84.w,
             decoration: BoxDecoration(
-              color: AppColors.softTint(accent, 0.12),
+              color: D667.tint(context, accent),
               shape: BoxShape.circle,
             ),
             child: Center(
-              child: PawIconWidget(PawIcon.heart, size: 40.sp, color: accent, fill: accent),
+              child: PawIconWidget(PawIcon.heart, size: 40.sp, color: D667.onTint(context, accent), fill: D667.onTint(context, accent)),
             ),
           ),
           SizedBox(height: 18.h),
@@ -187,7 +187,7 @@ class _IdeaBoxScreenState extends State<IdeaBoxScreen> {
             fontSize: 18.sp,
             fontWeight: FontWeight.w700,
             textAlign: TextAlign.center,
-            color: AppColors.textPrimary(context),
+            color: D667.ink(context),
           ),
         ],
       ),

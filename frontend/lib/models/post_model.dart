@@ -1,3 +1,4 @@
+import 'package:hopetsit/utils/post_price_estimator.dart' show ServerBilling667;
 import 'package:hopetsit/utils/service_day650.dart';
 import 'package:hopetsit/utils/provider_distance655.dart' show serverKm655;
 import 'dart:convert';
@@ -201,6 +202,11 @@ class PostModel {
       (petId != null && petId!.isNotEmpty);
 
   factory PostModel.fromJson(Map<String, dynamic> json) {
+    // 667 — nombre de jours facturés, compté par le SERVEUR. Absent de la
+    // réponse (lecture partielle, ancien serveur) : on garde ce qu'on savait.
+    if (json.containsKey('billing667')) {
+      ServerBilling667.remember('${json['id'] ?? json['_id'] ?? ''}', json['billing667']);
+    }
     DateTime? parseDate(dynamic v) {
       if (v == null) return null;
       if (v is String && v.isNotEmpty) {
@@ -566,12 +572,17 @@ class PostOwner {
   /// d'annonce (maquette). Vide si non renseigné.
   final String bio;
 
+  /// 667 (BOB, point 8) — identité vérifiée (champ public du serveur,
+  /// `postPrivacy655.js`). Faux quand le serveur ne le dit pas.
+  final bool identityVerified;
+
   PostOwner({
     required this.id,
     required this.name,
     required this.email,
     required this.avatar,
     this.bio = '',
+    this.identityVerified = false,
   });
 
   factory PostOwner.fromJson(Map<String, dynamic> json) {
@@ -581,6 +592,7 @@ class PostOwner {
       email: json['email'] as String? ?? '',
       avatar: jStr655(json['avatar']),
       bio: json['bio'] as String? ?? '',
+      identityVerified: json['identityVerified'] == true,
     );
   }
 }

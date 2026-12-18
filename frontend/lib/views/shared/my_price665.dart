@@ -9,6 +9,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/data/network/api_exception.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
@@ -93,6 +94,7 @@ Future<double?> showMyPriceSheet665(
   final b = priceBounds665(currentNet, currency);
   return showModalBottomSheet<double>(
     context: context,
+    barrierColor: D667.veilOf(context), // 667 — voile brun
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: U661.bg(context),

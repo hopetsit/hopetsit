@@ -205,20 +205,16 @@ void main() {
           'En balade · 12 min · 2 te suivent');
     });
 
-    test('écran : pilule Direct revenue en haut (v604), drapeau AU-DESSUS du bouton Balade', () {
+    test('écran : pilule Direct en haut (v604), Balade dans la barre Direct du bas (667)', () {
       final src = File('lib/views/map/paw_map_screen.dart').readAsStringSync();
       // v604 — Daniel : « remettre le bouton Direct en haut à gauche » ; il
-      // coexiste avec le drapeau Balade de la barre de droite.
+      // coexiste avec la barre Direct du bas.
       expect(src.contains('PawMapDirectPill('), isTrue);
-      final slot = src.indexOf("case 'balade':");
-      final badge = src.indexOf('PawWalkBadge(', slot);
-      final jewel = src.indexOf("ValueKey<String>('pawmap_walk_btn')", slot);
-      expect(slot, greaterThan(0));
-      expect(badge, greaterThan(slot));
-      expect(jewel, greaterThan(badge));
-      // Fixes en tête, jamais dans la liste personnalisable.
-      final lead = src.indexOf('leading: [', src.indexOf('Widget _buildMapControlsStack()'));
-      expect(src.indexOf('Icons.my_location_rounded', lead), greaterThan(lead));
+      final bar = src.indexOf('Widget _buildDirectBar667(');
+      expect(bar, greaterThan(0));
+      expect(src.indexOf('PawMapDirectBar667(', bar), greaterThan(bar));
+      // « Ma position » : son propre bouton, hors des barres personnalisables.
+      expect('PawMapLocate667('.allMatches(src).length, 1);
       // Réglage retenu sur le compte.
       // v602 — enregistré avec le marqueur « Voir signaux masqué » et relu
       // par la migration (feed de la gauche vers la droite).

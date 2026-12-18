@@ -75,7 +75,7 @@ void main() {
     expect(tester.takeException(), isNull);
 
     // Les rangées de l'aide, dans l'ordre d'affichage.
-    final helpTitle = find.text('AIDE');
+    final helpTitle = find.text('Aide');
     expect(helpTitle, findsOneWidget);
     final rows = find.byType(ProfileRow);
     final List<String> titles = rows.evaluate().map((e) => (e.widget as ProfileRow).title).toList();
@@ -176,7 +176,9 @@ void main() {
     )));
     await lotdSettle(tester);
     expect(tester.takeException(), isNull);
-    expect(find.text('MON FOND'), findsOneWidget);
+    // 667 (lot B) : titres de section en casse normale (maquette), plus en
+    // capitales ; même titre, même place.
+    expect(find.text('Mon fond'), findsOneWidget);
     expect(find.text('Auto, selon mon animal'), findsOneWidget);
     expect(find.text('Pattes seules'), findsOneWidget);
     expect(find.text('Aucun'), findsOneWidget);

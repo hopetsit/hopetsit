@@ -3,6 +3,9 @@
 // callback que l'écran branchait déjà (« Faire garder », « Faire promener »,
 // onglets, « Publier mon annonce »).
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/widgets/app_text.dart' show cjkFontFallback;
 import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:get/get.dart';
@@ -218,7 +221,8 @@ class ServiceCard3110 extends StatelessWidget {
   }
 }
 
-/// Chips filtres : « Mes annonces (N) » / « Pet-sitters » / « Promeneurs ».
+/// Onglets « Mes annonces (N) » / « Gardiens » / « Promeneurs » (667) : une
+/// seule pilule crème, l'onglet ouvert en dégradé de sa couleur.
 class FilterChips3110 extends StatelessWidget {
   const FilterChips3110({
     super.key,
@@ -229,8 +233,8 @@ class FilterChips3110 extends StatelessWidget {
     this.accents,
   });
 
-  /// 662 — couleur de chaque onglet (défaut : propriétaire rouge, gardien
-  /// bleu, promeneur vert). Actif = couleur pleine, inactif = sa teinte pâle.
+  /// 662 — couleur de chaque onglet (défaut : propriétaire orange, gardien
+  /// bleu, promeneur vert). Actif = dégradé plein, inactif = texte coloré.
   final List<Color>? accents;
 
   static const List<Color> kDefaultAccents662 = <Color>[
@@ -246,150 +250,127 @@ class FilterChips3110 extends StatelessWidget {
   final List<String> labels;
   final int myCount;
 
+  static const double _font = 13.5;
+  static const double _gap = 4;
+  static const double _edge = 5;
+
   @override
   Widget build(BuildContext context) {
-    // 657 (ZOE, iPhone SE) — la rangée défilait de côté : en polonais
-    // (« Opiekunowie zwierząt ») et en portugais (« Passeadores ») le 3e onglet
-    // était coupé net au bord de l'écran. Jamais de défilement de côté ni de
-    // texte coupé, et la rangée reste sur UNE ligne tant que c'est lisible
-    // (sinon le bouton « Publier » de la carte du dessous passe sous le menu
-    // sur un Android de 360 dp — test 641). Par ordre :
-    //   1. taille normale ;
-    //   2. marges et écarts resserrés ;
-    //   3. rangée resserrée réduite, jamais sous [kChipsMinScale657] ;
-    //   4. sinon les onglets passent à la ligne (taille normale, marges
-    //      resserrées).
+    // 657 (ZOE, iPhone SE) — jamais de défilement de côté ni de texte coupé, et
+    // la rangée reste sur UNE ligne tant que c'est lisible (sinon le bouton
+    // « Publier » passe sous le menu sur un Android de 360 dp — test 641). Par
+    // ordre : 1. taille normale ; 2. marges resserrées et libellés réduits,
+    // jamais sous [kChipsMinScale657] ; 3. les onglets passent à la ligne.
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints box) {
-        // 662 — zone d'appui ≥ 48 dp MÊME quand la rangée est réduite.
-        double hit = 48;
-        List<Widget> chips(double pad) => <Widget>[
-              for (int i = 0; i < labels.length; i++)
-                _Chip3110(
-                  key: ValueKey<String>('owner_chip_$i'),
-                  label: labels[i],
-                  active: i == selectedIndex,
-                  accent: (accents ?? kDefaultAccents662)[
-                      i % (accents ?? kDefaultAccents662).length],
-                  count: i == 0 ? myCount : null,
-                  hPad: pad,
-                  hitHeight: hit,
-                  onTap: () => onSelected(i),
-                ),
-            ];
-        Widget row(double pad, double gap) {
-          final List<Widget> list = chips(pad);
-          return Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              for (int i = 0; i < list.length; i++) ...<Widget>[
-                if (i > 0) SizedBox(width: gap),
-                list[i],
-              ],
-            ],
-          );
-        }
+        final double maxW = box.hasBoundedWidth ? box.maxWidth : 400;
+        final List<double> texts = <double>[
+          for (int i = 0; i < labels.length; i++)
+            _segTextWidth667(context, labels[i], i == 0 ? myCount : null, _font),
+        ];
+        final double sum = texts.fold<double>(0, (double a, double b) => a + b);
+        final double room = maxW - 2 * _edge - _gap * (labels.length - 1);
 
-        if (!box.hasBoundedWidth) return row(13, 8);
-        final double maxW = box.maxWidth;
-        double total(double pad, double gap) {
-          double t = gap * (labels.length - 1);
-          for (int i = 0; i < labels.length; i++) {
-            t += _chipWidth657(context, labels[i], i == 0 ? myCount : null, pad);
-          }
-          return t;
-        }
+        Widget seg(int i, {required double font, required double pad, bool loose = false}) => _Seg667(
+              key: ValueKey<String>('owner_chip_$i'),
+              label: labels[i],
+              active: i == selectedIndex,
+              accent: (accents ?? kDefaultAccents662)[i % (accents ?? kDefaultAccents662).length],
+              count: i == 0 ? myCount : null,
+              font: font,
+              hPad: pad,
+              loose: loose,
+              onTap: () => onSelected(i),
+            );
 
-        // Toujours dans un FittedBox(scaleDown) : sans effet quand la rangée
-        // tient, et jamais de débordement si la mesure diffère d'un cheveu du
-        // rendu (vu : 0,35 px en japonais, caractères ×1,6, 320 dp).
-        Widget fitted(Widget child) => SizedBox(
-              width: maxW,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: AlignmentDirectional.centerStart,
-                child: child,
+        Widget bar(double font, double pad) => Container(
+              decoration: BoxDecoration(
+                color: D667.quiet(context),
+                borderRadius: BorderRadius.circular(26),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: _edge),
+              child: Row(
+                children: <Widget>[
+                  for (int i = 0; i < labels.length; i++) ...<Widget>[
+                    if (i > 0) const SizedBox(width: _gap),
+                    Expanded(
+                      flex: ((texts[i] * font / _font + 2 * pad) * 10).round().clamp(1, 1000000),
+                      child: seg(i, font: font, pad: pad),
+                    ),
+                  ],
+                ],
               ),
             );
-        if (total(13, 8) <= maxW) return fitted(row(13, 8));
-        final double scale = maxW / total(9, 6);
-        if (scale >= kChipsMinScale657) {
-          hit = (50 / (scale < 1 ? scale : 1)).ceilToDouble();
-          return fitted(row(9, 6));
-        }
-        // Marges resserrées : en polonais à 360 dp, 2 lignes au lieu de 3.
-        return Wrap(spacing: 6, runSpacing: 8, children: chips(9));
+
+        if (sum + 2 * 9 * labels.length <= room) return bar(_font, 9);
+        final double k = (room - 2 * 5 * labels.length) / sum;
+        if (k >= kChipsMinScale657) return bar(_font * (k < 1 ? k : 1), 5);
+        // Langues longues : les onglets passent à la ligne, au plancher de
+        // lecture (85 %) et marges resserrées, pour tenir sur 2 lignes.
+        return Wrap(
+          spacing: 6,
+          runSpacing: 2,
+          children: <Widget>[
+            for (int i = 0; i < labels.length; i++)
+              seg(i, font: _font * kChipsMinScale657, pad: 10, loose: true),
+          ],
+        );
       },
     );
   }
 }
 
-/// 657 — plancher de la rangée d'onglets réduite (85 % : libellé ≥ 10,2 px).
+/// 657 — plancher de la rangée d'onglets réduite (85 % : libellé ≥ 11,4 px).
 const double kChipsMinScale657 = 0.85;
 
-/// Largeur naturelle d'un onglet (libellé + marges + pastille du compteur),
-/// mesurée avec la même police et le même agrandissement que l'écran.
-double _chipWidth657(BuildContext context, String label, int? count, double pad) {
-  final TextScaler scaler = MediaQuery.textScalerOf(context);
-  final TextDirection dir = Directionality.maybeOf(context) ?? TextDirection.ltr;
-  final Locale? locale = Localizations.maybeLocaleOf(context);
+TextStyle _segStyle667(double font) => GoogleFonts.inter(
+      fontSize: font,
+      fontWeight: FontWeight.w700,
+      height: 1.2,
+    ).copyWith(fontFamilyFallback: cjkFontFallback);
+
+/// Largeur du libellé d'un onglet (et de sa pastille), mesurée avec la même
+/// police et le même agrandissement que l'écran.
+double _segTextWidth667(BuildContext context, String label, int? count, double font) {
   final TextPainter tp = TextPainter(
-    text: TextSpan(
-      text: label,
-      style: pop3110(fontSize: 12, fontWeight: FontWeight.w600, height: 1.2),
-    ),
-    textDirection: dir,
-    textScaler: scaler,
-    locale: locale,
+    text: TextSpan(text: label, style: _segStyle667(font)),
+    textDirection: Directionality.maybeOf(context) ?? TextDirection.ltr,
+    textScaler: MediaQuery.textScalerOf(context),
+    locale: Localizations.maybeLocaleOf(context),
     maxLines: 1,
   )..layout();
-  double w = tp.width + 2 * pad;
+  double w = tp.width;
   tp.dispose();
-  if (count != null) {
-    final TextPainter cp = TextPainter(
-      text: TextSpan(
-        text: '$count',
-        style: pop3110(fontSize: 10.5, fontWeight: FontWeight.w700, height: 1),
-      ),
-      textDirection: dir,
-      textScaler: scaler,
-      maxLines: 1,
-    )..layout();
-    w += 6 + (cp.width + 10 > 18 ? cp.width + 10 : 18);
-    cp.dispose();
-  }
+  if (count != null) w += 6 + (count > 9 ? 28 : 21);
   return w.ceilToDouble() + 1; // marge d'arrondi
 }
 
-class _Chip3110 extends StatelessWidget {
-  const _Chip3110({
+class _Seg667 extends StatelessWidget {
+  const _Seg667({
     super.key,
     required this.label,
     required this.active,
     required this.onTap,
     required this.accent,
+    required this.font,
+    required this.hPad,
     this.count,
-    this.hPad = 13,
-    this.hitHeight = 48,
+    this.loose = false,
   });
   final String label;
   final bool active;
   final Color accent;
-
-  /// Hauteur de la zone d'appui (agrandie si la rangée est réduite).
-  final double hitHeight;
   final VoidCallback onTap;
   final int? count;
+  final double font;
   final double hPad;
+
+  /// Onglet seul sur sa ligne (langues longues) : sa propre pilule.
+  final bool loose;
 
   @override
   Widget build(BuildContext context) {
-    // 662 (Daniel 11/12 : « aucun gris ») — actif = la couleur de l'onglet
-    // pleine, texte blanc ; inactif = sa teinte très pâle, texte dans son
-    // foncé, filet de la même couleur. Plus de pilule noire ni grise.
-    // Pilule de 40 dp dans une zone d'appui de 48 dp.
-    final Color bg = active ? accent : U661.quietFor(context, accent);
-    final Color fg = active ? Colors.white : U661.accentDeep(context, accent);
+    final Color fg = active ? Colors.white : D667.onTint(context, accent);
     return Semantics(
       button: true,
       selected: active,
@@ -398,60 +379,54 @@ class _Chip3110 extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
+        // Pilule de 42 dans une zone d'appui de 52.
         child: SizedBox(
-          height: hitHeight,
+          height: 52,
           child: Center(
-            widthFactor: 1, // largeur du libellé, même dans un Wrap
+            widthFactor: loose ? 1 : null,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 220),
               curve: Curves.easeOutCubic,
-              height: 40,
+              height: 42,
+              width: loose ? null : double.infinity,
               padding: EdgeInsets.symmetric(horizontal: hPad),
               decoration: BoxDecoration(
-                color: bg,
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(
-                  color: active ? accent : U661.lineFor(context, accent),
-                ),
+                color: active ? null : (loose ? D667.quiet(context) : D667.quiet(context).withValues(alpha: 0)),
+                gradient: active ? D667.of(accent).gradient : null,
+                borderRadius: BorderRadius.circular(21),
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  OneLine657(child: Text(
-                    label,
-                    maxLines: 1,
-                    style: pop3110(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: fg,
-                      height: 1.2,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Text(
+                      label,
+                      maxLines: 1,
+                      softWrap: false,
+                      style: _segStyle667(font).copyWith(color: fg),
                     ),
-                  )),
-                  if (count != null) ...<Widget>[
-                    const SizedBox(width: 6),
-                    Container(
-                      constraints: const BoxConstraints(minWidth: 18),
-                      height: 18,
-                      padding: const EdgeInsets.symmetric(horizontal: 5),
-                      decoration: BoxDecoration(
-                        color: active
-                            ? Color.lerp(accent, Colors.white, 0.28)
-                            : U661.lineFor(context, accent),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        '$count',
-                        style: pop3110(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w700,
-                          color: fg,
-                          height: 1,
+                    if (count != null) ...<Widget>[
+                      const SizedBox(width: 6),
+                      Container(
+                        constraints: const BoxConstraints(minWidth: 20),
+                        height: 20,
+                        padding: const EdgeInsets.symmetric(horizontal: 5),
+                        decoration: BoxDecoration(
+                          color: active
+                              ? Colors.white.withValues(alpha: 0.30)
+                              : D667.tint(context, accent),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          '$count',
+                          style: _segStyle667(11.5).copyWith(color: fg, height: 1),
                         ),
                       ),
-                    ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),
@@ -621,7 +596,8 @@ class FirstPostCard3110 extends StatelessWidget {
   }
 }
 
-/// Bouton primaire pill 48 px avec flèche →.
+/// Bouton « Publier » collé au-dessus du menu : bouton principal du kit, « + »
+/// devant (667).
 class PrimaryPill3110 extends StatelessWidget {
   const PrimaryPill3110({
     super.key,
@@ -632,72 +608,22 @@ class PrimaryPill3110 extends StatelessWidget {
   });
   final String label;
   final Color color;
+
+  /// Ancienne ombre : celle du kit fait foi.
   final Color shadow;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    // 635 — l'ombre vit sur un DecoratedBox en pilule : posée dans un `Ink`,
-    // elle se dessinait en rectangle rose derrière le bouton (vu au simulateur).
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(999),
-        boxShadow: <BoxShadow>[
-          BoxShadow(
-            color: shadow,
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Material(
-        color: color,
-        shape: const StadiumBorder(),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(999),
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: <Widget>[
-                // 642 (ZOE) — libellé long ou gros caractères : il était
-                // coupé (« Publier mon ann… »). 657 (raccord 8) : il rétrécit
-                // jusqu'à 78 % au plus, puis passe sur deux lignes (avant : 59 %
-                // en polonais à 320 pt) ; le bouton garde 48 px au moins.
-                const SizedBox(width: 16),
-                Flexible(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: OneLine657(
-                      alignment: Alignment.center,
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        textAlign: TextAlign.center,
-                        style: pop3110(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
-                          height: 1.2,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                const Icon(
-                  Icons.arrow_forward_rounded,
-                  size: 18,
-                  color: Colors.white,
-                ),
-                const SizedBox(width: 16),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      // 667 — bouton du kit, flèche à droite comme avant ; libellé long :
+      // 78 % au plus puis deux lignes (règle 657), jamais coupé.
+      Primary661(
+        label: label,
+        trailing: Icons.arrow_forward_rounded,
+        accent: color,
+        height: 48,
+        fontSize: 15,
+        twoLines: true,
+        onTap: onTap,
+      );
 }

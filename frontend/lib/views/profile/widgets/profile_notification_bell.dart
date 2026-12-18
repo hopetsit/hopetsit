@@ -56,17 +56,12 @@ class ProfileNotificationBell extends StatelessWidget {
         height: 42.w,
         decoration: BoxDecoration(
           color: Colors.white.withValues(alpha: 0.20),
-          borderRadius: BorderRadius.circular(14.r),
-          border: Border.all(
-            color: Colors.white.withValues(alpha: 0.28),
-            width: 1,
-          ),
+          shape: BoxShape.circle,
         ),
         alignment: Alignment.center,
-        // v480 — maquette « Header v2 » : cloche en JAUNE doré (#FFCB2E)
-        // sur les 3 rôles (ne plus hériter du blanc du texte).
+        // 667 (maquette « profil ») — rond et blanc, comme la fusée.
         child: Icon(Icons.notifications_rounded,
-            color: const Color(0xFFFFAB28), size: 22.sp),
+            color: Colors.white, size: 22.sp),
         ),
       ),
     );

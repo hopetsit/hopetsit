@@ -16,6 +16,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
 import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/auth/widgets/entry667.dart';
 import 'package:hopetsit/views/kyc/kyc_verification_screen.dart';
 import 'package:hopetsit/widgets/active_benefits_row.dart';
 import 'package:hopetsit/widgets/app_text.dart';
@@ -129,7 +131,8 @@ class _KycStatusBannerState extends State<KycStatusBanner> {
     }
     // status = 'none' → CTA explicite
     return _banner(
-      color: AppColors.primaryColor,
+      // 667 : couleur du rôle actif (règle de Daniel), plus l'orange partout.
+      color: AppColors.activeRoleAccent(),
       icon: Icons.assignment_ind_rounded,
       label: 'kyc_banner_none'.tr,
       sublabel: 'kyc_banner_none_sub'.tr,
@@ -168,12 +171,10 @@ class _KycStatusBannerState extends State<KycStatusBanner> {
           child: Container(
             padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
             decoration: BoxDecoration(
-              color: AppColors.card(context),
+              color: D667.card(context),
               borderRadius: BorderRadius.circular(18.r),
-              border: Border.all(
-                color: color.withValues(alpha: 0.35),
-                width: 1,
-              ),
+              // 667 : contour teinté opaque (l'alpha sur la carte virait au gris).
+              border: Border.all(color: D667.line(context, color), width: 1),
               boxShadow: AppColors.cardShadow(context),
             ),
             child: Row(
@@ -183,10 +184,10 @@ class _KycStatusBannerState extends State<KycStatusBanner> {
                   height: 40.w,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: AppColors.softTint(color, 0.14),
-                    shape: BoxShape.circle,
+                    color: D667.tint(context, color),
+                    borderRadius: BorderRadius.circular(D667.rIcon),
                   ),
-                  child: Icon(icon, color: color, size: 20.sp),
+                  child: Icon(icon, color: D667.onTint(context, color), size: 20.sp),
                 ),
                 SizedBox(width: 10.w),
                 Expanded(
@@ -197,14 +198,14 @@ class _KycStatusBannerState extends State<KycStatusBanner> {
                         text: label,
                         fontSize: 13.sp,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary(context),
+                        color: D667.ink(context),
                       ),
                       SizedBox(height: 2.h),
                       InterText(
                         text: sublabel,
                         fontSize: 11.sp,
                         height: 1.3,
-                        color: AppColors.textSecondary(context),
+                        color: D667.soft(context),
                       ),
                     ],
                   ),
@@ -215,7 +216,7 @@ class _KycStatusBannerState extends State<KycStatusBanner> {
                 else if ((statusLabel ?? '').isNotEmpty)
                   _statusDot(statusLabel!, color)
                 else if (clickable)
-                  Icon(Icons.chevron_right_rounded, color: color, size: 20.sp),
+                  Icon(Icons.chevron_right_rounded, color: D667.accent(context, color), size: 20.sp),
               ],
             ),
           ),
@@ -230,7 +231,7 @@ class _KycStatusBannerState extends State<KycStatusBanner> {
       padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
       constraints: BoxConstraints(maxWidth: 120.w),
       decoration: BoxDecoration(
-        color: color,
+        color: chipFill667(color),
         borderRadius: BorderRadius.circular(999.r),
         boxShadow: [
           BoxShadow(
@@ -257,7 +258,7 @@ class _KycStatusBannerState extends State<KycStatusBanner> {
       padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
       constraints: BoxConstraints(maxWidth: 120.w),
       decoration: BoxDecoration(
-        color: AppColors.softTint(color, 0.12),
+        color: D667.tint(context, color),
         borderRadius: BorderRadius.circular(999.r),
       ),
       child: Row(
@@ -266,7 +267,7 @@ class _KycStatusBannerState extends State<KycStatusBanner> {
           Container(
             width: 7.w,
             height: 7.w,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            decoration: BoxDecoration(color: D667.onTint(context, color), shape: BoxShape.circle),
           ),
           SizedBox(width: 6.w),
           Flexible(
@@ -275,7 +276,7 @@ class _KycStatusBannerState extends State<KycStatusBanner> {
               fontSize: 11.sp,
               fontWeight: FontWeight.w700,
               maxLines: 1,
-              color: color,
+              color: D667.onTint(context, color),
             )),
           ),
         ],

@@ -1,4 +1,5 @@
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/server_error_message.dart' show serverErrorCodeOf;
 import 'package:hopetsit/controllers/auth_controller.dart';
 import 'package:hopetsit/data/network/api_exception.dart';
 import 'package:hopetsit/repositories/owner_repository.dart';
@@ -101,7 +102,10 @@ class ReviewsController extends GetxController {
       // v18.6 — surface le vrai message backend au lieu du générique
       // "Impossible d'envoyer l'avis". Le backend renvoie par ex. :
       // "A completed booking between you and this user is required..."
-      if (e.statusCode == 409) {
+      if (serverErrorCodeOf(e) == 'REVIEW_TOO_EARLY') {
+        // 667 — pas une erreur : la garde n'est pas finie.
+        CustomSnackbar.showInfo(title: 'rev667_early_title'.tr, message: 'rev667_early'.tr);
+      } else if (e.statusCode == 409) {
         final detailsMessage = (e.details is Map
             ? (e.details['error'] as String?)
             : null);

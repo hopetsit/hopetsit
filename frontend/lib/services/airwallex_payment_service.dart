@@ -65,6 +65,11 @@ class AirwallexPaymentResult {
   bool get isSuccess => outcome == AirwallexPaymentOutcome.success;
 }
 
+/// 667 — montant affiché autour de la page de paiement ; '' quand le serveur ne
+/// l'a pas donné (jamais « 0,00 » ni un prix écrit en dur). Pure.
+String payAmountLabel667(String currency, double amount) =>
+    amount > 0 && currency.trim().isNotEmpty ? CurrencyHelper.format(currency.toUpperCase(), amount) : '';
+
 class AirwallexPaymentService {
   AirwallexPaymentService._();
 
@@ -113,6 +118,10 @@ class AirwallexPaymentService {
     // 665 — « Payer avec Google Pay » (Android). Faux quand le but est
     // d'enregistrer une carte (« Mes cartes »).
     bool googlePay = true,
+    // 667 — le moyen déjà choisi sur le récapitulatif : 'wallet' (Apple Pay /
+    // Google Pay) ou 'card'. Null : l'écran « Comment veux-tu payer ? »
+    // d'avant. Les MÊMES gestes que les deux boutons de cet écran.
+    String? method667,
   }) async {
     if (intentId.isEmpty || clientSecret.isEmpty) {
       return const AirwallexPaymentResult(
@@ -166,6 +175,7 @@ class AirwallexPaymentService {
         recap: recap,
         // Validation 3D Secure d'une carte déjà choisie : pas de second moyen.
         gpayIntentId: googlePay && (directUrl == null || directUrl.isEmpty) ? intentId : '',
+        method667: method667,
       ),
       fullscreenDialog: true,
     );
@@ -184,12 +194,16 @@ class _AirwallexCheckoutScreen extends StatefulWidget {
   final String recap;
   final String gpayIntentId;
 
+  /// 667 — 'wallet' | 'card' | null (voir [AirwallexPaymentService.confirmPaymentIntent]).
+  final String? method667;
+
   const _AirwallexCheckoutScreen({
     required this.url,
     required this.amount,
     required this.currency,
     this.recap = '',
     this.gpayIntentId = '',
+    this.method667,
   });
 
   @override
@@ -232,7 +246,28 @@ class _AirwallexCheckoutScreenState extends State<_AirwallexCheckoutScreen> with
     if (!mounted) return;
     setState(() => _optionsReady = true);
     // Aucun moyen du téléphone : directement la page de paiement.
-    if (_wallet.isEmpty) _openPage665('all');
+    if (_wallet.isEmpty) {
+      _openPage665('all');
+      return;
+    }
+    // 667 — choix déjà fait sur le récapitulatif : exactement ce que font les
+    // deux boutons de l'écran de choix (qui reste en dessous : refus, annulation
+    // ou retour y ramènent, même intention, rien n'est débité).
+    if (widget.method667 == 'wallet') {
+      _payWallet665();
+    } else if (widget.method667 == 'card') {
+      _openPage665('card');
+    }
+  }
+
+  /// Bouton du téléphone de l'écran de choix (et choix fait sur le récapitulatif).
+  void _payWallet665() {
+    _failed665 = false;
+    if (_wallet == 'google') {
+      unawaited(_gpay.start());
+    } else {
+      _openPage665('apple');
+    }
   }
 
   void _openPage665(String choice) {
@@ -422,7 +457,7 @@ class _AirwallexCheckoutScreenState extends State<_AirwallexCheckoutScreen> with
                 ),
               ),
               if (_choice != null || _wallet.isEmpty) Text(
-                CurrencyHelper.format(widget.currency.toUpperCase(), widget.amount), // 624 — « 72,00 € »
+                payAmountLabel667(widget.currency, widget.amount), // 624 — « 72,00 € »
                 style: TextStyle(
                   fontWeight: FontWeight.w600,
                   fontSize: 12,
@@ -465,18 +500,11 @@ class _AirwallexCheckoutScreenState extends State<_AirwallexCheckoutScreen> with
               _BrandedLoader(amount: widget.amount, currency: widget.currency),
             if (_optionsReady && _choice == null && _wallet.isNotEmpty)
               PayChoice665(
-                amount: CurrencyHelper.format(widget.currency.toUpperCase(), widget.amount),
+                amount: payAmountLabel667(widget.currency, widget.amount),
                 recap: widget.recap,
                 wallet: _wallet,
                 notDone: _gpay.notDone || _failed665,
-                onWallet: () {
-                  _failed665 = false;
-                  if (_wallet == 'google') {
-                    unawaited(_gpay.start());
-                  } else {
-                    _openPage665('apple');
-                  }
-                },
+                onWallet: _payWallet665,
                 onCard: () => _openPage665('card'),
               ),
             if (_gpay.state == GpayState665.waiting || _gpay.state == GpayState665.checking)
@@ -552,7 +580,7 @@ class PayChoice665 extends StatelessWidget {
                 children: [
                   Text('pay665_amount'.tr, style: P662.help(context)),
                   const SizedBox(height: 2),
-                  FittedBox(
+                  if (amount.isNotEmpty) FittedBox(
                     child: Text(
                       amount,
                       key: const Key('pay665_amount'),
@@ -825,7 +853,7 @@ class _BrandedLoader extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              CurrencyHelper.format(currency.toUpperCase(), amount), // 624
+              payAmountLabel667(currency, amount), // 624
               style: const TextStyle(
                 fontWeight: FontWeight.w600,
                 fontSize: 22,

@@ -1,5 +1,5 @@
 // 655 (PAM, audit 13 et 31 de ZOE) — une réservation de plusieurs jours se lit
-// sur TOUTE la garde (« 25 → 28 déc. · 4 jours »), sans créneau horaire ; un
+// sur TOUTE la garde (« 25 → 28 déc. · 3 jours »), sans créneau horaire ; un
 // seul statut lisible (« À payer » pour le propriétaire, « Paiement attendu »
 // pour le gardien / promeneur) au lieu de « Acceptée ».
 import 'package:get/get.dart';
@@ -17,8 +17,12 @@ DateTime? _day655(String? iso) {
   return DateTime(l.year, l.month, l.day);
 }
 
-/// Nombre de jours de la garde (jours civils, bornes comprises), 1 au moins.
-int bookingDays655(BookingModel b) {
+/// Nombre de jours de la garde DONNÉ PAR LE SERVEUR ; null s'il ne le dit pas.
+///
+/// 667 (Daniel, 17/12 : « 2 jours partout ») — l'app ne recompte plus les jours
+/// du calendrier (18 → 20 déc. disait « 3 jours » ici et « 2 jours » sur la
+/// facture) : sans nombre du serveur, on écrit seulement les dates.
+int? bookingDays655(BookingModel b) {
   // 663 (G2 du contrôle de ZOE) — une promenade à heure précise (5 h au plus) compte UN jour, même si elle
   // passe minuit (23 h → 0 h) : plus « 2 jours ».
   if (bookingIsTimedWalk663(b)) return 1;
@@ -26,10 +30,9 @@ int bookingDays655(BookingModel b) {
   if (billed != null && billed >= 1 && (b.pricing?.pricingTier ?? '').toLowerCase() != 'hourly') {
     return billed.round();
   }
-  final s = _day655(b.date);
-  final e = _day655(b.endDate);
-  if (s == null || e == null || !e.isAfter(s)) return 1;
-  return e.difference(s).inDays + 1;
+  final int? q = b.pricing?.quantity;
+  if (q != null && q >= 1 && (b.pricing?.unit ?? '').toLowerCase() == 'day') return q;
+  return bookingMultiDay655(b) ? null : 1;
 }
 
 /// La réservation couvre-t-elle plusieurs jours ?
@@ -59,7 +62,8 @@ bool bookingShowsSlot655(BookingModel b, {int? durationMinutes}) =>
     b.timeSlot.trim().isNotEmpty &&
     !slotContradictsDuration655(b.timeSlot, durationMinutes ?? b.duration);
 
-/// « 25 → 28 déc. · 4 jours » ; un seul jour : la date d'avant.
+/// « 25 → 28 déc. · 3 jours » (nombre du serveur) ou « 25 → 28 déc. » ; un seul
+/// jour : la date d'avant.
 String bookingWhen655(BookingModel b) {
   if (!bookingMultiDay655(b)) {
     return BookingDateFormat.localizedDate(b.date, day: b.serviceDay, dayOnly: b.dayOnly);
@@ -71,7 +75,8 @@ String bookingWhen655(BookingModel b) {
     endDay: b.endDay,
     dayOnly: b.dayOnly,
   );
-  final n = bookingDays655(b);
+  final int? n = bookingDays655(b);
+  if (n == null) return range;
   final days = n <= 1 ? 'agr569_one_day'.tr : 'agr569_days_count'.trParams({'n': '$n'});
   return '$range · $days';
 }

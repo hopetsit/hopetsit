@@ -21,6 +21,7 @@ import 'package:hopetsit/utils/publish_draft600.dart';
 import 'package:hopetsit/views/pet_owner/reservation_request/publish_reservation_request_screen.dart';
 
 import 'lotd_harness.dart';
+import 'time_sheet667_kit.dart';
 
 Finder _k(String k) => find.byKey(Key(k), skipOffstage: false);
 
@@ -50,19 +51,18 @@ Color _bgBehind(WidgetTester t, Finder text) {
 
 Color _colorOf(WidgetTester t, Finder text) => t.widget<Text>(text).style!.color!;
 
-/// Ouvre l'horloge depuis la case qui affiche [from], tape [hh]:[mm], valide.
+/// Ouvre le choix de l'heure depuis la case qui affiche [from], met les roues sur [hh]:[mm], valide.
+/// 667 — avant : l'horloge Material en mode saisie (2 champs + « OK ») ; même vérification, nouveau composant.
 Future<void> _pickTimeVia(WidgetTester t, String from, String hh, String mm) async {
   final cell = find.text(from).first;
   await t.ensureVisible(cell);
   await lotdSettle(t, frames: 2);
   await t.tap(cell);
   await lotdSettle(t);
-  final fields = find.descendant(of: find.byType(Dialog), matching: find.byType(TextField));
-  expect(fields, findsNWidgets(2), reason: 'horloge en mode saisie : heures + minutes');
-  await t.enterText(fields.at(0), hh);
-  await t.enterText(fields.at(1), mm);
+  expect(find.byKey(const ValueKey<String>('time667_sheet')), findsOneWidget, reason: 'la feuille du choix de l\'heure');
+  await pickTimeSheet667(t, int.parse(hh), int.parse(mm));
   await lotdSettle(t, frames: 2);
-  await t.tap(find.text('OK'));
+  await tapTimeSheetOk667(t);
   await lotdSettle(t);
 }
 

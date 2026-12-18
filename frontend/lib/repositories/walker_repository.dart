@@ -284,10 +284,14 @@ class WalkerRepository {
   Future<Map<String, dynamic>> completeService({
     required String bookingId,
     File? photo,
+
+    /// 667 — code du propriétaire au retour (facultatif, 4 chiffres).
+    String? code,
     double? lat,
     double? lng,
   }) async {
     final text = <String, String>{
+      if ((code ?? '').isNotEmpty) 'code': code!,
       if (lat != null) 'lat': lat.toString(),
       if (lng != null) 'lng': lng.toString(),
     };
@@ -301,6 +305,7 @@ class WalkerRepository {
         : await _apiClient.post(
             '${ApiEndpoints.bookings}/$bookingId/service/complete',
             body: <String, dynamic>{
+              if ((code ?? '').isNotEmpty) 'code': code,
               if (lat != null) 'lat': lat,
               if (lng != null) 'lng': lng,
             },

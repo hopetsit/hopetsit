@@ -5,6 +5,7 @@ import 'package:hopetsit/data/static/privacy_policy.dart';
 import 'package:hopetsit/localization/app_translations.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/views/profile/widgets/profile_ui_kit.dart';
+import 'package:hopetsit/widgets/doc_markdown667.dart';
 
 /// Sprint 8 step 3 — Privacy Policy screen (distinct file required by Play / App Store).
 class PrivacyPolicyScreen extends StatelessWidget {
@@ -26,14 +27,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
           borderRadius: BorderRadius.circular(20.r),
           boxShadow: AppColors.cardShadow(context),
         ),
-        child: SelectableText(
-          text,
-          style: TextStyle(
-            fontSize: 13.sp,
-            height: 1.5,
-            color: AppColors.textPrimary(context),
-          ),
-        ),
+        child: DocMarkdown667(text: text, accent: accent), // 667 — Markdown mis en forme (p_149)
       ),
     );
   }

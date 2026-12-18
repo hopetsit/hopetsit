@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/widgets/ui661.dart';
 
@@ -164,13 +165,13 @@ void main() {
       await tester.tap(find.byKey(const Key('c')));
       await lotdSettle(tester);
       expect(n, 1);
-      // Aucune ombre, aucun dégradé.
+      // 667 (maquettes v2 validées par Daniel) — dégradé du profil et ombre
+      // douce teintée (avant 667 : à plat).
       final box = tester.widget<AnimatedContainer>(
           find.descendant(of: find.byKey(const Key('a')), matching: find.byType(AnimatedContainer)));
       final deco = box.decoration! as BoxDecoration;
-      expect(deco.gradient, isNull);
-      expect(deco.boxShadow, isNull);
-      expect(deco.color, AppColors.ownerAccent);
+      expect((deco.gradient! as LinearGradient).colors, <Color>[D667.owner.start, D667.owner.end]);
+      expect(deco.boxShadow, isNotEmpty);
       // Le libellé reste pendant le chargement.
       expect(find.text('Load'), findsOneWidget);
       expect(find.byType(CircularProgressIndicator), findsOneWidget);

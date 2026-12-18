@@ -25,7 +25,6 @@ import 'package:hopetsit/views/pet_owner/reservation_request/publish_reservation
 // v23.1 — B3+B5 : multi-candidatures banner above each owner's post card.
 import 'package:hopetsit/controllers/applications_controller.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/post_candidates_banner.dart';
-import 'package:hopetsit/widgets/action_banner_kit.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/active_benefits_row.dart';
 import 'package:hopetsit/widgets/custom_confirmation_dialog.dart';
@@ -42,6 +41,11 @@ import 'package:hopetsit/utils/service_location587.dart';
 import 'package:hopetsit/widgets/net_image620.dart';
 import 'package:hopetsit/widgets/paw_icons.dart';
 import 'package:hopetsit/views/pet_owner/reservation_request/widgets/pub662_kit.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/shared/widgets/bar667.dart';
+import 'package:hopetsit/views/shared/widgets/home667_kit.dart';
+import 'package:hopetsit/views/profile/widgets/profile_ui_kit.dart';
+import 'package:hopetsit/utils/de_nom667.dart';
 
 enum MyPostsSortOrder { newestFirst, oldestFirst }
 
@@ -176,10 +180,6 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
     return Container(
       width: double.infinity,
       padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 12.h),
-      decoration: BoxDecoration(
-        color: P662.surface(context),
-        border: Border(bottom: BorderSide(color: P662.line(context))),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -256,50 +256,25 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
     required Future<void> Function() onRefresh,
     bool showRetryButton = false,
   }) {
+    // 667 (lot A) — page vide du nouveau design : Rex au lieu du rond d'icône,
+    // titre Poppins, texte Inter ; mêmes textes, même « Réessayer ».
+    final bool error = accent == AppColors.errorColor;
     return RefreshIndicator(
-      color: AppColors.primaryColor,
+      color: D667.accent(context, P662.owner),
       onRefresh: onRefresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(32.w, 60.h, 32.w, 32.h),
+        padding: EdgeInsets.fromLTRB(0, 24.h, 0, 32.h),
         children: [
-          Center(
-            child: Container(
-              width: 88.w,
-              height: 88.w,
-              decoration: BoxDecoration(
-                color: AppColors.softTint(accent, 0.10),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(icon, size: 42.sp, color: accent),
-            ),
+          ProfileEmptyState(
+            icon: icon,
+            title: title,
+            message: message,
+            accent: P662.owner,
+            error: error,
+            actionLabel: showRetryButton ? 'common_retry'.tr : null,
+            onAction: showRetryButton ? () => onRefresh() : null,
           ),
-          SizedBox(height: 18.h),
-          PoppinsText(
-            text: title,
-            fontSize: 16.sp,
-            fontWeight: FontWeight.w700,
-            color: P662.ink(context),
-            textAlign: TextAlign.center,
-          ),
-          SizedBox(height: 6.h),
-          InterText(
-            text: message,
-            fontSize: 13.5,
-            color: P662.soft(context),
-            textAlign: TextAlign.center,
-          ),
-          if (showRetryButton) ...[
-            SizedBox(height: 20.h),
-            Center(
-              child: ActionPillButton(
-                label: 'common_retry'.tr,
-                icon: Icons.refresh_rounded,
-                tone: AppColors.primaryColor,
-                onPressed: onRefresh,
-              ),
-            ),
-          ],
         ],
       ),
     );
@@ -529,15 +504,8 @@ isOwnerBoosted: post.isOwnerBoosted ||
     // haut au même ton, aucun gris.
     return Scaffold(
       backgroundColor: U661.bg(context, accent: P662.owner),
-      appBar: AppBar(
-        backgroundColor: P662.surface(context),
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        surfaceTintColor: Colors.transparent,
-        title: Text('my_posts_title'.tr, style: P662.question(context)),
-        iconTheme: IconThemeData(color: P662.ink(context)),
-      ),
-      body: Backdrop661(
+      appBar: bar667(context, 'my_posts_title'.tr),
+      body: HomeBackdrop667(
           accent: P662.owner,
           child: SafeArea(
         child: Obx(() {
@@ -823,7 +791,7 @@ class _OwnerPostCard662 extends StatelessWidget {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            'lot10_add_photo'.tr.replaceAll('{name}', pet.petName),
+                            'lot10_add_photo'.tr.nom667('{name}', pet.petName),
                             style: P662.strong(context, color: P662.chipFg(context), size: 13.5)
                                 .copyWith(fontWeight: FontWeight.w500),
                           ),

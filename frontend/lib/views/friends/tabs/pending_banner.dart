@@ -5,6 +5,7 @@
 // actions vivent maintenant dans l'onglet « Demandes » (une touche), le
 // bandeau ne fait plus qu'y conduire.
 import 'package:flutter/material.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/controllers/friend_controller.dart';
@@ -45,7 +46,7 @@ class PendingRequestsBanner extends StatelessWidget {
                 : Padding(
                     padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 2.h),
                     child: Material(
-                      color: AppColors.softTint(accent, 0.09),
+                      color: D667.tint(context, accent),
                       borderRadius: BorderRadius.circular(16.r),
                       clipBehavior: Clip.antiAlias,
                       child: InkWell(
@@ -56,7 +57,7 @@ class PendingRequestsBanner extends StatelessWidget {
                           child: Row(
                             children: [
                               Icon(Icons.mark_email_unread_rounded,
-                                  color: accent, size: 18.sp),
+                                  color: D667.onTint(context, accent), size: 18.sp),
                               SizedBox(width: 10.w),
                               Expanded(
                                 child: InterText(
@@ -70,7 +71,7 @@ class PendingRequestsBanner extends StatelessWidget {
                               FriendsCountDot(count: n, color: accent),
                               SizedBox(width: 4.w),
                               Icon(Icons.chevron_right_rounded,
-                                  color: accent, size: 20.sp),
+                                  color: D667.onTint(context, accent), size: 20.sp),
                             ],
                           ),
                         ),

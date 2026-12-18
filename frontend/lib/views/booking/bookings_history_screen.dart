@@ -1,3 +1,6 @@
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/booking/widgets/booking667_kit.dart';
+import 'package:hopetsit/views/shared/widgets/home667_kit.dart' show HomeBackdrop667;
 import 'package:hopetsit/utils/duration_label656.dart';
 import 'package:hopetsit/views/shared/pet_sheet655.dart';
 import 'package:hopetsit/views/booking/widgets/booking_when655.dart';
@@ -13,7 +16,6 @@ import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:hopetsit/utils/service_type_translator.dart';
 import 'package:hopetsit/widgets/action_banner_kit.dart';
 import 'package:hopetsit/widgets/app_text.dart';
-import 'package:hopetsit/widgets/paw_pattern_background.dart';
 import 'package:hopetsit/views/booking/widgets/booking_ui_kit.dart';
 import 'package:hopetsit/widgets/custom_confirmation_dialog.dart';
 // v575 — audit P0-2 : feuille commune d'annulation < 72 h avec remboursement.
@@ -93,26 +95,17 @@ class _BookingsHistoryScreenState extends State<BookingsHistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.scaffold(context),
-      appBar: AppBar(
-        backgroundColor: AppColors.appBar(context),
-        elevation: 0,
-        scrolledUnderElevation: 0.5,
-        surfaceTintColor: Colors.transparent,
-        iconTheme: IconThemeData(color: AppColors.primaryColor),
-        leading: BackButton(),
-        title: PoppinsText(
-          text: 'bookings_history_title'.tr,
-          fontSize: 18.sp,
-          fontWeight: FontWeight.w700,
-          color: AppColors.textPrimary(context),
-        ),
+    // 667 (Daniel 15/12 : « dans le même design ») — page crème à pattes
+    // (Scope667), barre du haut crème avec bouton rond de retour, titre Poppins.
+    return Scope667(
+      child: Scaffold(
+      backgroundColor: D667.page(context),
+      appBar: ResaDetailBar667(
+        title: 'bookings_history_title'.tr,
+        accent: AppColors.primaryColor,
       ),
-      // v573 — même fond à petites pattes que les pages Réservations des
-      // 3 rôles (Daniel : « le fond est tout blanc, sans patte »).
-      body: PawPatternBackground(
-        color: AppColors.primaryColor,
+      body: HomeBackdrop667(
+        accent: AppColors.primaryColor,
         child: Column(
         children: [
           // Status Filter Chips
@@ -123,13 +116,14 @@ class _BookingsHistoryScreenState extends State<BookingsHistoryScreen> {
             child: Obx(() {
               if (_bookingsController.isLoading.value &&
                   _bookingsController.bookings.isEmpty) {
-                return BookingLoadingList(accent: AppColors.primaryColor);
+                return ResaLoading667(accent: AppColors.primaryColor);
               }
               // v565 — état d'erreur lisible (liste vide + erreur réseau).
               if (_bookingsController.lastError.value.isNotEmpty &&
                   _bookingsController.bookings.isEmpty) {
-                return BookingErrorState(
+                return ResaError667(
                   message: _bookingsController.lastError.value,
+                  accent: AppColors.primaryColor,
                   onRetry: () => _bookingsController.loadBookings(),
                 );
               }
@@ -140,7 +134,7 @@ class _BookingsHistoryScreenState extends State<BookingsHistoryScreen> {
                 return RefreshIndicator(
                   color: AppColors.primaryColor,
                   onRefresh: () => _bookingsController.loadBookings(),
-                  child: BookingEmptyState(
+                  child: ResaEmpty667(
                     icon: Icons.event_note_rounded,
                     accent: AppColors.primaryColor,
                     title: _selectedStatus == 'all'
@@ -172,6 +166,7 @@ class _BookingsHistoryScreenState extends State<BookingsHistoryScreen> {
         ],
         ),
       ),
+    ),
     );
   }
 
@@ -335,9 +330,9 @@ class _BookingsHistoryScreenState extends State<BookingsHistoryScreen> {
       width: double.infinity,
       padding: EdgeInsets.all(12.w),
       decoration: BoxDecoration(
-        color: AppColors.softTint(accent, 0.07),
-        borderRadius: BorderRadius.circular(14.r),
-        border: Border.all(color: AppColors.divider(context)),
+        // 667 — teinte pâle du rôle, sans contour.
+        color: D667.tint(context, accent),
+        borderRadius: BorderRadius.circular(D667.rInfo),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

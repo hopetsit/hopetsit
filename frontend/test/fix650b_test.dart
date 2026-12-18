@@ -24,9 +24,11 @@ import 'package:hopetsit/views/pet_sitter/widgets/short_post_card655.dart' as ap
 const _langs = <String>['en', 'fr', 'es', 'de', 'it', 'pt', 'ko', 'ja', 'pl'];
 
 const _roles = <String, String>{
-  'pet_owner': 'role_pet_owner',
-  'pet_sitter': 'role_pet_sitter',
-  'pet_walker': 'role_pet_walker',
+  // 667 — la feuille dit « Propriétaire / Gardien / Promeneur » (mêmes mots que
+  // la carte et le choix du rôle), plus « Garde d'animaux ».
+  'pet_owner': 'pm667_role_owner',
+  'pet_sitter': 'pm667_role_sitter',
+  'pet_walker': 'pm667_role_walker',
 };
 
 PostModel _post(Map<String, dynamic> extra) => PostModel.fromJson(<String, dynamic>{

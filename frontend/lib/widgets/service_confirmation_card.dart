@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'package:hopetsit/views/booking/handover/handover_kit667.dart' show hoName667;
 import 'package:hopetsit/widgets/net_image620.dart';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -68,12 +70,19 @@ class ServiceConfirmationCard extends StatefulWidget {
     this.onReview,
     this.reviewed = false,
     this.actionsInFooter = false,
+    this.style667 = false,
   });
 
   /// 661 (Daniel 11/12 — « une seule action par étape ») : la fiche porte le
   /// bouton de l'étape dans sa barre du bas ; la carte n'est alors qu'une
   /// frise d'état, sans bouton (sauf « Signaler un problème », lien discret).
   final bool actionsInFooter;
+
+  /// 667 (PAM, 15/12 — fiche de réservation « dans le même design » que les
+  /// accueils v2) : carte crème SANS contour à ombre douce du rôle, titre
+  /// Poppins, étapes à venir en brun pâle opaque. Faux par défaut : la carte
+  /// de l'accueil (`home_quick_action_bar.dart`) garde son rendu.
+  final bool style667;
 
   final String confirmationStatus;
   final String role; // 'owner' | 'sitter' | 'walker'
@@ -231,23 +240,43 @@ class _ServiceConfirmationCardState extends State<ServiceConfirmationCard> {
       padding: EdgeInsets.all(16.w),
       // 661 (PAM, 2e passe) — carte du kit : surface, filet chaud, icône
       // discrète, titre anthracite (plus de liseré ni de tuile rouges).
-      decoration: BoxDecoration(
-        color: U661.surface(context),
-        borderRadius: BorderRadius.circular(U661.rCard),
-        border: Border.all(color: U661.line(context), width: 1),
-      ),
+      decoration: widget.style667
+          ? BoxDecoration(
+              color: D667.card(context),
+              borderRadius: BorderRadius.circular(D667.rCard),
+              boxShadow: D667.cardShadow(context, accent),
+            )
+          : BoxDecoration(
+              color: U661.surface(context),
+              borderRadius: BorderRadius.circular(U661.rCard),
+              border: Border.all(color: U661.line(context), width: 1),
+            ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(Icons.verified_user_outlined, color: U661.muted(context), size: 19.sp),
+              if (widget.style667)
+                Container(
+                  width: 36,
+                  height: 36,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: D667.tint(context, accent),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(Icons.verified_user_outlined, color: D667.onTint(context, accent), size: 19),
+                )
+              else
+                Icon(Icons.verified_user_outlined, color: U661.muted(context), size: 19.sp),
               SizedBox(width: 10.w),
               Expanded(
                 child: OneLine657(child: Text(
                   'service_card_header'.tr,
                   maxLines: 1,
-                  style: T661.cardTitle(context).copyWith(fontSize: 16),
+                  style: widget.style667
+                      ? T661.title(context, 18)
+                      : T661.cardTitle(context).copyWith(fontSize: 16),
                 )),
               ),
               if (_awaitingMe(st)) _badge(context, 'v565_ho_awaiting_you'.tr, accent),
@@ -340,7 +369,11 @@ class _ServiceConfirmationCardState extends State<ServiceConfirmationCard> {
       ),
     ];
 
-    final grey = AppColors.textSecondary(context).withValues(alpha: 0.35);
+    // 667 — étape à venir : ton pâle OPAQUE du rôle (jamais un gris
+    // translucide) quand la carte suit le nouveau design.
+    final grey = widget.style667
+        ? D667.line(context, accent)
+        : AppColors.textSecondary(context).withValues(alpha: 0.35);
     return Column(
       children: [
         for (int i = 0; i < steps.length; i++)
@@ -457,6 +490,7 @@ class _ServiceConfirmationCardState extends State<ServiceConfirmationCard> {
   void _openPhoto(BuildContext context, String url) {
     showDialog<void>(
       context: context,
+      barrierColor: D667.veilOf(context), // 667 — voile brun
       builder: (ctx) => Dialog(
         backgroundColor: Colors.transparent,
         insetPadding: EdgeInsets.all(16.w),
@@ -576,7 +610,7 @@ class _ServiceConfirmationCardState extends State<ServiceConfirmationCard> {
         return [
           _infoLine(context, 'service_card_awaiting_owner'.tr),
           SizedBox(height: 4.h),
-          _hint(context, 'v565_ho_auto_confirm_hint'.tr),
+          _hint(context, _returnRule667),
         ];
       }
       if (_pickedUp) {
@@ -617,7 +651,7 @@ class _ServiceConfirmationCardState extends State<ServiceConfirmationCard> {
           color: AppColors.textSecondary(context),
         ),
         SizedBox(height: 4.h),
-        _hint(context, 'v565_ho_auto_confirm_hint'.tr),
+        _hint(context, _returnRule667),
         SizedBox(height: 12.h),
         Row(
           children: [
@@ -689,7 +723,7 @@ class _ServiceConfirmationCardState extends State<ServiceConfirmationCard> {
         return [
           _infoLine(context, 'service_card_awaiting_owner'.tr),
           SizedBox(height: 4.h),
-          _hint(context, 'v565_ho_auto_confirm_hint'.tr),
+          _hint(context, _returnRule667),
         ];
       }
       if (_pickedUp && _h != null && !_pickupConfirmed) {
@@ -706,7 +740,7 @@ class _ServiceConfirmationCardState extends State<ServiceConfirmationCard> {
           color: AppColors.textSecondary(context),
         ),
         SizedBox(height: 4.h),
-        _hint(context, 'v565_ho_auto_confirm_hint'.tr),
+        _hint(context, _returnRule667),
         if (widget.onDispute != null)
           Align(
             alignment: Alignment.centerLeft,
@@ -733,6 +767,15 @@ class _ServiceConfirmationCardState extends State<ServiceConfirmationCard> {
     }
     if (_pickedUp) return [_infoLine(context, 'service_card_owner_in_progress'.tr)];
     return [_infoLine(context, 'service_card_owner_not_started'.tr)];
+  }
+
+  /// 667 — la vraie règle du versement au retour : tout de suite si le
+  /// propriétaire confirme, sinon 48 h après (l'ancien texte disait 2 h, qui ne
+  /// vaut que pour la récupération).
+  String get _returnRule667 {
+    final BookingModel? b = widget.booking;
+    final String name = b == null ? (_isProvider ? 'role_owner' : 'role_sitter').tr : hoName667(b, isOwner: !_isProvider);
+    return (_isProvider ? 'ho667_rule_p' : 'ho667_rule_o').tr.replaceAll('{name}', name);
   }
 
   Widget _hint(BuildContext context, String text) {

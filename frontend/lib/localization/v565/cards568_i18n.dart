@@ -21,7 +21,7 @@ const Map<String, Map<String, String>> cards568I18n = <String, Map<String, Strin
     'cards568_replace': 'Replace this card',
     'cards568_replace_title': 'Replace this card?',
     'cards568_replace_message':
-        'A card number cannot be edited. We add your new card, make it the default one, then remove the old card. Your new card is verified with a €0.50 charge that is refunded straight away.',
+        'A card number cannot be edited. We add your new card, make it the default one, then remove the old card. Your new card is verified with a small charge that is refunded straight away.',
     'cards568_replace_confirm': 'Add the new card',
     'cards568_replace_done': 'Card replaced',
     'cards568_replace_old_kept':
@@ -31,7 +31,7 @@ const Map<String, Map<String, String>> cards568I18n = <String, Map<String, Strin
     'cards568_security_note':
         'Your card is stored by Airwallex, our payment provider. HoPetSit never sees your card number.',
     'cards568_add_explain':
-        'Add your card securely on the Airwallex page: €0.50 is charged to check the card, then refunded straight away.',
+        'Add your card securely on the Airwallex page: a small amount is charged to check the card, then refunded straight away.',
     'cards568_add_open': 'Open My cards',
   },
   'fr': <String, String>{
@@ -45,7 +45,7 @@ const Map<String, Map<String, String>> cards568I18n = <String, Map<String, Strin
     'cards568_replace': 'Remplacer cette carte',
     'cards568_replace_title': 'Remplacer cette carte ?',
     'cards568_replace_message':
-        'Un numéro de carte ne se modifie pas. On enregistre ta nouvelle carte, on la met par défaut, puis on retire l\'ancienne. La nouvelle carte est vérifiée par un débit de 0,50 € remboursé aussitôt.',
+        'Un numéro de carte ne se modifie pas. On enregistre ta nouvelle carte, on la met par défaut, puis on retire l\'ancienne. La nouvelle carte est vérifiée par un petit débit remboursé aussitôt.',
     'cards568_replace_confirm': 'Ajouter la nouvelle carte',
     'cards568_replace_done': 'Carte remplacée',
     'cards568_replace_old_kept':
@@ -55,7 +55,7 @@ const Map<String, Map<String, String>> cards568I18n = <String, Map<String, Strin
     'cards568_security_note':
         'Ta carte est conservée par Airwallex, notre prestataire de paiement. HoPetSit ne voit jamais ton numéro.',
     'cards568_add_explain':
-        'Ajoute ta carte en sécurité sur la page Airwallex : 0,50 € sont débités pour vérifier la carte, puis remboursés aussitôt.',
+        'Ajoute ta carte en sécurité sur la page Airwallex : un petit montant est débité pour vérifier la carte, puis remboursé aussitôt.',
     'cards568_add_open': 'Ouvrir Mes cartes',
   },
   'es': <String, String>{
@@ -69,7 +69,7 @@ const Map<String, Map<String, String>> cards568I18n = <String, Map<String, Strin
     'cards568_replace': 'Sustituir esta tarjeta',
     'cards568_replace_title': '¿Sustituir esta tarjeta?',
     'cards568_replace_message':
-        'El número de una tarjeta no se puede modificar. Guardamos tu nueva tarjeta, la ponemos como predeterminada y luego retiramos la antigua. La nueva se verifica con un cargo de 0,50 € que se devuelve enseguida.',
+        'El número de una tarjeta no se puede modificar. Guardamos tu nueva tarjeta, la ponemos como predeterminada y luego retiramos la antigua. La nueva se verifica con un pequeño cargo que se devuelve enseguida.',
     'cards568_replace_confirm': 'Añadir la nueva tarjeta',
     'cards568_replace_done': 'Tarjeta sustituida',
     'cards568_replace_old_kept':
@@ -79,7 +79,7 @@ const Map<String, Map<String, String>> cards568I18n = <String, Map<String, Strin
     'cards568_security_note':
         'Airwallex, nuestro proveedor de pagos, guarda tu tarjeta. HoPetSit nunca ve tu número.',
     'cards568_add_explain':
-        'Añade tu tarjeta de forma segura en la página de Airwallex: se cobran 0,50 € para comprobarla y se devuelven enseguida.',
+        'Añade tu tarjeta de forma segura en la página de Airwallex: se cobra un pequeño importe para comprobarla y se devuelve enseguida.',
     'cards568_add_open': 'Abrir Mis tarjetas',
   },
   'de': <String, String>{
@@ -93,7 +93,7 @@ const Map<String, Map<String, String>> cards568I18n = <String, Map<String, Strin
     'cards568_replace': 'Diese Karte ersetzen',
     'cards568_replace_title': 'Diese Karte ersetzen?',
     'cards568_replace_message':
-        'Eine Kartennummer lässt sich nicht ändern. Wir speichern deine neue Karte, machen sie zum Standard und entfernen dann die alte. Die neue Karte wird mit einer Belastung von 0,50 € geprüft, die sofort erstattet wird.',
+        'Eine Kartennummer lässt sich nicht ändern. Wir speichern deine neue Karte, machen sie zum Standard und entfernen dann die alte. Die neue Karte wird mit einer kleinen Belastung geprüft, die sofort erstattet wird.',
     'cards568_replace_confirm': 'Neue Karte hinzufügen',
     'cards568_replace_done': 'Karte ersetzt',
     'cards568_replace_old_kept':
@@ -103,7 +103,7 @@ const Map<String, Map<String, String>> cards568I18n = <String, Map<String, Strin
     'cards568_security_note':
         'Deine Karte liegt bei Airwallex, unserem Zahlungsdienstleister. HoPetSit sieht deine Kartennummer nie.',
     'cards568_add_explain':
-        'Füge deine Karte sicher auf der Airwallex-Seite hinzu: 0,50 € werden zur Prüfung belastet und sofort erstattet.',
+        'Füge deine Karte sicher auf der Airwallex-Seite hinzu: Ein kleiner Betrag wird zur Prüfung belastet und sofort erstattet.',
     'cards568_add_open': 'Meine Karten öffnen',
   },
   'it': <String, String>{
@@ -117,7 +117,7 @@ const Map<String, Map<String, String>> cards568I18n = <String, Map<String, Strin
     'cards568_replace': 'Sostituisci questa carta',
     'cards568_replace_title': 'Sostituire questa carta?',
     'cards568_replace_message':
-        'Il numero di una carta non si può modificare. Salviamo la nuova carta, la impostiamo come predefinita e poi rimuoviamo la vecchia. La nuova carta è verificata con un addebito di 0,50 € rimborsato subito.',
+        'Il numero di una carta non si può modificare. Salviamo la nuova carta, la impostiamo come predefinita e poi rimuoviamo la vecchia. La nuova carta è verificata con un piccolo addebito rimborsato subito.',
     'cards568_replace_confirm': 'Aggiungi la nuova carta',
     'cards568_replace_done': 'Carta sostituita',
     'cards568_replace_old_kept':
@@ -127,7 +127,7 @@ const Map<String, Map<String, String>> cards568I18n = <String, Map<String, Strin
     'cards568_security_note':
         'La tua carta è conservata da Airwallex, il nostro fornitore di pagamenti. HoPetSit non vede mai il tuo numero.',
     'cards568_add_explain':
-        'Aggiungi la carta in sicurezza sulla pagina Airwallex: 0,50 € vengono addebitati per la verifica e rimborsati subito.',
+        'Aggiungi la carta in sicurezza sulla pagina Airwallex: un piccolo importo viene addebitato per la verifica e rimborsato subito.',
     'cards568_add_open': 'Apri Le mie carte',
   },
   'pt': <String, String>{
@@ -141,7 +141,7 @@ const Map<String, Map<String, String>> cards568I18n = <String, Map<String, Strin
     'cards568_replace': 'Substituir este cartão',
     'cards568_replace_title': 'Substituir este cartão?',
     'cards568_replace_message':
-        'O número de um cartão não pode ser alterado. Guardamos o teu novo cartão, tornamo-lo predefinido e depois retiramos o antigo. O novo cartão é verificado com um débito de 0,50 € devolvido de imediato.',
+        'O número de um cartão não pode ser alterado. Guardamos o teu novo cartão, tornamo-lo predefinido e depois retiramos o antigo. O novo cartão é verificado com um pequeno débito devolvido de imediato.',
     'cards568_replace_confirm': 'Adicionar o novo cartão',
     'cards568_replace_done': 'Cartão substituído',
     'cards568_replace_old_kept':
@@ -151,7 +151,7 @@ const Map<String, Map<String, String>> cards568I18n = <String, Map<String, Strin
     'cards568_security_note':
         'O teu cartão é guardado pela Airwallex, o nosso fornecedor de pagamentos. A HoPetSit nunca vê o teu número.',
     'cards568_add_explain':
-        'Adiciona o teu cartão em segurança na página Airwallex: 0,50 € são debitados para verificar e devolvidos logo a seguir.',
+        'Adiciona o teu cartão em segurança na página Airwallex: é debitado um pequeno valor para verificar, devolvido logo a seguir.',
     'cards568_add_open': 'Abrir Os meus cartões',
   },
   'ko': <String, String>{
@@ -165,7 +165,7 @@ const Map<String, Map<String, String>> cards568I18n = <String, Map<String, Strin
     'cards568_replace': '이 카드 교체',
     'cards568_replace_title': '이 카드를 교체할까요?',
     'cards568_replace_message':
-        '카드 번호는 수정할 수 없습니다. 새 카드를 저장하고 기본 카드로 지정한 뒤 이전 카드를 삭제합니다. 새 카드는 0.50유로 결제로 확인하며 바로 환불됩니다.',
+        '카드 번호는 수정할 수 없습니다. 새 카드를 저장하고 기본 카드로 지정한 뒤 이전 카드를 삭제합니다. 새 카드는 소액 결제로 확인하며 바로 환불됩니다.',
     'cards568_replace_confirm': '새 카드 추가',
     'cards568_replace_done': '카드를 교체했습니다',
     'cards568_replace_old_kept':
@@ -175,7 +175,7 @@ const Map<String, Map<String, String>> cards568I18n = <String, Map<String, Strin
     'cards568_security_note':
         '카드는 결제사 Airwallex가 보관합니다. HoPetSit은 카드 번호를 절대 보지 않습니다.',
     'cards568_add_explain':
-        'Airwallex 페이지에서 안전하게 카드를 추가하세요. 확인을 위해 0.50유로가 결제된 뒤 바로 환불됩니다.',
+        'Airwallex 페이지에서 안전하게 카드를 추가하세요. 확인을 위해 소액이 결제된 뒤 바로 환불됩니다.',
     'cards568_add_open': '내 카드 열기',
   },
   'ja': <String, String>{
@@ -189,7 +189,7 @@ const Map<String, Map<String, String>> cards568I18n = <String, Map<String, Strin
     'cards568_replace': 'このカードを交換',
     'cards568_replace_title': 'このカードを交換しますか？',
     'cards568_replace_message':
-        'カード番号は変更できません。新しいカードを登録して既定に設定し、その後で古いカードを削除します。新しいカードは0.50ユーロの決済で確認し、すぐに返金します。',
+        'カード番号は変更できません。新しいカードを登録して既定に設定し、その後で古いカードを削除します。新しいカードは少額の決済で確認し、すぐに返金します。',
     'cards568_replace_confirm': '新しいカードを追加',
     'cards568_replace_done': 'カードを交換しました',
     'cards568_replace_old_kept':
@@ -199,7 +199,7 @@ const Map<String, Map<String, String>> cards568I18n = <String, Map<String, Strin
     'cards568_security_note':
         'カード情報は決済事業者Airwallexが保管します。HoPetSitがカード番号を見ることはありません。',
     'cards568_add_explain':
-        'Airwallexのページで安全にカードを追加できます。確認のため0.50ユーロを決済し、すぐに返金します。',
+        'Airwallexのページで安全にカードを追加できます。確認のため少額を決済し、すぐに返金します。',
     'cards568_add_open': 'マイカードを開く',
   },
   'pl': <String, String>{
@@ -213,7 +213,7 @@ const Map<String, Map<String, String>> cards568I18n = <String, Map<String, Strin
     'cards568_replace': 'Wymień tę kartę',
     'cards568_replace_title': 'Wymienić tę kartę?',
     'cards568_replace_message':
-        'Numeru karty nie da się zmienić. Zapisujemy nową kartę, ustawiamy ją jako domyślną, a potem usuwamy starą. Nowa karta jest sprawdzana obciążeniem 0,50 €, które od razu zwracamy.',
+        'Numeru karty nie da się zmienić. Zapisujemy nową kartę, ustawiamy ją jako domyślną, a potem usuwamy starą. Nowa karta jest sprawdzana niewielkim obciążeniem, które od razu zwracamy.',
     'cards568_replace_confirm': 'Dodaj nową kartę',
     'cards568_replace_done': 'Karta wymieniona',
     'cards568_replace_old_kept':
@@ -223,7 +223,7 @@ const Map<String, Map<String, String>> cards568I18n = <String, Map<String, Strin
     'cards568_security_note':
         'Twoją kartę przechowuje Airwallex, nasz dostawca płatności. HoPetSit nigdy nie widzi numeru karty.',
     'cards568_add_explain':
-        'Dodaj kartę bezpiecznie na stronie Airwallex: pobieramy 0,50 € na weryfikację i od razu zwracamy.',
+        'Dodaj kartę bezpiecznie na stronie Airwallex: pobieramy niewielką kwotę na weryfikację i od razu ją zwracamy.',
     'cards568_add_open': 'Otwórz Moje karty',
   },
 };

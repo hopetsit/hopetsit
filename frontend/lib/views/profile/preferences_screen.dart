@@ -8,6 +8,8 @@ import 'package:get/get.dart';
 import 'package:hopetsit/models/profile_model.dart';
 import 'package:hopetsit/services/map_prefs_service.dart';
 import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/auth/widgets/entry667.dart';
 import 'package:hopetsit/views/profile/widgets/appearance_language_section.dart';
 import 'package:hopetsit/views/profile/widgets/notification_prefs_tab.dart';
 import 'package:hopetsit/views/profile/widgets/prefs_open_on_3110.dart';
@@ -90,7 +92,7 @@ class _ProfilePreferencesScreenState extends State<ProfilePreferencesScreen> {
                   Container(
                     padding: EdgeInsets.all(14.w),
                     decoration: BoxDecoration(
-                      color: AppColors.card(context),
+                      color: D667.card(context),
                       borderRadius: BorderRadius.circular(20.r),
                       boxShadow: AppColors.cardShadow(context),
                     ),
@@ -126,7 +128,8 @@ class _Segmented extends StatelessWidget {
     return Container(
       padding: EdgeInsets.all(4.w),
       decoration: BoxDecoration(
-        color: AppColors.inputFill(context),
+        // 667 : rail teinté du rôle, onglet choisi plein (comme la maquette).
+        color: D667.tint(context, accent),
         borderRadius: BorderRadius.circular(14.r),
       ),
       child: Row(
@@ -140,9 +143,8 @@ class _Segmented extends StatelessWidget {
                 duration: const Duration(milliseconds: 160),
                 padding: EdgeInsets.symmetric(vertical: 10.h),
                 decoration: BoxDecoration(
-                  color: selected ? AppColors.card(context) : Colors.transparent,
+                  color: selected ? chipFill667(accent) : Colors.transparent,
                   borderRadius: BorderRadius.circular(11.r),
-                  boxShadow: selected ? AppColors.cardShadow(context) : null,
                 ),
                 child: Center(
                   child: FittedBox(
@@ -151,7 +153,7 @@ class _Segmented extends StatelessWidget {
                       text: labels[i],
                       fontSize: 13.sp,
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                      color: selected ? accent : AppColors.textSecondary(context),
+                      color: selected ? Colors.white : D667.onTint(context, accent),
                       maxLines: 1,
                     ),
                   ),

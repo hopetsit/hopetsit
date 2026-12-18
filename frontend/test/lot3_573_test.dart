@@ -17,6 +17,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:hopetsit/widgets/ui661.dart' show Secondary661;
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/widgets/app_dialog_kit.dart';
 import 'package:hopetsit/widgets/rounded_text_button.dart';
@@ -92,7 +93,9 @@ void main() {
         expect(find.text('Supprimer ce message'), findsOneWidget);
         expect(find.text('Ce message sera retiré de la conversation.'),
             findsOneWidget);
-        expect(find.byType(CustomButton), findsNWidgets(2));
+        // 667 (BOB, point 5) — « Annuler » = pilule pâle du profil (Secondary661).
+        expect(find.byType(CustomButton), findsOneWidget);
+        expect(find.byType(Secondary661), findsOneWidget);
 
         // Action destructive → bouton principal rouge.
         final CustomButton primary =

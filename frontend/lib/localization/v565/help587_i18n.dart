@@ -189,7 +189,7 @@ const Map<String, Map<String, String>> help587I18n =
     'help587_t_locate':
         "My position",
     'help587_b_locate':
-        "The round button in your role's colour, in the right-hand bar. Tap it to centre the map on you again, for example after moving it. Location access must be allowed.",
+        "The round button in your role's color, in the right-hand bar. Tap it to center the map on you again, for example after moving it. Location access must be allowed.",
     'help587_t_zoom':
         "Zoom + and −",
     'help587_b_zoom':
@@ -227,7 +227,7 @@ const Map<String, Map<String, String>> help587I18n =
     'help587_b_tag':
         "In the left-hand bar. Tap it, show the place on the map, add the details, then confirm: the place is shared with the community.",
     'help587_b_report':
-        "In the left-hand bar (triangle). Tap it, show the place, choose what is happening (aggressive dog, lost pet, hazard…) and send. Members around see it for 48 h.",
+        "In the left-hand bar (triangle). Tap it, show the place, choose what is happening (aggressive dog, lost pet, hazard…) and send. Members around see it for 48 hours.",
     'help587_b_handle':
         "The “Options” pill with a paw, at the bottom of the map. Tap it to open the full panel: What I want to see, friends, subscriptions and lists. Tap its handle again to put it away.",
     'help587_b_subs':
@@ -239,7 +239,7 @@ const Map<String, Map<String, String>> help587I18n =
     'help587_ex_live_owner':
         "You want only your close ones to see you: tap the eye in the right-hand bar until you see the eye with a heart (“Friends only”).",
     'help587_ex_act':
-        "A stray dog near the park: tap “Report”, show the place, choose the type, then send. Members around know about it for 48 h.",
+        "A stray dog near the park: tap “Report”, show the place, choose the type, then send. Members around know about it for 48 hours.",
     'help587_ex_set':
         "The map feels crowded: tap the arrow on the edge of the left-hand bar to put it away. The tab brings it back whenever you want.",
     'help587_q1':
@@ -277,17 +277,17 @@ const Map<String, Map<String, String>> help587I18n =
     'help587_t_custom':
         "Choose my buttons",
     'help587_b_custom':
-        "Choose which buttons to keep in the left-hand bar and in what order: tap “Customise” at the bottom of the bar, or long-press a button, then “Customise”. “Restore the original order” undoes everything.",
+        "Choose which buttons to keep in the left-hand bar and in what order: tap “Customize” at the bottom of the bar, or long-press a button, then “Customize”. “Restore the original order” undoes everything.",
     'help587_b_layers':
         "In Options. Tap it to choose, with switches, what the map shows: places, reports, members, PawSpots and PawFollow (live sharing).",
     'help587_b_night':
-        "In Options. Tap it to switch the map to dark colours, easier on the eyes at night; tap again to go back to day. Only the map changes, and the choice stays on this phone.",
+        "In Options. Tap it to switch the map to dark colors, easier on the eyes at night; tap again to go back to day. Only the map changes, and the choice stays on this phone.",
     'help587_b_history':
         "In Options. Tap it to look back at your tracked walks and stays. It is part of the PawFollow subscription: without it, the button offers to show it to you.",
     'help587_ex_live_walker':
         "You're taking Rex for a walk: tap “Live” at the top left. Your friends see your circle move in real time. When you're back, tap it again and choose “Stop”.",
     'help587_a4':
-        "A bar may be put away: tap the tab on the edge of the screen. The bars also hide while the Options panel is open and come back when you close it. Finally, check “Customise”: a left-hand button may have been removed.",
+        "A bar may be put away: tap the tab on the edge of the screen. The bars also hide while the Options panel is open and come back when you close it. Finally, check “Customize”: a left-hand button may have been removed.",
     // 27/09 — confidentialité (~1 km), couleurs des profils, bulle double prix,
     // un seul halo (mêmes phrases que website/src/lib/i18n/privacy2709.ts).
     'help2709_priv_t':
@@ -297,7 +297,7 @@ const Map<String, Map<String, String>> help587I18n =
     'help2709_me_t':
         "Me",
     'help2709_me_b':
-        "My photo, border in my role's colour. Solid ring = visible to everyone.",
+        "My photo, border in my role's color. Solid ring = visible to everyone.",
     'help2709_mefr_t':
         "Me · friends only or hidden",
     'help2709_mefr_b':
@@ -305,11 +305,11 @@ const Map<String, Map<String, String>> help587I18n =
     'help2709_friend_t':
         "Friend",
     'help2709_friend_b':
-        "Their photo with a pink halo; the border keeps their role colours. Green dot when online or live.",
+        "Their photo with a pink halo; the border keeps their role colors. Green dot when online or live.",
     'help2709_roles_t':
-        "Profile colours",
+        "Profile colors",
     'help2709_roles_b':
-        "The “Profile” button and the circle's ring take the role's colour: orange = owner, blue = sitter, green = walker. Someone with several roles has a split ring and one small badge per role under the circle, always in this order.",
+        "The “Profile” button and the circle's ring take the role's color: orange = owner, blue = sitter, green = walker. Someone with several roles has a split ring and one small badge per role under the circle, always in this order.",
     'help2709_duo_t':
         "Sitter + walker: two prices",
     'help2709_duo_b':

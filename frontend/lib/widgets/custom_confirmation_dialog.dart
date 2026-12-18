@@ -14,6 +14,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/rounded_text_button.dart';
 
@@ -58,9 +59,11 @@ class CustomConfirmationDialog extends StatelessWidget {
     final bool dark = Theme.of(context).brightness == Brightness.dark;
     final bool destructive = _isDestructive(yesButtonColor);
 
-    final Color primaryBg = yesButtonColor ?? AppColors.primaryColor;
-    final Color secondaryBg = cancelButtonColor ??
-        (dark ? const Color(0xFF3A2420) : const Color(0xFFFFE4D3)); // v599 — pêche pâle, jamais gris (bouton « Plus tard » / « Annuler » vu gris au simulateur)
+    // 667 — sans couleur demandée : celle du profil (bleu, vert), pas l'orange.
+    final Color primaryBg = yesButtonColor ?? AppColors.activeRoleAccent();
+    // 667 (BOB, point 5) — « Plus tard » / « Annuler » : la teinte pâle du profil,
+    // à plat (le dégradé du bouton plein la faisait tirer au gris).
+    final Color secondaryBg = cancelButtonColor ?? D667.tint(context, AppColors.activeRoleAccent());
 
     // Teinte du disque : rouge si destructif, sinon la couleur de marque du
     // rôle courant (un fond clair passé par l'appelant serait invisible).
@@ -161,7 +164,9 @@ class CustomConfirmationDialog extends StatelessWidget {
                       fontSize: 15.sp,
                       fontWeight: FontWeight.w600,
                       bgColor: secondaryBg,
-                      textColor: _onColor(secondaryBg),
+                      textColor: cancelButtonColor == null
+                          ? D667.onTint(context, AppColors.activeRoleAccent())
+                          : _onColor(secondaryBg),
                       onTap: () {
                         Navigator.of(context).pop();
                         onCancel?.call();
@@ -189,6 +194,7 @@ class CustomConfirmationDialog extends StatelessWidget {
   }) {
     showDialog(
       context: context,
+      barrierColor: D667.veilOf(context), // 667 — voile brun
       barrierDismissible: false,
       builder: (context) => CustomConfirmationDialog(
         message: message,

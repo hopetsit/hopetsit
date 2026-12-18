@@ -30,7 +30,7 @@ const Map<String, Map<String, String>> perf657I18n =
     'petvid657_sending': 'Sending your video… {p}%',
     'petvid657_finishing': 'Almost done, saving your video…',
     'petvid657_cancel': 'Cancel upload',
-    'petvid657_cancelled': 'Upload cancelled.',
+    'petvid657_cancelled': 'Upload canceled.',
     'petvid657_too_big':
         'This video is too heavy: {mb} MB at most. Pick a shorter one.',
     'petvid657_too_long': 'This video is too long: {n} seconds at most.',

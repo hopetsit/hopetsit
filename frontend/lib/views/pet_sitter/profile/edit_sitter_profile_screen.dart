@@ -112,6 +112,7 @@ class _EditSitterProfileScreenState extends State<EditSitterProfileScreen> {
 
                       // ── Identité ──
                       ProfileFormCard(
+                        flat667: true,
                         title: 'edit_profile_section_identity'.tr,
                         icon: Icons.badge_outlined,
                         accent: accent,
@@ -168,6 +169,7 @@ class _EditSitterProfileScreenState extends State<EditSitterProfileScreen> {
 
                       // ── Contact ──
                       ProfileFormCard(
+                        flat667: true,
                         title: 'edit_profile_section_contact'.tr,
                         icon: Icons.alternate_email_rounded,
                         accent: accent,
@@ -190,6 +192,7 @@ class _EditSitterProfileScreenState extends State<EditSitterProfileScreen> {
 
                       // ── Adresse ──
                       ProfileFormCard(
+                        flat667: true,
                         title: 'edit_profile_section_location'.tr,
                         icon: Icons.place_outlined,
                         accent: accent,
@@ -264,6 +267,7 @@ class _EditSitterProfileScreenState extends State<EditSitterProfileScreen> {
                       // profils — et elle ne se confond plus avec « Langue de
                       // l'app », qui vit dans Préférences.
                       ProfileFormCard(
+                        flat667: true,
                         title: 'edit_profile_section_about'.tr,
                         icon: Icons.person_outline_rounded,
                         accent: accent,
@@ -290,6 +294,7 @@ class _EditSitterProfileScreenState extends State<EditSitterProfileScreen> {
 
                       // ── Services (synchro inscription↔profil, v426) ──
                       ProfileFormCard(
+                        flat667: true,
                         key: _anchors.anchor(ProfileFocusField.services),
                         title: 'edit_profile_section_services'.tr,
                         icon: Icons.pets_rounded,
@@ -360,6 +365,7 @@ class _EditSitterProfileScreenState extends State<EditSitterProfileScreen> {
 
                       // ── Application (apparence + langue) ──
                       ProfileFormCard(
+                        flat667: true,
                         title: 'edit_profile_section_app'.tr,
                         icon: Icons.phone_iphone_rounded,
                         accent: accent,

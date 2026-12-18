@@ -121,15 +121,22 @@ Future<ui.Image> pawPaintReportPin613({
           ..color = AppColors.shadow(0.20)
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3));
   }
-  canvas.drawCircle(c, rDisk, Paint()..color = Colors.white);
-  canvas.drawCircle(
-      c,
-      rDisk - ringWidth / 2,
-      Paint()
-        ..color = ringColor
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = ringWidth);
-  final double fs = fresh ? 24 : 27;
+  if (icon == null) canvas.drawCircle(c, rDisk, Paint()..color = Colors.white);
+  // 667 (pack « trois rôles ») — icône : disque PLEIN à la couleur de la
+  // gravité, liseré blanc DANS le bord ; emoji : disque blanc, anneau coloré.
+  if (icon != null) {
+    canvas.drawCircle(c, rDisk, Paint()..color = Colors.white);
+    canvas.drawCircle(c, rDisk - 4, Paint()..color = ringColor);
+  } else {
+    canvas.drawCircle(
+        c,
+        rDisk - ringWidth / 2,
+        Paint()
+          ..color = ringColor
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = ringWidth);
+  }
+  final double fs = icon != null ? (fresh ? 23 : 28) : (fresh ? 24 : 27);
   final TextSpan span = icon != null
       ? TextSpan(
           text: String.fromCharCode(icon.codePoint),
@@ -137,7 +144,7 @@ Future<ui.Image> pawPaintReportPin613({
             fontSize: fs,
             fontFamily: icon.fontFamily,
             package: icon.fontPackage,
-            color: ringColor,
+            color: Colors.white,
           ))
       : TextSpan(text: emoji ?? '', style: TextStyle(fontSize: fs));
   final tp = TextPainter(text: span, textDirection: TextDirection.ltr)..layout();
@@ -152,17 +159,17 @@ class PawReportPin613 {
   final bool usedFallback;
 }
 
-/// L'épingle d'un signalement : l'emoji s'il se dessine, sinon l'icône ;
-/// anneau à la couleur de la gravité ([ringColor]), auréole si [fresh].
+/// L'épingle d'un signalement. 667 : toujours l'ICÔNE de l'app (la même que
+/// dans les listes), blanche sur la couleur de la gravité ([ringColor]) ;
+/// l'emoji ne sert plus que de secours. Auréole si [fresh].
 Future<PawReportPin613> pawBuildReportPin613(String type, String emoji,
     {Color ringColor = const Color(0xFFE53715), bool fresh = false}) async {
-  final img = await pawPaintReportPin613(emoji: emoji, ringColor: ringColor, fresh: fresh);
-  final raw = await img.toByteData(format: ui.ImageByteFormat.rawRgba);
-  final useFallback = raw == null || !pawPinHasInk613(raw, img.width, img.height);
-  ui.Image out = img;
+  ui.Image out = await pawPaintReportPin613(
+      icon: pawReportFallbackIcon613(type), ringColor: ringColor, fresh: fresh);
+  final raw = await out.toByteData(format: ui.ImageByteFormat.rawRgba);
+  final useFallback = raw == null || !pawPinHasInk613(raw, out.width, out.height);
   if (useFallback) {
-    out = await pawPaintReportPin613(
-        icon: pawReportFallbackIcon613(type), ringColor: ringColor, fresh: fresh);
+    out = await pawPaintReportPin613(emoji: emoji, ringColor: ringColor, fresh: fresh);
   }
   final png = await out.toByteData(format: ui.ImageByteFormat.png);
   return PawReportPin613(png!.buffer.asUint8List(), usedFallback: useFallback);

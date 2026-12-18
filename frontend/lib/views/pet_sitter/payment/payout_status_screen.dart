@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -134,7 +135,7 @@ class PayoutStatusScreen extends StatelessWidget {
                           controller.paypalEmail.value;
                       Get.dialog(
       // 662 — voile teinté du profil (GetX met Colors.black54 par défaut).
-      barrierColor: AppColors.modalBarrier(),
+      barrierColor: D667.veilOf(context), // 667 — voile brun
 
                         PayPalEmailDialog(
                           controller: controller.emailController,

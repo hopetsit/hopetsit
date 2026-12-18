@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:hopetsit/controllers/sitter_chat_controller.dart';
@@ -94,7 +95,12 @@ void main() {
           });
           await lotdSettle(tester, frames: 8);
           expect(tester.takeException(), isNull);
-          final Color want = AppColors.roleAccent(role);
+          // 18/12 (contrôle 667) — la barre des notifications est passée au
+          // design 667 (`bar667`) : flèche et menu à l'ENCRE du nouveau kit pour
+          // les 3 rôles (maquettes « notif »), plus à la couleur du rôle. On
+          // vérifie toujours les deux éléments, et qu'aucun rôle ne garde
+          // l'orange du propriétaire.
+          final Color want = D667.inkLight;
           final AppBar bar = tester.widget<AppBar>(find.byType(AppBar));
           expect(bar.iconTheme?.color, want, reason: 'flèche retour');
           final Icon more = tester.widget<Icon>(

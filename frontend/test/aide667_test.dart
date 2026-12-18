@@ -18,20 +18,19 @@ import 'package:hopetsit/localization/app_translations.dart';
 import 'package:hopetsit/localization/v565/help667_i18n.dart';
 import 'package:hopetsit/localization/v565/vis587_i18n.dart';
 import 'package:hopetsit/views/boost/coin_shop_screen.dart';
+import 'package:hopetsit/views/map/pawmap_bars667.dart';
 import 'package:hopetsit/views/map/pawmap_help_screen.dart';
 import 'package:hopetsit/views/map/widgets/paw_rail_button.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_buttons.dart';
+import 'package:hopetsit/views/map/widgets/pawmap_chrome667.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_discreet.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_help619_sections.dart';
-import 'package:hopetsit/views/map/widgets/pawmap_jewel.dart';
+import 'package:hopetsit/views/map/widgets/pawmap_line667.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_pins.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_plush_month618.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_rail.dart';
-import 'package:hopetsit/views/map/widgets/pawmap_ring2610.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_sheet.dart';
-import 'package:hopetsit/views/map/widgets/pawmap_walk_jewel.dart';
 import 'package:hopetsit/widgets/paw_tab_bar.dart';
-import 'package:hopetsit/widgets/quick_walk_button_3110.dart';
 
 import 'lotd_harness.dart';
 
@@ -134,11 +133,13 @@ void main() {
     }
   });
 
-  test('ondes du menu : crème ailleurs, vertes sur la PawMap — comme le dit l\'aide', () {
-    expect(pawTabWaveColor(selected: false), PawNavTokens.cream);
-    expect(pawTabWaveColor(selected: true), PawNavTokens.live);
-    expect(help667I18n['fr']!['h667_wave_off'], contains('crème'));
-    expect(help667I18n['fr']!['h667_wave_on'], contains('vertes'));
+  test('ondes du menu : vertes = moi, blanches = un ami — comme le dit l\'aide', () {
+    PawWaveTones tones({bool me = false, bool friend = false}) => pawTabWaveTones(
+        selected: false, myLive: me, friendLive: friend, bar: const Color(0xFFF5551A));
+    expect(tones(me: true).inner, PawNavTokens.live);
+    expect(tones(friend: true).inner, PawNavTokens.friend);
+    expect(help667I18n['fr']!['h667_wave_me'], contains('vertes'));
+    expect(help667I18n['fr']!['h667_wave_friend'], contains('blanches'));
   });
 
   test('sections : numérotées 1 à 9 puis la FAQ ; l\'essentiel d\'abord', () {
@@ -181,9 +182,10 @@ void main() {
         // Barre de gauche : le bijou de la carte (même palette, même icône) et
         // la phrase de l'appui long.
         for (final s in kPawRailSpecs) {
-          final PawJewel j = t.widget(_in('help_rail_${s.id}', PawJewel));
-          expect(j.palette, kPawRailJewels[s.id]!.$1, reason: s.id);
-          expect(j.icon, kPawRailJewels[s.id]!.$2, reason: s.id);
+          // 667 (pack) — la case au trait de la carte, même icône, même teinte.
+          final PawIconTile667 j = t.widget(_in('help_rail_${s.id}', PawIconTile667));
+          expect(j.icon, kPawToolLooks667[s.id]!.icon, reason: s.id);
+          expect(j.tone, kPawToolLooks667[s.id]!.tone, reason: s.id);
           expect(
             find.descendant(
               of: _k('help_rail_${s.id}'),
@@ -198,19 +200,23 @@ void main() {
         expect(find.byType(PawRailButton, skipOffstage: false), findsNothing);
 
         // Barre de droite, dans l'ordre de la carte.
-        for (final s in kPawCapsuleSlotSpecs) {
-          expect(_k('help_capsule_${s.id}'), findsOneWidget, reason: s.id);
+        for (final s in kPawRightSpecs667) {
+          final String id = s.id.startsWith('zoom') ? 'zoom' : s.id;
+          expect(_k('help_capsule_$id'), findsOneWidget, reason: s.id);
         }
-        expect(_in('help_capsule_balade', PawWalkJewel), findsOneWidget);
-        expect(_in('help_capsule_eye', PawCapsuleEyeButton), findsOneWidget);
-        expect(_in('help_capsule_locate', PawCapsuleButton), findsOneWidget);
+        // En bas : « Ma position », PawSpots et l'action du rôle, en vrai.
+        expect(_in('help_capsule_locate', PawMapLocate667), findsOneWidget);
+        expect(_in('help_capsule_spots_pill', PawMapSpotsPill667), findsOneWidget);
+        expect(
+            _in('help_capsule_${role == 'owner' ? 'publish' : 'requests'}', PawMapRolePill667),
+            findsOneWidget);
         // Publier = propriétaire ; Demandes = gardien et promeneur.
         expect(_k('help_capsule_publish'), role == 'owner' ? findsOneWidget : findsNothing);
         expect(_k('help_capsule_requests'), role == 'owner' ? findsNothing : findsOneWidget);
 
         // Les 4 ronds du haut, à la couleur du profil.
         for (final id in const ['legend', 'search', 'refresh', 'options']) {
-          expect(t.widget<PawRoleButton2610>(_in('help_top_$id', PawRoleButton2610)).role, role);
+          expect(_in('help_top_$id', PawLineIcon667), findsOneWidget, reason: id);
         }
 
         // Options : l'icône cadrée est bien celle de l'action décrite.
@@ -229,23 +235,23 @@ void main() {
           );
           expect((t.getCenter(icon) - frame.center).distance, lessThan(1.5), reason: key);
         }
-        expect(_in('help667_quick', QuickWalkButton3110), findsOneWidget);
+        // La vraie barre Direct : à l'arrêt puis en balade.
+        expect(_in('help667_walk', PawMapDirectBar667), findsNWidgets(2));
       });
 
       testWidgets('le direct : le vrai menu, deux états, et où le régler', (t) async {
         await _open(t, role);
         final bars = t.widgetList<PawTabBar>(_in('help667_waves', PawTabBar)).toList();
-        expect(bars.map((b) => b.currentIndex), [0, 2]);
+        expect(bars.map((b) => (b.myLive, b.liveFriends)), [(true, 0), (false, 1)]);
         for (final b in bars) {
           expect(b.role.name, role);
-          expect(b.liveFriends, 1);
         }
         expect(
           t
               .widgetList<PawLiveWaves>(_in('help667_waves', PawLiveWaves))
-              .map((w) => w.color)
+              .map((w) => w.tones.inner)
               .toList(),
-          [PawNavTokens.cream, PawNavTokens.live],
+          [PawNavTokens.live, PawNavTokens.friend],
         );
         // Chemin écrit avec les VRAIS noms des écrans du profil.
         expect(
@@ -256,9 +262,9 @@ void main() {
           findsOneWidget,
         );
         // Toucher une image du menu ne change pas d'écran.
-        await t.ensureVisible(_k('help667_menu_on'));
+        await t.ensureVisible(_k('help667_menu_friend'));
         await t.pump(const Duration(milliseconds: 100));
-        await t.tap(_k('help667_menu_on'), warnIfMissed: false);
+        await t.tap(_k('help667_menu_friend'), warnIfMissed: false);
         await t.pump(const Duration(milliseconds: 100));
         expect(find.byType(PawMapHelpScreen), findsOneWidget);
       });
@@ -345,7 +351,7 @@ void main() {
       Get.to(() => const PawMapHelpScreen(fromMap: true, role: 'owner'));
       await lotdSettle(t);
       final b = _k('pawmap_help_see_map');
-      expect(t.widget<PawSignatureButton>(b).label, 'Voir sur la carte');
+      expect(t.widget<PawSignatureButton>(b).label, 'Retour à la carte');
       await t.tap(b);
       await lotdSettle(t);
       expect(find.text('la carte'), findsOneWidget);

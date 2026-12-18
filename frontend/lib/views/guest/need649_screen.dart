@@ -9,7 +9,6 @@
 // `CrossAxisAlignment.stretch` dans un défilement.
 import 'dart:io' show Platform;
 
-import 'package:hopetsit/views/shared/widgets/status_bar_light656.dart';
 import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter/rendering.dart';
@@ -28,11 +27,18 @@ import 'package:hopetsit/services/meta_events_service.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/app_images.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/utils/duration_label656.dart';
 import 'package:hopetsit/utils/postal_code2310.dart';
 import 'package:hopetsit/utils/slot663.dart';
 import 'package:hopetsit/views/auth/email_first1711.dart';
 import 'package:hopetsit/views/auth/login_screen.dart';
+import 'package:hopetsit/views/shared/widgets/home667_kit.dart' show HomeBackdrop667;
+import 'package:hopetsit/views/shared/widgets/status_bar_light656.dart';
+import 'package:hopetsit/widgets/rex667.dart';
+import 'package:hopetsit/views/auth/widgets/entry667.dart';
+import 'package:hopetsit/views/chat_shared/chat667_kit.dart' show inter667, pop667;
+import 'package:hopetsit/views/map/widgets/pawmap_line667.dart';
 import 'package:hopetsit/views/guest/guest_landing_screen.dart';
 import 'package:hopetsit/views/guest/published649_screen.dart';
 import 'package:hopetsit/views/guest/signup_wall_sheet.dart';
@@ -41,7 +47,7 @@ import 'package:hopetsit/views/pet_owner/reservation_request/widgets/walk_when66
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/micro_anims.dart' show FadeSlideIn;
 import 'package:hopetsit/widgets/paw_button_kit.dart';
-import 'package:hopetsit/widgets/paw_pattern_background.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 
 /// Écran d'ouverture d'une personne sans session : le nouvel écran, ou
 /// l'atterrissage d'avant si le coupe-circuit est posé.
@@ -74,24 +80,6 @@ const Map<String, PawIcon> _kAnimalIcon = <String, PawIcon>{
 /// bleu gardien (couleurs de rôle de l'app).
 Color _serviceColor(String s) =>
     s == 'promenade' ? AppColors.greenColor : AppColors.sitterAccent;
-
-Widget _logoRow(BuildContext context) {
-  final ink = AppColors.textPrimary(context);
-  final brand = AppColors.accentOn(context, AppColors.primaryColor);
-  return Row(
-    children: [
-      ClipRRect(
-        borderRadius: BorderRadius.circular(10.r),
-        child: Image.asset('assets/brand/png/logo-mark.png',
-            width: 36.w, height: 36.w, cacheWidth: 160),
-      ),
-      SizedBox(width: 8.w),
-      FredokaText(text: 'Ho', fontSize: 20.sp, fontWeight: FontWeight.w700, color: ink),
-      FredokaText(text: 'Pet', fontSize: 20.sp, fontWeight: FontWeight.w700, color: brand),
-      FredokaText(text: 'Sit', fontSize: 20.sp, fontWeight: FontWeight.w700, color: ink),
-    ],
-  );
-}
 
 // ─────────────────────────────────────────────────────────────────────────
 // 1. « De quoi as-tu besoin ? »
@@ -151,321 +139,178 @@ class _Need649ScreenState extends State<Need649Screen> {
     return parts.join(' · ');
   }
 
+  /// 667 (maquette « Début V5 ») — carte d'un service : teinte, dessin.
+  static const Map<String, (EntryTone667, String)> _look667 = <String, (EntryTone667, String)>{
+    'garde': (EntryTone667.blue, PawLine667.moon),
+    'journee': (EntryTone667.yellow, PawLine667.sun),
+    'promenade': (EntryTone667.green, PawLine667.footprints),
+    'visites': (EntryTone667.pink, PawLine667.house),
+  };
+
+  Widget _service667(String s) {
+    final (EntryTone667 tone, String icon) = _look667[s] ?? (EntryTone667.orange, PawLine667.paw);
+    return EntryServiceCard667(
+      key: Key('need649_svc_$s'),
+      tone: tone,
+      icon: icon,
+      title: dz667('s_$s'),
+      body: dz667('s_${s}_b'),
+      semantics: 'need649_svc_$s'.tr,
+      onTap: () => _open(s),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final draft = _draft;
     final money = moneySymbol650(
         country649(Get.deviceLocale, LocalizationService.getCurrentLanguageCode()));
-    final ink = AppColors.textPrimary(context);
-    final muted = AppColors.textSecondary(context);
-    final brand = AppColors.accentOn(context, AppColors.primaryColor);
-    return StatusBarLight656(
-      // 656 — heure et icônes lisibles sur ce fond clair.
-      child: Scaffold(
-      backgroundColor: AppColors.scaffold(context),
-      body: PawPatternBackground(
-        color: AppColors.primaryColor,
-        child: SafeArea(
-          child: SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(
-                18.w, 10.h, 18.w, 20.h + appBottomInsetInsideSafeArea(context)),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // 651 (BOB, Daniel 01/12 : « fais les 4 en mieux, clair pour tous, moderne, pro ») :
-                // logo + pastille de confiance sur une ligne, bandeau photo avec le titre dessus.
-                Row(
-                  children: [
-                    _logoRow(context),
-                    SizedBox(width: 8.w),
-                    const Expanded(
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: _TrustBadge651(key: Key('need651_trust')),
-                      ),
+    final bool small = entrySmall667(context);
+    final bool narrow = MediaQuery.sizeOf(context).width < 350;
+    final double rex = small || narrow ? 96 : 132;
+    return EntryPage667(
+      header: Row(children: <Widget>[
+        const Expanded(child: Align(alignment: Alignment.centerLeft, child: EntryBrand667())),
+        const SizedBox(width: 8),
+        EntryPill667(
+          key: const Key('need649_login'),
+          label: dz667('login'),
+          onTap: () {
+            MetaEventsService.instance.releaseGuestHold650();
+            Get.to(() => const LoginScreen());
+          },
+        ),
+      ]),
+      children: <Widget>[
+        // Titre à gauche, Rex et son ami à droite.
+        FadeSlideIn(
+          child: Row(children: <Widget>[
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Semantics(
+                    key: const Key('need649_title'),
+                    header: true,
+                    label: 'need649_title'.tr,
+                    excludeSemantics: true,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        for (final (String k, Color c) in <(String, Color)>[
+                          ('w_t1', D667.ink(context)),
+                          ('w_t2', D667.accent(context, AppColors.primaryColor)),
+                        ])
+                          OneLine657(
+                            child: Text(dz667(k),
+                                maxLines: 1,
+                                style: pop667(
+                                    size: small || narrow ? 24 : 30, color: c, height: 1.2, letterSpacing: -0.6)),
+                          ),
+                      ],
                     ),
-                  ],
-                ),
-                SizedBox(height: 14.h),
-                FadeSlideIn(child: _Hero651(title: 'need649_title'.tr, sub: 'need649_sub'.tr)),
-                SizedBox(height: 16.h),
-                if (draft != null) ...[
-                  _ResumeCard650(
-                    key: const Key('need650_resume'),
-                    line: _draftLine(context, draft),
-                    onTap: _resume,
                   ),
-                  SizedBox(height: 10.h),
+                  const SizedBox(height: 6),
+                  Text(dz667('w_sub'),
+                      style: inter667(size: 15, weight: FontWeight.w600, color: D667.soft(context))),
                 ],
-                // 651 — les 4 services en grille 2 × 2, une couleur par service : tout tient sans défiler.
-                for (int i = 0; i < kServices649.length; i += 2) ...[
-                  // 651b (ZOE) — même rendu qu'avant (deux tuiles d'une ligne à la
-                  // même hauteur) SANS hauteur intrinsèque + stretch (règle du projet
-                  // dans un défilement) : rangée à deux passes, voir _EqualRow651.
-                  _EqualRow651(
-                    gap: 10.w,
-                    children: [
-                      for (int j = i; j < i + 2; j++)
-                        j < kServices649.length
-                            ? _ServiceTile649(
-                                key: Key('need649_svc_${kServices649[j]}'),
-                                service: kServices649[j],
-                                onTap: () => _open(kServices649[j]),
-                              )
-                            : const SizedBox.shrink(),
-                    ],
-                  ),
-                  SizedBox(height: 10.h),
-                ],
-                SizedBox(height: 2.h),
-                Container(
-                  width: double.infinity,
-                  padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 11.h),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).brightness == Brightness.dark
-                        ? AppColors.walkerAccent.withValues(alpha: 0.18)
-                        : AppColors.wash(AppColors.walkerAccent, 0.16),
-                    borderRadius: BorderRadius.circular(14.r),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 30.w,
-                        height: 30.w,
-                        alignment: Alignment.center,
-                        decoration: const BoxDecoration(color: AppColors.greenColor, shape: BoxShape.circle),
-                        child: Text(money,
-                            key: const Key('need650_money'),
-                            style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w800, color: Colors.white)),
-                      ),
-                      SizedBox(width: 10.w),
-                      Expanded(
-                        child: InterText(
-                          text: 'need649_free'.tr,
-                          fontSize: 12.5.sp,
-                          fontWeight: FontWeight.w600,
-                          color: ink,
-                          maxLines: 4,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                SizedBox(height: 18.h),
-                Center(
-                  child: PawButton(
-                    key: const Key('need649_pro'),
-                    label: 'need649_pro_link'.tr,
-                    kind: PawButtonKind.secondary,
-                    color: AppColors.sitterAccent,
-                    compact: true,
-                    onTap: () {
-                      // 650 — elle quitte le parcours court : la fenêtre
-                      // « suivi » d'Apple n'attend plus.
-                      MetaEventsService.instance.releaseGuestHold650();
-                      SignupWallSheet.show(
-                        trigger: 'provider',
-                        recommendedRole: 'pet_sitter',
-                      );
-                    },
-                  ),
-                ),
-                SizedBox(height: 6.h),
-                // 651 — les deux liens secondaires côte à côte, sur une seule ligne.
-                Row(
-                  children: [
-                    Expanded(
-                      child: _FootLink651(
-                        key: const Key('need649_login'),
-                        label: 'need649_login_link'.tr,
-                        color: brand,
-                        onTap: () {
-                          MetaEventsService.instance.releaseGuestHold650();
-                          Get.to(() => const LoginScreen());
-                        },
-                      ),
-                    ),
-                    Container(width: 1, height: 22.h, color: AppColors.divider(context)),
-                    Expanded(
-                      child: _FootLink651(
-                        key: const Key('need649_explore'),
-                        label: 'need649_explore_link'.tr,
-                        color: muted,
-                        onTap: () {
-                          MetaEventsService.instance.releaseGuestHold650();
-                          Get.to(() => const GuestLandingScreen());
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+              ),
             ),
-          ),
+            const SizedBox(width: 6),
+            EntryRex667(EntryRex667.cat, key: const Key('need651_hero'), width: rex, height: rex),
+          ]),
         ),
-      ),
-    ),
-    );
-  }
-}
-
-/// 651 — lien discret du bas de page (zone d'appui de 44 px minimum).
-class _FootLink651 extends StatelessWidget {
-  const _FootLink651({super.key, required this.label, required this.color, required this.onTap});
-  final String label;
-  final Color color;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-        button: true,
-        label: label,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12.r),
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 44),
-            child: Center(
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 6.h),
-                child: PoppinsText(
-                  text: label,
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: color,
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                ),
-              ),
-            ),
+        SizedBox(height: small ? 10 : 18),
+        if (draft != null) ...<Widget>[
+          _ResumeCard650(
+            key: const Key('need650_resume'),
+            line: _draftLine(context, draft),
+            onTap: _resume,
           ),
-        ),
-      );
-}
-
-/// 651 — bandeau d'accueil : photo chien + chat à droite, fondue sous le titre à gauche.
-class _Hero651 extends StatelessWidget {
-  const _Hero651({required this.title, required this.sub});
-  final String title;
-  final String sub;
-
-  @override
-  Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final Color base = dark ? const Color(0xFF3A2620) : const Color(0xFFFFFFFF);
-    final br = BorderRadius.circular(24.r);
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(borderRadius: br, boxShadow: AppColors.cardShadow(context)),
-      child: ClipRRect(
-        borderRadius: br,
-        child: Stack(
-          children: [
-            Positioned.fill(child: ColoredBox(color: base)),
-            Positioned(
-              top: 0,
-              bottom: 0,
-              right: 0,
-              width: 170.w,
-              child: Transform.scale(
-                scale: 1.18,
-                alignment: Alignment.center,
-                child: Image.asset(
-                  'assets/images/guest/hero3.png',
-                  key: const Key('need651_hero'),
-                  fit: BoxFit.cover,
-                  alignment: const Alignment(0.2, -0.2),
-                  cacheWidth: 520,
-                ),
-              ),
-            ),
-            // Fondu : le texte reste lisible, la photo apparaît progressivement.
-            Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.centerLeft,
-                    end: Alignment.centerRight,
-                    colors: [base, base, AppColors.paleTint(base).withValues(alpha: 0.0)],
-                    stops: const [0.0, 0.50, 0.74],
-                  ),
-                ),
-              ),
-            ),
-            Padding(
-              padding: EdgeInsets.fromLTRB(18.w, 20.h, 0, 20.h),
-              child: FractionallySizedBox(
-                widthFactor: 0.58,
-                alignment: Alignment.centerLeft,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // PoppinsText applique déjà `.sp`.
-                    PoppinsText(
-                      key: const Key('need649_title'),
-                      text: title,
-                      fontSize: 24,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary(context),
-                      height: 1.12,
-                      maxLines: 3,
-                    ),
-                    SizedBox(height: 8.h),
-                    InterText(
-                      text: sub,
-                      fontSize: 13.sp,
-                      color: AppColors.textSecondary(context),
-                      maxLines: 4,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _TrustBadge651 extends StatelessWidget {
-  const _TrustBadge651({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final Color green = AppColors.accentOn(context, const Color(0xFF077A38));
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
-      decoration: BoxDecoration(
-        // 662 (ZOE) — vert OPAQUE en clair : le vert translucide posé sur le
-        // fond orangé virait au beige (230,219,210).
-        color: Theme.of(context).brightness == Brightness.dark
-            ? AppColors.softTint(green, 0.16)
-            : AppColors.wash(AppColors.walkerAccent, 0.16),
-        borderRadius: BorderRadius.circular(999.r),
-        border: Border.all(
-            color: Theme.of(context).brightness == Brightness.dark
-                ? green.withValues(alpha: 0.40)
-                : AppColors.wash(AppColors.walkerAccent, 0.42),
-            width: 1),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.shield_outlined, size: 13.sp, color: green),
-          SizedBox(width: 6.w),
-          Flexible(
-            child: OneLine657(child: InterText(
-              text: 'guest_badge_trust'.tr,
-              fontSize: 11.5.sp,
-              fontWeight: FontWeight.w800,
-              color: green,
-              maxLines: 1,
-            )),
-          ),
+          const SizedBox(height: 12),
         ],
-      ),
+        // 651b (ZOE) — deux cartes d'une ligne à la même hauteur, sans hauteur
+        // intrinsèque (règle du projet dans un défilement).
+        for (int i = 0; i < kServices649.length; i += 2) ...<Widget>[
+          _EqualRow651(
+            gap: 12,
+            children: <Widget>[
+              for (int j = i; j < i + 2; j++)
+                j < kServices649.length ? _service667(kServices649[j]) : const SizedBox.shrink(),
+            ],
+          ),
+          const SizedBox(height: 12),
+        ],
+        SizedBox(height: small ? 0 : 4),
+        Primary661(
+          key: const Key('need667_publish'),
+          label: dz667('w_publish'),
+          accent: AppColors.primaryColor,
+          trailing: Icons.arrow_forward_rounded,
+          onTap: () {
+            FirebaseAnalyticsService.instance.logFunnel('need667_publish');
+            _go(null);
+          },
+        ),
+        const SizedBox(height: 10),
+        // « Publier est gratuit… » : la question que tout le monde se pose.
+        Row(children: <Widget>[
+          Container(
+            width: 26,
+            height: 26,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+                color: D667.tint(context, AppColors.walkerAccent), shape: BoxShape.circle),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(money,
+                  key: const Key('need650_money'),
+                  style: inter667(
+                      size: 13.5,
+                      weight: FontWeight.w800,
+                      color: D667.onTint(context, AppColors.walkerAccent))),
+            ),
+          ),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Text('need649_free'.tr,
+                style: inter667(size: 13, weight: FontWeight.w500, color: D667.soft(context), height: 1.35)),
+          ),
+        ]),
+        const SizedBox(height: 12),
+        Container(height: 1, color: D667.line(context, AppColors.primaryColor)),
+        const SizedBox(height: 12),
+        Text(dz667('w_pro'),
+            textAlign: TextAlign.center,
+            style: inter667(size: 13.5, weight: FontWeight.w500, color: D667.soft(context))),
+        Center(
+          child: Link661(
+            key: const Key('need649_pro'),
+            label: '${'need649_pro_link'.tr}  ›',
+            color: D667.accent(context, AppColors.primaryColor),
+            onTap: () {
+              // 650 — elle quitte le parcours court : la fenêtre « suivi »
+              // d'Apple n'attend plus.
+              MetaEventsService.instance.releaseGuestHold650();
+              SignupWallSheet.show(
+                trigger: 'provider',
+                recommendedRole: 'pet_sitter',
+              );
+            },
+          ),
+        ),
+        Center(
+          child: Link661(
+            key: const Key('need649_explore'),
+            label: 'need649_explore_link'.tr,
+            color: D667.ink(context),
+            onTap: () {
+              MetaEventsService.instance.releaseGuestHold650();
+              Get.to(() => const GuestLandingScreen());
+            },
+          ),
+        ),
+      ],
     );
   }
 }
@@ -478,7 +323,7 @@ class _ResumeCard650 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = AppColors.accentOn(context, AppColors.primaryColor);
+    final c = D667.accent(context, AppColors.primaryColor);
     final br = BorderRadius.circular(20.r);
     return Semantics(
       button: true,
@@ -497,7 +342,7 @@ class _ResumeCard650 extends StatelessWidget {
             ),
             child: Row(
               children: [
-                PawIconWidget(PawIcon.pencil, size: 24.sp, color: AppColors.accentOn(context, AppColors.primaryColor)),
+                PawIconWidget(PawIcon.pencil, size: 24.sp, color: D667.accent(context, AppColors.primaryColor)),
                 SizedBox(width: 12.w),
                 Expanded(
                   child: Column(
@@ -536,15 +381,6 @@ class _ResumeCard650 extends StatelessWidget {
     );
   }
 }
-
-/// 651 — une couleur par service sur la grille d'accueil (le formulaire garde
-/// les couleurs de rôle de `_serviceColor`).
-const Map<String, Color> _kTileColor651 = <String, Color>{
-  'garde': Color(0xFF3571FD), // bleu
-  'journee': Color(0xFFD07A00), // orange soleil
-  'promenade': Color(0xFF0A9A45), // vert
-  'visites': Color(0xFFFC4076), // violet
-};
 
 /// 651b — rangée de tuiles de largeur égale et de MÊME hauteur, sans mesure
 /// intrinsèque : 1re passe, chaque tuile à sa hauteur naturelle (largeur
@@ -653,83 +489,6 @@ class _RenderEqualRow651 extends RenderBox
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
       defaultHitTestChildren(result, position: position);
-}
-
-class _ServiceTile649 extends StatelessWidget {
-  const _ServiceTile649({super.key, required this.service, required this.onTap});
-  final String service;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = AppColors.accentOn(context, _kTileColor651[service] ?? _serviceColor(service));
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final br = BorderRadius.circular(20.r);
-    return Semantics(
-      button: true,
-      label: 'need649_svc_$service'.tr,
-      child: Material(
-        // 664 — en clair, la teinte se pose sur du blanc : posée sur la carte rosée, le vert et l'orange viraient au gris.
-        color: AppColors.softTint(c, dark ? 0.16 : 0.10),
-        borderRadius: br,
-        child: InkWell(
-          borderRadius: br,
-          onTap: onTap,
-          child: Container(
-            padding: EdgeInsets.fromLTRB(12.w, 12.h, 10.w, 12.h),
-            decoration: BoxDecoration(
-              borderRadius: br,
-              // 666 — pas d'ombre ici : sans couleur de fond, elle se peignait DANS la tuile et la ternissait.
-              border: Border.all(color: c.withValues(alpha: 0.35), width: 1.2),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 40.w,
-                      height: 40.w,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: AppColors.softTint(c, dark ? 0.28 : 0.16),
-                        shape: BoxShape.circle,
-                      ),
-                      child: PawIconWidget(_kServiceIcon[service] ?? PawIcon.paw,
-                          size: 22.sp, color: AppColors.accentOn(context, c)),
-                    ),
-                    const Spacer(),
-                    Container(
-                      width: 26.w,
-                      height: 26.w,
-                      decoration: BoxDecoration(color: c, shape: BoxShape.circle),
-                      child: Icon(Icons.arrow_forward_rounded, size: 16.sp, color: Colors.white),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 10.h),
-                PoppinsText(
-                  text: 'need649_svc_$service'.tr,
-                  fontSize: 14.5.sp,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary(context),
-                  height: 1.2,
-                  maxLines: 2,
-                ),
-                SizedBox(height: 3.h),
-                InterText(
-                  text: 'need649_svc_${service}_sub'.tr,
-                  fontSize: 11.5.sp,
-                  color: AppColors.textSecondary(context),
-                  maxLines: 3,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -993,42 +752,40 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
           if (didPop) return;
           c.stepBack();
         },
-        child: Scaffold(
-          backgroundColor: AppColors.scaffold(context),
-          appBar: AppBar(
-            elevation: 0,
-            scrolledUnderElevation: 0,
-            surfaceTintColor: Colors.transparent,
-            backgroundColor: AppColors.appBar(context),
-            leading: BackButton(
-              key: const Key('need649_back'),
-              color: AppColors.textPrimary(context),
-              onPressed: () {
-                if (!c.stepBack()) Get.back();
-              },
-            ),
-            title: _StepDots649(step: phase == QuickPhase649.form ? 0 : 1),
-            actions: [SizedBox(width: 48.w)],
-            centerTitle: true,
-          ),
-          body: PawPatternBackground(
-            color: _accent,
-            child: SafeArea(
-              child: Column(
-                children: [
-                  Expanded(
-                    child: SingleChildScrollView(
-                      controller: _bodyScroll,
-                      padding: EdgeInsets.fromLTRB(20.w, 6.h, 20.w, 20.h),
-                      child: phase == QuickPhase649.form
-                          ? _form(context)
-                          : (phase == QuickPhase649.confirmPlace
-                              ? _confirmPlace(context)
-                              : _account(context, phase, efPhase)),
+        child: StatusBarLight656(
+          child: Scaffold(
+            backgroundColor: D667.page(context),
+            body: HomeBackdrop667(
+              accent: _accent,
+              child: SafeArea(
+                child: Column(
+                  children: [
+                    EntryBar667(
+                      title: 'need649_form_title'.tr,
+                      backKey: const Key('need649_back'),
+                      onBack: () {
+                        if (!c.stepBack()) Get.back();
+                      },
                     ),
-                  ),
-                  _bottom(context, phase, efPhase),
-                ],
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 2),
+                      child: EntrySteps667(
+                          step: phase == QuickPhase649.form ? 1 : 2, total: 2, accent: _accent),
+                    ),
+                    Expanded(
+                      child: SingleChildScrollView(
+                        controller: _bodyScroll,
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 18),
+                        child: phase == QuickPhase649.form
+                            ? _form(context)
+                            : (phase == QuickPhase649.confirmPlace
+                                ? _confirmPlace(context)
+                                : _account(context, phase, efPhase)),
+                      ),
+                    ),
+                    _bottom(context, phase, efPhase),
+                  ],
+                ),
               ),
             ),
           ),
@@ -1040,13 +797,9 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
   // ── formulaire ────────────────────────────────────────────────────────
 
   Widget _label(BuildContext context, String key, {bool error = false}) => Padding(
-        padding: EdgeInsets.only(top: 18.h, bottom: 8.h),
-        child: PoppinsText(
-          text: key.tr,
-          fontSize: 14.sp,
-          fontWeight: FontWeight.w700,
-          color: error ? AppColors.errorColor : AppColors.textPrimary(context),
-        ),
+        padding: const EdgeInsets.fromLTRB(2, 18, 2, 8),
+        child: Text(key.tr,
+            style: pop667(size: 15.5, color: error ? entryDanger667(context) : D667.ink(context))),
       );
 
   Widget _chip(
@@ -1059,56 +812,48 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
     required Color color,
     required VoidCallback onTap,
   }) {
-    final c0 = AppColors.accentOn(context, color);
-    final br = BorderRadius.circular(14.r);
-    return Material(
-      color: selected ? AppColors.softTint(c0, 0.14) : AppColors.card(context),
-      borderRadius: br,
-      child: InkWell(
-        key: key,
-        borderRadius: br,
-        onTap: onTap,
-        child: Container(
-          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
-          decoration: BoxDecoration(
-            borderRadius: br,
-            border: Border.all(
-              color: selected ? c0 : AppColors.divider(context),
-              width: selected ? 1.8 : 1,
+    final Color fg = selected ? Colors.white : D667.ink(context);
+    final Color fill = chipFill667(color);
+    return Semantics(
+      selected: selected,
+      child: Material(
+        color: selected ? fill : D667.card(context),
+        borderRadius: BorderRadius.circular(21),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: key,
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 42),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(21),
+              border: Border.all(color: selected ? fill : D667.line(context, color)),
             ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if ((country ?? '').trim().length == 2)
-                // Pays : son code (« FR ») dans une pastille, jamais un drapeau émoji.
-                Container(
-                  padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 2.h),
-                  decoration: BoxDecoration(
-                    color: AppColors.softTint(c0, 0.14),
-                    borderRadius: BorderRadius.circular(6.r),
-                  ),
-                  child: InterText(
-                    text: country!.trim().toUpperCase(),
-                    fontSize: 10.5.sp,
-                    fontWeight: FontWeight.w800,
-                    color: c0,
-                  ),
-                )
-              else
-                PawIconWidget(icon, size: 18.sp, color: c0),
-              SizedBox(width: 6.w),
-              // 653 — un nom de ville long passe à la ligne au lieu de déborder.
-              Flexible(
-                child: InterText(
-                  text: label,
-                  fontSize: 13.sp,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                  color: selected ? c0 : AppColors.textPrimary(context),
-                  maxLines: 2,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if ((country ?? '').trim().length == 2)
+                  // Pays : son code (« FR ») dans une pastille, jamais un drapeau émoji.
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: D667.tint(context, color),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(country!.trim().toUpperCase(),
+                        style: inter667(size: 11, weight: FontWeight.w800, color: D667.onTint(context, color))),
+                  )
+                else
+                  PawIconWidget(icon, size: 18, color: selected ? Colors.white : D667.accent(context, color)),
+                const SizedBox(width: 7),
+                // 653 — un nom de ville long passe à la ligne au lieu de déborder.
+                Flexible(
+                  child: Text(label,
+                      maxLines: 2, style: inter667(size: 14, weight: FontWeight.w700, color: fg)),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -1155,12 +900,6 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
       key: const Key('need649_form'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        PoppinsText(
-          text: 'need649_form_title'.tr,
-          fontSize: 22.sp,
-          fontWeight: FontWeight.w800,
-          color: ink,
-        ),
         _label(context, 'need649_q_service'),
         Wrap(
           spacing: 8.w,
@@ -1217,46 +956,19 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
           else if (bad('walkTime'))
             _err('form663_time_required'),
         ] else
-        Material(
-          color: AppColors.card(context),
-          borderRadius: BorderRadius.circular(14.r),
-          child: InkWell(
-            key: const Key('need649_dates'),
-            borderRadius: BorderRadius.circular(14.r),
-            onTap: _pickDates,
-            child: Container(
-              width: double.infinity,
-              padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 14.h),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(14.r),
-                border: Border.all(
-                  color: bad('dates')
-                      ? AppColors.errorColor
-                      : (s != null
-                          ? AppColors.accentOn(context, _accent)
-                          : AppColors.divider(context)),
-                  width: (s != null || bad('dates')) ? 1.8 : 1,
-                ),
-              ),
-              child: Row(
-                children: [
-                  PawIconWidget(PawIcon.calendar, size: 18.sp, color: AppColors.accentOn(context, AppColors.primaryColor)),
-                  SizedBox(width: 10.w),
-                  Expanded(
-                    child: InterText(
-                      text: (s != null && e != null)
-                          ? _datesLabel(s, e)
-                          : 'need649_dates_pick'.tr,
-                      fontSize: 14.sp,
-                      fontWeight: s != null ? FontWeight.w700 : FontWeight.w500,
-                      color: s != null ? ink : muted,
-                      maxLines: 2,
-                    ),
-                  ),
-                  Icon(Icons.chevron_right_rounded, color: muted, size: 22.sp),
-                ],
-              ),
-            ),
+        EntryField667(
+          key: const Key('need649_dates'),
+          icon: Icons.calendar_month_rounded,
+          error: bad('dates'),
+          onTap: _pickDates,
+          trailing: Icon(Icons.chevron_right_rounded, color: muted, size: 22),
+          child: Text(
+            (s != null && e != null) ? _datesLabel(s, e) : 'need649_dates_pick'.tr,
+            maxLines: 2,
+            style: inter667(
+                size: 15,
+                weight: s != null ? FontWeight.w700 : FontWeight.w500,
+                color: s != null ? ink : muted),
           ),
         ),
         if (!walk663 && bad('dates')) _err('need652_miss_dates'),
@@ -1284,8 +996,9 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
               : const [AutofillHints.postalCode],
           inputFormatters: [LengthLimitingTextInputFormatter(lettersKb ? 60 : 10)],
           onSubmitted: (_) => _onPublishTap(),
-          style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w700, color: ink),
+          style: entryText667(context),
           decoration: InputDecoration(
+            hintStyle: inter667(size: 14.5, color: muted),
             hintText: needCode != null
                 ? (_kPostalHint649[c.country] ?? 'need649_postal_hint'.tr)
                 : 'need653_place_hint'.tr,
@@ -1294,7 +1007,7 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
             fillColor: AppColors.card(context),
             prefixIcon: Padding(
               padding: EdgeInsets.only(left: 12.w, right: 6.w),
-              child: PawIconWidget(PawIcon.pin, size: 18.sp, color: AppColors.accentOn(context, AppColors.primaryColor)),
+              child: PawIconWidget(PawIcon.pin, size: 18.sp, color: D667.accent(context, AppColors.primaryColor)),
             ),
             prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
             // La coche verte ne s'affiche QUE pour un lieu retenu (ville +
@@ -1306,20 +1019,20 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
                       width: 16.w,
                       height: 16.w,
                       child: CircularProgressIndicator(
-                          strokeWidth: 2, color: AppColors.accentOn(context, _accent)),
+                          strokeWidth: 2, color: D667.accent(context, _accent)),
                     ),
                   )
                 : (chosen != null && !bad('postal') && !postalUnknown
                     ? Icon(Icons.check_circle_rounded,
                         key: const Key('need653_ok'),
-                        color: const Color(0xFF078A3C), size: 20.sp)
+                        color: entryOk667(context), size: 20.sp)
                     : null),
             contentPadding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 14.h),
             enabledBorder: (bad('postal') || postalUnknown)
-                ? _border(AppColors.errorColor, 1.8)
+                ? _border(entryDanger667(context), 1.8)
                 : _border(AppColors.divider(context), 1),
             border: _border(AppColors.divider(context), 1),
-            focusedBorder: _border(AppColors.accentOn(context, _accent), 1.8),
+            focusedBorder: _border(D667.accent(context, _accent), 1.8),
           ),
         ),
         SizedBox(height: 6.h),
@@ -1363,10 +1076,11 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
           Align(
             alignment: Alignment.centerLeft,
             child: PawButton(
+              pill667: true,
               key: const Key('need650_postal_letters'),
               label: (c.cityMode.value ? 'need653_type_code' : 'need653_type_city').tr,
               kind: PawButtonKind.link,
-              color: AppColors.accentOn(context, _accent),
+              color: D667.accent(context, _accent),
               compact: true,
               expand: false,
               onTap: () => _switchCityMode(!c.cityMode.value),
@@ -1389,7 +1103,7 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
   /// pour le changer.
   Widget _countryPill(BuildContext context) {
     final iso = c.country.toUpperCase();
-    final br = BorderRadius.circular(14.r);
+    final br = BorderRadius.circular(18);
     return Align(
       alignment: Alignment.centerLeft,
       child: Material(
@@ -1487,7 +1201,7 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
                         ),
                         trailing: iso == current
                             ? Icon(Icons.check_circle_rounded,
-                                color: const Color(0xFF078A3C), size: 20.sp)
+                                color: entryOk667(context), size: 20.sp)
                             : null,
                         onTap: () => Navigator.of(ctx).pop(iso),
                       ),
@@ -1599,8 +1313,8 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
       String? country,
       required String label,
       required VoidCallback onTap}) {
-    final Color brand = AppColors.accentOn(context, AppColors.primaryColor);
-    final br = BorderRadius.circular(14.r);
+    final Color brand = D667.accent(context, AppColors.primaryColor);
+    final br = BorderRadius.circular(18);
     return Padding(
       padding: EdgeInsets.only(bottom: 8.h),
       child: Material(
@@ -1621,7 +1335,7 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
                     alignment: Alignment.center,
                     padding: EdgeInsets.symmetric(vertical: 3.h),
                     decoration: BoxDecoration(
-                      color: AppColors.softTint(brand, 0.12),
+                      color: D667.tint(context, AppColors.primaryColor),
                       borderRadius: BorderRadius.circular(6.r),
                     ),
                     child: InterText(
@@ -1671,7 +1385,7 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
                 .replaceAll('{country}', countryName650(c.country)),
             fontSize: 12.5.sp,
             fontWeight: FontWeight.w600,
-            color: AppColors.errorColor,
+            color: entryDanger667(context),
             maxLines: 3,
           ),
         ),
@@ -1705,19 +1419,21 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
           spacing: 14.w,
           children: [
             PawButton(
+              pill667: true,
               key: const Key('need653_unknown_country'),
               label: 'need653_change_country'.tr,
               kind: PawButtonKind.link,
-              color: AppColors.accentOn(context, _accent),
+              color: D667.accent(context, _accent),
               compact: true,
               expand: false,
               onTap: () => _openCountrySheet(context),
             ),
             PawButton(
+              pill667: true,
               key: const Key('need653_unknown_city'),
               label: (c.cityMode.value ? 'need653_type_code' : 'need653_type_city').tr,
               kind: PawButtonKind.link,
-              color: AppColors.accentOn(context, _accent),
+              color: D667.accent(context, _accent),
               compact: true,
               expand: false,
               onTap: () => _switchCityMode(!c.cityMode.value),
@@ -1737,8 +1453,8 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
         duration: const Duration(milliseconds: 220),
         padding: on ? EdgeInsets.all(8.w) : EdgeInsets.zero,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16.r),
-          border: on ? Border.all(color: AppColors.errorColor, width: 1.8) : null,
+          borderRadius: BorderRadius.circular(18),
+          border: on ? Border.all(color: entryDanger667(context), width: 1.8) : null,
         ),
         child: child,
       );
@@ -1775,10 +1491,11 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
               maxLines: 2,
             ),
             PawButton(
+              pill667: true,
               key: const Key('need652_not_this'),
               label: 'need652_not_this'.tr,
               kind: PawButtonKind.link,
-              color: AppColors.accentOn(context, _accent),
+              color: D667.accent(context, _accent),
               compact: true,
               expand: false,
               onTap: () => _openNotThisSheet(context),
@@ -1856,10 +1573,11 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
         Align(
           alignment: Alignment.centerLeft,
           child: PawButton(
+            pill667: true,
             key: const Key('need652_not_this'),
             label: 'need652_not_this'.tr,
             kind: PawButtonKind.link,
-            color: AppColors.accentOn(context, _accent),
+            color: D667.accent(context, _accent),
             compact: true,
             expand: false,
             onTap: () => _openNotThisSheet(context),
@@ -1875,7 +1593,7 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
     final sug = c.placeSuggestion.value;
     final ink = AppColors.textPrimary(context);
     final muted = AppColors.textSecondary(context);
-    final accent = AppColors.accentOn(context, _accent);
+    final accent = D667.accent(context, _accent);
     final city = sug?.city ?? '';
     final iso = sug?.country ?? '';
     final code = (sug?.postalCode ?? '').isNotEmpty
@@ -1893,7 +1611,7 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
             color: AppColors.softTint(accent, 0.14),
             shape: BoxShape.circle,
           ),
-          child: PawIconWidget(PawIcon.pin, size: 42.sp, color: AppColors.accentOn(context, AppColors.primaryColor)),
+          child: PawIconWidget(PawIcon.pin, size: 42.sp, color: D667.accent(context, AppColors.primaryColor)),
         ),
         SizedBox(height: 18.h),
         PoppinsText(
@@ -1924,7 +1642,7 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
           padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
           decoration: BoxDecoration(
             color: AppColors.card(context),
-            borderRadius: BorderRadius.circular(16.r),
+            borderRadius: BorderRadius.circular(18),
             border: Border.all(color: AppColors.divider(context)),
           ),
           child: Column(
@@ -1984,10 +1702,10 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
               padding: EdgeInsets.only(bottom: 8.h),
               child: Material(
                 color: AppColors.card(context),
-                borderRadius: BorderRadius.circular(16.r),
+                borderRadius: BorderRadius.circular(18),
                 child: InkWell(
                   key: Key('need650_place_alt_${alt.country}'),
-                  borderRadius: BorderRadius.circular(16.r),
+                  borderRadius: BorderRadius.circular(18),
                   onTap: () {
                     HapticFeedback.selectionClick();
                     c.confirmAlternative(alt);
@@ -1996,12 +1714,12 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
                     constraints: BoxConstraints(minHeight: 56.h),
                     padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(16.r),
+                      borderRadius: BorderRadius.circular(18),
                       border: Border.all(color: accent.withValues(alpha: 0.55), width: 1.3),
                     ),
                     child: Row(
                       children: [
-                        PawIconWidget(PawIcon.pin, size: 19.sp, color: AppColors.accentOn(context, AppColors.primaryColor)),
+                        PawIconWidget(PawIcon.pin, size: 19.sp, color: D667.accent(context, AppColors.primaryColor)),
                         SizedBox(width: 10.w),
                         Expanded(
                           child: Column(
@@ -2037,7 +1755,7 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
   }
 
   OutlineInputBorder _border(Color color, double w) => OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14.r),
+        borderRadius: BorderRadius.circular(18),
         borderSide: BorderSide(color: color, width: w),
       );
 
@@ -2048,7 +1766,7 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
           text: key.tr,
           fontSize: 12.5.sp,
           fontWeight: FontWeight.w600,
-          color: AppColors.errorColor,
+          color: entryDanger667(context),
         ),
       );
 
@@ -2058,7 +1776,7 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
     final ink = AppColors.textPrimary(context);
     final muted = AppColors.textSecondary(context);
     final err = c.publishError.value;
-    final accent = AppColors.accentOn(context, _accent);
+    final accent = D667.accent(context, _accent);
     if (phase == QuickPhase649.publishing) {
       return Padding(
         key: const Key('need649_publishing'),
@@ -2094,65 +1812,34 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
       key: const Key('need649_account'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (!isCode) ...[
-          PoppinsText(
-            text: 'need649_acc_title'.tr,
-            fontSize: 22.sp,
-            fontWeight: FontWeight.w800,
-            color: ink,
-            maxLines: 2,
-          ),
-          SizedBox(height: 6.h),
-          InterText(
+        if (!isCode)
+          EntryHero667(
+            title: 'need649_acc_title'.tr,
             // 650 — boîte déjà confirmée (Google / Apple, retour après le
             // code) : on ne promet plus « on t'envoie un code ».
-            text: (efPhase == EmailGatePhase.done &&
+            sub: (efPhase == EmailGatePhase.done &&
                         c.emailFirst.hasProofFor(c.emailController.text)
                     ? 'need650_acc_sub_confirmed'
                     : 'need649_acc_sub')
                 .tr,
-            fontSize: 13.5.sp,
-            color: muted,
-            maxLines: 3,
+            pose: RexPose667.heart,
           ),
-          SizedBox(height: 18.h),
-        ],
         if (!isCode) ...[
-          PoppinsText(
-            text: 'need650_first_name_label'.tr,
-            fontSize: 14.sp,
-            fontWeight: FontWeight.w700,
-            color: nameErr ? AppColors.errorColor : ink,
-          ),
-          SizedBox(height: 8.h),
-          TextField(
-            key: const Key('need650_first_name'),
-            controller: c.firstNameController,
-            keyboardType: TextInputType.name,
-            textCapitalization: TextCapitalization.words,
-            textInputAction: TextInputAction.next,
-            autocorrect: false,
-            autofillHints: const [AutofillHints.givenName],
-            inputFormatters: [LengthLimitingTextInputFormatter(40)],
-            style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w700, color: ink),
-            decoration: InputDecoration(
-              hintText: 'need650_first_name_hint'.tr,
-              hintStyle: TextStyle(
-                  fontSize: 16.sp, fontWeight: FontWeight.w500, color: muted),
-              isDense: true,
-              filled: true,
-              fillColor: AppColors.card(context),
-              prefixIcon: Padding(
-                padding: EdgeInsets.only(left: 12.w, right: 6.w),
-                // Lot 8 (ZOE P3 n°12) — icône de la maison, plus d'émoji.
-                child: Icon(Icons.person_rounded, size: 19.sp, color: muted),
-              ),
-              prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
-              contentPadding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 14.h),
-              enabledBorder:
-                  _border(nameErr ? AppColors.errorColor : AppColors.divider(context), 1),
-              border: _border(AppColors.divider(context), 1),
-              focusedBorder: _border(accent, 1.8),
+          EntryField667(
+            label: 'need650_first_name_label'.tr,
+            error: nameErr,
+            child: TextField(
+              key: const Key('need650_first_name'),
+              controller: c.firstNameController,
+              keyboardType: TextInputType.name,
+              textCapitalization: TextCapitalization.words,
+              textInputAction: TextInputAction.next,
+              autocorrect: false,
+              autofillHints: const [AutofillHints.givenName],
+              inputFormatters: [LengthLimitingTextInputFormatter(40)],
+              cursorColor: _accent,
+              style: entryText667(context),
+              decoration: entryInput667(context, hint: 'need650_first_name_hint'.tr),
             ),
           ),
           SizedBox(height: 6.h),
@@ -2182,7 +1869,7 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
               text: err,
               fontSize: 13.sp,
               fontWeight: FontWeight.w600,
-              color: AppColors.errorColor,
+              color: entryDanger667(context),
               maxLines: 4,
             ),
           ),
@@ -2200,24 +1887,19 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
           ),
           SizedBox(height: 12.h),
           if (Platform.isIOS) ...[
-            _SocialButton649(
+            EntrySocial667(
               key: const Key('need649_apple'),
               label: 'auth569_apple_continue'.tr,
               icon: Icons.apple,
-              bg: const Color(0xFF210702),
-              fg: Colors.white,
               loading: social == 'apple',
               onTap: () => _social('apple'),
             ),
             SizedBox(height: 10.h),
           ],
-          _SocialButton649(
+          EntrySocial667(
             key: const Key('need649_google'),
             label: 'auth569_google_continue'.tr,
-            imagePath: AppImages.googleIcon,
-            bg: AppColors.card(context),
-            fg: ink,
-            border: AppColors.divider(context),
+            image: AppImages.googleIcon,
             loading: social == 'google',
             onTap: () => _social('google'),
           ),
@@ -2240,11 +1922,12 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
     if (phase == QuickPhase649.confirmPlace) {
       return Container(
         padding: EdgeInsets.fromLTRB(
-            20.w, 10.h, 20.w, 14.h + appBottomInsetInsideSafeArea(context)),
+            16, 8, 16, 12 + appBottomInsetInsideSafeArea(context)),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             PawButton(
+              pill667: true,
               key: const Key('need650_place_yes'),
               label: 'need650_place_yes'.tr,
               color: _accent,
@@ -2256,6 +1939,7 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
                 !c.showAlternatives.value) ...[
               SizedBox(height: 8.h),
               PawButton(
+                pill667: true,
                 key: const Key('need650_place_no'),
                 label: 'need650_place_no'.tr,
                 kind: PawButtonKind.secondary,
@@ -2265,6 +1949,7 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
             ],
             SizedBox(height: 8.h),
             PawButton(
+              pill667: true,
               key: const Key('need650_place_fix'),
               label: 'need650_place_fix'.tr,
               kind: PawButtonKind.secondary,
@@ -2314,7 +1999,7 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
         : '';
     return Container(
       padding: EdgeInsets.fromLTRB(
-          20.w, 10.h, 20.w, 14.h + appBottomInsetInsideSafeArea(context)),
+          16, 8, 16, 12 + appBottomInsetInsideSafeArea(context)),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -2327,7 +2012,7 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
                   color: P662.pale(context, _accent),
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(18),
                 ),
                 child: Text(
                   recap663,
@@ -2344,18 +2029,17 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
                 text: hint,
                 fontSize: 12.5.sp,
                 fontWeight: FontWeight.w700,
-                color: tried ? AppColors.errorColor : AppColors.textSecondary(context),
+                color: tried ? entryDanger667(context) : AppColors.textSecondary(context),
                 textAlign: TextAlign.center,
                 maxLines: 2,
               ),
             ),
-          PawButton(
+          Primary661(
             key: const Key('need649_primary'),
             label: label,
-            color: _accent,
+            accent: _accent,
             loading: busy,
-            action: phase == QuickPhase649.form ? PawButtonAction.send : PawButtonAction.none,
-            onTap: phase == QuickPhase649.form ? _onPublishTap : c.submitAccount,
+            onTap: busy ? null : (phase == QuickPhase649.form ? _onPublishTap : c.submitAccount),
           ),
         ],
       ),
@@ -2372,102 +2056,6 @@ String countryName650(String iso) {
 }
 
 /// Deux points : « ta demande » puis « ton e-mail ».
-class _StepDots649 extends StatelessWidget {
-  const _StepDots649({required this.step});
-  final int step;
-
-  @override
-  Widget build(BuildContext context) {
-    final on = AppColors.accentOn(context, AppColors.primaryColor);
-    final off = AppColors.divider(context);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (var i = 0; i < 2; i++)
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            margin: EdgeInsets.symmetric(horizontal: 3.w),
-            width: i == step ? 22.w : 8.w,
-            height: 8.w,
-            decoration: BoxDecoration(
-              color: i <= step ? on : off,
-              borderRadius: BorderRadius.circular(999),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-class _SocialButton649 extends StatelessWidget {
-  const _SocialButton649({
-    super.key,
-    required this.label,
-    required this.bg,
-    required this.fg,
-    required this.onTap,
-    this.icon,
-    this.imagePath,
-    this.border,
-    this.loading = false,
-  });
-  final bool loading;
-  final String label;
-  final Color bg;
-  final Color fg;
-  final VoidCallback onTap;
-  final IconData? icon;
-  final String? imagePath;
-  final Color? border;
-
-  @override
-  Widget build(BuildContext context) {
-    final br = BorderRadius.circular(15.r);
-    return Material(
-      color: bg,
-      borderRadius: br,
-      child: InkWell(
-        borderRadius: br,
-        onTap: onTap,
-        child: Container(
-          width: double.infinity,
-          height: 50.h,
-          decoration: BoxDecoration(
-            borderRadius: br,
-            border: border == null ? null : Border.all(color: border!),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              if (loading)
-                SizedBox(
-                  width: 18.w,
-                  height: 18.w,
-                  child: CircularProgressIndicator(strokeWidth: 2.2, color: fg),
-                )
-              else if (imagePath != null)
-                Image.asset(imagePath!, width: 20.w, height: 20.w)
-              else if (icon != null)
-                Icon(icon, color: fg, size: 22.sp),
-              SizedBox(width: 8.w),
-              Flexible(
-                child: OneLine657(child: InterText(
-                  text: label,
-                  fontSize: 14.sp,
-                  fontWeight: FontWeight.w700,
-                  color: fg,
-                  maxLines: 1,
-                )),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-
 /// ZOE P3 / NORME_DESIGN (06/12) — le pays par son code (« FR ») dans une
 /// pastille à la couleur de la marque, à la place du drapeau émoji.
 class CountryCode655 extends StatelessWidget {
@@ -2476,21 +2064,20 @@ class CountryCode655 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color brand = AppColors.accentOn(context, AppColors.primaryColor);
     final String code = iso.trim().toUpperCase();
     return Container(
       width: 30.w,
       alignment: Alignment.center,
       padding: EdgeInsets.symmetric(vertical: 3.h),
       decoration: BoxDecoration(
-        color: AppColors.softTint(brand, 0.12),
+        color: D667.tint(context, AppColors.primaryColor),
         borderRadius: BorderRadius.circular(6.r),
       ),
       child: InterText(
         text: code.length == 2 ? code : '?',
         fontSize: 11.sp,
         fontWeight: FontWeight.w800,
-        color: brand,
+        color: D667.onTint(context, AppColors.primaryColor),
       ),
     );
   }

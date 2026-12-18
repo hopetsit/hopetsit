@@ -10,9 +10,10 @@ import 'package:get/get.dart';
 
 import 'package:hopetsit/services/open_on_prefs_3110.dart';
 import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/auth/widgets/entry667.dart' show EntryChip667;
 import 'package:hopetsit/widgets/app_switch.dart';
 import 'package:hopetsit/widgets/app_text.dart';
-import 'package:hopetsit/widgets/paw_button_kit.dart';
 import 'package:hopetsit/widgets/paw_icons.dart';
 import 'package:hopetsit/widgets/paw_tab_bar.dart' show PawMapLiveLogo;
 
@@ -45,6 +46,31 @@ class PrefsOpenOnTab3110 extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+
+  /// 18/12 (contrôle 667) — pastille du kit (`EntryChip667`) : pleine à la
+  /// couleur du rôle quand elle est choisie, crème à filet teinté sinon
+  /// (avant : pastilles à contour de l'ancien kit). Mêmes clés, même action.
+  Widget _chip(
+    BuildContext context, {
+    required Key key,
+    required String label,
+    required Object icon,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    final Color fg = selected ? Colors.white : D667.accent(context, accent);
+    final Widget ic = icon is PawIcon
+        ? PawIconWidget(icon, size: 16, color: fg)
+        : Icon(icon as IconData, size: 16, color: fg);
+    return EntryChip667(
+      key: key,
+      label: label,
+      icon: ic,
+      accent: accent,
+      selected: selected,
+      onTap: onTap,
     );
   }
 
@@ -94,17 +120,18 @@ class PrefsOpenOnTab3110 extends StatelessWidget {
               runSpacing: 8.h,
               children: [
                 for (final o in options)
-                  PawChoicePill(
+                  _chip(
+                    context,
                     key: ValueKey<String>('pamc3110_open_${o.$1.code}'),
                     label: o.$1 == OpenOnChoice3110.auto
                         ? '${o.$3.tr} · ${'open661_recommended'.tr}'
                         : o.$3.tr,
                     icon: o.$2,
-                    color: accent,
                     selected: current == o.$1,
-                    onTap: current == o.$1
-                        ? null
-                        : () => OpenOnPrefs3110.setOpenOn(o.$1),
+                    onTap: () {
+                      if (current == o.$1) return;
+                      OpenOnPrefs3110.setOpenOn(o.$1);
+                    },
                   ),
               ],
             ),
@@ -134,8 +161,8 @@ class PrefsOpenOnTab3110 extends StatelessWidget {
     );
   }
 
-  /// 667 (Daniel, 14/12) — « ami en direct » : les ondes du menu et le vol vers
-  /// l'ami, chacun avec son interrupteur.
+  /// 667 (Daniel, 14/12) — « ami en direct » : les ondes blanches du menu et la
+  /// liste « je choisis qui je vois », chacune avec son interrupteur.
   Widget _friendLiveCard(BuildContext context) {
     Widget row(String id, String title, String sub, RxBool value,
             Future<void> Function(bool) onChanged) =>
@@ -179,7 +206,7 @@ class PrefsOpenOnTab3110 extends StatelessWidget {
         children: [
           Row(
             children: [
-              PawMapLiveLogo(width: 50.w),
+              PawMapLiveLogo(width: 50.w, friendEdge: accent),
               SizedBox(width: 10.w),
               Expanded(
                 child: row('live667_waves_switch', 'live667_waves',
@@ -189,8 +216,8 @@ class PrefsOpenOnTab3110 extends StatelessWidget {
             ],
           ),
           SizedBox(height: 14.h),
-          row('live667_fly_switch', 'live667_fly', 'live667_fly_sub',
-              OpenOnPrefs3110.friendFly, OpenOnPrefs3110.setFriendFly),
+          row('live667_list_switch', 'live667_list', 'live667_list_sub',
+              OpenOnPrefs3110.friendList, OpenOnPrefs3110.setFriendList),
         ],
       ),
     );
@@ -275,38 +302,41 @@ class PrefsOpenOnTab3110 extends StatelessWidget {
                             runSpacing: 8.h,
                             children: [
                               // 633 — un rond de chaque côté (par défaut).
-                              PawChoicePill(
+                              _chip(
+                                context,
                                 key: const ValueKey<String>('pamc3110_qw_both'),
                                 label: 'pamc3110_qw_both'.tr,
                                 icon: Icons.swap_horiz_rounded,
-                                color: accent,
                                 selected: side == QuickWalkSide3110.both,
-                                onTap: side == QuickWalkSide3110.both
-                                    ? null
-                                    : () => OpenOnPrefs3110.setQuickWalkSide(
-                                        QuickWalkSide3110.both),
+                                onTap: () {
+                                  if (side == QuickWalkSide3110.both) return;
+                                  OpenOnPrefs3110.setQuickWalkSide(
+                                        QuickWalkSide3110.both);
+                                },
                               ),
-                              PawChoicePill(
+                              _chip(
+                                context,
                                 key: const ValueKey<String>('pamc3110_qw_right'),
                                 label: 'pamc3110_qw_right'.tr,
                                 icon: Icons.east_rounded,
-                                color: accent,
                                 selected: side == QuickWalkSide3110.right,
-                                onTap: side == QuickWalkSide3110.right
-                                    ? null
-                                    : () => OpenOnPrefs3110.setQuickWalkSide(
-                                        QuickWalkSide3110.right),
+                                onTap: () {
+                                  if (side == QuickWalkSide3110.right) return;
+                                  OpenOnPrefs3110.setQuickWalkSide(
+                                        QuickWalkSide3110.right);
+                                },
                               ),
-                              PawChoicePill(
+                              _chip(
+                                context,
                                 key: const ValueKey<String>('pamc3110_qw_left'),
                                 label: 'pamc3110_qw_left'.tr,
                                 icon: Icons.west_rounded,
-                                color: accent,
                                 selected: side == QuickWalkSide3110.left,
-                                onTap: side == QuickWalkSide3110.left
-                                    ? null
-                                    : () => OpenOnPrefs3110.setQuickWalkSide(
-                                        QuickWalkSide3110.left),
+                                onTap: () {
+                                  if (side == QuickWalkSide3110.left) return;
+                                  OpenOnPrefs3110.setQuickWalkSide(
+                                        QuickWalkSide3110.left);
+                                },
                               ),
                             ],
                           ),

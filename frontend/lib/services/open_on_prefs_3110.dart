@@ -157,7 +157,7 @@ class OpenOnPrefs3110 {
   static const String kQuickWalkSide = 'quick_walk_side_3110';
   // 667 (Daniel, 14/12) — « ami en direct » : réglable dans le profil.
   static const String kFriendWaves = 'friend_waves_667';
-  static const String kFriendFly = 'friend_fly_667';
+  static const String kFriendList = 'friend_list_667';
   static const String kPausedAt = 'open_on_paused_at_3110';
 
   /// Seuil « retour depuis l'arrière-plan » (Daniel : 30 min).
@@ -175,8 +175,9 @@ class OpenOnPrefs3110 {
   /// direct, lui, se voit toujours (on ne cache jamais que je suis suivi).
   static final RxBool friendWaves = true.obs;
 
-  /// 667 — toucher PawMap ouvre la carte sur l'ami en direct.
-  static final RxBool friendFly = true.obs;
+  /// 667 — toucher PawMap propose la liste des amis en direct (je choisis ;
+  /// sans choix, la carte reste sur moi).
+  static final RxBool friendList = true.obs;
 
   static bool _loaded = false;
 
@@ -191,7 +192,7 @@ class OpenOnPrefs3110 {
       quickWalkVisible.value = v is bool ? v : true;
       quickWalkSide.value = QuickWalkSide3110.fromCode(b.read(kQuickWalkSide));
       friendWaves.value = b.read(kFriendWaves) != false;
-      friendFly.value = b.read(kFriendFly) != false;
+      friendList.value = b.read(kFriendList) != false;
     } catch (e) {
       debugPrint('[OpenOn3110] lecture impossible : $e');
     }
@@ -217,9 +218,9 @@ class OpenOnPrefs3110 {
     await _write(kFriendWaves, v);
   }
 
-  static Future<void> setFriendFly(bool v) async {
-    friendFly.value = v;
-    await _write(kFriendFly, v);
+  static Future<void> setFriendList(bool v) async {
+    friendList.value = v;
+    await _write(kFriendList, v);
   }
 
   /// Dernier onglet visité (0-3 ; le Profil n'est pas mémorisé).
@@ -339,6 +340,6 @@ class OpenOnPrefs3110 {
     quickWalkVisible.value = true;
     quickWalkSide.value = QuickWalkSide3110.right;
     friendWaves.value = true;
-    friendFly.value = true;
+    friendList.value = true;
   }
 }

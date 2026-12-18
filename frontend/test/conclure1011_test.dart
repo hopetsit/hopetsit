@@ -43,6 +43,7 @@ import 'package:hopetsit/widgets/vehicle_badge1011.dart';
 import 'cand655_harness.dart';
 import 'lotd_harness.dart';
 import 'package:hopetsit/views/pet_sitter/widgets/short_post_card655.dart' as apply661;
+import 'time_sheet667_kit.dart';
 
 const _langs = <String>['fr', 'en', 'es', 'de', 'it', 'pt', 'ko', 'ja', 'pl'];
 
@@ -439,7 +440,7 @@ void main() {
       expect(c.timeFromWire, '19:00');
       expect(c.timeTo.value, isNull);
 
-      // À l'écran : case « fin » → sélecteur (18:00 proposé) → OK, avec un
+      // À l'écran : case « fin » → sélecteur (18:00 proposé) → Valider, avec un
       // début à 19:00 : refus, bandeau « Heure invalide », la case reste vide.
       await lotdSettle(t, frames: 4);
       final to = find.byKey(const Key('c1011_time_to'), skipOffstage: false);
@@ -447,9 +448,8 @@ void main() {
       await lotdSettle(t, frames: 2);
       await t.tap(to);
       await lotdSettle(t, frames: 6);
-      final ok = find.text(
-        MaterialLocalizations.of(t.element(find.byType(Dialog))).okButtonLabel,
-      );
+      // 667 — le choix de l'heure commun : « Valider » (avant : « OK » de l'horloge Material).
+      final ok = find.byKey(kTimeSheetOk667);
       expect(ok, findsOneWidget);
       await t.tap(ok);
       await lotdSettle(t, frames: 6);

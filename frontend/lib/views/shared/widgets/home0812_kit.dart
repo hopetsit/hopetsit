@@ -25,9 +25,11 @@ import 'package:hopetsit/views/payment/money_open0812.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/ui661.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:hopetsit/utils/time_phrase656.dart';
+import 'package:hopetsit/utils/units657.dart';
 
 import 'package:hopetsit/controllers/applications_controller.dart';
 import 'package:hopetsit/controllers/bookings_controller.dart';
@@ -53,6 +55,8 @@ import 'package:hopetsit/widgets/cand_banner655.dart'
 import 'package:hopetsit/widgets/role_chip.dart'
     show roleAccentColor, roleIconData, roleLabelKey;
 import 'package:hopetsit/widgets/status0912.dart';
+import 'package:hopetsit/widgets/follow_card661.dart' show providerFollowShows667;
+import 'package:hopetsit/utils/suivi661.dart' show ProviderApps661;
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Logique pure (testée : test/home0812_test.dart)
@@ -728,71 +732,90 @@ class ProviderGlanceCard0812 extends StatelessWidget {
     return Obx(() {
       home0812Tick.value;
       final t = now ?? DateTime.now();
-      final visit = nextVisit0812(_bookings(), now: t);
-      return _Shell0812(
-        child: Column(
-          key: ValueKey<String>('home0812_provider_card_$role'),
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            // 665 — plus de « Profil actif · Changer » ici : c'est la pastille
-            // de l'en-tête, comme chez le propriétaire.
-            if (visit != null) ...<Widget>[
-              _VisitRow0812(
-                visit: visit,
-                now: t,
-                accent: accent,
-                priority: isImminent0812(visit, t),
-              ),
-              const SizedBox(height: 12),
-            ],
-            // Rangée COMPACTE (pastilles) : l'accueil du prestataire garde ses
-            // annonces près du haut (Daniel, 655).
-            // Pastilles à la taille de leur libellé : une langue longue
-            // passe à la ligne suivante, jamais un mot coupé (raccord 657).
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: <Widget>[
-              _Pill0812(
-                key: const ValueKey<String>('home0812_tile_availability'),
-                accent: accent,
-                icon: Icons.calendar_month_rounded,
-                label: 'h0812_availability'.tr,
-                onTap: () => Get.to(() =>
-                    AvailabilityCalendarScreen(role: _walker ? 'walker' : null)),
-              ),
-              _Pill0812(
-                key: const ValueKey<String>('home0812_tile_radius'),
-                accent: accent,
-                icon: Icons.radar_rounded,
-                label: '$radiusKm km',
-                a11y: '${'h0812_radius'.tr} $radiusKm km',
-                onTap: onRadius,
-              ),
-              _Pill0812(
-                key: const ValueKey<String>('home0812_tile_earnings'),
-                accent: accent,
-                icon: Icons.account_balance_wallet_rounded,
-                // 662 (Daniel 11/12) — « Mon wallet » : ouvre le wallet du
-                // profil (openMoneyForRole), plus l'ancien écran « Mes gains ».
-                label: 'm0912_wallet_provider'.tr,
-                onTap: () => openMyEarnings0812(role),
-              ),
-              ],
+      final List<BookingModel> bookings = _bookings();
+      HomeVisit0812? visit = nextVisit0812(bookings, now: t);
+      // 667 (BOB, §0.6) — même rendez-vous déjà montré par la carte de suivi
+      // en tête d'accueil : pas de seconde carte « Prochain rendez-vous ».
+      if (visit != null &&
+          providerFollowShows667(bookings, visit.booking.id,
+              providerApps: ProviderApps661.appsFor(role), now: t)) {
+        visit = null;
+      }
+      // 667 — maquettes « accueils v2 » : à même le fond, sous le titre
+      // « Tableau de bord » posé par l'accueil ; le rendez-vous en carte, trois
+      // pastilles crème, puis le bouton plein des demandes proches.
+      final List<_Pill0812> pills = <_Pill0812>[
+        _Pill0812(
+          key: const ValueKey<String>('home0812_tile_availability'),
+          accent: accent,
+          icon: Icons.calendar_month_rounded,
+          label: 'h0812_availability'.tr,
+          onTap: () => Get.to(() =>
+              AvailabilityCalendarScreen(role: _walker ? 'walker' : null)),
+        ),
+        _Pill0812(
+          key: const ValueKey<String>('home0812_tile_radius'),
+          accent: accent,
+          icon: Icons.radar_rounded,
+          // 667 (BOB, point 4) — en miles aux États-Unis (outil d'unités).
+          label: Units657.text('$radiusKm km'),
+          a11y: Units657.text('${'h0812_radius'.tr} $radiusKm km'),
+          onTap: onRadius,
+        ),
+        _Pill0812(
+          key: const ValueKey<String>('home0812_tile_earnings'),
+          accent: accent,
+          icon: Icons.account_balance_wallet_rounded,
+          // 662 (Daniel 11/12) — « Mon portefeuille » : ouvre le portefeuille
+          // du profil (openMoneyForRole).
+          label: 'm0912_wallet_provider'.tr,
+          onTap: () => openMyEarnings0812(role),
+        ),
+      ];
+      return Column(
+        key: ValueKey<String>('home0812_provider_card_$role'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          // 665 — plus de « Profil actif · Changer » ici : c'est la pastille
+          // de l'en-tête, comme chez le propriétaire.
+          if (visit != null) ...<Widget>[
+            _VisitRow0812(
+              visit: visit,
+              now: t,
+              accent: accent,
+              priority: isImminent0812(visit, t),
             ),
             const SizedBox(height: 12),
-            _PrimaryButton0812(
-              key: const ValueKey<String>('home0812_see_requests'),
-              accent: accent,
-              icon: nearbyCount > 0
-                  ? Icons.search_rounded
-                  : Icons.zoom_out_map_rounded,
-              label: nearbyCtaLabel0812(nearbyCount),
-              onTap: nearbyCount > 0 ? onSeeRequests : onRadius,
-            ),
           ],
-        ),
+          // Pastilles à la taille de leur libellé : sur UNE ligne quand elles
+          // tiennent, sinon elles passent à la ligne (jamais un mot coupé).
+          LayoutBuilder(builder: (BuildContext c, BoxConstraints box) {
+            final List<double> w = <double>[for (final _Pill0812 p in pills) p.naturalWidth(c)];
+            final double sum = w.fold<double>(0, (double a, double b) => a + b) + 16;
+            if (box.hasBoundedWidth && sum <= box.maxWidth) {
+              return Row(
+                children: <Widget>[
+                  for (int i = 0; i < pills.length; i++) ...<Widget>[
+                    if (i > 0) const SizedBox(width: 8),
+                    Expanded(flex: (w[i] * 10).round(), child: pills[i]),
+                  ],
+                ],
+              );
+            }
+            return Wrap(spacing: 8, runSpacing: 8, children: pills);
+          }),
+          const SizedBox(height: 10),
+          _PrimaryButton0812(
+            key: const ValueKey<String>('home0812_see_requests'),
+            accent: accent,
+            icon: nearbyCount > 0
+                ? Icons.search_rounded
+                : Icons.zoom_out_map_rounded,
+            label: nearbyCtaLabel0812(nearbyCount),
+            onTap: nearbyCount > 0 ? onSeeRequests : onRadius,
+          ),
+        ],
       );
     });
   }
@@ -815,37 +838,59 @@ class _Pill0812 extends StatelessWidget {
   final String? a11y;
   final VoidCallback onTap;
 
+  static TextStyle _style(BuildContext c) =>
+      T661.bodyStrong(c, color: D667.ink(c)).copyWith(fontSize: 11.5, fontWeight: FontWeight.w700, height: 1.2);
+
+  /// Largeur naturelle (icône + libellé + marges), avec l'agrandissement du texte.
+  double naturalWidth(BuildContext c) {
+    final TextPainter tp = TextPainter(
+      text: TextSpan(text: label, style: _style(c)),
+      textDirection: Directionality.maybeOf(c) ?? TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(c),
+      maxLines: 1,
+    )..layout();
+    // 667 — icône 14 + écart 4 + marges 2 × 9 (maquettes : 3 pastilles sur une ligne).
+    final double w = tp.width + 14 + 4 + 18;
+    tp.dispose();
+    return w.ceilToDouble() + 1;
+  }
+
   @override
   Widget build(BuildContext context) {
-    // 662 (Daniel 11/12 : pastilles blanches à contour gris) — pâle du
-    // profil, filet du profil, texte et icône foncés du profil.
-    final ink = G662.deep(context, accent: accent);
+    // 667 — pilule crème à ombre douce, icône de la couleur du profil.
     return Semantics(
       button: true,
       label: a11y ?? label,
-      child: Material(
-        color: G662.quiet(context, accent: accent),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(U661.rChip),
-          side: BorderSide(color: G662.line(context, accent: accent)),
+      excludeSemantics: true,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(23),
+          boxShadow: D667.cardShadow(context, accent),
         ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 44),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Icon(icon, size: 17, color: ink),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(label,
-                        style: T661.caption(context, color: ink).copyWith(fontWeight: FontWeight.w600)),
-                  ),
-                ],
+        child: Material(
+          color: D667.card(context),
+          borderRadius: BorderRadius.circular(23),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(23),
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 46),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: <Widget>[
+                    Icon(icon, size: 14, color: D667.accent(context, accent)),
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(label, maxLines: 1, softWrap: false, style: _style(context)),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -873,7 +918,6 @@ class _VisitRow0812 extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final b = visit.booking;
-    final ink = AppColors.accentOn(context, accent);
     final owner = b.owner.name.trim().split(RegExp(r'\s+')).first;
     final service = translateServiceType(b.serviceType);
     final line = <String>[
@@ -881,70 +925,65 @@ class _VisitRow0812 extends StatelessWidget {
       b.petName.trim(),
       if (owner.isNotEmpty) 'h0812_with'.tr.replaceAll('{name}', owner),
     ].where((s) => s.trim().isNotEmpty).join(' · ');
-    return Material(
-      key: const ValueKey<String>('home0812_visit'),
-      color: priority
-          ? AppColors.softTint(accent, 0.12)
-          : G662.quiet(context, accent: accent),
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: () => _openBooking0812(b),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
-          child: Row(
-            children: <Widget>[
-              Icon(
-                visit.inProgress
-                    ? Icons.directions_run_rounded
-                    : Icons.event_available_rounded,
-                color: ink,
-                size: 22,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    InterText(
-                      text: 'h0812_next_visit'.tr,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: G662.soft(context, accent: accent),
-                      maxLines: 1,
+    // 667 — dans les 24 h (ou en cours) : carte pleine en dégradé du profil,
+    // bouton blanc ; plus tard : carte crème, bouton pâle.
+    final Role667 tone = D667.of(accent);
+    final Color fg = priority ? Colors.white : D667.ink(context);
+    final Color fg2 = priority ? Colors.white : D667.soft(context);
+    final BorderRadius r = BorderRadius.circular(D667.rCard);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: r,
+        boxShadow: D667.dark(context)
+            ? const <BoxShadow>[]
+            : <BoxShadow>[
+                BoxShadow(
+                  color: tone.main.withValues(alpha: priority ? 0.25 : 0.09),
+                  blurRadius: priority ? 26 : 24,
+                  offset: const Offset(0, 10),
+                ),
+              ],
+      ),
+      child: Material(
+        key: const ValueKey<String>('home0812_visit'),
+        color: priority ? Colors.transparent : D667.card(context),
+        borderRadius: r,
+        clipBehavior: Clip.antiAlias,
+        child: Ink(
+          decoration: BoxDecoration(gradient: priority ? tone.gradient : null, borderRadius: r),
+          child: InkWell(
+            onTap: () => _openBooking0812(b),
+            child: Padding(
+              padding: const EdgeInsets.all(D667.pad),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(
+                    'h0812_next_visit'.tr,
+                    style: T661.bodyStrong(context, color: fg2).copyWith(fontSize: 13),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(visitWhenLabel0812(visit, now), style: T661.title(context, 22, color: fg)),
+                  if (line.isNotEmpty)
+                    Text(line, style: T661.body(context, color: fg2).copyWith(fontSize: 14.5)),
+                  const SizedBox(height: 14),
+                  Container(
+                    constraints: const BoxConstraints(minHeight: 46),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: priority ? Colors.white : D667.tint(context, accent),
+                      borderRadius: BorderRadius.circular(23),
                     ),
-                    PoppinsText(
-                      text: visitWhenLabel0812(visit, now),
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                      color: priority ? ink : AppColors.textPrimary(context),
+                    child: Text(
+                      'h0812_open_file'.tr,
+                      style: T661.bodyStrong(context, color: priority ? tone.onTint : D667.onTint(context, accent))
+                          .copyWith(fontSize: 14.5, fontWeight: FontWeight.w700),
                     ),
-                    if (line.isNotEmpty)
-                      InterText(
-                        text: line,
-                        fontSize: 12,
-                        color: G662.soft(context, accent: accent),
-                      ),
-                    const SizedBox(height: 8),
-                    Container(
-                padding: const EdgeInsets.fromLTRB(10, 7, 10, 7),
-                decoration: BoxDecoration(
-                  color: priority ? accent : Colors.transparent,
-                  border: Border.all(color: accent, width: 1.2),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: InterText(
-                  text: 'h0812_open_file'.tr,
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                  color: priority ? Colors.white : ink,
-                ),
+                  ),
+                ],
               ),
-                  ],
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -969,43 +1008,7 @@ class _PrimaryButton0812 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 661 (PAM, 2e passe) — bouton secondaire du kit (contour fin, texte
-    // anthracite) : le bouton plein de l'écran reste celui des demandes.
-    return Semantics(
-      button: true,
-      label: label,
-      child: Material(
-        color: G662.surface(context),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(U661.rButton),
-          // 662 — contour de la couleur du profil (plus de filet gris).
-          side: BorderSide(color: G662.outline(context, accent: accent), width: 1.5),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(U661.rButton),
-          onTap: onTap,
-          child: SizedBox(
-            height: 48,
-            width: double.infinity,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: <Widget>[
-                  Icon(icon, color: G662.deep(context, accent: accent), size: 19),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(label, maxLines: 1, style: T661.button(G662.deep(context, accent: accent)).copyWith(fontSize: 15)),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+    // 667 — bouton plein du kit (dégradé du profil), 52 de haut.
+    return Primary661(label: label, accent: accent, onTap: onTap, height: 52, fontSize: 16);
   }
 }

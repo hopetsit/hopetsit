@@ -34,7 +34,13 @@ Future<void> _openFor(WidgetTester tester, String providerId) async {
 void _serverRate(Object? rate) {
   lotdResponder = (req) => req.url.path.endsWith('/pricing/commission-rate')
       ? <String, dynamic>{'commissionRate': rate}
-      : <String, dynamic>{};
+      // 667 — le total d'une garde vient du moteur du serveur.
+      : req.url.path.endsWith('/pricing/estimate') && rate is num
+          ? <String, dynamic>{
+              'indicative': false, 'quantity': 1, 'unit': 'day', 'unitRate': 100, 'unitTotal': 100,
+              'commission': 100 * rate, 'ownerTotal': 100 + 100 * rate, 'commissionRate': rate, 'currency': 'EUR',
+            }
+          : <String, dynamic>{};
 }
 
 void main() {

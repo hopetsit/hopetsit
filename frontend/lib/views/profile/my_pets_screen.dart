@@ -17,7 +17,6 @@
 //   · dialogue de suppression = `showAppConfirmDialog` (plus d'`AlertDialog`).
 import 'package:hopetsit/utils/units657.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -25,6 +24,9 @@ import 'package:get/get.dart';
 import 'package:hopetsit/controllers/my_pets_controller.dart';
 import 'package:hopetsit/data/network/api_client.dart';
 import 'package:hopetsit/models/pet_model.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/shared/widgets/bar667.dart';
+import 'package:hopetsit/widgets/rex667.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/utils/pet_age_format.dart';
@@ -65,25 +67,10 @@ class MyPetsScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: AppColors.scaffold(context),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        // v582 — relevé le 23/09 : l'heure et la batterie s'affichaient en
-        // BLANC sur le fond clair, donc invisibles. Flutter déduit la couleur
-        // des icônes de la barre d'état du fond de l'AppBar ; « transparent »
-        // compte pour du noir, d'où des icônes blanches. On la fixe selon le
-        // thème réel de la page.
-        systemOverlayStyle: Theme.of(context).brightness == Brightness.dark
-            ? SystemUiOverlayStyle.light
-            : SystemUiOverlayStyle.dark,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        surfaceTintColor: Colors.transparent,
-        iconTheme: IconThemeData(color: _accent),
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new_rounded,
-              size: 20.sp, color: _accent),
-          onPressed: () => Navigator.of(context).maybePop(),
-        ),
+      // 667 (lot B) : barre du kit, titre centré comme la maquette « pets ».
+      appBar: bar667(
+        context,
+        'my_pets_title'.tr,
         actions: [
           // Petit bouton rond « + » : raccourci toujours visible, même quand
           // la liste est longue et que le bouton du bas est hors écran.
@@ -101,12 +88,11 @@ class MyPetsScreen extends StatelessWidget {
                   height: 38.w,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: AppColors.accentOn(context, _accent)
-                        .withValues(alpha: 0.14),
+                    color: D667.tint(context, _accent),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(Icons.add_rounded,
-                      size: 21.sp, color: AppColors.accentOn(context, _accent)),
+                      size: 21.sp, color: D667.onTint(context, _accent)),
                 ),
               ),
             ),
@@ -213,15 +199,8 @@ class MyPetsScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          OneLine657(child: PoppinsText(
-            text: 'my_pets_title'.tr,
-            fontSize: 24.sp,
-            fontWeight: FontWeight.w800,
-            color: AppColors.textPrimary(context),
-            maxLines: 1,
-          )),
+          // 667 : le titre est dans la barre ; ici le compteur seul.
           if (subtitle.isNotEmpty) ...[
-            SizedBox(height: 2.h),
             OneLine657(child: InterText(
               text: subtitle,
               fontSize: 13.sp,
@@ -242,19 +221,8 @@ class MyPetsScreen extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 24.h),
       children: [
         SizedBox(height: 18.h),
-        Center(
-          child: Container(
-            width: 104.w,
-            height: 104.w,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: AppColors.softTint(_accent, 0.10),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(Icons.pets_rounded,
-                size: 46.sp, color: AppColors.accentOn(context, _accent)),
-          ),
-        ),
+        // 667 : Rex à la place du rond à patte (pages vides du kit).
+        const Center(child: Rex667(RexPose667.heart, size: 120)),
         SizedBox(height: 18.h),
         PoppinsText(
           text: 'my_pets_empty'.tr,
@@ -415,7 +383,7 @@ class _PetCardState extends State<_PetCard> {
                         if (pet.height.isNotEmpty)
                           BookingMetaChip(
                             icon: Icons.height_rounded,
-                            value: '${pet.height} cm',
+                            value: Units657.height(pet.height),
                             tint: accentText,
                           ),
                       ],
@@ -428,24 +396,24 @@ class _PetCardState extends State<_PetCard> {
                         _chip(
                           context,
                           _localizedCategory(pet.category),
-                          accentText.withValues(alpha: 0.14),
-                          accentText,
+                          D667.tint(context, accent),
+                          D667.onTint(context, accent),
                           icon: Icons.pets_rounded,
                         ),
                         if (pet.gender == 'male')
                           _chip(
                             context,
                             'pet_gender_male'.tr,
-                            AppColors.inputFill(context),
-                            AppColors.textSecondaryStrong(context),
+                            D667.quiet(context),
+                            D667.soft(context),
                             icon: Icons.male_rounded,
                           ),
                         if (pet.gender == 'female')
                           _chip(
                             context,
                             'pet_gender_female'.tr,
-                            AppColors.inputFill(context),
-                            AppColors.textSecondaryStrong(context),
+                            D667.quiet(context),
+                            D667.soft(context),
                             icon: Icons.female_rounded,
                           ),
                       ],
@@ -463,9 +431,9 @@ class _PetCardState extends State<_PetCard> {
   Widget _photo(
       BuildContext context, String? imageUrl, Color accent, Color accentText) {
     final Widget fallback = Container(
-      color: AppColors.softTint(accent, 0.12),
+      color: D667.tint(context, accent),
       alignment: Alignment.center,
-      child: Icon(Icons.pets_rounded, color: accentText, size: 30.sp),
+      child: Icon(Icons.pets_rounded, color: D667.onTint(context, accent), size: 30.sp),
     );
     return ClipRRect(
       borderRadius: BorderRadius.circular(18.r),
@@ -482,8 +450,7 @@ class _PetCardState extends State<_PetCard> {
                 // Aplat thémé pendant le chargement (jamais de carré blanc
                 // sur une carte sombre).
                 placeholder: (c, _) => Container(
-                  color: AppColors.mediaPlaceholder(
-                      context, AppColors.lightGreyColor),
+                  color: D667.tint(context, accent),
                 ),
                 errorWidget: (c, _, __) => fallback,
               ),
@@ -492,11 +459,11 @@ class _PetCardState extends State<_PetCard> {
   }
 
   Widget _vaccineBadge(BuildContext context) {
-    final Color c = AppColors.accentOn(context, _kVaccineGreen);
+    final Color c = D667.onTint(context, _kVaccineGreen);
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
       decoration: BoxDecoration(
-        color: AppColors.softTint(c, 0.14),
+        color: D667.tint(context, _kVaccineGreen),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(

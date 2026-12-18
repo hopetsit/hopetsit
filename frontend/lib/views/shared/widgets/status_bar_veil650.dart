@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:hopetsit/utils/status_bar667.dart';
 
 /// 650f (PAM, 30/11/2026 — ZOE, vu à l'écran sur l'accueil gardien) — voile
 /// de la zone de la barre d'état (heure, batterie) : invisible en haut de la
@@ -21,10 +22,9 @@ class StatusBarVeil650 extends StatelessWidget {
   }
 
   /// Icônes de la barre d'état lisibles sur [veil] (sombres sur clair). Pure.
+  /// 667 — règle unique de l'app (utils/status_bar667.dart), iOS et Android.
   static SystemUiOverlayStyle overlayFor(Color veil) =>
-      ThemeData.estimateBrightnessForColor(veil) == Brightness.light
-          ? SystemUiOverlayStyle.dark
-          : SystemUiOverlayStyle.light;
+      StatusBar667.forBackground(veil);
 
   @override
   Widget build(BuildContext context) {

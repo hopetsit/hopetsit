@@ -6,6 +6,7 @@
 import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/views/shared/widgets/bar667.dart';
 import 'package:hopetsit/widgets/emoji_icon657.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:intl/intl.dart';
@@ -18,11 +19,13 @@ import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/widgets/app_dialog_kit.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/paw_button_kit.dart';
-import 'package:hopetsit/widgets/paw_pattern_background.dart';
 import 'package:hopetsit/widgets/paw_rank611.dart';
 import 'package:hopetsit/widgets/paw_pins618.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_plush607.dart' show PawPlushCollectionSection;
 import 'package:hopetsit/services/app_log655.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/shared/widgets/home667_kit.dart' show HomeBackdrop667;
+import 'package:hopetsit/widgets/ui661.dart' show T661;
 
 class PawspotLeaderboardScreen extends StatefulWidget {
   const PawspotLeaderboardScreen({super.key, this.initialTab = 0});
@@ -90,7 +93,7 @@ class PawPointsRewardsList extends StatelessWidget {
 
 class _PawspotLeaderboardScreenState extends State<PawspotLeaderboardScreen> {
   static const Color _gold = Color(0xFFE28800);
-  static const Color _goldLight = Color(0xFFF09300);
+  // 667 — _goldLight retiré : les onglets ont leur propre dégradé (_GoldTabs667).
 
   Map<String, dynamic> _me = const {};
 
@@ -124,59 +127,24 @@ class _PawspotLeaderboardScreenState extends State<PawspotLeaderboardScreen> {
       length: 4,
       initialIndex: widget.initialTab.clamp(0, 3),
       child: Scaffold(
-        backgroundColor: AppColors.scaffold(context),
-        appBar: AppBar(
-          backgroundColor: AppColors.appBar(context),
-          elevation: 0,
-          scrolledUnderElevation: 0.5,
-          surfaceTintColor: Colors.transparent,
-          title: Row(
-            children: [
-              Icon(Icons.emoji_events_rounded, color: _gold, size: 22.sp),
-              SizedBox(width: 8.w),
-              InterText(
-                text: 'pawspot_leaderboard_title'.tr,
-                fontSize: 18.sp,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary(context),
-              ),
-            ],
-          ),
-          bottom: TabBar(
-            isScrollable: true,
-            tabAlignment: TabAlignment.center,
-            labelColor: _gold,
-            unselectedLabelColor: AppColors.textSecondary(context),
-            indicatorColor: _gold,
-            labelStyle: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700),
-            unselectedLabelStyle:
-                TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w500),
-            tabs: [
-              Tab(text: 'pawspot_lb_city'.tr),
-              Tab(text: 'pawspot_lb_country'.tr),
-              Tab(text: 'pawspot_lb_europe'.tr),
-              // v420 — onglet Récompenses à droite de Europe (Daniel).
-              // 657 — icône du kit à la place de l'émoji.
-              Tab(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.card_giftcard_rounded, size: 16),
-                    const SizedBox(width: 5),
-                    Flexible(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text('pawpoints_rewards_title'.tr, maxLines: 1),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+        backgroundColor: D667.page(context),
+        // 667 (Daniel, 15/12 : « mettre à jour la page PawPoints ») — nouveau
+        // design des accueils : fond crème, titre Poppins, onglets en pilules
+        // (l'onglet choisi en dégradé or). Mêmes onglets, même ordre.
+        // 18/12 (contrôle 667) — même barre que les autres pages (`bar667` :
+        // titre centré, flèche de retour) ; la coupe et les onglets or restent.
+        appBar: bar667(
+          context,
+          'pawspot_leaderboard_title'.tr,
+          titleLead: Icon(Icons.emoji_events_rounded, color: _gold, size: 24),
+          // 667 (lot A) — l'onglet choisi peint lui-même son dégradé or, le
+          // libellé à l'encre (le blanc sur l'or n'atteignait que 2,6).
+          bottom: const _GoldTabs667(),
         ),
-        body: PawPatternBackground(
-          color: AppColors.activeRoleAccent(),
+        // 667 — fond crème et pattes discrètes des accueils (plus de fond teinté).
+        body: HomeBackdrop667(
+          accent: AppColors.activeRoleAccent(),
+          child: Scope667(
           child: Column(
           children: [
             _buildMyPointsHeader(context),
@@ -204,6 +172,7 @@ class _PawspotLeaderboardScreenState extends State<PawspotLeaderboardScreen> {
           ],
         ),
         ),
+        ),
       ),
     );
   }
@@ -211,21 +180,22 @@ class _PawspotLeaderboardScreenState extends State<PawspotLeaderboardScreen> {
   /// En-tête doré : mes PawPoints + mon badge actuel.
   Widget _buildMyPointsHeader(BuildContext context) {
     final points = (_me['points'] as num?)?.toInt() ?? 0;
+    // 667 — carte or des maquettes : coins 26, ombre douce, bouton blanc en pilule.
     return Container(
-      margin: EdgeInsets.all(16.w),
-      padding: EdgeInsets.all(16.w),
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [_gold, _goldLight],
+          colors: [Color(0xFFB06300), Color(0xFF9A5600)], // 667 — blanc lisible (4,5 et plus)
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(16.r),
+        borderRadius: BorderRadius.circular(D667.rCard),
         boxShadow: [
           BoxShadow(
             color: _gold.withValues(alpha: 0.30),
-            blurRadius: 14,
-            offset: const Offset(0, 5),
+            blurRadius: 22,
+            offset: const Offset(0, 10),
           ),
         ],
       ),
@@ -253,7 +223,7 @@ class _PawspotLeaderboardScreenState extends State<PawspotLeaderboardScreen> {
                       text: 'pawspot_points_title'.tr,
                       fontSize: 12.sp,
                       fontWeight: FontWeight.w600,
-                      color: Colors.white.withValues(alpha: 0.95),
+                      color: Colors.white,
                     ),
                     SizedBox(height: 2.h),
                     PoppinsText(
@@ -285,23 +255,24 @@ class _PawspotLeaderboardScreenState extends State<PawspotLeaderboardScreen> {
             width: double.infinity,
             child: Material(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(12.r),
+              borderRadius: BorderRadius.circular(24),
               child: InkWell(
-                borderRadius: BorderRadius.circular(12.r),
+                borderRadius: BorderRadius.circular(24),
                 onTap: () => _openRewards(
                     context, (_me['spendable'] as num?)?.toInt() ?? points),
                 child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: 11.h),
+                  padding: const EdgeInsets.symmetric(vertical: 13),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.card_giftcard_rounded, size: 18.sp, color: Colors.white),
+                      // 667 — l'icône était blanche sur fond blanc (invisible).
+                      Icon(Icons.card_giftcard_rounded, size: 18, color: D667.amber.onTint),
                       SizedBox(width: 8.w),
                       InterText(
                         text: 'pawpoints_rewards_cta'.tr,
                         fontSize: 14.sp,
                         fontWeight: FontWeight.w800,
-                        color: _gold,
+                        color: D667.amber.onTint, // 667 — ambre lisible (4,5) sur ce bouton blanc
                       ),
                     ],
                   ),
@@ -629,11 +600,13 @@ class _RewardsSheetState extends State<_RewardsSheet> {
       };
     }).toList();
     return <Widget>[
-      InterText(
-        key: const ValueKey<String>('pp607_hero'),
-        text: 'pp607_hero'.tr,
-        fontSize: 13.sp,
-        color: AppColors.textSecondary(context),
+      Padding(
+        padding: const EdgeInsets.only(left: 4),
+        child: Text(
+          'pp607_hero'.tr,
+          key: const ValueKey<String>('pp607_hero'),
+          style: T661.secondary(context),
+        ),
       ),
       SizedBox(height: 12.h),
       _balance607(context),
@@ -650,9 +623,9 @@ class _RewardsSheetState extends State<_RewardsSheet> {
           width: double.infinity,
           padding: EdgeInsets.fromLTRB(14.w, 10.h, 14.w, 10.h),
           decoration: BoxDecoration(
-            color: AppColors.card(context),
-            borderRadius: BorderRadius.circular(16.r),
-            border: Border.all(color: _gold.withValues(alpha: 0.55), width: 1.2),
+            color: D667.card(context),
+            borderRadius: BorderRadius.circular(D667.rInfo + 6),
+            // 667 — carte crème sans contour (nouveau design).
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -682,7 +655,17 @@ class _RewardsSheetState extends State<_RewardsSheet> {
       SizedBox(height: 22.h),
       _sectionTitle(context, 'pp607_earn'.tr, ''),
       SizedBox(height: 10.h),
-      ..._earn607.map((e) => _earn607Row(context, e)),
+      // 667 — les gains dans une carte crème (lignes à pastille or).
+      Container(
+        key: const ValueKey<String>('pp667_earn_card'),
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
+        decoration: BoxDecoration(
+          color: D667.card(context),
+          borderRadius: BorderRadius.circular(D667.rCard),
+          boxShadow: D667.cardShadow(context, _gold),
+        ),
+        child: Column(children: <Widget>[..._earn607.map((e) => _earn607Row(context, e))]),
+      ),
       SizedBox(height: 22.h),
       _sectionTitle(context, 'pp607_exchange'.tr, ''),
       SizedBox(height: 10.h),
@@ -773,7 +756,7 @@ class _RewardsSheetState extends State<_RewardsSheet> {
                 text: pts >= 0 ? '+$pts' : '−${-pts}',
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w800,
-                color: pts >= 0 ? _gold : const Color(0xFFCF3A0B),
+                color: pts >= 0 ? D667.onTint(context, _gold) : const Color(0xFFCF3A0B),
               ),
             ],
           ),
@@ -782,10 +765,9 @@ class _RewardsSheetState extends State<_RewardsSheet> {
       key: const ValueKey<String>('hist611_section'),
       padding: EdgeInsets.fromLTRB(14.w, 12.h, 14.w, 6.h),
       decoration: BoxDecoration(
-        color: AppColors.card(context),
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: _gold.withValues(alpha: 0.45), width: 1.2),
-        boxShadow: AppColors.cardShadow(context),
+        color: D667.card(context),
+        borderRadius: BorderRadius.circular(D667.rInfo + 6),
+        boxShadow: D667.cardShadow(context, _gold),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -840,10 +822,10 @@ class _RewardsSheetState extends State<_RewardsSheet> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               InterText(text: label.toUpperCase(), fontSize: 10.sp, fontWeight: FontWeight.w700,
-                  color: gold ? _gold : AppColors.textSecondary(context), maxLines: 2),
+                  color: gold ? D667.onTint(context, _gold) : AppColors.textSecondary(context), maxLines: 2),
               SizedBox(height: 2.h),
               PoppinsText(text: value, fontSize: 20.sp, fontWeight: FontWeight.w800,
-                  color: gold ? _gold : AppColors.textPrimary(context)),
+                  color: gold ? D667.onTint(context, _gold) : AppColors.textPrimary(context)),
             ],
           ),
         );
@@ -851,10 +833,9 @@ class _RewardsSheetState extends State<_RewardsSheet> {
       key: const ValueKey<String>('pp607_balance'),
       padding: EdgeInsets.all(14.w),
       decoration: BoxDecoration(
-        color: AppColors.card(context),
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: _gold.withValues(alpha: 0.45), width: 1.2),
-        boxShadow: AppColors.cardShadow(context),
+        color: D667.card(context),
+        borderRadius: BorderRadius.circular(D667.rInfo + 6),
+        boxShadow: D667.cardShadow(context, _gold),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -893,7 +874,7 @@ class _RewardsSheetState extends State<_RewardsSheet> {
           if (bonus > 0) ...[
             SizedBox(height: 4.h),
             InterText(text: 'pp607_bonus'.trParams({'pct': '$bonus'}), fontSize: 12.sp,
-                fontWeight: FontWeight.w700, color: _gold),
+                fontWeight: FontWeight.w700, color: D667.onTint(context, _gold)),
           ],
         ],
       ),
@@ -918,9 +899,9 @@ class _RewardsSheetState extends State<_RewardsSheet> {
       margin: EdgeInsets.only(bottom: 8.h),
       padding: EdgeInsets.all(10.w),
       decoration: BoxDecoration(
-        color: AppColors.card(context),
-        borderRadius: BorderRadius.circular(14.r),
-        boxShadow: AppColors.cardShadow(context),
+        color: D667.card(context),
+        borderRadius: BorderRadius.circular(D667.rInfo + 6),
+        boxShadow: D667.cardShadow(context, _gold),
       ),
       child: Row(
         children: [
@@ -952,7 +933,7 @@ class _RewardsSheetState extends State<_RewardsSheet> {
                   text: '${pawPoints607Num(cost)} pts',
                   fontSize: 10.5.sp,
                   fontWeight: FontWeight.w600,
-                  color: _gold,
+                  color: D667.onTint(context, _gold),
                 ),
               ],
             ),
@@ -966,7 +947,7 @@ class _RewardsSheetState extends State<_RewardsSheet> {
               onTap: () => _redeem607(r),
               enabled: !(claimed || !affordable || busy),
               loading: busy,
-              color: _gold,
+              color: D667.amber.main, // 667 — blanc lisible
               compact: true,
               expand: false,
             ),
@@ -987,7 +968,16 @@ class _RewardsSheetState extends State<_RewardsSheet> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          EmojiIcon657(r['icon']?.toString(), size: 17.sp, color: _gold, fallback: Icons.add_rounded),
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: D667.tint(context, D667.amber.main),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            alignment: Alignment.center,
+            child: EmojiIcon657(r['icon']?.toString(), size: 17.sp, color: _gold, fallback: Icons.add_rounded),
+          ),
           SizedBox(width: 10.w),
           Expanded(
             child: Column(
@@ -1012,7 +1002,7 @@ class _RewardsSheetState extends State<_RewardsSheet> {
             text: '+$pts',
             fontSize: 14.sp,
             fontWeight: FontWeight.w800,
-            color: _gold,
+            color: D667.onTint(context, _gold),
           ),
         ],
       ),
@@ -1100,8 +1090,8 @@ class _RewardsSheetState extends State<_RewardsSheet> {
       expand: false,
       builder: (context, scroll) => Container(
         decoration: BoxDecoration(
-          color: AppColors.scaffold(context),
-          borderRadius: BorderRadius.vertical(top: Radius.circular(22.r)),
+          color: D667.page(context),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(D667.rSheet)),
         ),
         child: Column(
           children: [
@@ -1123,14 +1113,13 @@ class _RewardsSheetState extends State<_RewardsSheet> {
   }
 
   Widget _sectionTitle(BuildContext context, String title, String sub) {
+    // 667 — titre de section des accueils (Poppins 21).
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        PoppinsText(
-          text: title,
-          fontSize: 17.sp,
-          fontWeight: FontWeight.w800,
-          color: AppColors.textPrimary(context),
+        Padding(
+          padding: const EdgeInsets.only(left: 4, top: 6),
+          child: Text(title, style: T661.title(context, 21)),
         ),
         if (sub.isNotEmpty) ...[
           SizedBox(height: 2.h),
@@ -1147,12 +1136,12 @@ class _RewardsSheetState extends State<_RewardsSheet> {
           margin: EdgeInsets.symmetric(horizontal: 3.w),
           padding: EdgeInsets.symmetric(vertical: 12.h, horizontal: 6.w),
           decoration: BoxDecoration(
-            color: AppColors.card(context),
-            borderRadius: BorderRadius.circular(14.r),
+            color: D667.card(context),
+            borderRadius: BorderRadius.circular(D667.rInfo + 6),
             border: accent
                 ? Border.all(color: _gold.withValues(alpha: 0.5), width: 1.2)
                 : null,
-            boxShadow: AppColors.cardShadow(context),
+            boxShadow: D667.cardShadow(context, _gold),
           ),
           child: Column(
             children: [
@@ -1162,7 +1151,7 @@ class _RewardsSheetState extends State<_RewardsSheet> {
                 text: value,
                 fontSize: 16.sp,
                 fontWeight: FontWeight.w800,
-                color: accent ? _gold : AppColors.textPrimary(context),
+                color: accent ? D667.onTint(context, _gold) : AppColors.textPrimary(context),
               ),
               SizedBox(height: 2.h),
               InterText(
@@ -1201,9 +1190,9 @@ class _RewardsSheetState extends State<_RewardsSheet> {
     return Container(
       padding: EdgeInsets.all(14.w),
       decoration: BoxDecoration(
-        color: AppColors.card(context),
-        borderRadius: BorderRadius.circular(16.r),
-        boxShadow: AppColors.cardShadow(context),
+        color: D667.card(context),
+        borderRadius: BorderRadius.circular(D667.rInfo + 6),
+        boxShadow: D667.cardShadow(context, _gold),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1247,7 +1236,7 @@ class _RewardsSheetState extends State<_RewardsSheet> {
               text: 'pawpoints_bonus_active'.trParams({'pct': '$_bonusPct'}),
               fontSize: 11.sp,
               fontWeight: FontWeight.w600,
-              color: _gold,
+              color: D667.onTint(context, _gold),
             ),
           ],
         ],
@@ -1275,9 +1264,9 @@ class _RewardsSheetState extends State<_RewardsSheet> {
       margin: EdgeInsets.only(bottom: 8.h),
       padding: EdgeInsets.all(10.w),
       decoration: BoxDecoration(
-        color: AppColors.card(context),
-        borderRadius: BorderRadius.circular(14.r),
-        boxShadow: AppColors.cardShadow(context),
+        color: D667.card(context),
+        borderRadius: BorderRadius.circular(D667.rInfo + 6),
+        boxShadow: D667.cardShadow(context, _gold),
       ),
       child: Row(
         children: [
@@ -1326,14 +1315,14 @@ class _RewardsSheetState extends State<_RewardsSheet> {
             child: Container(
               padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 6.h),
               decoration: BoxDecoration(
-                color: free ? const Color(0xFFE02F68) : AppColors.softTint(_gold, 0.15),
+                color: free ? D667.pawfollow.onTint : D667.tint(context, _gold),
                 borderRadius: BorderRadius.circular(10.r),
               ),
               child: OneLine657(child: InterText(
                 text: value,
                 fontSize: 11.sp,
                 fontWeight: FontWeight.w800,
-                color: free ? Colors.white : _gold,
+                color: free ? Colors.white : D667.onTint(context, _gold),
                 maxLines: 1,
               )),
             ),
@@ -1366,7 +1355,7 @@ class _RewardsSheetState extends State<_RewardsSheet> {
             child: ElevatedButton(
               onPressed: (claimed || !affordable || busy) ? null : () => _redeem(r),
               style: ElevatedButton.styleFrom(
-                backgroundColor: _gold,
+                backgroundColor: D667.amber.main,
                 disabledBackgroundColor: AppColors.textSecondary(context).withValues(alpha: 0.3),
                 padding: EdgeInsets.symmetric(horizontal: 10.w),
                 shape: RoundedRectangleBorder(
@@ -1410,9 +1399,9 @@ class _RewardsSheetState extends State<_RewardsSheet> {
       margin: EdgeInsets.only(bottom: 8.h),
       padding: EdgeInsets.all(10.w),
       decoration: BoxDecoration(
-        color: AppColors.card(context),
-        borderRadius: BorderRadius.circular(14.r),
-        boxShadow: AppColors.cardShadow(context),
+        color: D667.card(context),
+        borderRadius: BorderRadius.circular(D667.rInfo + 6),
+        boxShadow: D667.cardShadow(context, _gold),
       ),
       child: Row(
         children: [
@@ -1470,7 +1459,7 @@ class _RewardsSheetState extends State<_RewardsSheet> {
             child: ElevatedButton(
               onPressed: (soldOut || !affordable || busy) ? null : () => _redeem(r),
               style: ElevatedButton.styleFrom(
-                backgroundColor: _gold,
+                backgroundColor: D667.amber.main,
                 disabledBackgroundColor: AppColors.textSecondary(context).withValues(alpha: 0.3),
                 padding: EdgeInsets.symmetric(horizontal: 10.w),
                 shape: RoundedRectangleBorder(
@@ -1507,10 +1496,10 @@ class _RewardsSheetState extends State<_RewardsSheet> {
       margin: EdgeInsets.only(bottom: 8.h),
       padding: EdgeInsets.all(12.w),
       decoration: BoxDecoration(
-        color: AppColors.card(context),
-        borderRadius: BorderRadius.circular(14.r),
+        color: D667.card(context),
+        borderRadius: BorderRadius.circular(D667.rInfo + 6),
         border: reached ? Border.all(color: color.withValues(alpha: 0.5), width: 1.2) : null,
-        boxShadow: AppColors.cardShadow(context),
+        boxShadow: D667.cardShadow(context, _gold),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1609,7 +1598,7 @@ class _RewardsSheetState extends State<_RewardsSheet> {
             text: '+$pts',
             fontSize: 14.sp,
             fontWeight: FontWeight.w800,
-            color: _gold,
+            color: D667.onTint(context, _gold),
           ),
         ],
       ),
@@ -1758,9 +1747,9 @@ class _LeaderboardListState extends State<_LeaderboardList>
       margin: EdgeInsets.only(bottom: 8.h),
       padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
       decoration: BoxDecoration(
-        color: AppColors.card(context),
-        borderRadius: BorderRadius.circular(14.r),
-        boxShadow: AppColors.cardShadow(context),
+        color: D667.card(context),
+        borderRadius: BorderRadius.circular(D667.rInfo + 6),
+        boxShadow: D667.cardShadow(context, _gold),
         border: rank <= 3
             ? Border.all(color: _gold.withValues(alpha: 0.4), width: 1.2)
             : null,
@@ -1865,7 +1854,7 @@ class _LeaderboardListState extends State<_LeaderboardList>
             text: '$points',
             fontSize: 15.sp,
             fontWeight: FontWeight.w800,
-            color: _gold,
+            color: D667.onTint(context, _gold),
           ),
           SizedBox(width: 3.w),
           InterText(
@@ -1884,6 +1873,87 @@ class _LeaderboardListState extends State<_LeaderboardList>
       height: 40.w,
       color: AppColors.textSecondary(context).withValues(alpha: 0.2),
       child: Icon(Icons.person, size: 22.sp, color: AppColors.textSecondary(context)),
+    );
+  }
+}
+
+
+/// 667 (lot A) — mêmes 4 onglets, même ordre, même contrôleur ; la pastille
+/// or est dessinée par l'onglet choisi.
+class _GoldTabs667 extends StatelessWidget implements PreferredSizeWidget {
+  const _GoldTabs667();
+
+  static const Color _gold = Color(0xFFE28800);
+  static const Color _goldLight = Color(0xFFF09300);
+
+  @override
+  Size get preferredSize => const Size.fromHeight(kTextTabBarHeight);
+
+  @override
+  Widget build(BuildContext context) {
+    final TabController ctl = DefaultTabController.of(context);
+    Widget tab(int i, Widget child) => AnimatedBuilder(
+          animation: ctl.animation!,
+          builder: (context, _) {
+            final bool on = (ctl.animation!.value - i).abs() < 0.5;
+            return Tab(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+                decoration: on
+                    ? BoxDecoration(
+                        gradient: const LinearGradient(colors: <Color>[_goldLight, _gold]),
+                        borderRadius: BorderRadius.circular(20),
+                        boxShadow: <BoxShadow>[
+                          BoxShadow(color: _gold.withValues(alpha: 0.28), blurRadius: 10, offset: const Offset(0, 4)),
+                        ],
+                      )
+                    : null,
+                child: IconTheme.merge(
+                  data: IconThemeData(color: on ? D667.inkLight : D667.soft(context)),
+                  child: DefaultTextStyle.merge(
+                    style: TextStyle(
+                      color: on ? D667.inkLight : D667.soft(context),
+                      fontWeight: on ? FontWeight.w700 : FontWeight.w600,
+                    ),
+                    child: child,
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+    return TabBar(
+      isScrollable: true,
+      tabAlignment: TabAlignment.center,
+      dividerColor: Colors.transparent,
+      indicator: const BoxDecoration(),
+      splashBorderRadius: BorderRadius.circular(20),
+      labelPadding: const EdgeInsets.symmetric(horizontal: 2),
+      labelStyle: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700),
+      unselectedLabelStyle: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600),
+      tabs: [
+        tab(0, Text('pawspot_lb_city'.tr)),
+        tab(1, Text('pawspot_lb_country'.tr)),
+        tab(2, Text('pawspot_lb_europe'.tr)),
+        // v420 — onglet Récompenses à droite de Europe (Daniel).
+        // 657 — icône du kit à la place de l'émoji.
+        tab(
+          3,
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.card_giftcard_rounded, size: 16),
+              const SizedBox(width: 5),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text('pawpoints_rewards_title'.tr, maxLines: 1),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

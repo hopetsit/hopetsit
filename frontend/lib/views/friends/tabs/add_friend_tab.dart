@@ -4,6 +4,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -275,11 +276,11 @@ class _AddFriendTabState extends State<AddFriendTab>
                 width: 40.w,
                 height: 40.w,
                 decoration: BoxDecoration(
-                  color: AppColors.softTint(accent, 0.12),
+                  color: D667.tint(context, accent),
                   borderRadius: BorderRadius.circular(14.r),
                 ),
                 child:
-                    Icon(Icons.card_giftcard_rounded, color: accent, size: 20.sp),
+                    Icon(Icons.card_giftcard_rounded, color: D667.onTint(context, accent), size: 20.sp),
               ),
               SizedBox(width: 12.w),
               Expanded(
@@ -367,7 +368,7 @@ class _AddFriendTabState extends State<AddFriendTab>
   }) {
     final accent = widget.accent;
     return Material(
-      color: AppColors.softTint(accent, 0.08),
+      color: D667.tint(context, accent),
       borderRadius: BorderRadius.circular(16.r),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -377,7 +378,7 @@ class _AddFriendTabState extends State<AddFriendTab>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, color: accent, size: 20.sp),
+              Icon(icon, color: D667.onTint(context, accent), size: 20.sp),
               SizedBox(height: 5.h),
               OneLine657(alignment: Alignment.center, child: Text(
                 label,
@@ -386,7 +387,7 @@ class _AddFriendTabState extends State<AddFriendTab>
                 style: TextStyle(
                   fontSize: 10.5.sp,
                   fontWeight: FontWeight.w700,
-                  color: accent,
+                  color: D667.onTint(context, accent),
                 ),
               )),
             ],
@@ -488,8 +489,7 @@ class _AddFriendTabState extends State<AddFriendTab>
                     fontSize: 14.5.sp,
                     fontWeight: FontWeight.w700,
                     color: AppColors.textPrimary(context),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    maxLines: 2, // 667 — jamais coupé
                   ),
                   SizedBox(height: 4.h),
                   Align(

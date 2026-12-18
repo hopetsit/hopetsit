@@ -14,7 +14,8 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/ui661.dart';
-import 'package:hopetsit/widgets/one_line657.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/shared/widgets/home667_kit.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -265,39 +266,37 @@ class OwnerTrustRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Color tint = accent ?? AppColors.primaryColor;
-    return Container(
+    // 667 — trois garanties à même le fond, icône de la couleur de l'onglet
+    // (plus de cadre). Chacune garde ses mots entiers : sur un petit écran
+    // elles passent à la ligne, centrées (jamais « Annulatio-n »).
+    return Padding(
       key: const ValueKey<String>('owner_trust_row'),
-      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
-      decoration: BoxDecoration(
-        color: U661.surface(context),
-        borderRadius: BorderRadius.circular(14.r),
-        border: Border.all(color: AppColors.divider(context), width: 1),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: <Widget>[
-          for (int i = 0; i < items.length; i++) ...<Widget>[
-            if (i > 0) SizedBox(width: 6.w),
-            Expanded(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+      child: SizedBox(
+        width: double.infinity,
+        child: Wrap(
+          alignment: WrapAlignment.spaceEvenly,
+          runAlignment: WrapAlignment.center,
+          spacing: 10,
+          runSpacing: 6,
+          children: <Widget>[
+            for (final item in items)
+              Row(
+                mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  Icon(items[i].icon, size: 13.sp, color: tint),
-                  SizedBox(width: 4.w),
-                  Flexible(
-                    child: InterText(
-                      text: items[i].label,
-                      fontSize: 9.5.sp,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textSecondary(context),
-                      height: 1.15,
-                    ),
+                  Icon(item.icon, size: 15, color: D667.accent(context, tint)),
+                  const SizedBox(width: 4),
+                  Text(
+                    item.label,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: T661.caption(context, color: D667.soft(context))
+                        .copyWith(fontSize: 11.5, fontWeight: FontWeight.w600, height: 1.2),
                   ),
                 ],
               ),
-            ),
           ],
-        ],
+        ),
       ),
     );
   }
@@ -495,91 +494,49 @@ class OwnerProvidersEmpty extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool canWiden = widenLabel != null && onWiden != null;
+    // 667 — carte crème des maquettes : grand rond teinté, titre, phrase,
+    // « Publier mon annonce » plein, les autres gestes en pilules pâles.
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Container(
-          padding: EdgeInsets.fromLTRB(16.w, 22.h, 16.w, 16.h),
-          decoration: BoxDecoration(
-            color: U661.surface(context),
-            borderRadius: BorderRadius.circular(20.r),
-            border: Border.all(color: AppColors.divider(context), width: 1),
-            boxShadow: AppColors.cardShadow(context),
-          ),
+        Card661u(
+          accent: accent,
+          padding: const EdgeInsets.fromLTRB(18, 22, 18, 18),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               Center(
                 child: Container(
-                  width: 78.w,
-                  height: 78.w,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: <Color>[
-                        AppColors.paleTint(accent).withValues(alpha: 0.20),
-                        AppColors.paleTint(accent).withValues(alpha: 0.05),
-                      ],
-                    ),
-                  ),
-                  child: Icon(icon, size: 36.sp, color: accent),
+                  width: 76,
+                  height: 76,
+                  decoration: BoxDecoration(shape: BoxShape.circle, color: D667.tint(context, accent)),
+                  child: Icon(icon, size: 36, color: D667.accent(context, accent)),
                 ),
               ),
-              SizedBox(height: 14.h),
-              PoppinsText(
-                text: title,
-                fontSize: 15.sp,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary(context),
-                textAlign: TextAlign.center,
-              ),
-              SizedBox(height: 6.h),
-              InterText(
-                text: body,
-                fontSize: 12.5.sp,
-                fontWeight: FontWeight.w500,
-                color: AppColors.textSecondary(context),
-                textAlign: TextAlign.center,
-                height: 1.3,
-              ),
-              SizedBox(height: 16.h),
-              CustomButton(
-                title: primaryLabel,
-                bgColor: accent,
-                radius: 16.r,
-                onTap: onPrimary,
-              ),
+              const SizedBox(height: 14),
+              Text(title, textAlign: TextAlign.center, style: T661.title(context, 18)),
+              const SizedBox(height: 6),
+              Text(body, textAlign: TextAlign.center, style: T661.secondary(context)),
+              const SizedBox(height: 16),
+              Primary661(label: primaryLabel, accent: accent, onTap: onPrimary, height: 52, fontSize: 16),
               if (canWiden) ...<Widget>[
-                SizedBox(height: 10.h),
-                CustomButton(
-                  title: widenLabel!,
-                  bgColor: Colors.transparent,
-                  borderColor: accent,
-                  textColor: accent,
-                  radius: 16.r,
-                  height: 46.h,
-                  onTap: onWiden,
-                ),
+                const SizedBox(height: 10),
+                Secondary661(label: widenLabel!, accent: accent, height: 46, onTap: onWiden),
               ],
               if (zoneLabel != null && onZone != null) ...<Widget>[
-                SizedBox(height: 10.h),
-                CustomButton(
+                const SizedBox(height: 10),
+                Secondary661(
                   key: const ValueKey<String>('zone664_change'),
-                  title: zoneLabel!,
-                  bgColor: Colors.transparent,
-                  borderColor: accent,
-                  textColor: accent,
-                  radius: 16.r,
-                  height: 46.h,
+                  label: zoneLabel!,
+                  accent: accent,
+                  height: 46,
                   onTap: onZone,
                 ),
               ],
             ],
           ),
         ),
-        SizedBox(height: 12.h),
+        const SizedBox(height: D667.gap),
         OwnerInviteCard(
           title: inviteTitle,
           body: inviteBody,
@@ -612,81 +569,22 @@ class OwnerInviteCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Color tint = accent ?? AppColors.primaryColor;
-    final BorderRadius br = BorderRadius.circular(18.r);
-    return Material(
-      color: U661.surface(context),
-      borderRadius: br,
-      child: InkWell(
-        borderRadius: br,
-        onTap: () {
-          HapticFeedback.selectionClick();
-          onTap();
-        },
-        child: Container(
-          padding: EdgeInsets.fromLTRB(14.w, 14.h, 14.w, 14.h),
-          decoration: BoxDecoration(
-            borderRadius: br,
-            border: Border.all(color: AppColors.divider(context), width: 1),
-          ),
-          child: Row(
-            children: <Widget>[
-              Container(
-                width: 42.w,
-                height: 42.w,
-                decoration: BoxDecoration(
-                  color: AppColors.softTint(tint, 0.12),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  Icons.person_add_alt_1_rounded,
-                  size: 20.sp,
-                  color: tint,
-                ),
-              ),
-              SizedBox(width: 12.w),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    InterText(
-                      text: title,
-                      fontSize: 13.sp,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary(context),
-                    ),
-                    SizedBox(height: 3.h),
-                    InterText(
-                      text: body,
-                      fontSize: 11.sp,
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.textSecondary(context),
-                      height: 1.25,
-                    ),
-                    SizedBox(height: 6.h),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        Icon(Icons.ios_share_rounded, size: 13.sp, color: tint),
-                        SizedBox(width: 5.w),
-                        Flexible(
-                          child: OneLine657(child: InterText(
-                            text: ctaLabel,
-                            fontSize: 11.5.sp,
-                            fontWeight: FontWeight.w800,
-                            color: tint,
-                            maxLines: 1,
-                          )),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    // 667 — même gabarit que les rappels de l'accueil : case d'icône, titre,
+    // phrase, puis « Partager mon lien » en pilule pâle.
+    void go() {
+      HapticFeedback.selectionClick();
+      onTap();
+    }
+
+    return RemindCard667(
+      icon: Icons.person_add_alt_1_rounded,
+      accent: tint,
+      title: title,
+      body: body,
+      onTap: go,
+      actions: <Widget>[
+        Secondary661(label: ctaLabel, icon: Icons.ios_share_rounded, accent: tint, height: 46, onTap: go),
+      ],
     );
   }
 }
@@ -714,69 +612,31 @@ class OwnerAddPetCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Color tint = accent ?? AppColors.primaryColor;
-    final BorderRadius br = BorderRadius.circular(16.r);
-    return Material(
-      color: U661.surface(context),
-      borderRadius: br,
-      child: InkWell(
-        borderRadius: br,
-        onTap: () {
-          HapticFeedback.selectionClick();
-          onTap();
-        },
-        child: Container(
-          key: const ValueKey<String>('owner_add_pet_card'),
-          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
-          decoration: BoxDecoration(
-            borderRadius: br,
-            border: Border.all(color: tint.withValues(alpha: 0.35), width: 1),
+    // 667 — carte crème : case d'icône, titre Poppins, « Ajouter » en pilule
+    // pâle à droite ; toute la carte ouvre la fiche de l'animal.
+    void go() {
+      HapticFeedback.selectionClick();
+      onTap();
+    }
+
+    return Card661u(
+      key: const ValueKey<String>('owner_add_pet_card'),
+      accent: tint,
+      onTap: go,
+      padding: const EdgeInsets.all(18),
+      child: Row(
+        children: <Widget>[
+          IconTile667(icon: Icons.pets_rounded, accent: tint),
+          const SizedBox(width: 14),
+          Expanded(child: Text(title, style: T661.title(context, 16))),
+          const SizedBox(width: 10),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 140),
+            child: IntrinsicWidth(
+              child: Secondary661(label: ctaLabel, accent: tint, height: 44, onTap: go),
+            ),
           ),
-          child: Row(
-            children: <Widget>[
-              Container(
-                width: 32.w,
-                height: 32.w,
-                decoration: BoxDecoration(
-                  color: AppColors.softTint(tint, 0.12),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(Icons.pets_rounded, size: 17.sp, color: tint),
-              ),
-              SizedBox(width: 10.w),
-              Expanded(
-                child: InterText(
-                  text: title,
-                  fontSize: 12.sp,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary(context),
-                  height: 1.2,
-                ),
-              ),
-              SizedBox(width: 8.w),
-              Flexible(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Flexible(
-                      child: OneLine657(child: InterText(
-                        text: ctaLabel,
-                        fontSize: 11.5.sp,
-                        fontWeight: FontWeight.w800,
-                        color: tint,
-                        maxLines: 1,
-                      )),
-                    ),
-                    Icon(
-                      Icons.chevron_right_rounded,
-                      size: 18.sp,
-                      color: tint,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
+        ],
       ),
     );
   }

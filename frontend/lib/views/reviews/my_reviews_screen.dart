@@ -1,5 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/reviews/widgets/verified_review667.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -71,6 +73,7 @@ class MyReviewsScreen extends StatelessWidget {
           ),
         ],
       ),
+      barrierColor: D667.veilOf(context), // 667 — voile brun
     );
     if (ok != true) return;
     try {
@@ -297,6 +300,7 @@ class MyReviewsScreen extends StatelessWidget {
                     ],
                   ],
                 ),
+                VerifiedReview667(review), // 667
                 if (comment.isNotEmpty) ...[
                   SizedBox(height: 6.h),
                   InterText(

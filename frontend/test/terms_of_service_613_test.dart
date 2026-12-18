@@ -14,8 +14,8 @@ void main() {
     'pt': '48 horas',
   };
 
-  test('termsVersion passe à 2.4 (responsabilité individuelle, 15/10)', () {
-    expect(termsVersion, '2.4');
+  test('termsVersion passe à 2.5 (« Payer sur HoPetSit », 18/12 ; 2.4 = responsabilité individuelle, 15/10)', () {
+    expect(termsVersion, '2.5');
   });
 
   // 09/10/2026 — clause « Statut des prestataires, autorisations et obligations
@@ -49,10 +49,12 @@ void main() {
     });
   }
 
-  test('le français garde « wallet » (décision du 30/09)', () {
+  // 667 — Daniel, 15/12/2026 : « Portefeuille » en français partout dans
+  // l'app (remplace la décision du 30/09 qui gardait « wallet »).
+  test('le français dit « portefeuille », plus jamais « wallet »', () {
     final fr = termsOfServiceForLocale('fr');
-    expect(fr, contains('wallet du Petsitter'));
-    expect(fr, isNot(contains('portefeuille')));
+    expect(fr, contains('portefeuille du Petsitter'));
+    expect(fr, isNot(contains('wallet')));
   });
 
   test('ko / ja / pl retombent sur l\'anglais corrigé', () {

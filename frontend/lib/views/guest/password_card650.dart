@@ -8,15 +8,14 @@
 // pas d'ancien mot de passe. Drapeau LOCAL (aucune donnée serveur).
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:hopetsit/services/firebase_analytics_service.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/storage_keys.dart';
 import 'package:hopetsit/views/profile/change_password_screen.dart';
-import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/ui661.dart';
+import 'package:hopetsit/views/shared/widgets/home667_kit.dart';
 
 class PasswordTodo650 {
   static const String storageKey = 'need650_pwd_todo';
@@ -69,83 +68,38 @@ class CreatePasswordCard650 extends StatelessWidget {
     return Obx(() {
       PasswordTodo650.tick.value; // lecture réactive
       if (!PasswordTodo650.pendingForCurrentUser()) return const SizedBox.shrink();
-      final tint = AppColors.accentOn(context, AppColors.primaryColor);
-      final br = BorderRadius.circular(16.r);
+      void open() {
+        HapticFeedback.selectionClick();
+        FirebaseAnalyticsService.instance.logFunnel('need650_pwd_open');
+        if (onOpen != null) {
+          onOpen!();
+        } else {
+          Get.to(() => const ChangePasswordScreen(userType: 'pet_owner'));
+        }
+      }
+
+      // 667 — carte crème des maquettes : case d'icône (clé), titre, phrase,
+      // croix ronde en haut à droite, « Créer mon mot de passe » en pilule pâle.
       return Padding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-        child: Material(
-          color: U661.surface(context), // 662 — crème teintée du profil (kit), plus de blanc
-          borderRadius: br,
-          child: InkWell(
-            key: const Key('need650_pwd_card'),
-            borderRadius: br,
-            onTap: () {
-              HapticFeedback.selectionClick();
-              FirebaseAnalyticsService.instance.logFunnel('need650_pwd_open');
-              if (onOpen != null) {
-                onOpen!();
-              } else {
-                Get.to(() => const ChangePasswordScreen(userType: 'pet_owner'));
-              }
-            },
-            child: Container(
-              padding: EdgeInsets.fromLTRB(12.w, 10.h, 4.w, 10.h),
-              decoration: BoxDecoration(
-                borderRadius: br,
-                border: Border.all(color: tint.withValues(alpha: 0.45), width: 1.2),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 34.w,
-                    height: 34.w,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: AppColors.softTint(tint, 0.12),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(Icons.key_rounded, size: 18.sp, color: tint),
-                  ),
-                  SizedBox(width: 10.w),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        PoppinsText(
-                          text: 'need650_pwd_title'.tr,
-                          fontSize: 13.sp,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary(context),
-                          maxLines: 2,
-                        ),
-                        InterText(
-                          text: 'need650_pwd_sub'.tr,
-                          fontSize: 11.5.sp,
-                          color: AppColors.textSecondary(context),
-                          maxLines: 3,
-                        ),
-                        SizedBox(height: 2.h),
-                        InterText(
-                          text: 'need650_pwd_cta'.tr,
-                          fontSize: 12.sp,
-                          fontWeight: FontWeight.w800,
-                          color: tint,
-                          maxLines: 2,
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    key: const Key('need650_pwd_close'),
-                    tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-                    onPressed: PasswordTodo650.done,
-                    icon: Icon(Icons.close_rounded,
-                        size: 18.sp, color: AppColors.textSecondary(context)),
-                  ),
-                ],
-              ),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+        child: RemindCard667(
+          key: const Key('need650_pwd_card'),
+          icon: Icons.key_rounded,
+          accent: AppColors.primaryColor,
+          title: 'need650_pwd_title'.tr,
+          body: 'need650_pwd_sub'.tr,
+          onTap: open,
+          onClose: PasswordTodo650.done,
+          closeKey: const Key('need650_pwd_close'),
+          closeLabel: MaterialLocalizations.of(context).closeButtonTooltip,
+          actions: <Widget>[
+            Secondary661(
+              label: 'need650_pwd_cta'.tr,
+              accent: AppColors.primaryColor,
+              height: 46,
+              onTap: open,
             ),
-          ),
+          ],
         ),
       );
     });

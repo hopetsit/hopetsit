@@ -20,3 +20,27 @@ String labelColon655(String label, [String? languageCode]) {
   if (l == 'ja') return '$label：';
   return '$label: ';
 }
+
+/// 667 (ZOE, vu par PAM : « … » dans l'app en anglais) — un texte cité entre
+/// les guillemets de la langue : « … » en français (espaces insécables),
+/// “…” en anglais et en coréen, „…“ en allemand, „…” en polonais, 「…」 en
+/// japonais, «…» en espagnol, italien et portugais. Pure.
+String quote667(String text, [String? languageCode]) {
+  final String t = text.trim();
+  switch ((languageCode ?? '').toLowerCase().split(RegExp('[-_]')).first) {
+    case 'fr':
+      return '« $t »';
+    case 'de':
+      return '„$t“';
+    case 'pl':
+      return '„$t”';
+    case 'ja':
+      return '「$t」';
+    case 'es':
+    case 'it':
+    case 'pt':
+      return '«$t»';
+    default: // en, ko, et toute autre langue
+      return '“$t”';
+  }
+}

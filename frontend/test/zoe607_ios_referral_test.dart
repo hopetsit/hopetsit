@@ -115,6 +115,9 @@ void main() {
       'lib/views/auth/signup_wizard_screen.dart': 'c.referralCodeController',
       'lib/controllers/sign_up_controller.dart':
           "'referralCode': referralCodeController",
+      // 18/12 : l'accueil de la boutique (design 667) ouvre aussi l'écran Parrainage,
+      // même garde : on vérifie qu'il est gardé au lieu de l'ignorer.
+      'lib/views/boost/shop_home667.dart': 'MyReferralsScreen()',
     };
     entries.forEach((file, pattern) {
       test(file, () {
@@ -141,6 +144,7 @@ void main() {
         'lib/views/profile/widgets/profile_categories.dart',
         'lib/views/profile/my_referrals_screen.dart',
         'lib/routes/app_pages.dart', // route nommée : l'écran se garde lui-même
+        'lib/views/boost/shop_home667.dart', // gardé, contrôlé plus haut
       };
       final offenders = <String>[];
       for (final f in Directory('lib').listSync(recursive: true)) {

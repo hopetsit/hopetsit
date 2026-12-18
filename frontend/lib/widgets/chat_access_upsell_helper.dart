@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/data/network/api_exception.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/views/boost/coin_shop_screen.dart';
@@ -44,6 +45,7 @@ class ChatAccessUpsellHelper {
   static void _showUpsellDialog(BuildContext context) {
     showDialog(
       context: context,
+      barrierColor: D667.veilOf(context), // 667 — voile brun
       builder: (dialogContext) {
         final bool dark = Theme.of(dialogContext).brightness == Brightness.dark;
         return Dialog(

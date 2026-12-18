@@ -3,7 +3,10 @@
 // Mêmes textes, mêmes appels qu'avant (anciennes classes privées de
 // `owner_bookings_screen.dart`), rendues publiques pour la fiche.
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:hopetsit/views/booking/handover/handover_kit667.dart' show CodeBoxes667;
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/booking/widgets/booking667_kit.dart' show resaCardDecoration667;
+import 'package:hopetsit/views/shared/widgets/home667_kit.dart' show IconTile667;
 import 'package:hopetsit/widgets/ui661.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -15,7 +18,6 @@ import 'package:hopetsit/services/app_log655.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/views/booking/widgets/booking_actions0812.dart';
 import 'package:hopetsit/widgets/app_text.dart';
-import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/widgets/status0912.dart';
 
 /// Invitation à noter (propriétaire, service terminé). Au montage, vérifie si
@@ -74,12 +76,12 @@ class _ReviewPromptTile0812State extends State<ReviewPromptTile0812> {
       key: const ValueKey<String>('bh0812_review_done'),
       behavior: HitTestBehavior.opaque,
       onTap: () => _open(0),
+      // 667 — pilule pâle du rôle, sans contour (accueils v2).
       child: Container(
         padding: EdgeInsets.all(14.w),
         decoration: BoxDecoration(
-          color: G662.quiet(context, accent: green),
-          borderRadius: BorderRadius.circular(14.r),
-          border: Border.all(color: G662.line(context, accent: green)),
+          color: D667.tint(context, green),
+          borderRadius: BorderRadius.circular(D667.rInfo),
         ),
         child: Row(
           children: <Widget>[
@@ -112,22 +114,14 @@ class _ReviewPromptTile0812State extends State<ReviewPromptTile0812> {
       key: const ValueKey<String>('bh0812_review_prompt'),
       behavior: HitTestBehavior.opaque,
       onTap: () => _open(0),
+      // 667 — carte crème sans contour, ombre douce du rôle, titre Poppins.
       child: Container(
-        padding: EdgeInsets.all(16.w),
-        decoration: BoxDecoration(
-          color: G662.quiet(context),
-          borderRadius: BorderRadius.circular(14.r),
-          border: Border.all(color: G662.line(context)),
-        ),
+        padding: EdgeInsets.all(D667.pad),
+        decoration: resaCardDecoration667(context, AppColors.activeRoleAccent()),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            PoppinsText(
-              text: 'review_prompt_title'.tr,
-              fontSize: 14.sp,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary(context),
-            ),
+            Text('review_prompt_title'.tr, style: T661.title(context, 17)),
             SizedBox(height: 10.h),
             Row(
               children: List.generate(5, (i) {
@@ -139,7 +133,8 @@ class _ReviewPromptTile0812State extends State<ReviewPromptTile0812> {
                     child: Icon(
                       Icons.star_rounded,
                       size: 34.sp,
-                      color: G662.outline(context).withValues(alpha: 0.45),
+                      // 667 — étoile vide : or pâle OPAQUE (jamais un voile).
+                      color: D667.dark(context) ? const Color(0xFF6A4A12) : const Color(0xFFF7D489),
                     ),
                   ),
                 );
@@ -163,73 +158,50 @@ class _ReviewPromptTile0812State extends State<ReviewPromptTile0812> {
 /// l'animal). Une pression longue copie le code.
 class HandoverCodeTile0812 extends StatelessWidget {
   final String code;
-  const HandoverCodeTile0812({super.key, required this.code});
+
+  /// 667 — pendant la garde : le MÊME code, pour le retour.
+  final bool isReturn;
+  const HandoverCodeTile0812({super.key, required this.code, this.isReturn = false});
 
   @override
   Widget build(BuildContext context) {
     // 661 (PAM, 2e passe) — code de remise très lisible : carte du kit,
     // titre + explication, puis les 4 chiffres en GRAND, anthracite, sur un
     // fond neutre chaud (plus d'encadré rose). Pression longue = copie.
+    // 667 — carte crème sans contour (ombre douce du rôle), case d'icône
+    // teintée, titre Poppins ; les 4 chiffres en GRAND sur la teinte pâle.
+    final Color accent = AppColors.activeRoleAccent();
     return Container(
       key: const ValueKey<String>('bh0812_code_tile'),
-      padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 16.h),
-      decoration: BoxDecoration(
-        color: G662.surface(context),
-        borderRadius: BorderRadius.circular(U661.rCard),
-        border: Border.all(color: G662.line(context)),
-      ),
+      padding: const EdgeInsets.all(D667.pad),
+      decoration: resaCardDecoration667(context, accent),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Padding(
-                padding: EdgeInsets.only(top: 1.h),
-                child: Icon(Icons.key_rounded, color: G662.muted(context), size: 19.sp),
-              ),
-              SizedBox(width: 10.w),
+              IconTile667(icon: Icons.key_rounded, accent: accent, size: 36),
+              SizedBox(width: 12.w),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text('handover_owner_code_title'.tr, style: T661.bodyStrong(context)),
+                    Text((isReturn ? 'ret667_owner_title' : 'handover_owner_code_title').tr, style: T661.title(context, 17)),
                     SizedBox(height: 2.h),
-                    Text('handover_owner_code_desc'.tr, style: G662.caption(context)),
+                    Text((isReturn ? 'ret667_owner_desc' : 'handover_owner_code_desc').tr, style: G662.caption(context)),
                   ],
                 ),
               ),
             ],
           ),
           SizedBox(height: 14.h),
-          GestureDetector(
-            onLongPress: () {
-              Clipboard.setData(ClipboardData(text: code));
-              CustomSnackbar.showSuccess(
-                title: 'handover_owner_code_copied'.tr,
-                message: '',
-              );
-            },
-            child: Container(
-              width: double.infinity,
-              padding: EdgeInsets.symmetric(vertical: 14.h),
-              decoration: BoxDecoration(
-                color: G662.quiet(context),
-                borderRadius: BorderRadius.circular(U661.rButton),
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                code,
-                textAlign: TextAlign.center,
-                style: GoogleFonts.poppins(
-                  fontSize: 36,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 12,
-                  height: 1.1,
-                  color: U661.ink(context),
-                ).copyWith(fontFeatures: const <FontFeature>[FontFeature.tabularFigures()]),
-              ),
-            ),
+          // 667 — les 4 cases des maquettes. Plus de copie : le code se donne
+          // sur place, jamais dans le chat.
+          Semantics(
+            label: code.split('').join(' '),
+            excludeSemantics: true,
+            child: CodeBoxes667(digits: code, accent: accent),
           ),
         ],
       ),

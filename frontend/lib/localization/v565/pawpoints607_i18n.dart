@@ -81,7 +81,7 @@ const Map<String, Map<String, String>> pawpoints607I18n = <String, Map<String, S
     'help607_plush_names_4': 'Puppy',
     'help607_plush_names_5': 'Fox',
     'help607_plush_gold': 'Golden plushie',
-    'help607_plush_bonus': '• Each plushie: +20 PawPoints (two a day).\n• The golden plushie, rare (two per city per week): +200 PawPoints and 24 h of free PawBoost.\n• The full collection of 5: +500 PawPoints and the “Collector” badge.\n• 7 days in a row with a plushie: +200 PawPoints.',
+    'help607_plush_bonus': '• Each plushie: +20 PawPoints (two a day).\n• The golden plushie, rare (two per city per week): +200 PawPoints and 24 hours of free PawBoost.\n• The full collection of 5: +500 PawPoints and the “Collector” badge.\n• 7 days in a row with a plushie: +200 PawPoints.',
   },
   'es': <String, String>{
     'pp607_limit_each': 'cada vez',

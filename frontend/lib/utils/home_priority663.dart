@@ -31,6 +31,7 @@ import 'package:hopetsit/models/post_model.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:hopetsit/utils/provider_distance655.dart';
 import 'package:hopetsit/utils/km655.dart';
+import 'package:hopetsit/utils/service_day650.dart';
 import 'package:hopetsit/utils/slot663.dart';
 import 'package:hopetsit/utils/suivi661.dart' show pendingOffers661;
 import 'package:hopetsit/utils/ux651.dart' show MyApplication651, dateRange651;
@@ -429,6 +430,14 @@ class HomeNewRequest663 {
 /// Durée pendant laquelle une demande reste « nouvelle » (même fenêtre que la PawMap).
 const Duration kNewRequestFor663 = Duration(hours: 24);
 
+/// 667 — une demande « jour seul » dont le jour est passé (jour du calendrier de [now], sur l'appareil). Pure.
+bool dayOnlyPast667(PostModel p, DateTime now) {
+  final DateTime? start = p.startDate;
+  final String day = p.startDay.isNotEmpty ? p.startDay : (start == null ? '' : ServiceDay650.format(start.toUtc()));
+  if (day.isEmpty) return false;
+  return day.compareTo(ServiceDay650.format(now)) < 0;
+}
+
 /// Les nouvelles demandes à montrer, la plus proche dans le temps d'abord (départ le plus tôt ; une demande
 /// sans date passe après, la plus récemment signalée d'abord). Pure.
 ///   · [signals] : ce que le serveur signale (prévenu, ou ouverte à portée) ;
@@ -458,6 +467,10 @@ List<HomeNewRequest663> pickNewRequests663({
     final start = p.startDate;
     // Départ passé : plus rien à proposer (jour seul : on garde tout le jour même).
     if (start != null && !p.isDatesTbd && p.dayOnly != true && start.isBefore(now)) continue;
+    // 667 (essai Android, p_87) — jour seul : gardé le jour même SEULEMENT. Avant, rien ne l'écartait :
+    // une promenade du 17/12 restait « Nouveau » le 18/12 à 2 h (signal de moins de 24 h, et le serveur
+    // la sert encore 30 h après son minuit UTC). Jour du serveur (`startDay`), sinon le jour UTC écrit.
+    if (start != null && !p.isDatesTbd && p.dayOnly == true && dayOnlyPast667(p, now)) continue;
     out.add(HomeNewRequest663(post: p, signal: s));
   }
   DateTime? when(HomeNewRequest663 r) => r.post.isDatesTbd ? null : r.post.startDate;

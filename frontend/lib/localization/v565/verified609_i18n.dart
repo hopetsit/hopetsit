@@ -13,7 +13,7 @@ const Map<String, Map<String, String>> verified609I18n =
     'v609_verified_short': "Verified",
     'v609_filter_verified': "Verified only",
     'help609_verified_title': "Verified identity",
-    'help609_verified_body': "The blue check at the bottom right of a circle means the person had their ID checked by HoPetSit. It's not just a confirmed email. At the same price, verified members come first in \"Around me\", and the \"Verified only\" filter shows only them.",
+    'help609_verified_body': "The blue check at the bottom right of a circle means the person had their ID checked by HoPetSit. It's not just a confirmed email. At the same price, verified members come first in “Around me”, and the “Verified only” filter shows only them.",
   },
   'es': <String, String>{
     'v609_verified_short': "Verificado",

@@ -18,12 +18,10 @@
 //     l'appui long et « Comprendre la PawMap ».
 //   · [pawMap586LaunchCount]  — compteur des ouvertures (libellés montrés aux
 //     3 premières seulement).
-import 'package:hopetsit/utils/app_colors.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -35,6 +33,8 @@ import 'pawmap_walk_badge.dart' show pawFollowersLabel;
 import '../../../widgets/paw_button_kit.dart' show pawRoleGradient;
 import '../../../widgets/paw_icons.dart';
 import '../../../widgets/paw_tab_bar.dart' show PawNavRole, PawTabBarPalette, kPawTabBarPalettes;
+import 'pawmap_chrome667.dart';
+import 'pawmap_line667.dart';
 import 'pawmap_pins.dart';
 
 /// Nombre d'ouvertures de la PawMap mémorisé sur l'appareil ; `bump` à
@@ -927,93 +927,53 @@ class _SeePill extends StatelessWidget {
   final bool on;
   final VoidCallback onTap;
 
+  static (String, PawTone667) _look(String id) => switch (id) {
+        'friends' => (PawLine667.heart, PawTone667.pink),
+        'owners' => (PawLine667.users, PawTone667.orange),
+        'sitters' => (PawLine667.house, PawTone667.blue),
+        'walkers' => (PawLine667.footprints, PawTone667.green),
+        'places' => (PawLine667.cross, PawTone667.orange),
+        'pawspots' => (PawLine667.paw, PawTone667.gold),
+        'reports' => (PawLine667.alert, PawTone667.orange),
+        _ => (PawLine667.megaphone, PawTone667.blue),
+      };
+
+  // 667 (pack « trois rôles ») — case d'icône, nom, coche : mêmes teintes que
+  // « Ce que je vois ». Éteinte : sans coche et sans liseré coloré, jamais grise.
   @override
   Widget build(BuildContext context) {
     final bool dark = PawMapTheme.isDark(context);
-    final Color c = family.color;
-    // Pastille allumée : dégradé de la famille (PawSpots : noir, icône or) ;
-    // éteinte : contour à la couleur, fond teinté très pâle — jamais grise.
-    final Gradient? g = !on
-        ? null
-        : (family.dark
-            ? const LinearGradient(colors: [Color(0xFF40180B), PawMapLegend.ink])
-            : pawRoleGradient(c));
-    final Color fg = on
-        ? (family.dark ? PawMapLegend.gold : Colors.white)
-        : PawMapTheme.toneOn(context, family.dark ? PawMapLegend.ink : c);
-    return Semantics(
-      button: true,
-      toggled: on,
+    final (icon, tone) = _look(family.id);
+    final Color fg = PawChrome667.tone(tone, dark).$1;
+    return PawTap667(
+      key: ValueKey<String>('see_${family.id}'),
       label: family.labelKey.tr,
-      child: GestureDetector(
-        key: ValueKey<String>('see_${family.id}'),
-        behavior: HitTestBehavior.opaque,
-        onTap: () {
-          HapticFeedback.selectionClick();
-          onTap();
-        },
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeOut,
-          constraints: BoxConstraints(minHeight: 40.h),
-          padding: EdgeInsets.fromLTRB(5.w, 4.h, 10.w, 4.h),
-          decoration: BoxDecoration(
-            gradient: g,
-            color: on ? null : AppColors.softTint(c, dark ? 0.14 : 0.07),
-            borderRadius: BorderRadius.circular(14.r),
-            border: Border.all(
-              color: on
-                  ? Colors.white.withValues(alpha: 0.6)
-                  : (family.dark ? PawMapLegend.ink : c).withValues(alpha: 0.4),
-              width: 1.2,
-            ),
-            boxShadow: on
-                ? [
-                    BoxShadow(
-                      color: (family.dark ? PawMapLegend.ink : c)
-                          .withValues(alpha: 0.28),
-                      blurRadius: 10,
-                      offset: const Offset(0, 3),
-                    ),
-                  ]
-                : null,
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 28.w,
-                height: 28.w,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: on
-                      ? Colors.white.withValues(alpha: family.dark ? 0.12 : 0.22)
-                      : AppColors.paleTint(c).withValues(alpha: 0.14),
-                ),
-                child: Icon(family.icon, size: 16.sp, color: fg),
-              ),
-              SizedBox(width: 6.w),
-              Expanded(
-                child: Text(
-                  family.labelKey.tr,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: PawMapTheme.font(
-                      size: 12.5.sp, weight: FontWeight.w800, color: fg),
-                ),
-              ),
-              SizedBox(width: 4.w),
-              AnimatedSwitcher(
-                duration: const Duration(milliseconds: 160),
-                child: Icon(
-                  on ? Icons.check_rounded : Icons.add_rounded,
-                  key: ValueKey<bool>(on),
-                  size: 14.sp,
-                  color: fg,
-                ),
-              ),
-            ],
-          ),
+      toggled: on,
+      onTap: onTap,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 46),
+        padding: const EdgeInsets.fromLTRB(6, 5, 9, 5),
+        decoration: BoxDecoration(
+          color: on ? PawChrome667.tone(tone, dark).$2 : PawChrome667.tile(dark),
+          borderRadius: BorderRadius.circular(15),
+          border: Border.all(
+              color: on ? fg.withValues(alpha: 0.55) : PawChrome667.line(dark)),
         ),
+        child: Row(children: [
+          SizedBox(
+              width: 30, child: Center(child: PawLineIcon667(icon, color: fg, size: 19))),
+          const SizedBox(width: 4),
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(family.labelKey.tr,
+                  maxLines: 1,
+                  style: PawChrome667.text(dark, 13, weight: FontWeight.w700)),
+            ),
+          ),
+          if (on) PawLineIcon667(PawLine667.check, color: fg, size: 14, stroke: 3),
+        ]),
       ),
     );
   }
@@ -1057,7 +1017,17 @@ class PawMapDirectPill extends StatefulWidget {
     this.now,
     this.following = false,
     this.connecting = false,
+    this.dark,
+    this.booked,
   });
+
+  /// 667 — le direct d'une prestation réservée (« Rex est en direct ») quand MA
+  /// balade est coupée : la pilule ne dit pas « Direct coupé » à côté d'une
+  /// barre qui dit « En direct · Rex ».
+  final String? booked;
+
+  /// 667 — carte de nuit : pilule de nuit même si l'app est en thème clair.
+  final bool? dark;
 
   /// 607 — Balade lancée mais PAS ENCORE confirmée par le serveur : on
   /// n'affiche pas « En balade » (il ne voit rien), on dit « connexion… ».
@@ -1150,11 +1120,14 @@ class _PawMapDirectPillState extends State<PawMapDirectPill>
     );
     // v590 — handoff §3.4 : « Direct off » à l'arrêt, « En balade » en
     // direct (les cas « sans GPS » et « autre téléphone » gardent leur texte).
-    final bool greenLook = widget.live || widget.elsewhere;
+    final String? booked = widget.live ? null : widget.booked;
+    final bool greenLook = widget.live || widget.elsewhere || booked != null;
     final bool lit = widget.live && !widget.noGps && !widget.connecting;
     // La durée reste affichée : « En balade · 12 min ».
     final int dot = baseLabel.indexOf(' · ');
-    final String label = widget.live && widget.connecting
+    final String label = booked != null && !widget.elsewhere
+        ? booked
+        : widget.live && widget.connecting
         ? 'live607_connecting'.tr
         : lit
         ? 'pawmap590_on_walk'.tr +
@@ -1162,25 +1135,19 @@ class _PawMapDirectPillState extends State<PawMapDirectPill>
         : (!greenLook
             ? (widget.following ? 'pm605_live_title'.tr : 'pawmap590_direct_off'.tr)
             : baseLabel);
-    final Gradient gradient = !greenLook && widget.following
-        ? const LinearGradient(
-            colors: [Color(0xFFFE80A3), Color(0xFFC52259)],
-            begin: Alignment(-0.17, -1),
-            end: Alignment(0.17, 1),
-          )
+    // 667 (pack « trois rôles ») — pilule crème à l'arrêt (point rouge + mots),
+    // pleine et verte en direct, or quand le GPS manque, rose quand je suis
+    // quelqu'un. Jamais la couleur seule : le mot change aussi.
+    final bool dark = widget.dark ?? PawMapTheme.isDark(context);
+    final bool followOnly = !greenLook && widget.following;
+    final Color? fill = followOnly
+        ? PawChrome667.follow
         : !greenLook
-        ? const LinearGradient(
-            colors: [Color(0xFF3C1609), Color(0xFF210702)],
-            begin: Alignment(-0.17, -1),
-            end: Alignment(0.17, 1),
-          )
-        : LinearGradient(
-            colors: widget.noGps
-                ? const [Color(0xFFFBA117), PawMapDirectPill.amber]
-                : const [Color(0xFF1CBF5E), Color(0xFF077A38)],
-            begin: const Alignment(-0.17, -1),
-            end: const Alignment(0.17, 1),
-          );
+            ? null
+            : widget.noGps
+                ? const Color(0xFFB45F00)
+                : PawChrome667.start;
+    final Color fg = fill == null ? PawChrome667.ink(dark) : Colors.white;
     return Semantics(
       button: true,
       toggled: widget.live,
@@ -1194,39 +1161,15 @@ class _PawMapDirectPillState extends State<PawMapDirectPill>
           widget.onTap();
         },
         onLongPress: widget.onLongPress,
-        child: Container(
-          height: 34,
-          padding: const EdgeInsets.fromLTRB(11, 0, 5, 0),
-          decoration: BoxDecoration(
-            gradient: gradient,
-            borderRadius: BorderRadius.circular(17),
-            boxShadow: [
-              // Contour blanc 2 px (box-shadow 0 0 0 2px #fff).
-              const BoxShadow(color: Colors.white, spreadRadius: 2),
-              BoxShadow(
-                color: AppColors.shadow(0.28),
-                blurRadius: 12,
-                spreadRadius: -4,
-                offset: const Offset(0, 6),
-              ),
-            ],
-          ),
-          foregroundDecoration: BoxDecoration(
-            // Reflet intérieur en haut.
-            borderRadius: BorderRadius.circular(17),
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.center,
-              colors: [
-                Colors.white.withValues(alpha: 0),
-                Colors.white.withValues(alpha: 0),
-              ],
-            ),
-          ),
+        child: PawFloatPill667(
+          dark: dark,
+          fill: fill,
+          padding: EdgeInsets.fromLTRB(
+              13, 0, widget.live && widget.followers > 0 ? 7 : 13, 0),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Point : rouge à l'arrêt, blanc qui pulse (1,6 s) en direct.
+              // Point : rouge à l'arrêt, vert clair qui pulse (1,6 s) en direct.
               AnimatedBuilder(
                 animation: _breath,
                 builder: (ctx, _) {
@@ -1236,43 +1179,38 @@ class _PawMapDirectPillState extends State<PawMapDirectPill>
                     height: 9,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: greenLook || widget.following
-                          ? Colors.white
-                          : const Color(0xFFF5551A),
-                      boxShadow: lit
-                          ? [
-                              BoxShadow(
-                                color: Colors.white.withValues(alpha: 0.55 * (1 - t)),
-                                spreadRadius: 1 + 5 * t,
-                              ),
-                            ]
-                          : null,
+                      color: fill == null
+                          ? const Color(0xFFED432D)
+                          : (widget.noGps ? Colors.white : const Color(0xFF91FFB5)),
+                      boxShadow: [
+                        if (fill == null)
+                          const BoxShadow(color: Color(0x33F64028), spreadRadius: 4)
+                        else if (lit)
+                          BoxShadow(
+                            color: const Color(0xFF91FFB5)
+                                .withValues(alpha: 0.55 * (1 - t)),
+                            spreadRadius: 1 + 5 * t,
+                          ),
+                      ],
                     ),
                   );
                 },
               ),
-              const SizedBox(width: 7),
+              const SizedBox(width: 9),
               Flexible(
-                child: Padding(
-                  padding: EdgeInsets.only(
-                      right: widget.live && widget.followers > 0 ? 6 : 7),
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.poppins(
-                      color: Colors.white,
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.1,
-                    ),
-                  ),
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textScaler: TextScaler.noScaling,
+                  style: PawChrome667.text(dark, 12.5,
+                      weight: FontWeight.w700, color: fg),
                 ),
               ),
-              // v605 — je suis quelqu'un ET je partage : pastille violette.
+              // v605 — je suis quelqu'un ET je partage : pastille rose.
               if (greenLook && widget.following)
                 Padding(
-                  padding: const EdgeInsets.only(right: 6),
+                  padding: const EdgeInsets.only(left: 7),
                   child: Container(
                     key: const ValueKey<String>('pawmap_direct_following_dot'),
                     width: 12,
@@ -1284,39 +1222,41 @@ class _PawMapDirectPillState extends State<PawMapDirectPill>
                     ),
                   ),
                 ),
-              // v590 — « 👥 3 te suivent » dans une puce blanche.
+              // v590 — « 3 te suivent » dans une puce claire.
               if (widget.live && widget.followers > 0)
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: widget.onFollowersTap == null
-                      ? null
-                      : () {
-                          HapticFeedback.selectionClick();
-                          widget.onFollowersTap!();
-                        },
-                  child: Container(
-                  key: const ValueKey<String>('pawmap_direct_followers'),
-                  height: 24,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  // 657 — icône du kit à la place de l'émoji.
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    const Icon(Icons.group_rounded, size: 13, color: Color(0xFF077A38)),
-                    const SizedBox(width: 3),
-                    Text(
-                      pawFollowersLabel(widget.followers),
-                      style: GoogleFonts.poppins(
-                        color: Color(0xFF077A38),
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
+                Padding(
+                  padding: const EdgeInsets.only(left: 7),
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: widget.onFollowersTap == null
+                        ? null
+                        : () {
+                            HapticFeedback.selectionClick();
+                            widget.onFollowersTap!();
+                          },
+                    child: Container(
+                      key: const ValueKey<String>('pawmap_direct_followers'),
+                      height: 26,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFD8F6E5),
+                        borderRadius: BorderRadius.circular(13),
                       ),
+                      // 657 — icône du kit à la place de l'émoji.
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        const PawLineIcon667(PawLine667.users,
+                            size: 14, color: Color(0xFF057044)),
+                        const SizedBox(width: 4),
+                        Text(
+                          pawFollowersLabel(widget.followers),
+                          textScaler: TextScaler.noScaling,
+                          style: PawChrome667.text(false, 11,
+                              weight: FontWeight.w700, color: const Color(0xFF057044)),
+                        ),
+                      ]),
                     ),
-                  ]),
-                ),
+                  ),
                 ),
             ],
           ),

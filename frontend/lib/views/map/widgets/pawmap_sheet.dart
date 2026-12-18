@@ -24,6 +24,8 @@ import '../../../utils/app_colors.dart';
 import '../../../utils/pawmap_theme.dart';
 import 'paw_rail_button.dart';
 import 'pawmap_buttons.dart';
+import 'pawmap_chrome667.dart';
+import 'pawmap_line667.dart';
 import 'pawmap_pins.dart';
 
 /// Les trois crans de la feuille, en fraction de la hauteur disponible.
@@ -201,9 +203,8 @@ class _PawMapSheetState extends State<PawMapSheet> {
       decoration: hidden
           ? const BoxDecoration()
           : BoxDecoration(
-        color: PawMapTheme.panelOn(ctx),
-        borderRadius: BorderRadius.vertical(top: Radius.circular(26.r)),
-        border: Border.all(color: PawMapTheme.borderOn(ctx)),
+        color: PawChrome667.paper(PawMapTheme.isDark(ctx)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
         boxShadow: [
           BoxShadow(
             color: PawMapTheme.ink.withValues(alpha: 0.16),
@@ -231,10 +232,12 @@ class _PawMapSheetState extends State<PawMapSheet> {
                   padding: EdgeInsets.symmetric(horizontal: 30.w, vertical: 6.h),
                   child: Container(
                     key: const ValueKey<String>('pawmap_sheet_grip'),
-                    width: 44.w,
-                    height: 5.h,
+                    width: 40,
+                    height: 5,
                     decoration: BoxDecoration(
-                      color: PawMapTheme.accent,
+                      color: PawMapTheme.isDark(ctx)
+                          ? const Color(0xFF8A5F4A)
+                          : const Color(0xFFEBC5AE),
                       borderRadius: BorderRadius.circular(999),
                     ),
                   ),
@@ -269,9 +272,10 @@ class _PawMapSheetState extends State<PawMapSheet> {
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [
-                        PawMapTheme.panelOn(ctx).withValues(alpha: 0),
-                        PawMapTheme.panelOn(ctx),
-                        PawMapTheme.panelOn(ctx),
+                        PawChrome667.paper(PawMapTheme.isDark(ctx))
+                            .withValues(alpha: 0),
+                        PawChrome667.paper(PawMapTheme.isDark(ctx)),
+                        PawChrome667.paper(PawMapTheme.isDark(ctx)),
                       ],
                       stops: const [0.0, 0.22, 1.0],
                     ),
@@ -443,7 +447,7 @@ class PawMapEmptyCard extends StatelessWidget {
       key: const ValueKey<String>('pawmap_empty_card'),
       padding: EdgeInsets.all(12.w),
       decoration: BoxDecoration(
-        color: AppColors.softTint(color, PawMapTheme.isDark(context) ? 0.16 : 0.07),
+        color: PawMapTheme.softOn(context, color, PawMapTheme.isDark(context) ? 0.16 : 0.07),
         borderRadius: BorderRadius.circular(18.r),
         border: Border.all(color: color.withValues(alpha: 0.30)),
       ),
@@ -588,7 +592,7 @@ class PawMapDockRow extends StatelessWidget {
                     width: 40.w,
                     height: 40.w,
                     decoration: BoxDecoration(
-                      color: filled ? c : AppColors.softTint(c, dark ? 0.22 : 0.12),
+                      color: filled ? c : PawMapTheme.softOn(context, c, dark ? 0.22 : 0.12),
                       borderRadius: BorderRadius.circular(14.r),
                       border: filled ? null : Border.all(color: c.withValues(alpha: 0.35)),
                     ),
@@ -597,12 +601,14 @@ class PawMapDockRow extends StatelessWidget {
                         color: filled ? Colors.white : PawMapTheme.toneOn(context, c)),
                   ),
                   SizedBox(height: 6.h),
-                  Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: PawMapTheme.fontOn(context, size: 10.sp, weight: FontWeight.w700),
+                  // 667 — réduit plutôt que coupé (« Partager la… »).
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      style: PawMapTheme.fontOn(context, size: 10.sp, weight: FontWeight.w700),
+                    ),
                   ),
                 ],
               ),
@@ -622,7 +628,8 @@ class PawMapDockRow extends StatelessWidget {
               const Color(0xFF123B9C), onLayers),
           tile(
               'night',
-              nightMode ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+              // 667 — ouvre les trois choix : même dessin, de jour comme de nuit.
+              Icons.brightness_6_rounded,
               'pawmap_dock_night'.tr,
               nightMode ? PawMapTheme.accent : const Color(0xFF4B82FF),
               onNight),
@@ -638,7 +645,7 @@ class PawMapDockRow extends StatelessWidget {
       pill(id: 'layers', icon: Icons.layers_rounded, label: 'pawmap_dock_layers'.tr, onTap: onLayers),
       pill(
         id: 'night',
-        icon: nightMode ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+        icon: Icons.brightness_6_rounded,
         label: 'pawmap_dock_night'.tr,
         color: nightMode ? PawMapTheme.accent : null,
         onTap: onNight,
@@ -695,7 +702,7 @@ class PawMapCoach extends StatelessWidget {
   Widget build(BuildContext context) {
     final texts = ['pawmap_coach_1'.tr, 'pawmap_coach_2'.tr, 'pawmap589_coach_3'.tr];
     // v589 — la 3e bulle montre la roue « Options » en haut à droite.
-    final icons = [Icons.question_mark_rounded, Icons.view_column_rounded, Icons.settings_rounded];
+    const icons = [PawLine667.help, PawLine667.layers, PawLine667.settings];
     final last = step >= steps - 1;
     // La bulle se pose près de sa cible : haut-droite (« ? »), gauche (rail),
     // bas (feuille).
@@ -722,10 +729,10 @@ class PawMapCoach extends StatelessWidget {
               margin: EdgeInsets.symmetric(horizontal: 16.w),
               padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 12.h),
               decoration: BoxDecoration(
-                color: PawMapTheme.panelOn(context),
-                borderRadius: BorderRadius.circular(20.r),
-                border: Border.all(color: PawMapLegend.gold, width: 1.5),
-                boxShadow: PawMapTheme.pillShadow,
+                // 667 — carte crème du pack, case or et trait.
+                color: PawChrome667.paper(PawMapTheme.isDark(context)),
+                borderRadius: BorderRadius.circular(22),
+                boxShadow: PawChrome667.shade(PawMapTheme.isDark(context)),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -733,16 +740,7 @@ class PawMapCoach extends StatelessWidget {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Container(
-                        width: 40.w,
-                        height: 40.w,
-                        decoration: const BoxDecoration(
-                          color: PawMapLegend.ink,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(icons[step.clamp(0, 2)],
-                            color: PawMapLegend.gold, size: 20.sp),
-                      ),
+                      PawIconTile667(icons[step.clamp(0, 2)], PawTone667.gold, size: 40),
                       SizedBox(width: 10.w),
                       Expanded(
                         child: Padding(

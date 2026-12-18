@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
+import 'package:hopetsit/utils/server_error_message.dart' show displayError667;
 import 'package:hopetsit/data/network/api_client.dart';
 import 'package:hopetsit/data/network/api_endpoints.dart';
 import 'package:hopetsit/data/network/api_exception.dart';
@@ -174,7 +175,7 @@ class _IbanSetupScreenState extends State<IbanSetupScreen> {
     } on ApiException catch (e) {
       // 404 = pas encore de compte : formulaire vide, pas une erreur.
       if (e.statusCode != 404) {
-        _loadError = e.message.isNotEmpty ? e.message : 'iban_load_error'.tr;
+        _loadError = e.message.isNotEmpty ? displayError667(e.message) : 'iban_load_error'.tr; // 667
       }
     } catch (e, st) {
       AppLog655.warn('LOAD_FAILED', screen: 'iban_setup_screen', error: e, stack: st);

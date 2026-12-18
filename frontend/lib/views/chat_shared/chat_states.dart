@@ -1,11 +1,35 @@
 // v565 — états vide / chargement / erreur du chat (liste et discussion).
+import 'package:hopetsit/utils/server_error_message.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/chat_shared/chat667_kit.dart';
 import 'package:hopetsit/views/chat_shared/chat_theme.dart';
 import 'package:hopetsit/views/chat_shared/new_conversation_button.dart';
-import 'package:hopetsit/widgets/app_text.dart';
+import 'package:hopetsit/widgets/ui661.dart' show Secondary661;
+
+// 667 (PAM, 15/12) — même famille que les accueils v2 : case d'icône teintée
+// du rôle (coins 28), titre Poppins, texte brun, bouton pilule. Aucun gris.
+
+/// Grande case d'icône teintée du rôle (états vide / erreur).
+class _StateIcon667 extends StatelessWidget {
+  const _StateIcon667({required this.icon, required this.accent});
+  final IconData icon;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: 84,
+        height: 84,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: D667.tint(context, accent),
+          borderRadius: BorderRadius.circular(D667.rTile),
+        ),
+        child: Icon(icon, size: 38, color: D667.accent(context, accent)),
+      );
+}
 
 class ChatLoadingState extends StatelessWidget {
   const ChatLoadingState({super.key, required this.theme, this.label});
@@ -18,22 +42,27 @@ class ChatLoadingState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          SizedBox(
-            width: 28.w,
-            height: 28.w,
+          Container(
+            width: 56,
+            height: 56,
+            padding: const EdgeInsets.all(15),
+            decoration: BoxDecoration(
+              color: D667.tint(context, theme.accent),
+              shape: BoxShape.circle,
+            ),
             child: CircularProgressIndicator(
-              strokeWidth: 2.5,
+              strokeWidth: 2.6,
               valueColor: AlwaysStoppedAnimation<Color>(
-                theme.accentOn(context),
+                D667.accent(context, theme.accent),
               ),
             ),
           ),
           if (label != null) ...[
-            SizedBox(height: 12.h),
-            InterText(
-              text: label!,
-              fontSize: 12.sp,
-              color: AppColors.textSecondary(context),
+            const SizedBox(height: 14),
+            Text(
+              label!,
+              textAlign: TextAlign.center,
+              style: inter667(size: 14, weight: FontWeight.w500, color: D667.soft(context)),
             ),
           ],
         ],
@@ -83,33 +112,21 @@ class ChatEmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 72.w,
-              height: 72.w,
-              decoration: BoxDecoration(
-                color: theme.softTintStrong(context),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(icon, size: 34.sp, color: theme.accentOn(context)),
-            ),
-            SizedBox(height: 16.h),
-            PoppinsText(
-              text: title,
-              fontSize: 17.sp,
-              fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary(context),
+            _StateIcon667(icon: icon, accent: theme.accent),
+            const SizedBox(height: 18),
+            Text(
+              title,
               textAlign: TextAlign.center,
+              style: pop667(size: 21, color: D667.ink(context)),
             ),
-            SizedBox(height: 6.h),
-            InterText(
-              text: body,
-              fontSize: 13.sp,
-              color: AppColors.textSecondary(context),
+            const SizedBox(height: 8),
+            Text(
+              body,
               textAlign: TextAlign.center,
-              height: 1.4,
+              style: inter667(size: 15, color: D667.soft(context), height: 1.45),
             ),
             if (action != null && actionLabel != null) ...[
-              SizedBox(height: 22.h),
+              const SizedBox(height: 24),
               // v566 — grand bouton centré « Démarrer une conversation ».
               StartConversationButton(
                 theme: theme,
@@ -143,46 +160,39 @@ class ChatErrorState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: EdgeInsets.all(24.w),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              locked ? Icons.lock_outline_rounded : Icons.wifi_off_rounded,
-              size: 44.sp,
-              color: locked ? theme.accentOn(context) : AppColors.greyColor,
+            _StateIcon667(
+              icon: locked ? Icons.lock_outline_rounded : Icons.wifi_off_rounded,
+              accent: theme.accent,
             ),
-            SizedBox(height: 12.h),
-            InterText(
-              text: title,
-              fontSize: 15.sp,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary(context),
+            const SizedBox(height: 16),
+            Text(
+              title,
               textAlign: TextAlign.center,
+              style: pop667(size: 19, color: D667.ink(context)),
             ),
             if (detail.isNotEmpty) ...[
-              SizedBox(height: 6.h),
-              InterText(
-                text: detail,
-                fontSize: 11.sp,
-                // `textSecondary()` renvoie exactement greyText en clair.
-                color: AppColors.textSecondary(context),
+              const SizedBox(height: 6),
+              Text(
+                displayError667(detail), // 667 — jamais un texte technique
                 textAlign: TextAlign.center,
+                style: inter667(size: 13.5, color: D667.soft(context)),
               ),
             ],
-            SizedBox(height: 16.h),
-            OutlinedButton.icon(
-              onPressed: onRetry,
-              style: OutlinedButton.styleFrom(
-                foregroundColor: theme.accentOn(context),
-                side: BorderSide(color: theme.accentOn(context)),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(22.r),
-                ),
+            const SizedBox(height: 20),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 280),
+              child: Secondary661(
+                key: const ValueKey<String>('chat_retry667'),
+                label: 'chat_retry'.tr,
+                icon: Icons.refresh_rounded,
+                accent: theme.accent,
+                onTap: onRetry,
               ),
-              icon: Icon(Icons.refresh_rounded, size: 18.sp),
-              label: Text('chat_retry'.tr),
             ),
           ],
         ),

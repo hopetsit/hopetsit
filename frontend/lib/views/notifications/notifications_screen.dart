@@ -42,7 +42,10 @@ import 'package:hopetsit/widgets/custom_confirmation_dialog.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/localization/v565/fixes575_i18n.dart';
 import 'package:hopetsit/widgets/notification_card.dart';
-import 'package:hopetsit/widgets/paw_pattern_background.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/shared/widgets/bar667.dart';
+import 'package:hopetsit/views/shared/widgets/home667_kit.dart';
+import 'package:hopetsit/views/profile/widgets/profile_ui_kit.dart';
 import 'package:hopetsit/services/app_log655.dart';
 
 class NotificationsScreen extends StatefulWidget {
@@ -189,7 +192,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     return Container(
       padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 10.h + appBottomInset(context)),
       decoration: BoxDecoration(
-        color: AppColors.appBar(context),
+        color: D667.card(context),
         boxShadow: [
           BoxShadow(
             color: const Color(0xFF210702).withValues(alpha: 0.10),
@@ -204,8 +207,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             // 599 (BOB) — boutons du kit, pas de Material brut (garde lotd).
             child: PawButton(
               label: 'notif599_delete_n'.trParams({'n': '$n'}),
+              singleLine: true, // 18/12 (BOB) : une seule ligne, le texte rétrécit
               icon: Icons.delete_outline_rounded,
-              color: const Color(0xFFED5551),
+              color: _danger(context, solid: true),
               enabled: n > 0,
               height: 48.h,
               onTap: _deleteSelected,
@@ -215,6 +219,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           Expanded(
             child: PawButton(
               label: 'notif599_read_n'.trParams({'n': '$n'}),
+              singleLine: true, // 18/12 (BOB) : une seule ligne, le texte rétrécit
               icon: Icons.done_all_rounded,
               color: accent,
               enabled: n > 0 && hasUnread,
@@ -745,22 +750,25 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   /// chez un gardien ou un promeneur.
   Color get _accent655 => AppColors.activeRoleAccent();
 
+  /// 667 — rouge de suppression lisible (4,5) : plein sous du blanc, ou
+  /// écrit sur la carte (éclairci en sombre).
+  Color _danger(BuildContext context, {bool solid = false}) =>
+      solid || !D667.dark(context) ? const Color(0xFFB42318) : const Color(0xFFFFB4A8);
+
   @override
   Widget build(BuildContext context) {
     // v571 — audit lisibilité mode sombre : `grey700Color` (#414651) est
     // presque noir, illisible sur le fond sombre. On garde la valeur claire
     // à l'identique et on éclaircit seulement en sombre.
-    final bool isDark = Theme.of(context).brightness == Brightness.dark;
-    final Color bodyGrey =
-        isDark ? AppColors.textSecondaryDark : AppColors.grey700Color;
     return Scaffold(
-      backgroundColor: AppColors.scaffold(context),
-      appBar: AppBar(
-        elevation: 0,
-        scrolledUnderElevation: 0.5,
-        backgroundColor: AppColors.appBar(context),
-        surfaceTintColor: Colors.transparent,
-        iconTheme: IconThemeData(color: _accent655),
+      backgroundColor: D667.page(context),
+      // 667 (lot A) — barre du nouveau design : titre Poppins centré, icônes
+      // à l'encre, fond crème. Mêmes actions, même mode sélection.
+      appBar: bar667(
+        context,
+        _selecting
+            ? (_selected.length == 1 ? 'notif599_selected_one' : 'notif599_selected_n').trParams({'n': '${_selected.length}'}) // 667 — accord
+            : 'notifications_title'.tr,
         leading: _selecting
             ? IconButton(
                 tooltip: 'common_cancel'.tr,
@@ -768,14 +776,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 onPressed: _exitSelection,
               )
             : null,
-        title: PoppinsText(
-          text: _selecting
-              ? 'notif599_selected_n'.trParams({'n': '${_selected.length}'})
-              : 'notifications_title'.tr,
-          fontSize: 18.sp,
-          fontWeight: FontWeight.w700,
-          color: AppColors.textPrimary(context),
-        ),
         actions: [
           if (_selecting)
             Obx(() {
@@ -802,8 +802,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 child: InterText(
                   text: 'notifications_mark_all_read'.tr,
                   fontSize: 13.sp,
-                  fontWeight: FontWeight.w600,
-                  color: _accent655,
+                  fontWeight: FontWeight.w700,
+                  color: D667.accent(context, _accent655),
                 ),
               );
             }),
@@ -813,10 +813,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               return PopupMenuButton<String>(
                 tooltip: 'notif599_more'.tr,
                 icon: Icon(Icons.more_vert_rounded,
-                    color: _accent655),
+                    color: D667.ink(context)),
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16.r)),
-                color: AppColors.appBar(context),
+                color: D667.card(context),
                 onSelected: (v) {
                   if (v == 'select' && _c.notifications.isNotEmpty) {
                     _enterSelection(_c.notifications.first);
@@ -830,7 +830,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     value: 'select',
                     child: Row(children: [
                       Icon(Icons.checklist_rounded,
-                          size: 20.sp, color: _accent655),
+                          size: 20.sp, color: D667.accent(context, _accent655)),
                       SizedBox(width: 10.w),
                       Text('notif599_select'.tr,
                           style: TextStyle(
@@ -842,11 +842,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     value: 'delete_all',
                     child: Row(children: [
                       Icon(Icons.delete_sweep_outlined,
-                          size: 20.sp, color: const Color(0xFFED5551)),
+                          size: 20.sp, color: _danger(context)),
                       SizedBox(width: 10.w),
                       Text('notif599_delete_all'.tr,
-                          style: const TextStyle(
-                              color: Color(0xFFED5551),
+                          style: TextStyle(
+                              color: _danger(context),
                               fontWeight: FontWeight.w600)),
                     ]),
                   ),
@@ -857,8 +857,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         ],
       ),
       bottomNavigationBar: _selecting ? _selectionBar(context) : null,
-      body: PawPatternBackground(
-          color: AppColors.activeRoleAccent(),
+      body: HomeBackdrop667(
+          accent: _accent655,
           child: Obx(() {
         if (_c.isLoading.value && _c.notifications.isEmpty) {
           return Center(
@@ -871,7 +871,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   text: 'notifications_loading'.tr,
                   fontSize: 14.sp,
                   fontWeight: FontWeight.w500,
-                  color: bodyGrey,
+                  color: D667.soft(context),
                   textAlign: TextAlign.center,
                 ),
               ],
@@ -880,71 +880,27 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         }
 
         if (_c.errorMessage.value.isNotEmpty && _c.notifications.isEmpty) {
-          return Center(
-            child: Padding(
-              padding: EdgeInsets.all(24.w),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.error_outline_rounded,
-                    size: 48.sp,
-                    color: AppColors.textSecondary(context),
-                  ),
-                  SizedBox(height: 16.h),
-                  InterText(
-                    text: 'notifications_load_failed'.tr,
-                    fontSize: 14.sp,
-                    color: bodyGrey,
-                    textAlign: TextAlign.center,
-                  ),
-                  SizedBox(height: 16.h),
-                  TextButton(
-                    onPressed: _c.loadInitial,
-                    child: Text('common_refresh'.tr),
-                  ),
-                ],
-              ),
+          // 667 — page d'erreur du nouveau design (Rex), même « Actualiser ».
+          return SingleChildScrollView(
+            child: ProfileEmptyState(
+              icon: Icons.error_outline_rounded,
+              title: 'notifications_load_failed'.tr,
+              accent: _accent655,
+              error: true,
+              actionLabel: 'common_refresh'.tr,
+              onAction: _c.loadInitial,
             ),
           );
         }
 
         if (_c.notifications.isEmpty) {
-          return Center(
-            child: Padding(
-              padding: EdgeInsets.all(32.w),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Container(
-                    padding: EdgeInsets.all(24.w),
-                    decoration: BoxDecoration(
-                      color: AppColors.softTint(_accent655, 0.08),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.notifications_none_rounded,
-                      size: 56.sp,
-                      color: _accent655.withValues(alpha: 0.7),
-                    ),
-                  ),
-                  SizedBox(height: 24.h),
-                  InterText(
-                    text: 'notifications_empty_title'.tr,
-                    fontSize: 18.sp,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary(context),
-                    textAlign: TextAlign.center,
-                  ),
-                  SizedBox(height: 8.h),
-                  InterText(
-                    text: 'notifications_empty_subtitle'.tr,
-                    fontSize: 14.sp,
-                    color: bodyGrey,
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              ),
+          // 667 — page vide avec Rex, mêmes textes.
+          return SingleChildScrollView(
+            child: ProfileEmptyState(
+              icon: Icons.notifications_none_rounded,
+              title: 'notifications_empty_title'.tr,
+              message: 'notifications_empty_subtitle'.tr,
+              accent: _accent655,
             ),
           );
         }
@@ -1005,8 +961,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                           margin: EdgeInsets.only(right: 10.w),
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: checked ? accent : Colors.transparent,
-                            border: Border.all(color: accent, width: 2),
+                            color: checked ? AppColors.textFor(accent) : D667.card(context),
+                            border: Border.all(color: AppColors.textFor(accent), width: 2),
                           ),
                           child: checked
                               ? Icon(Icons.check_rounded,
@@ -1039,7 +995,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     alignment: Alignment.centerRight,
                     padding: EdgeInsets.symmetric(horizontal: 20.w),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFED5551),
+                      color: _danger(context, solid: true),
                       borderRadius: BorderRadius.circular(16.r),
                     ),
                     child: Semantics(

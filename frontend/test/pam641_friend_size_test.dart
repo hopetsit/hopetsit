@@ -441,10 +441,12 @@ void main() {
     // ignore: avoid_print
     print('641 diamètres mesurés (pt) : normale $normal, normale boostée '
         '$normalBoost, ami $friend, ami boosté $boosted');
-    expect(normal, closeTo(32, 0.75));
+    // 667 — disque 32 + liseré blanc 2 × 2,5 (pack « trois rôles »).
+    expect(normal, closeTo(37, 0.75));
     if (_on) {
       expect(friend, closeTo(40, 0.75));
-      expect(friend / normal >= 1.21 && friend / normal <= 1.29, isTrue,
+      // Décision de Daniel (641/642) : l'ami reste à 40, donc plus grand.
+      expect(friend / normal >= 1.05 && friend / normal <= 1.29, isTrue,
           reason: 'ratio ${friend / normal}');
       // boosté : jamais plus de +20 % d'une pastille normale à halo (43 pt)
       // (642 : le rond passe de 30 à 34 → 50,5 mesurés ; +15 % au 641)

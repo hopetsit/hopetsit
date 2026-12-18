@@ -186,6 +186,7 @@ PostPriceEstimate? estimatePostPrice({
   // ----- SITTER ---------------------------------------------------------
   // 628 (ZOE, 29/10/2026) — MÊME compte que le serveur (pricingEngine620
   // `dayCount`) : jours CALENDAIRES couverts, fin − début + 1 en UTC, ≥ 1.
+  // 667 — ne sert plus qu'aux visites et à la garderie (une garde : plus bas).
   // Avant : ceil(minutes / 1440) → une garde du 12/11 9 h au 14/11 9 h
   // comptait 2 jours alors que le serveur en facture 3.
   final int days = calendarDays628(start, realEnd);
@@ -217,7 +218,9 @@ PostPriceEstimate? estimatePostPrice({
   // pour TOUTES les prestations à la journée (garde, garderie, séjour) :
   //   · tarif d'une unité = tarif jour, sinon semaine ÷ 7, sinon mois ÷ 30,
   //     arrondi au centime ;
-  //   · unités = jours calendaires (nuits = jours − 1 chez le gardien) ;
+  //   · unités = jours de garde, donnés par le SERVEUR ; sinon la même règle
+  //     ici (667, « 2 jours partout » : [billedDays667]), le même nombre chez
+  //     le propriétaire et chez le gardien. Garderie : jours de présence ;
   //   · total = unités × tarif ; à partir de 7 unités, si le gardien a un
   //     tarif semaine d'au moins 3 × son tarif jour ET que c'est moins cher :
   //     semaines entières × tarif semaine + unités restantes × tarif jour.
@@ -237,7 +240,12 @@ PostPriceEstimate? estimatePostPrice({
     final bool sittersHome = (main == 'house_sitting' || main == 'pet_sitting') &&
         (post.houseSittingVenue == 'sitters_home' ||
             post.serviceLocation == 'at_sitter');
-    final int units = sittersHome ? math.max(1, days - 1) : days;
+    // 667 — garde : tranches de 24 h commencées, ou fin − début sans heure.
+    final int units = main == 'day_care'
+        ? days
+        : ServerBilling667.daysOf(post.id) ??
+            billedDays667(start, realEnd,
+                dayOnly: post.dayOnly, startDay: post.startDay, endDay: post.endDay, dateMode: post.dateMode);
     double brut = _round2(unitRate * units);
     String breakdown = units == 1
         ? '${'price_days_one'.tr} × ${_money(unitRate, currency)}'
@@ -282,6 +290,67 @@ int calendarDays628(DateTime start, DateTime? end) {
   final ed = DateTime.utc(e.year, e.month, e.day);
   if (ed.isBefore(sd)) return 1;
   return ed.difference(sd).inDays + 1;
+}
+
+/// 667 (Daniel, 17/12/2026 : « 2 jours partout ») — nombre de jours facturés
+/// d'une GARDE, même règle que `utils/dayRule667.js` du serveur :
+///   · avec des heures : tranches de 24 h commencées, 1 au minimum, à l'heure
+///     de l'horloge (un changement d'heure ne compte jamais un jour de plus) ;
+///   · sans heure : jour de fin − jour de début, 1 au minimum.
+/// Repli seulement : le nombre du serveur passe avant ([ServerBilling667]). Pure.
+int billedDays667(
+  DateTime start,
+  DateTime? end, {
+  bool? dayOnly,
+  String startDay = '',
+  String endDay = '',
+  String dateMode = '',
+}) {
+  if (end == null || !end.isAfter(start)) return 1;
+  bool utcMidnight(DateTime d) {
+    final u = d.toUtc();
+    return u.hour == 0 && u.minute == 0 && u.second == 0;
+  }
+
+  final ls = start.toLocal(), le = end.toLocal();
+  // « 8 h → 20 h » rempli d'office par l'app : ce n'est pas une heure choisie.
+  final bool filled = (dateMode == 'approx' || dayOnly == null) &&
+      ls.hour == 8 && ls.minute == 0 && le.hour == 20 && le.minute == 0;
+  if (dayOnly == true || filled || (dayOnly == null && utcMidnight(start) && utcMidnight(end))) {
+    DateTime day(String said, DateTime d) {
+      final p = DateTime.tryParse('${said}T00:00:00Z');
+      if (p != null) return p;
+      final x = filled ? d.toLocal() : d.toUtc();
+      return DateTime.utc(x.year, x.month, x.day);
+    }
+
+    return math.max(1, day(endDay, end).difference(day(startDay, start)).inDays);
+  }
+  final ws = DateTime.utc(ls.year, ls.month, ls.day, ls.hour, ls.minute);
+  final we = DateTime.utc(le.year, le.month, le.day, le.hour, le.minute);
+  return math.max(1, (we.difference(ws).inMinutes / 1440).ceil());
+}
+
+/// 667 — nombre facturé d'une demande, compté par le SERVEUR (`billing667` :
+/// `{ quantity, unit, rule }`). Une demande publiée avant la règle garde
+/// l'ancien compte : lui seul le sait. À nourrir dans `PostModel.fromJson`.
+class ServerBilling667 {
+  ServerBilling667._();
+  static final Map<String, int> _days = <String, int>{};
+
+  static void remember(String postId, dynamic billing) {
+    if (postId.isEmpty) return;
+    final dynamic q = billing is Map ? billing['quantity'] : null;
+    final dynamic u = billing is Map ? billing['unit'] : null;
+    if (q is num && q >= 1 && (u == 'day' || u == 'night')) {
+      _days[postId] = q.round();
+    } else {
+      _days.remove(postId);
+    }
+  }
+
+  static int? daysOf(String postId) => _days[postId];
+  static void reset() => _days.clear();
 }
 
 /// Arrondi au centime, comme `round2` du serveur.

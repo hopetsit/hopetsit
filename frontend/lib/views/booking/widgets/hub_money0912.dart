@@ -15,7 +15,10 @@ import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/ui661.dart';
 import 'package:get/get.dart';
 
+import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
+import 'package:hopetsit/utils/design667.dart' show D667, Scope667;
+import 'package:hopetsit/views/booking/widgets/booking667_kit.dart';
 import 'package:hopetsit/views/booking/widgets/booking_hub_view0812.dart';
 import 'package:hopetsit/views/booking/widgets/hub_requests664.dart' show HubRow664;
 import 'package:hopetsit/views/invoices/invoices_screen.dart';
@@ -63,6 +66,7 @@ Future<void> showHubMoney664(BuildContext context, String role) {
   final Hub0812Link invoices = hubInvoicesLink0912();
   return showModalBottomSheet<void>(
     context: context,
+    barrierColor: D667.veilOf(context), // 667 — voile brun
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
     builder: (ctx) {
@@ -76,33 +80,25 @@ Future<void> showHubMoney664(BuildContext context, String role) {
               l.onTap();
             },
           );
-      return Container(
+      // 667 — feuille crème, coins hauts 32, poignée pâle du rôle (Scope667 :
+      // les lignes du kit y sont crème elles aussi).
+      final Color accent = AppColors.roleAccent(role);
+      return Scope667(
+        child: Container(
         key: const ValueKey<String>('resa664_money_sheet'),
         constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.85),
-        decoration: BoxDecoration(
-          color: G662.bg(ctx),
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        ),
+        decoration: resaSheetDecoration667(ctx),
         child: SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(20, 12, 20, 20 + appBottomInset(ctx)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: G662.outline(ctx).withValues(alpha: 0.45),
-                    borderRadius: BorderRadius.circular(99),
-                  ),
-                ),
-              ),
+              ResaSheetHandle667(accent: accent),
               const SizedBox(height: 18),
               Semantics(
                 header: true,
-                child: Text('resa664_money'.tr, style: T661.screenTitle(ctx).copyWith(fontSize: 20)),
+                child: Text('resa664_money'.tr, style: T661.title(ctx, 21)),
               ),
               const SizedBox(height: 14),
               row(
@@ -114,20 +110,45 @@ Future<void> showHubMoney664(BuildContext context, String role) {
             ],
           ),
         ),
+      ),
       );
     },
   );
 }
 
+/// 667 — l'accès « Paiements et factures » sur l'en-tête dégradé de la page
+/// Réservations : pilule blanche translucide, même clé, même feuille.
+ResaHeaderPill667 hubMoneyHeaderPill667(Hub0812Link link) => ResaHeaderPill667(
+      key: ValueKey<String>('m0912_header_${link.keyName}'),
+      icon: link.icon,
+      label: link.label,
+      onTap: link.onTap,
+    );
+
 /// Bouton libellé de l'en-tête (remplace l'icône seule).
 class HubMoneyHeaderButton0912 extends StatelessWidget {
-  const HubMoneyHeaderButton0912({super.key, required this.link, required this.accent});
+  const HubMoneyHeaderButton0912({
+    super.key,
+    required this.link,
+    required this.accent,
+    this.onGradient = false,
+  });
 
   final Hub0812Link link;
   final Color accent;
 
+  /// 667 — posé sur l'en-tête dégradé du rôle : pilule blanche translucide,
+  /// libellé blanc (même clé, même feuille).
+  final bool onGradient;
+
   @override
   Widget build(BuildContext context) {
+    if (onGradient) {
+      return KeyedSubtree(
+        key: ValueKey<String>('m0912_header_${link.keyName}'),
+        child: ResaHeaderPill667(icon: link.icon, label: link.label, onTap: link.onTap),
+      );
+    }
     // Au plus 46 % de la largeur : le titre « Réservations » garde sa place ;
     // le libellé tient sur deux lignes, et le texte agrandi est plafonné ici
     // comme l'est le titre de l'en-tête (la feuille, elle, suit le réglage).

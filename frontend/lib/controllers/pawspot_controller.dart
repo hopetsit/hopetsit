@@ -431,6 +431,8 @@ class PawSpotController extends GetxController {
     String mode = 'walk',
     // 611 — itinéraire vers un AMI : gratuit, destination vérifiée au serveur.
     String? friendId,
+    // 667 — itinéraire vers une PELUCHE du jour : gratuit aussi (Daniel 15/12), vérifié au serveur.
+    String? plushId,
   }) async {
     final api = Get.find<ApiClient>();
     final r = await api.get(
@@ -443,6 +445,7 @@ class PawSpotController extends GetxController {
         'mode': mode,
         'lang': (Get.locale?.languageCode ?? 'en'),
         if (friendId != null && friendId.isNotEmpty) 'friendId': friendId,
+        if ((friendId == null || friendId.isEmpty) && plushId != null && plushId.isNotEmpty) 'plushId': plushId,
       },
       requiresAuth: true,
     );

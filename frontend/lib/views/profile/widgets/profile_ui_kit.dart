@@ -1,9 +1,13 @@
 // v565 — points 26/33 : kit UI partagé par la page Profil et TOUTES ses
-// sous-pages (owner / sitter / walker). Style Apple minimaliste + « Paw
-// Buttons » : cartes groupées à coins 20, sans bordure, ombre très douce,
-// rangées séparées par un filet, chip d'icône teinté, chevron discret.
-// La couleur du rôle est passée en `accent` (owner orange #C92A12, sitter
-// bleu #2563EB, walker vert #16A34A).
+// sous-pages (owner / sitter / walker).
+//
+// 667 (PAM, 17/12/2026 — « design complet » de Daniel, 16/12) — habillage du
+// nouveau design : page crème et petites pattes pour les 3 rôles, titre centré,
+// une TUILE par rangée (case d'icône teintée, titre, chevron), champs en tuile
+// (libellé dedans), bouton plein en pilule, pages vides avec Rex. La couleur du
+// rôle est toujours passée en `accent`. Noms, paramètres, clés et rappels sont
+// ceux d'avant : ~70 fichiers s'en servent (profil, identité, argent).
+import 'package:hopetsit/utils/server_error_message.dart';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -11,7 +15,6 @@ import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
@@ -19,7 +22,9 @@ import 'package:hopetsit/utils/storage_keys.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/paw_button_kit.dart';
 import 'package:hopetsit/widgets/paw_icons.dart';
-import 'package:hopetsit/widgets/paw_pattern_background.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/shared/widgets/home667_kit.dart' show HomeBackdrop667;
+import 'package:hopetsit/widgets/rex667.dart';
 
 /// Couleur d'accent d'un rôle (owner / sitter / walker).
 Color profileAccentFor(String? role) {
@@ -67,39 +72,41 @@ class ProfileSectionTitle extends StatelessWidget {
   /// repère visuel, pas une animation qui attire l'œil.
   final bool animatedIcon;
 
-  const ProfileSectionTitle(this.text,
-      {super.key, this.icon, this.color, this.animatedIcon = false});
+  const ProfileSectionTitle(this.text, {super.key, this.icon, this.color, this.animatedIcon = false});
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.only(top: 18.h, bottom: 8.h, left: 6.w),
+      padding: EdgeInsets.only(top: 20.h, bottom: 10.h, left: 4.w, right: 4.w),
       child: Row(
         children: [
-          if (icon != null) ...[
-            animatedIcon
-                ? LiveSpeakerIcon(
-                    size: 16.sp,
-                    color: color ?? AppColors.textSecondary(context))
-                : Icon(icon,
-                    size: 14.sp,
-                    color: color ?? AppColors.textSecondary(context)),
-            SizedBox(width: 6.w),
+          // 667 — plus d'icône décorative devant le titre (maquette) ; le
+          // haut-parleur ANIMÉ du réglage « Son », demandé par Daniel, reste.
+          if (icon != null && animatedIcon) ...[
+            LiveSpeakerIcon(size: 18.sp, color: color ?? AppColors.textSecondary(context)),
+            SizedBox(width: 7.w),
           ],
           Expanded(
-            child: OneLine657(child: PoppinsText(
-              text: text.toUpperCase(),
-              fontSize: 11.sp,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.6,
-              color: AppColors.textSecondary(context),
-              maxLines: 1,
-            )),
+            child: Semantics(
+              header: true,
+              child: OneLine657(
+                child: Text(_sentence667(text), maxLines: 1, style: T661.title(context, 16.5.sp)),
+              ),
+            ),
           ),
         ],
       ),
     );
   }
+}
+
+/// Les anciens titres de section arrivent parfois en capitales : « IDENTITÉ »
+/// devient « Identité ». Un sigle court (« IBAN », « FAQ ») reste tel quel.
+String _sentence667(String t) {
+  final String s = t.trim();
+  if (s.length < 5 || s != s.toUpperCase() || s == s.toLowerCase()) return s;
+  if (!s.contains(' ') && s.length <= 5) return s;
+  return s[0] + s.substring(1).toLowerCase();
 }
 
 /// Une rangée de menu (icône teintée + titre + sous-titre + chevron /
@@ -129,36 +136,33 @@ class ProfileRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // v571 — audit mode sombre : les icônes de marque posées sur leur propre
-    // teinte à 12 % s'enfoncent dans la carte sombre (#008000 ≈ 3:1,
-    // #C92A12 ≈ 2,2:1). En sombre on éclaircit l'icône et on densifie un peu
-    // la pastille. Le rendu clair est inchangé.
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
-    final titleColor = danger
-        ? (isDark
-            ? Color.lerp(AppColors.errorColor, Colors.white, 0.35)!
-            : AppColors.errorColor)
-        : AppColors.textPrimary(context);
-    final Color iconColor =
-        isDark ? Color.lerp(color, Colors.white, 0.35)! : color;
+    final Color titleColor = danger
+        ? (isDark ? const Color(0xFFFFB4A8) : const Color(0xFFB42318))
+        : D667.ink(context);
+    final Color tone = danger ? AppColors.errorColor : color;
+    final Color iconColor = danger ? titleColor : D667.onTint(context, tone);
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+        // 44 pt de haut au moins, même sur un petit téléphone.
+        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 9.h.clamp(6.5, 12.0)),
         child: Row(
           children: [
             Container(
-              width: 36.w,
-              height: 36.w,
+              width: 38.w,
+              height: 38.w,
               decoration: BoxDecoration(
-                color: AppColors.softTint(color, isDark ? 0.18 : 0.12),
-                borderRadius: BorderRadius.circular(11.r),
+                color: D667.tint(context, tone),
+                borderRadius: BorderRadius.circular(13.r),
               ),
               child: Center(
-                child: pawIconAny(icon,
-                    size: 18.sp,
-                    color: iconColor,
-                    fill: iconColor.withValues(alpha: 0.18)),
+                child: pawIconAny(
+                  icon,
+                  size: 19.sp,
+                  color: iconColor,
+                  fill: iconColor.withValues(alpha: 0.16),
+                ),
               ),
             ),
             SizedBox(width: 12.w),
@@ -167,20 +171,18 @@ class ProfileRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  OneLine657(child: PoppinsText(
-                    text: title,
-                    fontSize: 14.sp,
-                    fontWeight: FontWeight.w600,
-                    color: titleColor,
-                    maxLines: 1,
-                  )),
+                  OneLine657(
+                    child: PoppinsText(
+                      text: title,
+                      fontSize: 14.5.sp,
+                      fontWeight: FontWeight.w600,
+                      color: titleColor,
+                      maxLines: 1,
+                    ),
+                  ),
                   if (subtitle != null && subtitle!.isNotEmpty) ...[
                     SizedBox(height: 2.h),
-                    InterText(
-                      text: subtitle!,
-                      fontSize: 11.sp,
-                      color: AppColors.textSecondary(context),
-                    ),
+                    InterText(text: subtitle!, fontSize: 12.sp, color: D667.soft(context), height: 1.3),
                   ],
                 ],
               ),
@@ -189,8 +191,7 @@ class ProfileRow extends StatelessWidget {
               SizedBox(width: 8.w),
               trailing!,
             ] else if (showChevron && onTap != null)
-              Icon(Icons.chevron_right_rounded,
-                  size: 20.sp, color: AppColors.textSecondary(context)),
+              Icon(Icons.chevron_right_rounded, size: 21.sp, color: D667.soft(context)),
           ],
         ),
       ),
@@ -198,7 +199,8 @@ class ProfileRow extends StatelessWidget {
   }
 }
 
-/// Carte blanche groupant plusieurs [ProfileRow] séparées par un filet.
+/// Groupe de rangées. 667 — chaque rangée est sa propre tuile (maquettes
+/// « compte », « finance », « réglages »), 8 pt d'écart, sans filet.
 class ProfileGroupCard extends StatelessWidget {
   final List<Widget> children;
   final EdgeInsetsGeometry? margin;
@@ -206,27 +208,27 @@ class ProfileGroupCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final rows = <Widget>[];
-    for (var i = 0; i < children.length; i++) {
-      rows.add(children[i]);
-      if (i < children.length - 1) {
-        rows.add(Divider(
-          height: 1,
-          thickness: 1,
-          indent: 62.w,
-          color: AppColors.divider(context).withValues(alpha: 0.6),
-        ));
-      }
-    }
-    return Container(
-      margin: margin ?? EdgeInsets.only(bottom: 6.h),
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: AppColors.card(context),
-        borderRadius: BorderRadius.circular(20.r),
-        boxShadow: AppColors.cardShadow(context),
+    final BorderRadius r = BorderRadius.circular(18.r);
+    return Padding(
+      padding: margin ?? EdgeInsets.only(bottom: 6.h),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < children.length; i++)
+            Padding(
+              padding: EdgeInsets.only(bottom: i == children.length - 1 ? 0 : 8.h),
+              child: SizedBox(
+                width: double.infinity,
+                child: Material(
+                  color: D667.card(context),
+                  borderRadius: r,
+                  clipBehavior: Clip.antiAlias,
+                  child: children[i],
+                ),
+              ),
+            ),
+        ],
       ),
-      child: Column(mainAxisSize: MainAxisSize.min, children: rows),
     );
   }
 }
@@ -246,40 +248,7 @@ class ProfileWideAction extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    final dark = Get.isDarkMode;
-    final labelColor = dark ? AppColors.textPrimary(context) : accent;
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: EdgeInsets.symmetric(vertical: 14.h, horizontal: 10.w),
-        decoration: BoxDecoration(
-          color: dark ? AppColors.softTint(accent, 0.18) : AppColors.softTint(accent, 0.10),
-          borderRadius: BorderRadius.circular(16.r),
-          border: Border.all(color: accent.withValues(alpha: dark ? 0.35 : 0.28), width: 1.1),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 18.sp, color: labelColor),
-            SizedBox(width: 8.w),
-            Flexible(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: InterText(
-                  text: label,
-                  fontSize: 13.sp,
-                  fontWeight: FontWeight.w700,
-                  color: labelColor,
-                  maxLines: 1,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Secondary661(label: label, icon: icon, accent: accent, onTap: onTap);
 }
 
 /// Scaffold commun des sous-pages du profil : barre claire, titre centré,
@@ -295,8 +264,8 @@ class ProfileSubPageScaffold extends StatelessWidget {
   final EdgeInsetsGeometry? padding;
   final Widget? floatingActionButton;
 
-  /// 661 (PAM, finition) — habillage du kit 661 : fond ivoire sans motif de
-  /// pattes, flèche et titre anthracite. Faux = rendu d'avant, inchangé.
+  /// 661 (PAM, finition). 667 — sans effet : toutes les sous-pages ont désormais
+  /// la page crème, le titre et la flèche à l'encre. Gardé pour ses appelants.
   final bool refined661;
 
   const ProfileSubPageScaffold({
@@ -324,29 +293,25 @@ class ProfileSubPageScaffold extends StatelessWidget {
     final content = scroll
         ? SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: padding ??
-                EdgeInsets.fromLTRB(
-                    16.w, 8.h, 16.w, 28.h + (bottom == null ? extraBottom : 0)),
+            padding:
+                padding ?? EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 28.h + (bottom == null ? extraBottom : 0)),
             child: body,
           )
         : Padding(padding: padding ?? EdgeInsets.zero, child: body);
-    final Color bg = refined661 ? U661.bg(context) : AppColors.scaffold(context);
-    final Color back = refined661 ? U661.ink(context) : accent;
+    U661.bg(context, accent: accent); // le kit 661 retient la couleur du profil
+    final Color bg = D667.page(context);
+    final Color back = D667.ink(context);
     final Widget safe = SafeArea(
-        top: false,
-        child: bottom == null
-            ? content
-            : Column(
-                children: [
-                  Expanded(child: content),
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(
-                        16.w, 8.h, 16.w, 12.h + extraBottom),
-                    child: bottom,
-                  ),
-                ],
-              ),
-      );
+      top: false,
+      child: bottom == null
+          ? content
+          : Column(
+              children: [
+                Expanded(child: content),
+                Padding(padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 12.h + extraBottom), child: bottom),
+              ],
+            ),
+    );
     return Scaffold(
       backgroundColor: bg,
       floatingActionButton: floatingActionButton,
@@ -363,20 +328,20 @@ class ProfileSubPageScaffold extends StatelessWidget {
                 onPressed: () => Navigator.of(context).maybePop(),
               )
             : null,
-        title: OneLine657(child: PoppinsText(
-          text: title,
-          fontSize: 17.sp,
-          fontWeight: refined661 ? FontWeight.w600 : FontWeight.w700,
-          color: refined661 ? U661.ink(context) : AppColors.textPrimary(context),
-          maxLines: 1,
-        )),
+        title: OneLine657(
+          child: PoppinsText(
+            text: title,
+            fontSize: 18.sp,
+            fontWeight: FontWeight.w700,
+            color: back,
+            maxLines: 1,
+          ),
+        ),
         actions: actions,
       ),
-      // 661 (Daniel 11/12) — le motif de pattes reste aussi en version
-      // « refined661 » (fond du kit : base chaude + motif discret).
-      body: refined661
-          ? Backdrop661(accent: accent, child: safe)
-          : PawPatternBackground(color: AppColors.activeRoleAccent(), child: safe),
+      // Daniel, 20/09 et 11/12 : jamais un fond uni — le même motif de petites
+      // pattes que les accueils.
+      body: HomeBackdrop667(accent: accent, child: safe),
     );
   }
 }
@@ -410,6 +375,7 @@ class ProfilePrimaryButton extends StatelessWidget {
       loading: loading,
       enabled: onTap != null,
       height: 52.h,
+      pill667: true,
     );
   }
 }
@@ -438,6 +404,7 @@ class ProfileSecondaryButton extends StatelessWidget {
       kind: PawButtonKind.secondary,
       enabled: onTap != null,
       height: 48.h,
+      pill667: true,
     );
   }
 }
@@ -462,7 +429,11 @@ class ProfileEmptyState extends StatelessWidget {
     this.actionLabel,
     this.onAction,
     this.error = false,
+    this.pose,
   });
+
+  /// 667 — pose de Rex (défaut : celle du rôle ; GPS pour une erreur).
+  final RexPose667? pose;
 
   @override
   Widget build(BuildContext context) {
@@ -473,32 +444,36 @@ class ProfileEmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 72.w,
-              height: 72.w,
-              decoration: BoxDecoration(
-                color: AppColors.softTint(c, 0.10),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(icon, size: 32.sp, color: c),
+            Rex667(
+              pose ??
+                  (error
+                      ? RexPose667.gps
+                      : rexOf667(
+                          identical(D667.of(accent), D667.sitter)
+                              ? 'sitter'
+                              : identical(D667.of(accent), D667.walker)
+                              ? 'walker'
+                              : 'owner',
+                        )),
+              size: MediaQuery.sizeOf(context).height < 700 ? 80 : 120,
             ),
             SizedBox(height: 14.h),
             PoppinsText(
               text: title,
-              fontSize: 16.sp,
+              fontSize: 18.sp,
               fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary(context),
+              color: D667.ink(context),
               textAlign: TextAlign.center,
-              maxLines: 2,
+              maxLines: 3,
             ),
             if (message != null && message!.isNotEmpty) ...[
               SizedBox(height: 6.h),
               InterText(
-                text: message!,
-                fontSize: 13.sp,
-                color: AppColors.textSecondary(context),
+                text: displayError667(message!), // 667 — jamais un texte technique
+                fontSize: 13.5.sp,
+                color: D667.soft(context),
                 textAlign: TextAlign.center,
-                maxLines: 4,
+                maxLines: 6,
                 height: 1.4,
               ),
             ],
@@ -523,34 +498,28 @@ class ProfileInfoBanner extends StatelessWidget {
   final IconData icon;
   final String text;
   final Color accent;
-  const ProfileInfoBanner({
-    super.key,
-    required this.icon,
-    required this.text,
-    required this.accent,
-  });
+  const ProfileInfoBanner({super.key, required this.icon, required this.text, required this.accent});
 
   @override
   Widget build(BuildContext context) {
+    final Color fg = D667.onTint(context, accent);
     return Container(
+      width: double.infinity,
       padding: EdgeInsets.all(14.w),
-      decoration: BoxDecoration(
-        color: AppColors.softTint(accent, 0.08),
-        borderRadius: BorderRadius.circular(16.r),
-      ),
+      decoration: BoxDecoration(color: D667.tint(context, accent), borderRadius: BorderRadius.circular(18.r)),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: accent, size: 20.sp),
+          Icon(icon, color: fg, size: 20.sp),
           SizedBox(width: 10.w),
           Expanded(
             child: InterText(
               text: text,
-              fontSize: 12.5.sp,
+              fontSize: 13.sp,
               fontWeight: FontWeight.w500,
-              color: AppColors.textPrimary(context),
+              color: D667.ink(context),
               height: 1.4,
-              maxLines: 6,
+              maxLines: 12,
             ),
           ),
         ],
@@ -559,8 +528,9 @@ class ProfileInfoBanner extends StatelessWidget {
   }
 }
 
-/// Champ de saisie « Apple » : libellé au-dessus, fond carte, coins 14.
-class ProfileInput extends StatelessWidget {
+/// Champ de saisie. 667 — une tuile : petit libellé DEDANS, texte dessous,
+/// liseré de la couleur du rôle quand on écrit. Toute la tuile est touchable.
+class ProfileInput extends StatefulWidget {
   final String label;
   final TextEditingController controller;
   final String? hint;
@@ -609,85 +579,132 @@ class ProfileInput extends StatelessWidget {
   });
 
   @override
+  State<ProfileInput> createState() => _ProfileInputState();
+}
+
+class _ProfileInputState extends State<ProfileInput> {
+  FocusNode? _own;
+  FocusNode get _node => widget.focusNode ?? (_own ??= FocusNode());
+  bool _focused = false;
+
+  @override
+  void dispose() {
+    _own?.dispose();
+    super.dispose();
+  }
+
+  void _touch() {
+    if (!widget.enabled) return;
+    if (widget.readOnly && widget.onTap != null) {
+      widget.onTap!();
+      return;
+    }
+    _node.requestFocus();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (label.isNotEmpty) ...[
-          InterText(
-            text: label,
-            fontSize: 12.5.sp,
-            fontWeight: FontWeight.w600,
-            color: AppColors.textSecondary(context),
+    const InputBorder none = InputBorder.none;
+    final bool label = widget.label.isNotEmpty;
+    final Color ink = widget.enabled ? D667.ink(context) : D667.soft(context);
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onFocusChange: (f) {
+        if (mounted && f != _focused) setState(() => _focused = f);
+      },
+      child: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onTap: _touch,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 54),
+          padding: EdgeInsets.fromLTRB(
+            widget.prefix == null ? 16.w : 6.w,
+            9.h,
+            widget.suffix == null ? 14.w : 4.w,
+            9.h,
           ),
-          SizedBox(height: 6.h),
-        ],
-        TextFormField(
-          controller: controller,
-          enabled: enabled,
-          autofocus: autofocus,
-          keyboardType: keyboardType,
-          obscureText: obscure,
-          maxLines: maxLines,
-          maxLength: maxLength,
-          validator: validator,
-          onChanged: onChanged,
-          textInputAction: textInputAction,
-          textCapitalization: textCapitalization,
-          inputFormatters: inputFormatters,
-          readOnly: readOnly,
-          onTap: onTap,
-          focusNode: focusNode,
-          style: TextStyle(
-            fontSize: 15.sp,
-            fontWeight: FontWeight.w500,
-            color: AppColors.textPrimary(context),
+          decoration: BoxDecoration(
+            // Désactivé : la case au repos, jamais un voile gris.
+            color: widget.enabled ? D667.card(context) : D667.quiet(context),
+            borderRadius: BorderRadius.circular(18.r),
+            border: Border.all(
+              color: _focused ? widget.accent : D667.line(context, AppColors.primaryColor),
+              width: _focused ? 1.6 : 1,
+            ),
           ),
-          decoration: InputDecoration(
-            hintText: hint,
-            counterText: '',
-            // 650d (ZOE) — message d'erreur sur 1 ligne par défaut : il sortait
-            // coupé (« Veuillez entrer un numéro de t… ») dans un champ étroit.
-            errorMaxLines: 5,
-            // Même règle pour le texte d'exemple : il passe à la ligne au lieu
-            // de finir en « … » (petits écrans, champs étroits).
-            hintMaxLines: 3,
-            hintStyle: TextStyle(
-              fontSize: 14.sp,
-              color: AppColors.textSecondary(context).withValues(alpha: 0.8),
-            ),
-            filled: true,
-            fillColor: AppColors.card(context),
-            prefixIcon: prefix,
-            suffixIcon: suffix,
-            contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14.r),
-              borderSide: BorderSide(color: AppColors.divider(context)),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14.r),
-              borderSide: BorderSide(color: AppColors.divider(context)),
-            ),
-            disabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14.r),
-              borderSide: BorderSide(color: AppColors.divider(context).withValues(alpha: 0.6)),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14.r),
-              borderSide: BorderSide(color: accent, width: 1.6),
-            ),
-            errorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14.r),
-              borderSide: const BorderSide(color: AppColors.errorColor),
-            ),
-            focusedErrorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14.r),
-              borderSide: const BorderSide(color: AppColors.errorColor, width: 1.6),
-            ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (label) ...[
+                Padding(
+                  padding: EdgeInsets.only(left: widget.prefix == null ? 0 : 10.w),
+                  child: InterText(
+                    text: widget.label,
+                    fontSize: 12.sp,
+                    fontWeight: FontWeight.w600,
+                    color: D667.soft(context),
+                    height: 1.25,
+                  ),
+                ),
+                SizedBox(height: 2.h),
+              ],
+              TextFormField(
+                controller: widget.controller,
+                enabled: widget.enabled,
+                autofocus: widget.autofocus,
+                keyboardType: widget.keyboardType,
+                obscureText: widget.obscure,
+                maxLines: widget.maxLines,
+                maxLength: widget.maxLength,
+                validator: widget.validator,
+                onChanged: widget.onChanged,
+                textInputAction: widget.textInputAction,
+                textCapitalization: widget.textCapitalization,
+                inputFormatters: widget.inputFormatters,
+                readOnly: widget.readOnly,
+                onTap: widget.onTap,
+                focusNode: _node,
+                cursorColor: widget.accent,
+                style: TextStyle(fontSize: 15.5.sp, fontWeight: FontWeight.w600, color: ink),
+                decoration: InputDecoration(
+                  isDense: true,
+                  hintText: widget.hint,
+                  counterText: '',
+                  // 650d (ZOE) — message d'erreur sur 1 ligne par défaut : il
+                  // sortait coupé dans un champ étroit. Même règle pour l'exemple.
+                  errorMaxLines: 5,
+                  hintMaxLines: 3,
+                  hintStyle: TextStyle(
+                    fontSize: 14.5.sp,
+                    fontWeight: FontWeight.w500,
+                    color: D667.soft(context),
+                  ),
+                  errorStyle: TextStyle(
+                    fontSize: 12.sp,
+                    fontWeight: FontWeight.w600,
+                    color: D667.dark(context) ? const Color(0xFFFFB4A8) : const Color(0xFFB42318),
+                  ),
+                  filled: false,
+                  prefixIcon: widget.prefix,
+                  prefixIconConstraints: BoxConstraints(minWidth: 38.w, minHeight: 30),
+                  suffixIcon: widget.suffix,
+                  suffixIconConstraints: BoxConstraints(minWidth: 40.w, minHeight: 30),
+                  contentPadding: EdgeInsets.symmetric(vertical: label ? 3.h : 8.h),
+                  border: none,
+                  enabledBorder: none,
+                  disabledBorder: none,
+                  focusedBorder: none,
+                  errorBorder: none,
+                  focusedErrorBorder: none,
+                ),
+              ),
+            ],
           ),
         ),
-      ],
+      ),
     );
   }
 }
@@ -700,15 +717,12 @@ class ProfileSheetHandle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Container(
-        width: 40.w,
-        height: 4.h,
+        width: 46,
+        height: 5,
         margin: EdgeInsets.only(top: 10.h, bottom: 14.h),
         decoration: BoxDecoration(
-          // v600 — poignée à la couleur du rôle (le beige à 50 % sur blanc
-          // se lisait gris).
-          color: AppColors.accentOn(context, AppColors.activeRoleAccent())
-              .withValues(alpha: 0.45),
-          borderRadius: BorderRadius.circular(2.r),
+          color: D667.slot(context, AppColors.activeRoleAccent()),
+          borderRadius: BorderRadius.circular(3),
         ),
       ),
     );
@@ -732,19 +746,21 @@ Future<T?> showProfileSheet<T>(
     enableDrag: isDismissible,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
+    barrierColor: D667.veilOf(context), // 667 — voile brun, jamais gris
     builder: (ctx) => Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
       child: Container(
         decoration: BoxDecoration(
-          color: backgroundColor ?? AppColors.scaffold(ctx),
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+          color: backgroundColor ?? D667.page(ctx),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(D667.rSheet)),
         ),
         // v567 — Samsung edge-to-edge : l'inset bas vaut 0 alors que la barre
         // système couvre le bas de la feuille → 48 px réservés sur Android.
         child: SafeArea(
           top: false,
           minimum: EdgeInsets.only(
-            bottom: (!kIsWeb &&
+            bottom:
+                (!kIsWeb &&
                     defaultTargetPlatform == TargetPlatform.android &&
                     MediaQuery.of(ctx).viewInsets.bottom == 0)
                 ? 48
@@ -756,7 +772,6 @@ Future<T?> showProfileSheet<T>(
     ),
   );
 }
-
 
 /// v578 — Petit haut-parleur ANIMÉ du profil (Daniel, 22/09).
 ///
@@ -774,8 +789,7 @@ class LiveSpeakerIcon extends StatefulWidget {
   State<LiveSpeakerIcon> createState() => _LiveSpeakerIconState();
 }
 
-class _LiveSpeakerIconState extends State<LiveSpeakerIcon>
-    with SingleTickerProviderStateMixin {
+class _LiveSpeakerIconState extends State<LiveSpeakerIcon> with SingleTickerProviderStateMixin {
   late final AnimationController _loop = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 2200),
@@ -797,10 +811,7 @@ class _LiveSpeakerIconState extends State<LiveSpeakerIcon>
         child: AnimatedBuilder(
           animation: _loop,
           builder: (BuildContext context, Widget? _) => CustomPaint(
-            painter: _LiveSpeakerPainter(
-              color: widget.color,
-              t: still ? 0.4 : _loop.value,
-            ),
+            painter: _LiveSpeakerPainter(color: widget.color, t: still ? 0.4 : _loop.value),
           ),
         ),
       ),
@@ -863,6 +874,5 @@ class _LiveSpeakerPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_LiveSpeakerPainter old) =>
-      old.t != t || old.color != color;
+  bool shouldRepaint(_LiveSpeakerPainter old) => old.t != t || old.color != color;
 }

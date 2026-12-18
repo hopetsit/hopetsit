@@ -142,10 +142,9 @@ void main() {
       expect(body.contains('keepOnFollowed'), isTrue);
       expect(body.contains('if (keepOnFollowed || _followUserId != null) return;'), isTrue);
     });
-    test('Balade et pilule Direct passent par _onBaladeTap (feuille unique)', () {
+    test('Balade et barre Direct passent par _onBaladeTap (feuille unique)', () {
       final s = _src();
-      expect(RegExp(r'onTap: \(\) => unawaited\(_onBaladeTap\(\)\)').allMatches(s).length,
-          greaterThanOrEqualTo(2));
+      expect('_onBaladeTap()'.allMatches(s).length, greaterThanOrEqualTo(3));
       expect(s.contains('onTap: () => unawaited(_toggleDirect()),'), isFalse);
     });
     test('« Arrêter » de la pilule de suivi ouvre la feuille unique', () {

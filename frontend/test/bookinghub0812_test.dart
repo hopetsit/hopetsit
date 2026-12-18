@@ -326,8 +326,8 @@ void main() {
       expect(find.byKey(const ValueKey<String>('bh0812_card_req1')), findsOneWidget);
       expect(find.text('Répondre à la demande'), findsOneWidget);
       // 664 — plus de phrase qui répète le bouton : le nom est sur la carte.
-      expect(find.text('Nouvelle demande'), findsOneWidget);
-      expect(find.text('Avec Camille Durand'), findsOneWidget);
+      expect(find.text('NOUVELLE DEMANDE'), findsOneWidget); // 667 — mot-clé du panneau (maquette `Demandes`)
+      expect(find.text('Rex avec Camille'), findsOneWidget);
       // 664 — un seul accès à l'argent, en haut ; « Mes candidatures » ici.
       expect(find.byKey(const ValueKey<String>('m0912_header_money')), findsOneWidget);
       await tester.scrollUntilVisible(

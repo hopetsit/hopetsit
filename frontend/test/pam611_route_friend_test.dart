@@ -135,4 +135,20 @@ void main() {
     await c.fetchDirections(from: const LatLng(1, 1), to: const LatLng(2, 2));
     expect(api.q!.containsKey('friendId'), isFalse);
   });
+
+  test('667 — vers une peluche : plushId envoyé (gratuit, Daniel 15/12) ; jamais avec un ami ; rien vers un lieu', () async {
+    Get.testMode = true;
+    Get.reset();
+    final api = _DirApi();
+    Get.put<ApiClient>(api);
+    final c = PawSpotController();
+    await c.fetchDirections(from: const LatLng(1, 1), to: const LatLng(2, 2), plushId: 'p667');
+    expect(api.q!['plushId'], 'p667');
+    expect(api.q!.containsKey('friendId'), isFalse);
+    await c.fetchDirections(from: const LatLng(1, 1), to: const LatLng(2, 2), friendId: 'cam123', plushId: 'p667');
+    expect(api.q!['friendId'], 'cam123');
+    expect(api.q!.containsKey('plushId'), isFalse);
+    await c.fetchDirections(from: const LatLng(1, 1), to: const LatLng(2, 2));
+    expect(api.q!.containsKey('plushId'), isFalse);
+  });
 }

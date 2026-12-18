@@ -66,6 +66,8 @@ import '../../../utils/storage_keys.dart';
 import 'package:hopetsit/services/app_log655.dart';
 import 'package:hopetsit/services/perf657.dart';
 
+import 'pawmap_line667.dart';
+
 /// v584 (25/09) — prénom court sous un rond au zoom rue : le premier mot,
 /// 12 caractères au plus (« dadaciao84+testwalker » débordait de l'étiquette
 /// sur les captures du parcours), puis « … ». Pure, testée.
@@ -81,8 +83,8 @@ class PawMapLegend {
   PawMapLegend._();
 
   static const Color owner = Color(0xFFE53715);
-  static const Color sitter = Color(0xFF2B6AFD);
-  static const Color walker = Color(0xFF078A3C);
+  static const Color sitter = Color(0xFF255BE0); // 667
+  static const Color walker = Color(0xFF058547); // 667
   static const Color pawFollow = Color(0xFFE02F68);
   static const Color boost = Color(0xFF1B50CC);
   static const Color gold = Color(0xFFFFB83F);
@@ -725,11 +727,12 @@ class PawMapPinPainter {
   /// Paw Premium (site : `crownBadge`) : pastille OR, bord encre 1,5,
   /// couronne encre.
   static void drawCrown(Canvas canvas, Offset center, double size) {
-    _badgeDisc(canvas, center, size, PawMapLegend.gold,
-        border: PawMapLegend.ink, shadowAlpha: 0.35);
+    // 667 — même couronne que les pastilles v2 : or, liseré blanc, trait brun.
+    _badgeDisc(canvas, center, size, PawPin639.gold, shadowAlpha: 0.3);
     final g = (size / 2).roundToDouble() + 2;
     drawSvg(canvas, PawGlyphs.crown,
-        Rect.fromCenter(center: center, width: g, height: g), PawMapLegend.ink);
+        Rect.fromCenter(center: center, width: g, height: g),
+        const Color(0xFF6A3106));
   }
 
   /// Œil barré (mode « visible par mes amis seulement »).
@@ -1602,8 +1605,16 @@ class PawMapPinPainter {
           ..isAntiAlias = true,
       );
     } else {
-      final inset = photoR * 0.42;
-      drawGlyph(canvas, _glyphFor(fallbackIcon), photoRect.deflate(inset),
+      // 667 — icône au trait du rôle, comme les pastilles v2.
+      PawLine667.paint(
+          canvas,
+          fallbackIcon == Icons.home_rounded
+              ? PawLine667.house
+              : fallbackIcon == Icons.directions_walk_rounded
+                  ? PawLine667.footprints
+                  : PawLine667.paw,
+          c,
+          photoR * 1.2,
           Colors.white);
     }
     if (dimmed) {
@@ -1722,13 +1733,6 @@ class PawMapPinPainter {
           break;
       }
     }
-  }
-
-  /// Glyphe vectoriel du site pour une icône de rôle (sinon patte).
-  static Path _glyphFor(IconData icon) {
-    if (icon == Icons.home_rounded) return PawGlyphs.role('sitter');
-    if (icon == Icons.directions_walk_rounded) return PawGlyphs.role('walker');
-    return PawGlyphs.paw();
   }
 
   static const double photoMargin = 22;
@@ -1932,15 +1936,16 @@ class PawMapPinPainter {
         blur: black ? 6 : 4,
         color: PawMapLegend.ink.withValues(alpha: black ? 0.4 : 0.25));
     final borderW = black ? 2.0 : 1.5;
-    canvas.drawRRect(rect, Paint()..color = black ? PawMapLegend.gold : tone);
+    // 667 — groupe de PawSpots : carré orange, chiffre blanc, liseré blanc.
+    canvas.drawRRect(rect, Paint()..color = black ? Colors.white : tone);
     canvas.drawRRect(rect.deflate(borderW),
-        Paint()..color = black ? PawMapLegend.ink : Colors.white);
+        Paint()..color = black ? const Color(0xFFD94E10) : Colors.white);
     drawText(
       canvas,
       label,
       c,
       black ? (label.length > 2 ? 11 : 13) : (label.length > 2 ? 10 : 12),
-      black ? PawMapLegend.gold : tone,
+      black ? Colors.white : tone,
     );
   }
 
@@ -2010,21 +2015,28 @@ class PawMapPinPainter {
   }
 
   static void paintPawSpotLabel(Canvas canvas,
-      {required String label, required double cx, required double top}) {
+      {required String label,
+      required double cx,
+      required double top,
+      bool dark = false}) {
+    // 667 (pack) — nom du lieu : pastille crème, encre brune ; l'inverse de nuit.
     _paintPill(canvas,
         text: label,
         cx: cx,
         top: top,
-        style: _pinStyle(10, FontWeight.w700, const Color(0xFFFFB031), height: 1.25),
+        style: _pinStyle(10, FontWeight.w700,
+            dark ? const Color(0xFFFFF7F0) : const Color(0xFF2B1712),
+            height: 1.25),
         height: 17.5,
-        padX: 7,
-        bg: const Color(0xFF210702),
-        border: const Color(0xFFF89E11),
-        borderW: 1.5,
-        shadowAlpha: 0.3,
+        padX: 8,
+        bg: dark ? const Color(0xFF38241F) : const Color(0xFFFFFAF1),
+        shadowAlpha: 0.25,
         maxWidth: 150);
   }
 
+  /// 667 (pack « trois rôles ») — goutte ORANGE, liseré blanc, patte au trait ;
+  /// PawSpot doré (validé) : goutte or, patte brune, éclat blanc. Même forme et
+  /// même pointe qu'avant.
   static void paintPawSpotDrop(Canvas canvas,
       {required String type, bool golden = false}) {
     final double w = golden ? PawMapLegend.spotGoldSize : PawMapLegend.spotSize;
@@ -2034,50 +2046,44 @@ class PawMapPinPainter {
     final tipY = m + w * 1.32;
     final c = Offset(m + r, tipY - r * math.sqrt2);
     final shape = spotDropPath(c, r);
-    // Halo or 7 px qui suit la forme (box-shadow 0 0 0 7px), bord adouci.
-    final halo = spotDropPath(c, r + 7 * k);
-    canvas.drawPath(
-        halo,
-        Paint()
-          ..color = const Color(0xFFF89E11).withValues(alpha: golden ? 0.28 : 0.22)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 0.8));
+    if (golden) {
+      // Halo or qui suit la forme.
+      canvas.drawPath(
+          spotDropPath(c, r + 6 * k),
+          Paint()
+            ..color = const Color(0xFFFFAE24).withValues(alpha: 0.30)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 0.8));
+    }
     cssShadow(canvas, shape,
-        dy: 6 * k,
-        blur: 12 * k,
-        spread: -4 * k,
-        color: PawMapLegend.ink.withValues(alpha: 0.55));
+        dy: 3 * k, blur: 7 * k, color: const Color(0x52482117));
     // Le dégradé tourne avec la goutte : 170° − 45° = 125° à l'écran.
     final box = Rect.fromCircle(center: c, radius: r);
-    canvas.drawPath(shape,
-        Paint()..color = golden ? Colors.white : const Color(0xFFF89E11));
-    final inner = spotDropPath(c, r - 2.5 * k);
+    canvas.drawPath(shape, Paint()..color = Colors.white);
     canvas.drawPath(
-        inner,
+        spotDropPath(c, r - 3 * k),
         Paint()
           ..shader = golden
               ? cssLinear(box, 125, const [
-                  Color(0xFFFFD58A),
-                  Color(0xFFF89E11),
-                  Color(0xFFBF6E00)
+                  Color(0xFFFFDFA4),
+                  Color(0xFFFFCA53),
+                  Color(0xFFF2A21C)
                 ], const [
                   0,
                   0.5,
                   1
                 ])
               : cssLinear(
-                  box, 125, const [Color(0xFF41180B), Color(0xFF210702)]));
-    drawGlyph(
-        canvas,
-        PawGlyphs.paw(),
-        Rect.fromCenter(center: c, width: 20 * k, height: 20 * k),
-        golden ? const Color(0xFF210702) : const Color(0xFFF89E11));
+                  box, 125, const [Color(0xFFFD6D1C), Color(0xFFF05712)]));
+    PawLine667.paint(canvas, PawLine667.paw, c, 21 * k,
+        golden ? const Color(0xFF532309) : Colors.white,
+        stroke: 2.2, fill: golden);
     if (golden) {
       // Éclat blanc liseré d'encre, en haut à droite (top −4, right −5).
       final s = 15 * k;
       final sc = Offset(c.dx + r + 5 * k - s / 2, c.dy - r - 4 * k + s / 2);
       final sb = Rect.fromCenter(center: sc, width: s, height: s);
       drawSvg(canvas, PawGlyphs.sparkle, sb, Colors.white);
-      drawSvg(canvas, PawGlyphs.sparkle, sb, const Color(0xFF210702),
+      drawSvg(canvas, PawGlyphs.sparkle, sb, const Color(0xFF532309),
           stroke: 1.2);
     }
   }
@@ -2118,6 +2124,10 @@ class PawMapPinPainter {
       double? boostPhase,
       String? mineLabel,
       int count = 1,
+      // 667 — nombre de CANDIDATS sur « Ma demande » (même à 1).
+      int candidates = 0,
+      // 667 — carte de nuit : étiquette brune, encre claire.
+      bool dark = false,
       // 09/12 (lot G) — couleur de la pastille (« Nouveau » : couleur du rôle).
       Color pillBg = PawMapLegend.ink}) {
     const m = 8.0;
@@ -2128,7 +2138,6 @@ class PawMapPinPainter {
     final bodyBottom = m + H - 1;
     final top = bodyBottom - h;
     final hasPrice = priceLabel != null && priceLabel.isNotEmpty;
-    final (light, dark) = priceBubbleColors('owner');
     TextPainter? tp;
     if (hasPrice) {
       tp = TextPainter(
@@ -2142,7 +2151,7 @@ class PawMapPinPainter {
     final double pad = hasPrice ? 9 : 7;
     final double w = pad + 14 + (hasPrice ? 4 + tp!.width : 0) + pad;
     final bodyRect = Rect.fromLTWH(cx - w / 2, top, w, h);
-    final body = RRect.fromRectAndRadius(bodyRect, const Radius.circular(9));
+    final body = RRect.fromRectAndRadius(bodyRect, const Radius.circular(13));
     if (boostPhase != null) {
       final s = 0.5 + 0.5 * math.sin(boostPhase * 2 * math.pi);
       canvas.drawRRect(
@@ -2157,21 +2166,24 @@ class PawMapPinPainter {
           spread: -4,
           color: PawMapLegend.ink.withValues(alpha: 0.5));
     }
-    canvas.drawRRect(body.inflate(2), Paint()..color = Colors.white);
+    // 667 (pack « trois rôles ») — disque orange au liseré blanc, maison ou
+    // empreintes au trait ; avec un prix, la même forme s'allonge.
     final tip = Path()
-      ..moveTo(cx - 6, bodyBottom + 1)
-      ..lineTo(cx + 6, bodyBottom + 1)
+      ..moveTo(cx - 6.5, bodyBottom + 1)
+      ..lineTo(cx + 6.5, bodyBottom + 1)
       ..lineTo(cx, bodyBottom + 8)
       ..close();
-    canvas.drawPath(tip, Paint()..color = dark);
+    canvas.drawPath(tip, Paint()..color = Colors.white);
+    canvas.drawRRect(body.inflate(2.5), Paint()..color = Colors.white);
     canvas.drawRRect(
-        body, Paint()..shader = cssLinear(bodyRect, 170, [light, dark]));
-    final icon = walking ? PawGlyphs.msWalk : PawGlyphs.msHome;
-    drawSvg(
+        body, Paint()..shader = cssLinear(bodyRect, 160, const [PawPin639.ownerLight, PawPin639.owner]));
+    PawLine667.paint(
         canvas,
-        icon,
-        Rect.fromLTWH(cx - w / 2 + pad, top + (h - 14) / 2, 14, 14),
-        Colors.white);
+        walking ? PawLine667.footprints : PawLine667.house,
+        Offset(cx - w / 2 + pad + 7, top + h / 2),
+        16,
+        Colors.white,
+        stroke: 2.4);
     if (tp != null) {
       tp.paint(canvas,
           Offset(cx - w / 2 + pad + 14 + 4, top + (h - tp.height) / 2));
@@ -2181,11 +2193,20 @@ class PawMapPinPainter {
           text: mineLabel,
           cx: cx,
           top: top - 17,
-          style: _pinStyle(10, FontWeight.w700, Colors.white),
+          // 667 — « Ma demande » : pastille crème, encre ; « Nouveau » garde
+          // la couleur du rôle.
+          style: _pinStyle(10, FontWeight.w700,
+              pillBg == PawMapLegend.ink && !dark
+                  ? const Color(0xFF2B1712)
+                  : Colors.white),
           height: 16,
           padX: 7,
-          bg: pillBg,
-          shadowAlpha: 0);
+          bg: pillBg != PawMapLegend.ink
+              ? pillBg
+              : dark
+                  ? const Color(0xFF38241F)
+                  : const Color(0xFFFFFAF1),
+          shadowAlpha: pillBg == PawMapLegend.ink ? 0.22 : 0);
     }
     if (boostPhase != null) {
       drawRocketBadge(canvas, Offset(cx - w / 2 - 1, bodyBottom - 2), 16);
@@ -2194,15 +2215,20 @@ class PawMapPinPainter {
     // s'empilent en paquet illisible ») — un GROUPE de demandes = une seule
     // bulle + pastille ENCRE au chiffre, posée DANS la marge de l'image (rien
     // ne dépasse sur la bulle voisine).
-    if (count > 1) {
-      final c = Offset(bodyRect.right - 2, top + 2);
+    final int badge = count > 1 ? count : candidates;
+    if (badge > 0 && (count > 1 || candidates > 0)) {
+      // Sous une étiquette, la pastille descend : elle ne couvre pas le texte.
+      final bool under = mineLabel != null && mineLabel.isNotEmpty;
+      final c = under
+          ? Offset(bodyRect.right + 3, top + 9.5)
+          : Offset(bodyRect.right - 2, top + 2);
       const r = 8.5;
       canvas.drawCircle(c, r + 1.5, Paint()..color = Colors.white);
-      canvas.drawCircle(c, r, Paint()..color = PawMapLegend.ink);
+      canvas.drawCircle(c, r, Paint()..color = const Color(0xFFEF2B69)); // 667
       final ctp = TextPainter(
         text: TextSpan(
-            text: count > 99 ? '99+' : '$count',
-            style: _pinStyle(count > 9 ? 8.5 : 10, FontWeight.w800, Colors.white)),
+            text: badge > 99 ? '99+' : '$badge',
+            style: _pinStyle(badge > 9 ? 8.5 : 10, FontWeight.w800, Colors.white)),
         textDirection: TextDirection.ltr,
         maxLines: 1,
       )..layout();
@@ -2916,10 +2942,14 @@ Offset pawFriendCorner641(Offset c, double r, int sx, int sy) {
   return Offset(c.dx + sx * d, c.dy + sy * d);
 }
 
-/// La coche « identité vérifiée » n'existe pas dans la maquette v2 : elle
-/// n'est plus dessinée sur la pastille (elle reste dans la fiche au toucher).
-/// `true` = la redessiner (petit rond bleu en bas à droite).
-const bool kPawPinVerified639 = false;
+/// La coche « identité vérifiée » : absente de la maquette v2 (639), demandée
+/// par Daniel le 17/12/2026 (pack « PawMap, trois rôles ») — rosace bleue sur
+/// blanc, en bas à droite, seulement quand le SERVEUR dit que l'identité est
+/// vérifiée. `false` = ne plus la dessiner.
+const bool kPawPinVerified639 = true;
+
+/// 667 — liseré blanc autour du disque (pack : 39 pt tout compris).
+const double kPawPinRim667 = 2.5;
 
 /// Images de l'onde PawFollow (1,8 s ÷ 6 = la minuterie 300 ms de la carte).
 const int kPawWaveSteps639 = 6;
@@ -2968,12 +2998,13 @@ const double kPawPinHaloR639 = 21.5;
 class PawPin639 {
   PawPin639._();
 
-  static const Color owner = Color(0xFFF5551A);
-  static const Color ownerLight = Color(0xFFFE9253);
-  static const Color sitter = Color(0xFF2B6AFD);
-  static const Color sitterLight = Color(0xFF77A1FF);
-  static const Color walker = Color(0xFF078A3C);
-  static const Color walkerLight = Color(0xFF39C973);
+  // 667 — couleurs du pack « trois rôles ».
+  static const Color owner = Color(0xFFE53715);
+  static const Color ownerLight = Color(0xFFFD6D1C);
+  static const Color sitter = Color(0xFF255BE0);
+  static const Color sitterLight = Color(0xFF468CFF);
+  static const Color walker = Color(0xFF058547);
+  static const Color walkerLight = Color(0xFF10AB63);
 
   static const Color boost = Color(0xFF215DEB);
   static const Color boostInk = Color(0xFF003D38);
@@ -2981,11 +3012,14 @@ class PawPin639 {
   static const Color friend = Color(0xFFFF86A9);
   static const Color heartA = Color(0xFFFC4C7E);
   static const Color heartB = Color(0xFFD42A62);
-  static const Color gold = Color(0xFFF09300);
-  static const Color goldInk = Color(0xFF6B3A00);
+  static const Color gold = Color(0xFFFFC83D); // 667 — couronne du pack
+  static const Color goldInk = Color(0xFF703400);
+  /// 667 — PawSpot actif : anneau doré et patte.
+  static const Color pawSpot = Color(0xFFFFA619);
+  static const Color pawSpotPaw = Color(0xFFFFBF24);
   static const Color live = Color(0xFFF85F1B);
   static const Color available = Color(0xFF21C162);
-  static const Color verified = Color(0xFF2B6AFD);
+  static const Color verified = Color(0xFF0973EB);
   static const Color note = Color(0xFFFFA721);
   static const Color noteInk = Color(0xFF3D2600);
 
@@ -3027,8 +3061,15 @@ class PawPin639 {
     }
   }
 
+  /// 667 — pictos au trait du pack : patte, maison, empreintes.
+  static String lineIcon(String r) => switch (r) {
+        'sitter' => PawLine667.house,
+        'walker' => PawLine667.footprints,
+        _ => PawLine667.paw,
+      };
+
   // Police figée des boutons de la carte (assets/pawsymbols) : pets / home /
-  // directions_walk — les mêmes pictos que la maquette.
+  // directions_walk — bulles de prix.
   static const IconData pets = IconData(0xe91d, fontFamily: 'PawSymbols');
   static const IconData home = IconData(0xe9b2, fontFamily: 'PawSymbols');
   static const IconData walk = IconData(0xe536, fontFamily: 'PawSymbols');
@@ -3052,6 +3093,8 @@ class PawPin639 {
         return follow;
       case PawHalo639.friend:
         return friend;
+      case PawHalo639.pawSpot:
+        return pawSpot;
       case PawHalo639.none:
         return const Color(0x00210702);
     }
@@ -3059,7 +3102,8 @@ class PawPin639 {
 }
 
 /// Le halo d'une pastille v2 — UN SEUL à la fois.
-enum PawHalo639 { none, boost, follow, friend }
+/// 667 — `pawSpot` : abonnement PawSpot actif (anneau doré 3 pt + patte).
+enum PawHalo639 { none, boost, follow, friend, pawSpot }
 
 /// Priorité inchangée (c'est [pickPhotoHalo] qui tranche) : suivi en direct
 /// → PawBoost → PawFollow → Ami. Le suivi en direct et PawFollow partagent
@@ -3069,6 +3113,7 @@ PawHalo639 pawHalo639({
   bool followed = false,
   bool pawFollow = false,
   bool isFriend = false,
+  bool pawSpot = false, // 667 — le dernier : ne remplace aucun autre signe
 }) {
   switch (pickPhotoHalo(
       boosted: boosted,
@@ -3084,7 +3129,7 @@ PawHalo639 pawHalo639({
       return PawHalo639.friend;
     case PawPhotoHalo.me:
     case PawPhotoHalo.none:
-      return PawHalo639.none;
+      return pawSpot ? PawHalo639.pawSpot : PawHalo639.none;
   }
 }
 
@@ -3133,6 +3178,8 @@ class PawPinSpec639 {
     this.caption = '',
     this.captionAbove = false,
     this.captionColor = const Color(0xFFB91D50),
+    this.price = false,
+    this.dark = false,
     this.photo,
     this.photoKey = '',
   })  : roles = pawPinRoles639(roles),
@@ -3172,6 +3219,10 @@ class PawPinSpec639 {
   final bool captionAbove;
   final Color captionColor;
 
+  /// 667 — l'étiquette est un PRIX (pastille crème, encre ; brune de nuit).
+  final bool price;
+  final bool dark;
+
   /// 01/12 (BOB, Daniel « pas ou très peu de photos de profil sur la PawMap » → « site et app ») :
   /// photo du membre DANS le disque (3 pt de la couleur du rôle restent autour) ; null = l'icône.
   final ui.Image? photo;
@@ -3186,7 +3237,7 @@ class PawPinSpec639 {
   String get key => 'pin639:${roles.map((r) => r[0]).join()}:h${halo.index}:'
       '${premium ? 1 : 0}${live ? 1 : 0}${available ? 1 : 0}'
       '${selected ? 1 : 0}${verified ? 1 : 0}:$scale:w$wave:'
-      '${captionAbove ? 'a' : 'b'}${captionColor.toARGB32()}:$caption'
+      '${captionAbove ? 'a' : 'b'}${captionColor.toARGB32()}${price ? (dark ? 'pn' : 'pj') : ''}:$caption'
       '${photo != null ? ':ph${md5.convert(utf8.encode(photoKey))}' : ''}';
 }
 
@@ -3204,7 +3255,7 @@ double pawPinCaptionR639(bool multi, {bool above = false}) =>
 /// centre du disque à des coordonnées ENTIÈRES — l'ancre tombe au pixel.
 ({double w, double h, double cx, double cy}) pawPinLayout639(PawPinSpec639 s) {
   // Étendues depuis le centre du disque, à l'échelle 1.
-  double side = 20, top = 19, bottom = 21;
+  double side = 22.5, top = 21.5, bottom = 23.5;
   if (s.multi) {
     bottom = 28;
     if (s.roles.length > 2) side = 25;
@@ -3228,17 +3279,21 @@ double pawPinCaptionR639(bool multi, {bool above = false}) =>
     side = math.max(side, 24.5);
     top = math.max(top, 24.5);
   }
-  if (s.premium) {
-    side = math.max(side, 24.5);
-    top = math.max(top, 24.5);
+  if (s.premium || s.halo == PawHalo639.pawSpot) {
+    side = math.max(side, 27);
+    top = math.max(top, 27);
   }
   if (s.available) {
     side = math.max(side, s.multi ? 23.5 : 20.5);
     bottom = math.max(bottom, 21.5);
   }
-  if (s.live || s.verified) {
+  if (s.live) {
     side = math.max(side, 21.5);
     bottom = math.max(bottom, 22.5);
+  }
+  if (s.verified) {
+    side = math.max(side, 25.5);
+    bottom = math.max(bottom, 25.5);
   }
   side *= s.scale;
   top *= s.scale;
@@ -3286,7 +3341,7 @@ Offset pawAvailableDotAt639(bool multi) =>
 /// Encombrement d'une pastille pour le placement (éviter les chevauchements) :
 /// le disque et son filet, rien d'autre.
 Rect pawPinBox639({bool halo = false}) => Rect.fromCircle(
-    center: Offset.zero, radius: halo ? kPawPinHaloR639 + 0.5 : 17);
+    center: Offset.zero, radius: halo ? kPawPinHaloR639 + 0.5 : kPawPinDiscR639 + kPawPinRim667);
 
 Path _circle639(Offset c, double r) =>
     Path()..addOval(Rect.fromCircle(center: c, radius: r));
@@ -3377,12 +3432,13 @@ void _paintHalo639(Canvas canvas, PawPinSpec639 s) {
   canvas.restore();
   canvas.drawCircle(
       Offset.zero, r, Paint()..color = c.withValues(alpha: 0x38 / 255));
+  final double ring = s.halo == PawHalo639.pawSpot ? 3 : 2;
   canvas.drawCircle(
       Offset.zero,
-      r - 1,
+      r - ring / 2,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2
+        ..strokeWidth = ring
         ..color = c);
   if (s.wave >= 0) {
     // Onde : 1 → 1,6, opacité .75 → 0, ease-out, 1,8 s.
@@ -3420,11 +3476,26 @@ void _paintPinBody639(Canvas canvas, PawPinSpec639 s) {
     canvas.restore();
   }
 
-  // Disque : ombre 0 1 3 .35, filet 0,5 pt .25, pleine couleur.
-  PawMapPinPainter.cssShadow(canvas, _circle639(Offset.zero, r),
-      dy: 1, blur: 3, color: const Color(0x59210702));
-  canvas.drawCircle(
-      Offset.zero, r + 0.5, Paint()..color = const Color(0x40210702));
+  // Disque. 667 (pack) : liseré blanc de 2,5 pt, ombre douce 0 3 6 brune. Avec
+  // une photo : le liseré passe DEDANS, l'anneau du rôle est dehors (comme
+  // « Moi » et Léa dans la maquette). Même encombrement dans les deux cas.
+  final bool withPhoto = s.photo != null;
+  final double outer = r + kPawPinRim667;
+  PawMapPinPainter.cssShadow(canvas, _circle639(Offset.zero, outer),
+      dy: 2, blur: 5, color: const Color(0x52482117));
+  canvas.drawCircle(Offset.zero, outer,
+      Paint()..color = withPhoto ? PawPin639.role(main) : Colors.white);
+  if (withPhoto && s.multi) {
+    final rectOut = Rect.fromCircle(center: Offset.zero, radius: outer);
+    for (var i = 1; i < s.roles.length; i++) {
+      canvas.drawArc(
+          rectOut,
+          -math.pi / 2 + i * 2 * math.pi / s.roles.length,
+          2 * math.pi / s.roles.length,
+          true,
+          Paint()..color = PawPin639.role(s.roles[i]));
+    }
+  }
   canvas.drawCircle(Offset.zero, r, Paint()..color = PawPin639.role(main));
   if (s.multi) {
     final int n = s.roles.length;
@@ -3436,9 +3507,9 @@ void _paintPinBody639(Canvas canvas, PawPinSpec639 s) {
   }
   final ui.Image? photo = s.photo;
   if (photo != null) {
-    // 01/12 — photo recadrée « cover » dans un rond de 13 pt, liseré blanc fin.
-    const double pr = r - 3;
-    canvas.drawCircle(Offset.zero, pr + 0.75, Paint()..color = Colors.white);
+    // 01/12 — photo recadrée « cover » ; 667 : 14 pt, liseré blanc 1,75.
+    const double pr = r - 2;
+    canvas.drawCircle(Offset.zero, pr + 1.75, Paint()..color = Colors.white);
     canvas.save();
     canvas.clipPath(Path()..addOval(Rect.fromCircle(center: Offset.zero, radius: pr)));
     final double iw = photo.width.toDouble(), ih = photo.height.toDouble();
@@ -3448,9 +3519,8 @@ void _paintPinBody639(Canvas canvas, PawPinSpec639 s) {
         Paint()..filterQuality = FilterQuality.medium);
     canvas.restore();
   } else {
-    PawMapPinPainter.drawIcon(canvas,
-        s.multi ? PawPin639.pets : PawPin639.icon(main), Offset.zero, 17,
-        Colors.white);
+    PawLine667.paint(canvas, s.multi ? PawLine667.paw : PawPin639.lineIcon(main),
+        Offset.zero, 19, Colors.white);
   }
 
   // Mini-pastilles des rôles (multi) : 12 pt, écart 3, sous le disque.
@@ -3463,8 +3533,8 @@ void _paintPinBody639(Canvas canvas, PawPinSpec639 s) {
       canvas.drawCircle(c, 8, Paint()..color = const Color(0x24210702));
       canvas.drawCircle(c, 7.5, Paint()..color = Colors.white);
       canvas.drawCircle(c, 6, Paint()..color = PawPin639.role(s.roles[i]));
-      PawMapPinPainter.drawIcon(
-          canvas, PawPin639.icon(s.roles[i]), c, 8, Colors.white);
+      PawLine667.paint(canvas, PawPin639.lineIcon(s.roles[i]), c, 8.5, Colors.white,
+          stroke: 2.8);
     }
   }
 
@@ -3473,7 +3543,7 @@ void _paintPinBody639(Canvas canvas, PawPinSpec639 s) {
     const c = Offset(-14.5, -14.5);
     _dot639(canvas, c, 6.5, Paint()..color = PawPin639.boost);
     PawMapPinPainter.drawSvg(canvas, PawGlyphs.rocket,
-        Rect.fromCenter(center: c, width: 9, height: 9), PawPin639.boostInk);
+        Rect.fromCenter(center: c, width: 9, height: 9), Colors.white); // 667
   } else if (s.halo == PawHalo639.friend) {
     const c = Offset(-14.5, -14.5);
     final rect = Rect.fromCircle(center: c, radius: 7.5);
@@ -3497,11 +3567,20 @@ void _paintPinBody639(Canvas canvas, PawPinSpec639 s) {
     canvas.restore();
   }
 
+  // 667 — PawSpot actif : patte dorée en haut à droite (à gauche si la
+  // couronne Premium occupe déjà la place).
+  if (s.halo == PawHalo639.pawSpot) {
+    final c = Offset(s.premium ? -15.5 : 15.5, -15.5);
+    _dot639(canvas, c, 8, Paint()..color = PawPin639.pawSpotPaw);
+    PawLine667.paint(canvas, PawLine667.paw, c, 11.5, const Color(0xFF532309),
+        stroke: 2, fill: true);
+  }
+
   // Couronne Premium, en haut à droite — par-dessus tout.
   if (s.premium) {
-    const c = Offset(14, -14);
-    _dot639(canvas, c, 7, Paint()..color = PawPin639.gold);
-    const double w = 8.4, h = 7;
+    const c = Offset(15.5, -15.5);
+    _dot639(canvas, c, 8, Paint()..color = PawPin639.gold);
+    const double w = 9.6, h = 8;
     final double x = c.dx - w / 2, y = c.dy - h / 2;
     const pts = <List<double>>[
       [0, 12], [27, 52], [50, 0], [73, 52], [100, 12], [88, 100], [12, 100],
@@ -3530,12 +3609,32 @@ void _paintPinBody639(Canvas canvas, PawPinSpec639 s) {
     _dot639(canvas, const Offset(13.5, 13.5), 3.5,
         Paint()..color = PawPin639.live);
   } else if (s.verified) {
-    const c = Offset(13.5, 13.5);
-    _dot639(canvas, c, 4.5, Paint()..color = PawPin639.verified);
-    PawMapPinPainter.drawSvg(canvas, PawGlyphs.check,
-        Rect.fromCenter(center: c, width: 7, height: 7), Colors.white,
-        stroke: 3.2);
+    drawVerifiedBadge667(canvas, const Offset(14.5, 14.5), 17);
   }
+}
+
+/// 667 — coche « identité vérifiée » du pack : rosace bleue, coche blanche, sur
+/// un rond blanc de [size] points.
+void drawVerifiedBadge667(Canvas canvas, Offset c, double size) {
+  PawMapPinPainter.cssShadow(canvas, _circle639(c, size / 2),
+      dy: 1, blur: 3, color: const Color(0x44102E6C));
+  canvas.drawCircle(c, size / 2, Paint()..color = Colors.white);
+  final double g = size * 0.94;
+  canvas.save();
+  canvas.translate(c.dx - g / 2, c.dy - g / 2);
+  canvas.scale(g / 24);
+  final List<String> parts = PawLine667.badgeCheck.split('m9 12');
+  final Path seal = PawSvgPath.parse(parts.first);
+  canvas.drawPath(seal, Paint()..color = PawPin639.verified);
+  canvas.drawPath(
+      PawSvgPath.parse('M8.6 12.2l2.3 2.3 4.6-4.8'),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.4
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..color = Colors.white);
+  canvas.restore();
 }
 
 /// Dessine la pastille v2 dans une image de [pawPinBitmap639].
@@ -3554,12 +3653,17 @@ void paintPin639(Canvas canvas, PawPinSpec639 s) {
         text: s.caption,
         cx: 0,
         top: s.captionAbove ? -gap - _kCapH639 : gap,
-        style: _pinStyle(11, FontWeight.w700, s.captionColor, inter: true),
+        style: s.price
+            ? _pinStyle(11, FontWeight.w700,
+                s.dark ? const Color(0xFFFFF7F0) : const Color(0xFF2B1712))
+            : _pinStyle(11, FontWeight.w700, s.captionColor, inter: true),
         height: _kCapH639,
-        padX: 9.5,
-        bg: Colors.white,
-        border: PawPin639.friend,
-        borderW: 1.5);
+        padX: s.price ? 8.5 : 9.5,
+        bg: s.price
+            ? (s.dark ? const Color(0xFF38241F) : const Color(0xFFFFFAF1))
+            : Colors.white,
+        border: s.price ? null : PawPin639.friend,
+        borderW: s.price ? 0 : 1.5);
   }
   canvas.restore();
 }
@@ -3855,8 +3959,8 @@ void paintBubble639(
         Path.combine(PathOperation.difference, _circle639(c, 10),
             _circle639(c.translate(0, -1), 10)),
         Paint()..color = const Color(0x1F210702));
-    PawMapPinPainter.drawIcon(
-        canvas, PawPin639.icon(s.role), c, 13, Colors.white);
+    PawLine667.paint(canvas, PawPin639.lineIcon(s.role), c, 13, Colors.white,
+        stroke: 2.4); // 667
     x += 20 + 5;
     final ap = _tp639(s.amount, 13, FontWeight.w800, PawPin639.text(dark),
         letterSpacing: -0.26);

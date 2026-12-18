@@ -17,6 +17,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/utils/paw_menu_theme.dart';
 import 'package:hopetsit/widgets/paw_button_kit.dart';
 
@@ -310,15 +311,15 @@ class AppTheme662 {
         actionTextColor: cs.inversePrimary,
       ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: wash(t, 0.05),
-        modalBackgroundColor: wash(t, 0.05),
+        backgroundColor: AppColors.cream, // 667 — feuilles sur la crème
+        modalBackgroundColor: AppColors.cream,
         surfaceTintColor: Colors.transparent,
         dragHandleColor: cs.outlineVariant,
         modalBarrierColor: AppColors.modalBarrierFor(t),
         shadowColor: cs.shadow,
       ),
       datePickerTheme: DatePickerThemeData(
-        backgroundColor: wash(t, 0.05),
+        backgroundColor: D667.cardLight,
         surfaceTintColor: Colors.transparent,
         headerForegroundColor: cs.onSurface,
         dividerColor: cs.outlineVariant,
@@ -326,7 +327,7 @@ class AppTheme662 {
         shadowColor: cs.shadow,
       ),
       timePickerTheme: TimePickerThemeData(
-        backgroundColor: wash(t, 0.05),
+        backgroundColor: D667.cardLight,
         dialBackgroundColor: wash(t, 0.14),
         hourMinuteColor: wash(t, 0.14),
         dayPeriodBorderSide: BorderSide(color: cs.outlineVariant),
@@ -337,7 +338,7 @@ class AppTheme662 {
       outlinedButtonTheme: PawMaterialButtonThemes(accent: AppColors.primaryColor, dark: false).outlined,
       textButtonTheme: PawMaterialButtonThemes(accent: AppColors.primaryColor, dark: false).text,
       dialogTheme: DialogThemeData(
-        backgroundColor: wash(t, 0.05),
+        backgroundColor: D667.cardLight,
         surfaceTintColor: Colors.transparent,
         barrierColor: AppColors.modalBarrierFor(t),
         shadowColor: cs.shadow,

@@ -205,7 +205,9 @@ String slotText663({
   var to = clockText663(stop, lang);
   if (dayDiff663(start, stop) != 0) to = '$to (${noBreak663(_shortDate663(stop, lang))})';
   // Une garde de plusieurs jours n'a pas de « durée » à afficher.
-  final showDuration = minutes < 24 * 60;
+  // 667 (BOB, point 6) — la durée seulement quand elle est donnée (promenade) :
+  // une garde en journée « 9 h–18 h · 9 h » disait l'heure deux fois.
+  final showDuration = minutes < 24 * 60 && durationMinutes != null && durationMinutes > 0;
   final range = _range663(from, to);
   return showDuration ? '$day · $range · ${durationText663(minutes, lang)}' : '$day · $range';
 }

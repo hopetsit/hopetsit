@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:hopetsit/widgets/status0912.dart' show G662; // 663 (D4)
 import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/design667.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -9,6 +10,7 @@ import 'package:hopetsit/localization/app_translations.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/services/app_log655.dart';
 import 'package:hopetsit/utils/units657.dart';
+import 'package:hopetsit/utils/server_error_message.dart';
 
 class CustomSnackbar {
   static Map<String, String>? _reverseValueToKey;
@@ -119,6 +121,12 @@ class CustomSnackbar {
         return key.tr;
       }
     }
+
+    // 667 (ZOE) — texte TECHNIQUE (« Request failed (500) », `ApiException(…)`,
+    // page HTML du serveur, exception réseau) : jamais à l'écran, la phrase
+    // simple et traduite à la place (utils/server_error_message.dart).
+    final String? rawKey = rawErrorKey667(value);
+    if (rawKey != null) return rawKey.tr;
 
     // Fallback: keep runtime/backend messages unchanged.
     return value;
@@ -449,16 +457,15 @@ class _BannerCardState extends State<_BannerCard>
   @override
   Widget build(BuildContext context) {
     final bool dark = Theme.of(context).brightness == Brightness.dark;
-    // 663 (D4 du contrôle de ZOE, PAM) — plus de bandeau à fond BLANC pur (Daniel, 11/12 : « jamais de fond
-    // blanc ») : le plus pâle du profil en clair.
-    final Color surface = dark ? const Color(0xFF210702) : snackSurface663(context);
-    final Color titleColor =
-        dark ? const Color(0xFFFFEDE1) : const Color(0xFF210702);
-    final Color messageColor =
-        dark ? const Color(0xFFBF8F79) : const Color(0xFF834E39);
-    // Lot D — liseré à l'encre du rôle (le noir à 8 % lisait « gris »).
-    final Color borderColor =
-        dark ? const Color(0x26FFFFFF) : AppColors.shadow(0.10);
+    // 667 (essai Android, p_57 « Service démarré » grisé) — le bandeau prend la
+    // TEINTE DU RÔLE, opaque (D667.tint / D667.onTint : contraste ≥ 4,5 en
+    // clair comme en sombre). Avant : crème en fondu sur l'en-tête bleu, qui
+    // virait au gris pendant l'apparition.
+    final Color role = _roleAccent667();
+    final Color surface = D667.tint(context, role);
+    final Color titleColor = D667.ink(context);
+    final Color messageColor = D667.onTint(context, role);
+    final Color borderColor = D667.line(context, role);
 
     final curved = CurvedAnimation(
       parent: _enter,
@@ -478,11 +485,12 @@ class _BannerCardState extends State<_BannerCard>
             alignment: Alignment.topCenter,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: _maxWidth),
-              child: FadeTransition(
-                opacity: curved,
+              // 667 — plus de fondu : une carte à moitié transparente sur
+              // l'en-tête virait au gris. Elle glisse depuis le haut, opaque.
+              child: RepaintBoundary(
                 child: SlideTransition(
                   position: Tween<Offset>(
-                    begin: const Offset(0, -0.4),
+                    begin: const Offset(0, -1.3),
                     end: Offset.zero,
                   ).animate(curved),
                   child: GestureDetector(
@@ -507,7 +515,7 @@ class _BannerCardState extends State<_BannerCard>
                               BoxShadow(
                                 color: dark
                                     ? const Color(0x668E2705)
-                                    : const Color(0x1F8E2705),
+                                    : D667.of(role).main.withValues(alpha: 0.16),
                                 blurRadius: 22,
                                 offset: const Offset(0, 8),
                               ),
@@ -536,6 +544,23 @@ class _BannerCardState extends State<_BannerCard>
     );
   }
 
+  /// 667 — couleur du rôle actif (repli : la marque).
+  static Color _roleAccent667() {
+    try {
+      return AppColors.activeRoleAccent();
+    } catch (_) {
+      return AppColors.primaryColor;
+    }
+  }
+
+  /// Pastille : succès et info à la couleur pleine du rôle (texte blanc
+  /// lisible) ; erreur rouge et attention ambre gardent leur sens.
+  Color _dotColor667() => switch (widget.kind) {
+        _BannerKind.success || _BannerKind.info => AppColors.textFor(_roleAccent667()),
+        _BannerKind.warning => D667.amber.main,
+        _BannerKind.error => _style.accent,
+      };
+
   Widget _body(Color titleColor, Color messageColor) {
     final bool hasMessage =
         widget.message.trim().isNotEmpty && widget.message != widget.title;
@@ -550,7 +575,7 @@ class _BannerCardState extends State<_BannerCard>
             height: 36,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: _style.accent,
+              color: _dotColor667(),
               shape: BoxShape.circle,
             ),
             child: Icon(_style.icon, size: 20, color: Colors.white),
@@ -615,7 +640,7 @@ class _BannerCardState extends State<_BannerCard>
             child: FractionallySizedBox(
               widthFactor: remaining,
               child: Container(
-                color: _style.accent.withValues(alpha: dark ? 0.7 : 0.55),
+                color: _dotColor667(),
               ),
             ),
           );

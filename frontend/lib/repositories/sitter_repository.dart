@@ -1,3 +1,4 @@
+import 'package:hopetsit/utils/pay_state667.dart' show waitWhileBusy667; // double appui (ACTION_BUSY) : on attend
 import 'package:hopetsit/views/shared/my_price665.dart' show ApplyPrice665;
 import 'package:hopetsit/models/owner_active_request.dart';
 import 'dart:io';
@@ -393,10 +394,14 @@ class SitterRepository {
   Future<Map<String, dynamic>> completeService({
     required String bookingId,
     File? photo,
+
+    /// 667 — code du propriétaire au retour (facultatif, 4 chiffres).
+    String? code,
     double? lat,
     double? lng,
   }) async {
     final text = <String, String>{
+      if ((code ?? '').isNotEmpty) 'code': code!,
       if (lat != null) 'lat': lat.toString(),
       if (lng != null) 'lng': lng.toString(),
     };
@@ -410,6 +415,7 @@ class SitterRepository {
         : await _apiClient.post(
             '/bookings/$bookingId/service/complete',
             body: <String, dynamic>{
+              if ((code ?? '').isNotEmpty) 'code': code,
               if (lat != null) 'lat': lat,
               if (lng != null) 'lng': lng,
             },
@@ -621,7 +627,7 @@ class SitterRepository {
       }
     }
     final double? proposed665 = ApplyPrice665.take(postId);
-    final response = await _apiClient.post(
+    final response = await waitWhileBusy667(() => _apiClient.post(
       ApiEndpoints.applications,
       queryParameters: {'ownerId': ownerId},
       body: {
@@ -644,7 +650,7 @@ class SitterRepository {
         if (proposed665 != null) 'proposedNet': proposed665,
       },
       requiresAuth: true,
-    );
+    ));
 
     if (response is Map<String, dynamic>) {
       return response;

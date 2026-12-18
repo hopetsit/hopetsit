@@ -10,7 +10,8 @@ import 'package:get/get.dart';
 
 import 'package:hopetsit/controllers/billing_info_controller.dart';
 import 'package:hopetsit/models/billing_info_model.dart';
-import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/auth/widgets/entry667.dart';
 import 'package:hopetsit/views/profile/widgets/edit_profile_widgets.dart';
 import 'package:hopetsit/views/profile/widgets/profile_ui_kit.dart';
 import 'package:hopetsit/widgets/app_text.dart';
@@ -120,6 +121,7 @@ class _BillingInfoScreenState extends State<BillingInfoScreen> {
         ),
         // ── Je suis ──────────────────────────────────────────────────────
         ProfileFormCard(
+          flat667: true,
           title: 'billing_card_type'.tr,
           icon: Icons.badge_rounded,
           children: [
@@ -153,6 +155,7 @@ class _BillingInfoScreenState extends State<BillingInfoScreen> {
         ),
         // ── Identité ─────────────────────────────────────────────────────
         ProfileFormCard(
+          flat667: true,
           title: 'billing_card_identity'.tr,
           icon: Icons.person_outline_rounded,
           children: [
@@ -172,6 +175,7 @@ class _BillingInfoScreenState extends State<BillingInfoScreen> {
         ),
         // ── Identifiant ──────────────────────────────────────────────────
         ProfileFormCard(
+          flat667: true,
           title: 'billing_card_id'.tr,
           icon: Icons.fingerprint_rounded,
           children: [
@@ -230,7 +234,7 @@ class _BillingInfoScreenState extends State<BillingInfoScreen> {
                         text: err,
                         fontSize: 11.5.sp,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.errorColor,
+                        color: entryDanger667(context),
                         maxLines: 2,
                       ),
                     ),
@@ -256,6 +260,7 @@ class _BillingInfoScreenState extends State<BillingInfoScreen> {
         ),
         // ── Adresse de facturation ───────────────────────────────────────
         ProfileFormCard(
+          flat667: true,
           title: 'billing_card_address'.tr,
           icon: Icons.home_work_rounded,
           children: [
@@ -350,7 +355,7 @@ class _TypePill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = selected ? Colors.white : AppColors.textPrimary(context);
+    final fg = selected ? Colors.white : D667.onTint(context, accent);
     return Semantics(
       button: true,
       selected: selected,
@@ -363,17 +368,14 @@ class _TypePill extends StatelessWidget {
           height: 46.h,
           padding: EdgeInsets.symmetric(horizontal: 10.w),
           decoration: BoxDecoration(
-            color: selected ? accent : AppColors.softTint(accent, 0.08),
+            // 667 : pleine du rôle (4,5 sous le blanc) ou teinte pâle, sans contour.
+            color: selected ? chipFill667(accent) : D667.tint(context, accent),
             borderRadius: BorderRadius.circular(999),
-            border: Border.all(
-              color: selected ? accent : AppColors.paleTint(accent).withValues(alpha: 0.22),
-              width: 1.1,
-            ),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 17.sp, color: selected ? Colors.white : accent),
+              Icon(icon, size: 17.sp, color: selected ? Colors.white : D667.onTint(context, accent)),
               SizedBox(width: 6.w),
               Flexible(
                 child: FittedBox(
@@ -418,15 +420,15 @@ class _CountryField extends StatelessWidget {
           text: label,
           fontSize: 12.5.sp,
           fontWeight: FontWeight.w600,
-          color: AppColors.textSecondary(context),
+          color: D667.soft(context),
         ),
         SizedBox(height: 6.h),
         Container(
           width: double.infinity,
           decoration: BoxDecoration(
-            color: AppColors.card(context),
-            borderRadius: BorderRadius.circular(14.r),
-            border: Border.all(color: AppColors.divider(context)),
+            color: D667.card(context),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: D667.line(context, accent)),
           ),
           child: CountryCodePicker(
             key: ValueKey<String>('billing-country-$iso'),
@@ -444,7 +446,7 @@ class _CountryField extends StatelessWidget {
             textStyle: TextStyle(
               fontSize: 15.sp,
               fontWeight: FontWeight.w500,
-              color: AppColors.textPrimary(context),
+              color: D667.ink(context),
             ),
           ),
         ),

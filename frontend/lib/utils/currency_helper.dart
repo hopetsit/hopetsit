@@ -34,24 +34,24 @@ class CurrencyHelper {
 
   static const String defaultCurrency = eur;
 
-  /// Display label for dropdown (e.g. "EUR (Euro)").
+  /// Display label for dropdown (e.g. "EUR (Euro)"). 667 — le nom de la
+  /// monnaie est dans la langue de l'app (« British pound », plus « Livre
+  /// sterling » en anglais) ; sans traduction chargée : le nom français.
   static String label(String code) {
-    switch (code.toUpperCase()) {
-      case eur:
-        return 'EUR (Euro)';
-      case usd:
-        return 'USD (Dollar)';
-      case gbp:
-        return 'GBP (Livre sterling)';
-      case chf:
-        return 'CHF (Franc suisse)';
-      case krw:
-        return 'KRW (Won)';
-      case jpy:
-        return 'JPY (Yen)';
-      default:
-        return code;
-    }
+    final String c = code.toUpperCase();
+    final String? fallback = switch (c) {
+      eur => 'Euro',
+      usd => 'Dollar américain',
+      gbp => 'Livre sterling',
+      chf => 'Franc suisse',
+      krw => 'Won',
+      jpy => 'Yen',
+      _ => null,
+    };
+    if (fallback == null) return code;
+    final String key = 'cur667_${c.toLowerCase()}';
+    final String name = key.tr;
+    return '$c (${name == key ? fallback : name})';
   }
 
   /// Symbol for display (e.g. "€", "\$", "£", "CHF").

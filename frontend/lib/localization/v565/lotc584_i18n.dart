@@ -6,7 +6,7 @@ const Map<String, Map<String, String>> lotC584I18n =
     <String, Map<String, String>>{
   'en': <String, String>{
     'pawmap_help_title': 'Understanding the PawMap',
-    'pawmap_help_intro': 'One shape per family: circle = a person, drop = a place, circle with a number = a group. The colour only says who or what it is.',
+    'pawmap_help_intro': 'One shape per family: circle = a person, drop = a place, circle with a number = a group. The color only says who or what it is.',
     'pawmap_help_pins': 'The pins',
     'pawmap_help_buttons': 'The map buttons',
     'pawmap_help_buttons_sub': 'The same buttons as the left rail of the map. Tap one to read more; you can reorder or hide them from the map.',
@@ -34,7 +34,7 @@ const Map<String, Map<String, String>> lotC584I18n =
     'pawmap_legend_verified': 'Blue check = verified identity',
     'pawmap_legend_friends_only':
         'Dotted ring + crossed eye = you are visible to your friends only',
-    'pawmap_legend_report': 'Report (48 h)',
+    'pawmap_legend_report': 'Report (48 hours)',
     'pawmap_member_verified': 'Verified identity',
     'pawmap_member_available_today': 'Available today',
     'pawmap_member_book_with': 'Book · @price',
@@ -65,7 +65,7 @@ const Map<String, Map<String, String>> lotC584I18n =
     'pawmap_visibility_failed': 'Could not save this setting. Please try again.',
     'pawmap_follow_paused': 'Tracking paused',
     'pawmap_follow_resume': 'Resume tracking',
-    'pawmap_rail_customize': 'Customise my buttons',
+    'pawmap_rail_customize': 'Customize my buttons',
     'pawmap_rail_customize_sub':
         'Choose the buttons and their order. Long-press a map button to learn what it does.',
     'pawmap_rail_reset': 'Restore the original order',
@@ -80,7 +80,7 @@ const Map<String, Map<String, String>> lotC584I18n =
     'pawmap_rail_help_spots': 'List the PawSpots (community places) around you.',
     'pawmap_rail_help_tag': 'Mark a place on the map for the community (3 free).',
     'pawmap_rail_help_report':
-        'Report something around you (aggressive dog, lost pet, hazard…), visible 48 h.',
+        'Report something around you (aggressive dog, lost pet, hazard…), visible 48 hours.',
     'pawmap_rail_help_feed': 'See every report around you.',
     'pawmap_rail_help_share': 'Send a link that opens the map right here.',
     'pawmap_rail_help_sos': 'Alert every member within 10 km that a pet is lost.',
@@ -103,7 +103,7 @@ const Map<String, Map<String, String>> lotC584I18n =
     'pawmap_sheet_list_empty': 'Nobody within 50 km yet.',
     'pawmap_empty_title': 'Nobody here yet',
     'pawmap_empty_owner_btn': 'Post your request, we notify sitters around you',
-    'pawmap_empty_provider_btn': 'Be the first sitter in the neighbourhood',
+    'pawmap_empty_provider_btn': 'Be the first sitter in the neighborhood',
     'pawmap_empty_provider_sub': 'Complete your profile to appear here',
     'pawmap_primary_publish': 'Post my request',
     'pawmap_primary_propose': 'Offer my services',

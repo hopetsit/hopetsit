@@ -13,6 +13,8 @@ import 'package:hopetsit/utils/ux651.dart';
 import 'package:hopetsit/utils/nbsp655.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/chat_shared/chat667_kit.dart';
 import 'package:hopetsit/views/chat_shared/chat_avatar.dart';
 import 'package:hopetsit/views/chat_shared/chat_media_viewer.dart';
 import 'package:hopetsit/views/chat_shared/chat_models.dart';
@@ -22,7 +24,6 @@ import 'package:hopetsit/views/chat_shared/chat_theme.dart';
 import 'package:hopetsit/views/chat_shared/chat_time.dart';
 import 'package:hopetsit/views/chat_shared/voice_player.dart';
 import 'package:hopetsit/widgets/app_dialog_kit.dart';
-import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/widgets/report_dialog.dart';
 
@@ -59,56 +60,26 @@ class ChatMessageBubble extends StatelessWidget {
     final m = message;
     final canReply = session.features.value.reply && !m.isDeleted;
     final hasText = m.message.trim().isNotEmpty && !m.isDeleted;
+    // 667 — feuille crème des maquettes : coins 32, poignée pâle du rôle,
+    // lignes à case d'icône teintée. Mêmes actions, mêmes conditions.
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: AppColors.card(context),
+      barrierColor: D667.veilOf(context), // 667 — voile brun
+      backgroundColor: sheetColor667(context),
       useSafeArea: true,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
-      ),
+      shape: sheetShape667(),
       builder: (sheet) {
-        // v573 — rangée maison (style du kit Profil) : pastille d'icône
-        // teintée + libellé. Remplace le `ListTile` Material brut.
         Widget tile(IconData icon, String label, VoidCallback onTap,
-            {Color? color}) {
-          final bool dark = Theme.of(sheet).brightness == Brightness.dark;
-          final c = color ?? AppColors.textPrimary(sheet);
-          final chip = color ?? AppColors.accentOn(sheet, theme.accent);
-          return Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: () {
-                Navigator.of(sheet).pop();
-                onTap();
-              },
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 36.w,
-                      height: 36.w,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: AppColors.softTint(chip, dark ? 0.18 : 0.12),
-                        borderRadius: BorderRadius.circular(11.r),
-                      ),
-                      child: Icon(icon, color: chip, size: 18.sp),
-                    ),
-                    SizedBox(width: 12.w),
-                    Expanded(
-                      child: OneLine657(child: InterText(
-                        text: label,
-                        fontSize: 14.sp,
-                        fontWeight: FontWeight.w600,
-                        color: c,
-                        maxLines: 1,
-                      )),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+            {bool danger = false}) {
+          return SheetRow667(
+            icon: icon,
+            label: label,
+            accent: theme.accent,
+            danger: danger,
+            onTap: () {
+              Navigator.of(sheet).pop();
+              onTap();
+            },
           );
         }
 
@@ -116,20 +87,12 @@ class ChatMessageBubble extends StatelessWidget {
           // v569 — `useSafeArea` ne protège pas le bas d'une feuille : la
           // dernière action (Annuler) passait sous la barre système.
           padding:
-              EdgeInsets.fromLTRB(0, 8.h, 0, 8.h + appBottomInset(sheet)),
+              EdgeInsets.fromLTRB(12, 10, 12, 10 + appBottomInset(sheet)),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 40.w,
-                height: 4.h,
-                margin: EdgeInsets.only(bottom: 6.h),
-                decoration: BoxDecoration(
-                  // `divider()` renvoie exactement grey300Color en clair.
-                  color: AppColors.divider(sheet),
-                  borderRadius: BorderRadius.circular(2.r),
-                ),
-              ),
+              SheetHandle667(accent: theme.accent),
+              const SizedBox(height: 8),
               if (canReply)
                 tile(Icons.reply_rounded, 'cs_action_reply'.tr,
                     () => session.setReply(m)),
@@ -151,7 +114,7 @@ class ChatMessageBubble extends StatelessWidget {
               if (mine && !m.isDeleted && !m.isPending)
                 tile(Icons.delete_outline_rounded, 'chat_delete_message'.tr,
                     () => _confirmDelete(context),
-                    color: chatDanger(sheet)),
+                    danger: true),
               if (!mine && !m.isDeleted)
                 tile(Icons.flag_outlined, 'cs_action_report'.tr, () {
                   final photo = m.visualMedia.isNotEmpty
@@ -164,10 +127,10 @@ class ChatMessageBubble extends StatelessWidget {
                     conversationId: conversationId,
                     snapshot: m.message,
                     photoUrl: photo,
+                    offPlatform: true, // 667
                   );
-                }, color: chatDanger(sheet)),
-              tile(Icons.close_rounded, 'common_cancel'.tr, () {},
-                  color: AppColors.textSecondary(sheet)),
+                }, danger: true),
+              tile(Icons.close_rounded, 'common_cancel'.tr, () {}),
             ],
           ),
         );
@@ -195,29 +158,34 @@ class ChatMessageBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final m = message;
-    final bubbleColor = mine ? theme.sentBubble : theme.receivedBubble(context);
-    final textColor = mine ? theme.sentText : theme.receivedText(context);
+    // 667 (maquettes `Conversations`) — ma bulle : la teinte pâle PLEINE du
+    // rôle, encre foncée ; la bulle reçue : carte crème.
+    final bubbleColor = mine ? D667.tint(context, theme.accent) : theme.receivedBubble(context);
+    final textColor = theme.receivedText(context);
     final maxW = MediaQuery.of(context).size.width * 0.74;
 
+    // Coins 22, la pointe (8) du côté de la personne qui parle.
+    final Role667 r = theme.r667;
     final bubble = AnimatedContainer(
       duration: const Duration(milliseconds: 250),
       constraints: BoxConstraints(maxWidth: maxW),
       padding: EdgeInsets.fromLTRB(
-        m.visualMedia.isNotEmpty ? 4.w : 12.w,
-        m.visualMedia.isNotEmpty ? 4.h : 8.h,
-        m.visualMedia.isNotEmpty ? 4.w : 10.w,
-        6.h,
+        m.visualMedia.isNotEmpty ? 5 : 14,
+        m.visualMedia.isNotEmpty ? 5 : 10,
+        m.visualMedia.isNotEmpty ? 5 : 12,
+        7,
       ),
       decoration: BoxDecoration(
-        color: highlighted ? theme.accent.withValues(alpha: 0.55) : bubbleColor,
+        color: highlighted
+            ? (mine ? Color.alphaBlend(r.main.withValues(alpha: 0.22), bubbleColor) : D667.tint(context, theme.accent))
+            : bubbleColor,
         borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(20.r),
-          topRight: Radius.circular(20.r),
-          bottomLeft: Radius.circular(mine ? 20.r : 6.r),
-          bottomRight: Radius.circular(mine ? 6.r : 20.r),
+          topLeft: const Radius.circular(22),
+          topRight: const Radius.circular(22),
+          bottomLeft: Radius.circular(mine ? 22 : 8),
+          bottomRight: Radius.circular(mine ? 8 : 22),
         ),
-        // v573 — ombre du thème (invisible en sombre) au lieu d'un noir en dur.
-        boxShadow: AppColors.cardShadow(context),
+        boxShadow: mine ? const <BoxShadow>[] : D667.cardShadow(context, theme.accent),
       ),
       child: Opacity(
         opacity: m.isPending ? 0.72 : 1,
@@ -232,7 +200,7 @@ class ChatMessageBubble extends StatelessWidget {
               if (m.voiceAttachment != null)
                 VoiceMessagePlayer(
                   attachment: m.voiceAttachment!,
-                  mine: mine,
+                  mine: false, // 667 — ma bulle est pâle : bouton et onde au ton du rôle
                   theme: theme,
                   pending: m.isPending,
                 ),
@@ -247,12 +215,7 @@ class ChatMessageBubble extends StatelessWidget {
                   child: Text(
                     // ZOE 655 — « [MASQUÉ] » dit dans la langue ; « merci ! » sans « ! » orphelin.
                     chatBodyText655(m.message),
-                    style: TextStyle(
-                      color: textColor,
-                      fontSize: 14.sp,
-                      height: 1.35,
-                      fontWeight: FontWeight.w400,
-                    ),
+                    style: inter667(size: 15, color: textColor, height: 1.38),
                   ),
                 ),
               if (!mine && m.message.trim().isNotEmpty && !m.isVoice)
@@ -273,10 +236,10 @@ class ChatMessageBubble extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           if (!mine && showAvatar) ...[
-            ChatAvatar(imageUrl: m.senderImage, size: 28),
-            SizedBox(width: 6.w),
+            ChatAvatar(imageUrl: m.senderImage, size: 30, accent: theme.accent),
+            const SizedBox(width: 8),
           ] else if (!mine)
-            SizedBox(width: 34.w),
+            SizedBox(width: 30.w + 8),
           Flexible(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -305,17 +268,17 @@ class ChatMessageBubble extends StatelessWidget {
     // Bulle reçue : l'accent du rôle est posé sur la surface de la bulle →
     // version éclaircie en mode sombre (identique en clair).
     final quoteAccent = theme.accentOn(context);
-    final barColor = mine ? Colors.white : quoteAccent;
+    final barColor = quoteAccent;
     return GestureDetector(
       onTap: () => onQuoteTap(r.messageId),
       child: Container(
-        margin: EdgeInsets.only(bottom: 6.h),
-        padding: EdgeInsets.fromLTRB(8.w, 6.h, 10.w, 6.h),
+        margin: const EdgeInsets.only(bottom: 7),
+        padding: const EdgeInsets.fromLTRB(10, 7, 12, 7),
         decoration: BoxDecoration(
           color: theme.quoteBackground(mine, context),
-          // v573 — coins alignés sur le nouveau design (cartes 14 à l'intérieur
-          // d'une bulle à 20).
-          borderRadius: BorderRadius.circular(14.r),
+          // 667 — bloc d'information des maquettes (coins 14 dans une bulle
+          // à 22), filet plein du côté gauche.
+          borderRadius: BorderRadius.circular(D667.rIcon),
           border: Border(left: BorderSide(color: barColor, width: 3)),
         ),
         child: Column(
@@ -326,10 +289,11 @@ class ChatMessageBubble extends StatelessWidget {
               who,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: mine ? Colors.white : quoteAccent,
-                fontSize: 11.5.sp,
-                fontWeight: FontWeight.w800,
+              style: inter667(
+                size: 12.5,
+                weight: FontWeight.w800,
+                color: quoteAccent,
+                height: 1.2,
               ),
             ),
             SizedBox(height: 2.h),
@@ -337,9 +301,11 @@ class ChatMessageBubble extends StatelessWidget {
               chatPreviewForKind(r.kind, r.body),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: textColor.withValues(alpha: 0.85),
-                fontSize: 12.sp,
+              // 667 — encre pleine, jamais translucide.
+              style: inter667(
+                size: 13,
+                color: D667.soft(context),
+                height: 1.3,
               ),
             ),
           ],
@@ -389,8 +355,8 @@ class ChatMessageBubble extends StatelessWidget {
                 placeholder: (_, __) => Container(
                   width: tile,
                   height: tile,
-                  // Pavé d'attente : gris clair en clair, gris foncé en sombre.
-                  color: AppColors.divider(context),
+                  // 667 — pavé d'attente : la teinte pâle du rôle (jamais gris).
+                  color: D667.tint(context, theme.accent),
                   child: Center(
                     child: SizedBox(
                       width: 20.w,
@@ -406,13 +372,13 @@ class ChatMessageBubble extends StatelessWidget {
                 errorWidget: (_, __, ___) => Container(
                   width: tile,
                   height: tile,
-                  color: AppColors.divider(context),
+                  color: D667.tint(context, theme.accent),
                   child: Icon(
                     a.isVideo
                         ? Icons.videocam_rounded
                         : Icons.broken_image_rounded,
                     size: 32.sp,
-                    color: AppColors.greyColor,
+                    color: D667.onTint(context, theme.accent),
                   ),
                 ),
               );
@@ -420,7 +386,7 @@ class ChatMessageBubble extends StatelessWidget {
           onTap: () => openChatMedia(context, a),
           onLongPress: () => _showActions(context),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(16.r),
+            borderRadius: BorderRadius.circular(18),
             child: SizedBox(
               width: tile,
               height: tile,
@@ -593,8 +559,9 @@ class ChatMessageBubble extends StatelessWidget {
   /// 144,144,144) — encre PLEINE pour les petits textes d'une bulle : blanc
   /// sur ma bulle colorée, encre chaude secondaire (palette 578) sur une bulle
   /// reçue. Plus jamais `textColor` à 70 % (noir translucide = gris).
+  /// 667 — brun discret des maquettes (#6B3A26) sur la bulle crème.
   Color _metaInk(BuildContext context) =>
-      mine ? Colors.white : AppColors.textSecondary(context);
+      mine ? D667.onTint(context, theme.accent) : D667.soft(context);
 
   Widget _meta(BuildContext context, Color textColor) {
     final m = message;
@@ -621,7 +588,7 @@ class ChatMessageBubble extends StatelessWidget {
         ],
         Text(
           chatClock(context, m.timestamp),
-          style: TextStyle(color: c, fontSize: 10.sp),
+          style: inter667(size: 11.5, weight: FontWeight.w500, color: c, height: 1.2),
         ),
         if (showTicks) ...[
           SizedBox(width: 3.w),
@@ -629,8 +596,7 @@ class ChatMessageBubble extends StatelessWidget {
             status: m.receiptStatus,
             greyColor: c,
             size: 13,
-            onColoredBubble: true,
-            failedColor: Colors.white,
+            onColoredBubble: false,
           ),
         ],
       ],

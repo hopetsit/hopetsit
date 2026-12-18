@@ -25,7 +25,10 @@ import 'package:hopetsit/views/booking/widgets/rdv661.dart';
 import 'package:hopetsit/views/payment/money_open0812.dart';
 import 'package:hopetsit/widgets/status0912.dart';
 import 'package:hopetsit/widgets/todo_card661.dart';
+import 'package:hopetsit/utils/ux651.dart' show MyApplication651;
 import 'package:hopetsit/widgets/ui661.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/shared/widgets/home667_kit.dart';
 
 /// Dernière réservation terminée depuis moins de 5 jours, ou null. Pure.
 BookingModel? recentDoneBooking661(
@@ -74,6 +77,23 @@ BookingModel? providerFollowBooking661(
   return null;
 }
 
+/// 667 (BOB, inventaire §0.6) — la carte de suivi de l'accueil prestataire
+/// montre-t-elle déjà CE rendez-vous ? (aucune carte « À faire » au-dessus, et
+/// le suivi porte sur la même réservation). Le tableau de bord retire alors sa
+/// ligne « Prochain rendez-vous » : une seule carte pour la même chose.
+bool providerFollowShows667(
+  Iterable<BookingModel> bookings,
+  String bookingId, {
+  Iterable<MyApplication651> providerApps = const <MyApplication651>[],
+  DateTime? now,
+}) {
+  if (bookingId.isEmpty) return false;
+  if (pickTodo661(isOwner: false, bookings: bookings, providerApps: providerApps, now: now) != null) {
+    return false;
+  }
+  return providerFollowBooking661(bookings, now: now)?.id == bookingId;
+}
+
 /// La carte. Toutes les données arrivent déjà lues : aucun observable ici.
 class FollowCard661 extends StatelessWidget {
   const FollowCard661({
@@ -119,24 +139,46 @@ class FollowCard661 extends StatelessWidget {
     // (pastille + titre identiques) : la pastille disparaît quand le titre
     // dit déjà la même chose.
     final bool showPill = !samePrefix662(title, pill);
+    // 667 — pastille : vert = payé (tous les profils), rouge = problème, sinon
+    // la couleur du profil. Le bouton est plein quand il fait avancer le
+    // service (suivre, rendre l'animal) et chez le gardien / promeneur, où
+    // cette carte est LA carte principale ; sinon pilule pâle.
+    final StatusKind0912 kind667 = labels.first.kind;
+    final Color pillAccent = switch (kind667) {
+      StatusKind0912.paid || StatusKind0912.done => AppColors.walkerAccent,
+      StatusKind0912.error => AppColors.errorColor,
+      _ => accent,
+    };
+    final bool soft = isOwner && s.situation != Hub0812Situation.inProgress;
     return Card662(
       // Même clé qu'avant côté propriétaire (tests 661 de l'accueil).
       key: ValueKey<String>(isOwner ? 'home661_card_follow' : 'rdv661_home_follow'),
       onTap: open,
       accent: accent,
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+      padding: const EdgeInsets.all(D667.pad),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          if (showPill) ...<Widget>[
-            Pill662(label: pill, accent: accent),
-            const SizedBox(height: 12),
-          ],
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: showPill
+                      ? DotPill667(label: pill, accent: pillAccent)
+                      : const SizedBox.shrink(),
+                ),
+              ),
+              const SizedBox(width: 10),
+              FaceStack667(faces: bookingFaces667(b, isOwner: isOwner, context: context)),
+            ],
+          ),
+          const SizedBox(height: 10),
           Text(
             title,
             key: const ValueKey<String>('card661_title'),
-            style: T661.cardTitle(context).copyWith(fontSize: 19, height: 1.25),
+            style: T661.title(context, isOwner ? 18 : 21),
           ),
           if (sub.isNotEmpty) ...<Widget>[
             const SizedBox(height: 6),
@@ -146,7 +188,7 @@ class FollowCard661 extends StatelessWidget {
               // 662 (PAM) — en sombre, le ton G662 ressortait beige-gris :
               // encre nettement teintée du profil (contraste ≥ 4,5:1).
               style: T661.body(context, color: U661.softFor(context, accent))
-                  .copyWith(fontSize: 14, fontWeight: FontWeight.w400),
+                  .copyWith(fontSize: 14.5, fontWeight: FontWeight.w400),
             ),
           ],
           if (code.isNotEmpty) ...<Widget>[
@@ -157,6 +199,8 @@ class FollowCard661 extends StatelessWidget {
           Button661(
             key: const ValueKey<String>('home661_follow_cta'),
             label: action.label,
+            soft: soft,
+            trailing: soft ? null : Icons.arrow_forward_rounded,
             color: AppColors.roleAccent(role),
             onTap: () => action.run(),
           ),

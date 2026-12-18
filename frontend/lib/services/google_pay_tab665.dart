@@ -209,6 +209,27 @@ class GooglePayTab665 extends ChangeNotifier {
     }
   }
 
+  /// 667 — tests : force le moyen du téléphone ('google', 'apple', '').
+  static String? walletForTests667;
+
+  /// 667 (récapitulatif, maquettes 08 et 09) — le moyen du téléphone à proposer
+  /// SUR le récapitulatif : 'google' (Android), 'apple' (iPhone) ou '' (aucun :
+  /// seul le bouton carte s'affiche). Mêmes conditions que l'écran « Comment
+  /// veux-tu payer ? » ([prepare], [applePayOn]) ; au moindre doute : ''.
+  static Future<String> phoneWallet667() async {
+    final String? forced = walletForTests667;
+    if (forced != null) return forced;
+    try {
+      if (await _defaultCanUse()) return 'google';
+    } catch (e) {
+      AppLogger.logError('[gpay667] options indisponibles : $e');
+    }
+    try {
+      if (await applePayOn()) return 'apple';
+    } catch (_) {/* au moindre doute : la carte seule */}
+    return '';
+  }
+
   static Future<String> _defaultReadState(String id) async {
     final r = await _api
         .get('/airwallex/intent-status', queryParameters: {'intent': id}, requiresAuth: true)

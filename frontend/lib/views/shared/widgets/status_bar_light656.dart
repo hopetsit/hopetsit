@@ -1,4 +1,4 @@
-import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/status_bar667.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -16,17 +16,9 @@ class StatusBarLight656 extends StatelessWidget {
 
   /// Style pour un écran dont le fond est clair ([dark] = false) ou sombre.
   /// Pure.
+  /// 667 — même règle que toute l'app (utils/status_bar667.dart).
   static SystemUiOverlayStyle styleFor({required bool dark}) =>
-      SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        // Android : couleur des icônes ; iOS : luminosité du FOND.
-        statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
-        statusBarBrightness: dark ? Brightness.dark : Brightness.light,
-        systemNavigationBarColor: AppColors.scaffoldLightForRole(),
-        systemNavigationBarIconBrightness: Brightness.dark,
-        systemNavigationBarDividerColor: AppColors.scaffoldLightForRole(),
-        systemNavigationBarContrastEnforced: true,
-      );
+      StatusBar667.style(paleBackground: !dark);
 
   @override
   Widget build(BuildContext context) {

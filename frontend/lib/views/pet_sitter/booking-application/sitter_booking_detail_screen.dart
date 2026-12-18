@@ -1,3 +1,11 @@
+import 'dart:async';
+
+import 'package:hopetsit/views/booking/handover/return_status667.dart';
+import 'package:hopetsit/views/booking/widgets/booking_actions0812.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/booking/widgets/booking667_kit.dart' show ResaDetailBar667;
+import 'package:hopetsit/views/shared/widgets/home667_kit.dart' show HomeBackdrop667;
+import 'package:hopetsit/utils/units657.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:hopetsit/utils/ux651.dart';
 import 'package:hopetsit/widgets/net_image620.dart';
@@ -23,7 +31,6 @@ import 'package:hopetsit/widgets/service_confirmation_card.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:hopetsit/utils/storage_keys.dart';
-import 'package:hopetsit/widgets/paw_pattern_background.dart';
 import 'package:hopetsit/utils/booking_date_format.dart';
 import 'package:hopetsit/utils/slot663.dart';
 import 'package:hopetsit/services/app_log655.dart';
@@ -57,8 +64,10 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
   // v565 (point 24) — détail vivant (`GET /bookings/:id` : handover +
   // timeline) et couleur du rôle courant (sitter bleu / walker vert).
   BookingModel? _liveBooking;
+  late final String _providerRole667 =
+      (GetStorage().read<String>(StorageKeys.userRole) ?? 'sitter') == 'walker' ? 'walker' : 'sitter';
   late final Color _providerAccent =
-      (GetStorage().read<String>(StorageKeys.userRole) ?? 'sitter') == 'walker'
+      _providerRole667 == 'walker'
       ? const Color(0xFF078A3C)
       : const Color(0xFF2B6AFD);
 
@@ -98,6 +107,8 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
     final proof = await HandoverActionSheet.show(
       isPickup: true,
       accent: _providerAccent,
+      booking: _liveBooking ?? widget.booking, // 667 — carte de l'animal, prénoms
+      role: _providerRole667,
       // 08/12 — envoi fait par la feuille (un seul envoi, erreur sous le champ).
       onSubmit: (proof) => Get.find<SitterRepository>().startService(
         bookingId: widget.booking.id,
@@ -137,10 +148,13 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
     final proof = await HandoverActionSheet.show(
       isPickup: false,
       accent: _providerAccent,
+      booking: _liveBooking ?? widget.booking, // 667 — carte de l'animal, prénoms
+      role: _providerRole667,
       // 08/12 — envoi fait par la feuille (un seul envoi, erreur sous le champ).
       onSubmit: (proof) => Get.find<SitterRepository>().completeService(
         bookingId: widget.booking.id,
         photo: proof.photo,
+        code: proof.code,
         lat: proof.lat,
         lng: proof.lng,
       ),
@@ -152,11 +166,11 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
       await ServiceTrackingHelper.stopForService();
       if (!mounted) return;
       setState(() => _confirmationStatus = 'awaiting_confirmation');
-      CustomSnackbar.showSuccess(
-        title: 'service_completed_snack_title'.tr,
-        message: 'service_completed_snack_msg'.tr,
-      );
       await _reloadDetail();
+      await BookingActions0812.reload(_providerRole667);
+      // 667 — l'écran « Attente » dit ce qui reste à faire et quand part le
+      // versement (remplace le petit bandeau).
+      unawaited(openReturnStatus667(_liveBooking ?? widget.booking, role: _providerRole667));
     } catch (e) {
       if (!mounted) return;
       CustomSnackbar.showError(
@@ -298,24 +312,17 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
     final location = owner.address.isNotEmpty ? owner.address : owner.language;
     final phone = owner.mobile;
 
-    return Scaffold(
-      backgroundColor: AppColors.scaffold(context),
-      appBar: AppBar(
-        backgroundColor: AppColors.appBar(context),
-        elevation: 0,
-        scrolledUnderElevation: 0.5,
-        surfaceTintColor: Colors.transparent,
-        iconTheme: IconThemeData(color: _providerAccent), // 663 — couleur du profil actif
-        leading: BackButton(onPressed: () => Navigator.of(context).pop()),
-        title: PoppinsText(
-          text: 'sitter_request_details_title'.tr,
-          fontSize: 18.sp,
-          fontWeight: FontWeight.w700,
-          color: AppColors.textPrimary(context),
-        ),
+    // 667 (Daniel 15/12 : « dans le même design ») — page crème à pattes
+    // (Scope667), barre du haut crème avec bouton rond de retour, titre Poppins.
+    return Scope667(
+      child: Scaffold(
+      backgroundColor: D667.page(context),
+      appBar: ResaDetailBar667(
+        title: 'sitter_request_details_title'.tr,
+        accent: _providerAccent,
       ),
-      body: PawPatternBackground(
-        color: AppColors.activeRoleAccent(),
+      body: HomeBackdrop667(
+        accent: _providerAccent,
         child: SafeArea(
           child: SingleChildScrollView(
             // v585 (lot D) — Samsung : SafeArea ne protège pas le bas → complément.
@@ -515,9 +522,8 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
                     category: '',
                     breed: '',
                     details:
-                        '${booking.petWeight.isNotEmpty ? "${booking.petWeight} kg" : ""}'
-                                '${booking.petHeight.isNotEmpty ? ", ${booking.petHeight} cm" : ""}'
-                            .replaceFirst(RegExp(r'^,\s*'), ''),
+                        // 667 — livres / pouces pour un compte US en anglais (Units657).
+                        Units657.petSize(booking.petWeight, booking.petHeight),
                     traits: '',
                     medication: '',
                     imageUrl: '',
@@ -530,10 +536,7 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
                         petName: pet.petName,
                         category: pet.category,
                         breed: pet.breed,
-                        details: [
-                          if (pet.weight.isNotEmpty) '${pet.weight} kg',
-                          if (pet.height.isNotEmpty) pet.height,
-                        ].join(', '),
+                        details: Units657.petSize(pet.weight, pet.height), // 667 — unités US + « cm » qui manquait
                         traits: pet.vaccination.isNotEmpty
                             ? pet.vaccination
                             : '',
@@ -670,6 +673,7 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
           ),
         ),
       ),
+    ),
     );
   }
 

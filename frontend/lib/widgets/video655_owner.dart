@@ -15,6 +15,7 @@ import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/paw_button_kit.dart';
 import 'package:hopetsit/widgets/net_image620.dart';
 import 'package:hopetsit/widgets/video655_player.dart';
+import 'package:hopetsit/utils/de_nom667.dart';
 
 const Color _green655 = Color(0xFF077A38);
 
@@ -31,7 +32,12 @@ class VideoAvatarPlay655 extends StatelessWidget {
     required this.onPlay,
     this.size = 18,
     this.color,
+    this.center667 = false,
   });
+
+  /// 667 — bouton lecture au CENTRE de la photo (vignettes de l'accueil), le
+  /// coin bas-droit est pris par le cœur.
+  final bool center667;
 
   final Widget child;
   final PresentationVideo655? video;
@@ -45,6 +51,33 @@ class VideoAvatarPlay655 extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!showVideo655(video)) return child;
+    if (center667) {
+      return Stack(
+        alignment: Alignment.center,
+        children: <Widget>[
+          child,
+          Semantics(
+            button: true,
+            label: 'vid655_vid_play'.tr.nom667('{name}', name),
+            excludeSemantics: true,
+            child: GestureDetector(
+              key: const ValueKey<String>('video655_avatar_play'),
+              behavior: HitTestBehavior.opaque,
+              onTap: onPlay,
+              child: Padding(
+                padding: const EdgeInsets.all(4),
+                child: Container(
+                  width: 30,
+                  height: 30,
+                  decoration: const BoxDecoration(color: Color(0x9E210702), shape: BoxShape.circle),
+                  child: const Icon(Icons.play_arrow_rounded, size: 19, color: Colors.white),
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
     return Stack(
       clipBehavior: Clip.none,
       children: <Widget>[
@@ -56,7 +89,7 @@ class VideoAvatarPlay655 extends StatelessWidget {
           bottom: -10.w,
           child: Semantics(
             button: true,
-            label: 'vid655_vid_play'.tr.replaceAll('{name}', name),
+            label: 'vid655_vid_play'.tr.nom667('{name}', name),
             excludeSemantics: true,
             child: GestureDetector(
               key: const ValueKey<String>('video655_avatar_play'),

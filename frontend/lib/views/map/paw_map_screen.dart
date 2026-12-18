@@ -16,9 +16,7 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatf
 import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/paw_rank611.dart';
 import 'package:hopetsit/widgets/paw_pins618.dart';
-import 'package:hopetsit/views/map/widgets/walk_premium664.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_route611.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -45,6 +43,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:hopetsit/services/live_map_service.dart';
 import 'package:hopetsit/services/location_service.dart';
 import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/status_bar667.dart'; // 667 — heure du téléphone
 import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:share_plus/share_plus.dart';
 import 'dart:io';
@@ -100,6 +99,7 @@ import 'package:hopetsit/views/map/widgets/pawmap_rail.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_everyone607.dart';
 import 'package:hopetsit/views/map/pawmap_probe607.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_plush607.dart';
+import 'package:hopetsit/views/map/widgets/pawmap_plush667.dart'; // 667 — carte au toucher
 import 'package:hopetsit/views/map/widgets/pawmap_catch613.dart'; // 613 — fête de la peluche
 import 'package:hopetsit/views/map/widgets/pawmap_report_pin613.dart'; // 613 — jamais de rond vide
 import 'package:hopetsit/views/map/widgets/pawmap_alerts613.dart'; // 613 — alertes 4b + 4c
@@ -108,7 +108,6 @@ import 'package:hopetsit/views/map/widgets/pawmap_spots610.dart';
 import 'package:hopetsit/views/boost/pawspot_leaderboard_screen.dart' show PawspotLeaderboardScreen;
 import 'package:hopetsit/views/map/widgets/pawmap_layout607.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_jewel.dart';
-import 'package:hopetsit/views/map/widgets/pawmap_walk_jewel.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_walk_badge.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_focus_card.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_buttons.dart';
@@ -138,15 +137,19 @@ import 'package:hopetsit/views/guest/signup_wall_sheet.dart';
 import 'package:hopetsit/views/pet_owner/chat/individual_chat_screen.dart';
 import 'package:hopetsit/views/pet_sitter/chat/sitter_individual_chat_screen.dart';
 import 'package:hopetsit/widgets/app_text.dart';
-import 'package:hopetsit/widgets/pawmap_header_badge.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
-import 'package:hopetsit/widgets/quick_walk_button_3110.dart'; // 631 (PAM-C)
 import 'package:hopetsit/services/open_on_prefs_3110.dart' show OpenOnPrefs3110, QuickWalkSide3110; // 631
 import 'package:hopetsit/views/map/widgets/pawmap_signal.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_announcement.dart';
 import 'package:hopetsit/views/map/pawmap_camera605.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_live_sheet.dart';
 import 'package:hopetsit/views/map/pawmap_live_walk0912.dart'; // 09/12 (lot H)
+import 'package:hopetsit/views/map/pawmap_night667.dart';
+import 'package:hopetsit/views/map/pawmap_bars667.dart'; // 667 — les deux barres
+import 'package:hopetsit/views/map/pawmap_style667.dart'; // 667 — plan Google jour / nuit
+import 'package:hopetsit/views/map/widgets/pawmap_chrome667.dart';
+import 'package:hopetsit/views/map/widgets/pawmap_direct667.dart';
+import 'package:hopetsit/views/map/widgets/pawmap_line667.dart';
 import 'package:hopetsit/views/map/pawmap_signals0912.dart'; // 09/12 (PAM, lot G)
 import 'package:hopetsit/utils/suivi661.dart' show ProviderApps661; // 663 (D3) — mes candidatures
 import 'package:hopetsit/services/app_log655.dart';
@@ -563,12 +566,6 @@ class _PawMapScreenState extends State<PawMapScreen>
   void _startPawSpotBenefits657() {
     unawaited(_pawSpotController.refreshBenefits().then((active) {
       if (!mounted || !active || _showPawSpots.value) return;
-      // v552 — mode nuit de la carte mémorisé d'une session à l'autre.
-      // 610 — seulement si le compte n'a rien dit : sinon ce vieux drapeau
-      // de l'appareil écrasait le mode nuit choisi sur un autre appareil.
-      if (_prefs.nightMode == null) {
-        _nightMode.value = GetStorage().read('pawmap_night_mode') == true;
-      }
       final stored = GetStorage().read('pawspot_layer_on');
       if (stored != false) {
         _showPawSpots.value = true;
@@ -582,6 +579,7 @@ class _PawMapScreenState extends State<PawMapScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _followAppTheme667();
     if (TickerMode.valuesOf(context).enabled) {
       _ensureStarted657('onglet visible');
       pawMap603Log('onglet PawMap visible');
@@ -827,7 +825,6 @@ class _PawMapScreenState extends State<PawMapScreen>
   // 30 s tant que la Balade dure.
   Timer? _plushTimer;
   // 607 (BOB/Daniel 02/10) — rappel « N peluches près de toi » hors Balade.
-  final ValueNotifier<Rect?> _baladeRect607 = ValueNotifier<Rect?>(null);
   final RxBool _plushHintClosed607 = pawPlushHintClosedToday().obs;
   Timer? _plushHintTimer;
   Timer? _plushHintFirstTimer;
@@ -949,9 +946,62 @@ class _PawMapScreenState extends State<PawMapScreen>
   // v23.1.266 — Daniel : "un bouton discret pour une vue satellite". Type de
   // carte togglable normal ↔ hybride (satellite + rues/labels).
   MapType _mapType = MapType.normal;
-  /// v552 — mode nuit de la CARTE (spec v3, dock bas). N'affecte que le style
-  /// Google Maps, pas le thème de l'app (qui a son propre réglage).
+  /// v552 — carte de nuit, RÉSULTAT affiché. 667 : il se calcule
+  /// ([_applyNight667]) à partir du choix Automatique / Jour / Nuit et du thème
+  /// de l'app ; rien d'autre ne l'écrit.
   final RxBool _nightMode = false.obs;
+  final Rx<PawNight667> _nightChoice667 = PawNight667.auto.obs;
+
+  /// Thème de l'app, lu dans [didChangeDependencies].
+  bool _appDark667 = false;
+  bool _appThemeRead667 = false;
+
+  void _applyNight667() =>
+      _nightMode.value = pawNightOn667(_nightChoice667.value, appDark: _appDark667);
+
+  /// Le thème de l'app a pu changer (réglage ou téléphone) : la carte suit,
+  /// sans être recréée. Après l'image en cours : des Obx lisent [_nightMode].
+  void _followAppTheme667() {
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
+    if (_appThemeRead667 && dark == _appDark667) return;
+    final bool first = !_appThemeRead667;
+    _appThemeRead667 = true;
+    _appDark667 = dark;
+    if (first) {
+      _applyNight667(); // rien n'est encore affiché
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _applyNight667();
+      setState(() {});
+    });
+  }
+
+  void _setNight667(PawNight667 c) {
+    _nightChoice667.value = c;
+    try {
+      GetStorage().write(kPawNightKey667, c.name);
+    } catch (_) {/* stockage indisponible : valable pour cette ouverture */}
+    // Le compte (et les autres téléphones) ne retient que « Nuit » ou non.
+    _prefs.update({'nightMode': c == PawNight667.night});
+    _applyNight667();
+    if (mounted) setState(() {});
+  }
+
+  /// « Jour / Nuit » des options de la carte : les trois choix.
+  void _openNight667() => unawaited(showPawMapSheet<void>(
+        context,
+        Builder(
+          builder: (ctx) => Obx(() => PawNightSheet667(
+                value: _nightChoice667.value,
+                onChanged: (c) {
+                  _setNight667(c);
+                  Navigator.of(ctx).pop();
+                },
+              )),
+        ),
+      ));
   // v592 — fond de carte détaillé du site (OpenStreetMap) par-dessus Google.
   // Activé par défaut ; interrupteur dans « Calques ». Nuit et satellite
   // gardent Google (les tuiles OSM sont claires et sans vue aérienne).
@@ -1073,6 +1123,7 @@ class _PawMapScreenState extends State<PawMapScreen>
   final PawRouteFollow611 _routeFollow = PawRouteFollow611();
   String _routeFollowName = '';
   String? _routeFriendId; // 611 — itinéraire vers un ami (gratuit)
+  String? _routePlushId; // 667 — itinéraire vers une peluche (gratuit, Daniel 15/12)
   Worker? _routeFollowWorker;
   int? _routeDurationSeconds;
   List<PawSpotRouteStep> _routeSteps = const [];
@@ -1619,6 +1670,11 @@ class _PawMapScreenState extends State<PawMapScreen>
     _applyPrefs(fromAccount: false);
     // v601 — la photo de la dernière carte, posée tout de suite sous la vue
     // Google (caméra initiale calée dessus).
+    // 667 — la photo de lancement doit savoir s'il fait nuit avant la 1re image.
+    try {
+      _appDark667 = Get.isDarkMode;
+    } catch (_) {/* hors GetMaterialApp */}
+    _applyNight667();
     _initSnapshot();
     _watchPrefs();
     _sheetCtl.addListener(_onSheetMoved);
@@ -2060,6 +2116,8 @@ class _PawMapScreenState extends State<PawMapScreen>
 
   /// Liste des amis en direct ; un appui = la carte vole sur lui au zoom
   /// piéton et le SUIT (même chemin que le chat : `_focusFriend`).
+  /// 667 (Daniel, 14/12) — « Ma position », ou refermer sans choisir = la
+  /// carte reste sur moi. Personne n'est jamais suivi d'office.
   Future<void> _openLiveNowSheet610() async {
     if (!mounted || _liveNowOpen610) return;
     final lives = _liveMap.liveFriendList;
@@ -2097,6 +2155,11 @@ class _PawMapScreenState extends State<PawMapScreen>
     ];
     _liveNowOpen610 = true;
     PawLiveNowEntry610? picked;
+    var pickedMe = false;
+    String? following;
+    for (final p in lives) {
+      if (_followedByMe(p)) following = p.userId;
+    }
     try {
       await showModalBottomSheet<void>(
         context: context,
@@ -2109,8 +2172,13 @@ class _PawMapScreenState extends State<PawMapScreen>
             constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.6),
             child: PawLiveNowSheet610(
               entries: entries,
+              followingId: following,
               onPick: (e) {
                 picked = e;
+                Navigator.of(ctx).pop();
+              },
+              onMe: () {
+                pickedMe = true;
                 Navigator.of(ctx).pop();
               },
             ),
@@ -2120,8 +2188,28 @@ class _PawMapScreenState extends State<PawMapScreen>
     } finally {
       _liveNowOpen610 = false;
     }
+    if (!mounted) return;
     final e = picked;
-    if (e == null || !mounted) return;
+    if (e == null) {
+      if (pickedMe) {
+        // Je reviens sur moi SANS couper le partage : pas de `byUser`, sinon
+        // le serveur termine le suivi et l'ami disparaît de la liste.
+        _stopFollow();
+        final other = _liveMap.followingUserId.value;
+        if (other != null) unawaited(_liveMap.stopFollowing(other));
+        await _onMyPositionButton();
+        return;
+      }
+      // Refermée sans choix : ma position, sauf si je suis déjà quelqu'un.
+      final me = _liveMap.myLivePosition.value ?? _userPosition;
+      if (pawLiveListReturnsToMe667(
+        following: _followUserId != null || following != null,
+        kmFromMe: me == null ? null : pawMapDistanceKm(_currentCenter, me),
+      )) {
+        await _onMyPositionButton();
+      }
+      return;
+    }
     final fp = _liveMap.friendPositions[e.id];
     if (fp == null) {
       PawSignal.show(context, PawSignalKind.hidden, 'friends588_not_on_map'.tr);
@@ -2810,6 +2898,7 @@ class _PawMapScreenState extends State<PawMapScreen>
           if (r.durationMinutes == 60) hourly = r.basePrice;
           if (r.durationMinutes == 120) twoHours = r.basePrice;
         }
+        if (w.extraPetRate > 0) extraPet = w.extraPetRate; // 667 — facturé, donc affiché
       } else if (Get.isRegistered<SitterRepository>()) {
         final p = await Get.find<SitterRepository>().getSitterProfile(id);
         final data = (p['sitter'] as Map<String, dynamic>?) ??
@@ -3047,6 +3136,22 @@ class _PawMapScreenState extends State<PawMapScreen>
               Navigator.of(ctx).pop();
               return;
             }
+            // 667 (pack, 03-Direct) — montrer sa position à PLUS de monde se
+            // confirme ; la réduire est immédiat.
+            final order = MapPrefsService.visibilityStates;
+            if (order.indexOf(v) < order.indexOf(_visibility)) {
+              final yes = await showAppConfirmDialog(
+                ctx,
+                title: 'pm667_widen_title'.tr,
+                message: 'pm667_widen_body'.tr,
+                confirmLabel: 'common_continue'.tr,
+                cancelLabel: 'common_cancel'.tr,
+                icon: Icons.visibility_rounded,
+                accent: PawRole667.of(_role).main,
+                onConfirm: () async {},
+              );
+              if (yes != true || !ctx.mounted) return;
+            }
             setSheet(() => _visibilitySaving = true);
             final ok = await _setVisibility(v);
             if (!ctx.mounted) return;
@@ -3056,20 +3161,6 @@ class _PawMapScreenState extends State<PawMapScreen>
         ),
       ),
     );
-  }
-
-  /// v586 — bouton ŒIL de la capsule : un appui = état suivant (Tous → Amis
-  /// seulement → Masqué → Tous), pastille 2 s qui dit le nouvel état.
-  Future<void> _cycleVisibility() async {
-    if (!_viewerLoggedIn) {
-      SignupWallSheet.show(trigger: 'pawmap');
-      return;
-    }
-    if (_visibilitySaving) return;
-    _visibilitySaving = true;
-    final next = MapPrefsService.nextVisibility(_visibility);
-    await _setVisibility(next, snack: false);
-    _visibilitySaving = false;
   }
 
   /// Enregistre l'état SUR LE COMPTE (même route que Préférences et le site,
@@ -3315,7 +3406,7 @@ class _PawMapScreenState extends State<PawMapScreen>
     _plushTimer?.cancel();
     _plushHintTimer?.cancel();
     _plushHintFirstTimer?.cancel();
-    _baladeRect607.dispose();
+    if (identical(PawMapTheme.nightContext, context)) PawMapTheme.nightContext = null;
     _plushFirstTimer?.cancel();
     // v414 — Daniel : "qd l'app se ferme le direct s'éteint, je veux qu'il
     // reste allumé". On NE coupe PLUS le broadcast quand l'écran PawMap est
@@ -3754,7 +3845,7 @@ class _PawMapScreenState extends State<PawMapScreen>
                 height: 36.w,
                 decoration: BoxDecoration(
                   color: recent
-                      ? AppColors.softTint(AppColors.activeRoleAccent(), 0.12) // PAM 14/12 : zéro gris
+                      ? PawMapTheme.softOn(context, AppColors.activeRoleAccent(), 0.12) // PAM 14/12 : zéro gris
                       : (PawMapTheme.isDark(context)
                           ? PawMapTheme.accent.withValues(alpha: 0.18)
                           : PawMapTheme.pastelPeach),
@@ -4237,6 +4328,8 @@ class _PawMapScreenState extends State<PawMapScreen>
   /// Fetches owner reservation requests within ~25km of the current map
   /// center. Uses /posts/requests/nearby (added in the same session).
   Future<void> _loadNearbyRequests() async {
+    // 667 (15/12) — sans compte, rien à demander : l'appel partait sans jeton et remplissait le journal d'erreurs.
+    if (!_viewerLoggedIn) return;
     try {
       final api = Get.isRegistered<ApiClient>() ? Get.find<ApiClient>() : null;
       if (api == null) return;
@@ -4767,7 +4860,7 @@ class _PawMapScreenState extends State<PawMapScreen>
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
                 decoration: BoxDecoration(
-                  color: AppColors.softTint(green, 0.12),
+                  color: PawMapTheme.softOn(context, green, 0.12),
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: InterText(
@@ -5186,7 +5279,7 @@ class _PawMapScreenState extends State<PawMapScreen>
                 height: 46.w,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: AppColors.softTint(roleColor, 0.15),
+                  color: PawMapTheme.softOn(context, roleColor, 0.15),
                   border: Border.all(
                     color: isFamily ? PawMapTheme.pawFollow : roleColor,
                     width: 2,
@@ -5297,6 +5390,8 @@ class _PawMapScreenState extends State<PawMapScreen>
 
   Set<Marker> _getMarkersFromCache() {
     final key = [
+      _chromeDark667 ? 1 : 0, // 667 — étiquettes claires / de nuit
+      _nightMode.value ? 1 : 0, // 667 — bulles et prix de nuit
       _focusTapId ?? '', // v589 — mini bulle « Voir le profil »
       // 623 — ressort, éclatement, pouls « en direct ».
       _springIdx2610,
@@ -5374,7 +5469,9 @@ class _PawMapScreenState extends State<PawMapScreen>
           .map((p) =>
               '${p['id'] ?? p['_id']}:${p['isPremium'] == true ? 1 : 0}:${p['isOnline'] != false && p['online'] != false ? 1 : 0}:${p['isBoosted'] == true ? 1 : 0}:${p['isFriend'] == true ? 1 : 0}:${(p['roles'] is List) ? (p['roles'] as List).length : 0}'
               // 639 — point vert « disponible aujourd'hui » et halo PawFollow.
-              ':${p['availableDot'] == true ? 1 : 0}:${p['hasPawFollow'] == true ? 1 : 0}')
+              ':${p['availableDot'] == true ? 1 : 0}:${p['hasPawFollow'] == true ? 1 : 0}'
+              // 667 — anneau PawSpot et coche « identité vérifiée ».
+              ':${p['hasPawSpot'] == true ? 1 : 0}:${pawIdentityVerified(p) ? 1 : 0}')
           .join('|'),
       _worldRev,
       _worldMembers.length,
@@ -5684,6 +5781,7 @@ class _PawMapScreenState extends State<PawMapScreen>
       pawHalo639(
           boosted: _boosted639(p),
           pawFollow: p['hasPawFollow'] == true,
+          pawSpot: p['hasPawSpot'] == true,
           isFriend: _isFriend639(p) && kPawFriendPin639) !=
       PawHalo639.none;
 
@@ -5709,14 +5807,19 @@ class _PawMapScreenState extends State<PawMapScreen>
       required bool isFriend,
       required bool focused,
       String caption = '',
-      bool captionAbove = false}) {
+      bool captionAbove = false,
+      bool price = false}) {
     final roles = pawMapPersonRoles(p);
     // 01/12 soir (Daniel : « ok, plutôt ça ») — photo seulement pour qui propose un service (gardien,
     // promeneur) ; un propriétaire garde l'icône (vie privée : la carte montre où il habite à 1 km près).
     final bool offersService = roles.any((r) => r.trim().toLowerCase() != 'owner');
     final String photoUrl = offersService ? pawPinPhotoUrl639(p['avatar']) : '';
     final halo = pawHalo639(
-        boosted: boosted, pawFollow: p['hasPawFollow'] == true, isFriend: isFriend);
+        boosted: boosted,
+        pawFollow: p['hasPawFollow'] == true,
+        // 667 — droit donné par le serveur ; ne change jamais qui est visible.
+        pawSpot: p['hasPawSpot'] == true,
+        isFriend: isFriend);
     final bool wantWave = halo == PawHalo639.follow && !_reduceMotion;
     if (wantWave) _waveWanted640++;
     // 640 — trop d'ondes à la fois : halo violet fixe (voir kPawSmooth640).
@@ -5727,6 +5830,10 @@ class _PawMapScreenState extends State<PawMapScreen>
       halo: halo,
       premium: p['isPremium'] == true && _showPremiumLayer.value,
       available: pawAvailableDot639(p, roles),
+      // 667 — coche bleue : identité vérifiée d'après le serveur, rien d'autre.
+      verified: pawIdentityVerified(p),
+      price: price,
+      dark: _nightMode.value,
       selected: focused,
       scale: focused ? _selScale2610 : 1,
       wave: wave ? _livePhase2610 : -1,
@@ -5921,49 +6028,6 @@ class _PawMapScreenState extends State<PawMapScreen>
       return t.isEmpty ? null : pawSplitPrice2610(t);
     });
   }
-
-  /// 655 (audit 19 de ZOE) — gardien / promeneur : les demandes ont un bouton
-  /// NOMMÉ et visible, « Demandes près de moi (N) », qui ouvre leur liste
-  /// (même action que le rond « Demandes » de la barre de droite). Rectangle
-  /// arrondi (jamais rond sur la PawMap, préférence de Daniel).
-  Widget _buildRequestsNear655() => Obx(() {
-        final int n = _requests.length;
-        if (!_providerGain655 || n == 0) return const SizedBox.shrink();
-        final Color c = PawMapLegend.roleColor(_role);
-        final String label = 'pawmap655_requests_near'.tr.replaceAll('{n}', '$n');
-        return Padding(
-          padding: EdgeInsets.only(left: 8.w),
-          child: PawPressable(
-            key: const ValueKey<String>('pawmap655_requests_near'),
-            label: label,
-            onTap: _openRequestsList,
-            child: Container(
-              height: 34.h,
-              padding: EdgeInsets.symmetric(horizontal: 12.w),
-              decoration: BoxDecoration(
-                gradient: pawRoleGradient(c),
-                borderRadius: BorderRadius.circular(12.r),
-                border: Border.all(color: Colors.white, width: 1.5),
-                boxShadow: [
-                  BoxShadow(color: c.withValues(alpha: 0.30), blurRadius: 10, offset: const Offset(0, 3)),
-                ],
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.assignment_rounded, size: 16.sp, color: Colors.white),
-                  SizedBox(width: 6.w),
-                  Text(
-                    label,
-                    maxLines: 1,
-                    style: TextStyle(color: Colors.white, fontSize: 13.sp, fontWeight: FontWeight.w800),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      });
 
   /// 655 (audit 19) — gardien / promeneur connecté : ses épingles de demande
   /// disent ce qu'IL recevrait (« ~120 € »), sinon les dates — jamais le
@@ -6282,7 +6346,7 @@ class _PawMapScreenState extends State<PawMapScreen>
     final h = PawMapPinPainter.dropHeight(size) +
         (hasLabel ? PawMapPinPainter.spotLabelZone : 0);
     return _pins.getOrBuild(
-          'spot:$type:${golden ? 1 : 0}:${hasLabel ? label.trim() : ''}',
+          'spot:$type:${golden ? 1 : 0}:${hasLabel ? label.trim() : ''}:${hasLabel && _chromeDark667 ? 1 : 0}',
           w,
           h,
           (c) {
@@ -6293,6 +6357,7 @@ class _PawMapScreenState extends State<PawMapScreen>
             if (hasLabel) {
               PawMapPinPainter.paintPawSpotLabel(c,
                   label: label.trim(),
+                  dark: _chromeDark667,
                   cx: w / 2,
                   top: PawMapPinPainter.dropMargin + size * 1.32 + 2);
             }
@@ -6331,19 +6396,22 @@ class _PawMapScreenState extends State<PawMapScreen>
     required bool walking,
     String? mineLabel,
     int count = 1,
+    int candidates = 0,
   }) {
     final w = PawMapPinPainter.requestBubbleBitmapWidth(
         priceLabel: priceLabel, mineLabel: mineLabel);
     final h = PawMapPinPainter.requestBubbleBitmapHeight();
     return _pins.getOrBuild(
-          'request:${priceLabel ?? ''}:${walking ? 1 : 0}:${mineLabel ?? ''}:$count',
+          'request:${priceLabel ?? ''}:${walking ? 1 : 0}:${mineLabel ?? ''}:$count:$candidates:${_chromeDark667 ? 1 : 0}',
           w,
           h,
           (c) => PawMapPinPainter.paintRequestBubble(c,
               priceLabel: priceLabel,
               walking: walking,
               mineLabel: mineLabel,
-              count: count),
+              count: count,
+              candidates: candidates,
+              dark: _chromeDark667),
         ) ??
         PawMapPinCache.transparent; // 607 — pas d'épingle Google qui clignote
   }
@@ -6518,53 +6586,76 @@ class _PawMapScreenState extends State<PawMapScreen>
   Set<Marker> _withPlush(Set<Marker> m) {
     // 607 — lus ICI (dans l'Obx de la carte) : visuels prêts + liste.
     final bool ready = PawPlushLayer.iconsReadyRx.value;
-    final extra = _plush.markers(tr: (k) => k.tr);
+    // 667 — toucher une peluche = la petite carte claire (« Y aller »).
+    final extra = _plush.markers(tr: (k) => k.tr, onTap: _onPlushTap667);
     if (_plushDbg++ % 20 == 0) {
       debugPrint('[plush607] carte : peluches=${_plush.items.length} posees=${extra.length} '
           'visuels=$ready couche=${_plush.shown.value}');
     }
     if (extra.isEmpty || !ready) return m;
     // Une peluche est posée SUR un parc OSM (même point que l'épingle du
-    // lieu) : à moins de 30 px d'une peluche, les lieux / spots / alertes
-    // ne sont pas posés (vu au simulateur : la goutte du parc cachait la
-    // peluche, puis passait sur « Moi »). Jamais une personne retirée.
+    // lieu) : près d'une peluche, les lieux / spots / alertes ne sont pas
+    // posés (vu au simulateur : la goutte du parc cachait la peluche, puis
+    // passait sur « Moi »). Jamais une personne retirée.
+    // 667 — peluche entière 72 dp (dorée 80) dessinée AU-DESSUS de son point
+    // (ancre au sol) : on mesure depuis le centre VISIBLE du dessin.
     final z = _pinZoom;
-    final pts = [for (final p in extra) pawMercatorPx(p.position.latitude, p.position.longitude, z)];
+    final gold = <String>{for (final p in _plush.items) if (p.golden) 'plush_${p.id}'};
+    bool g(Marker e) => gold.contains(e.markerId.value);
+    Offset px(Marker e) => pawMercatorPx(e.position.latitude, e.position.longitude, z);
+    final pts = [for (final e in extra) pawPlushVisualCenter667(px(e), golden: g(e))];
     final kept = <Marker>{};
     for (final mk in m) {
       if (pawLayerDroppable(pawLayerOf(mk.markerId.value))) {
-        final at = pawMercatorPx(mk.position.latitude, mk.position.longitude, z);
-        if (pts.any((q) => (q - at).distance < 30)) continue;
+        final at = px(mk);
+        if (pts.any((q) => (q - at).distance < 46)) continue;
       }
       kept.add(mk);
     }
-    // 607 (BOB : « jamais sous Moi ») — au zoom ville, une peluche à moins
-    // de 50 px de « Moi » est DESSINÉE à côté (même point réel, l'image est
-    // décalée par son ancre), jamais cachée sous mon rond.
+    // 607 (BOB : « jamais sous Moi ») — une peluche trop près de « Moi » est
+    // DESSINÉE à côté (même point réel, l'image est décalée par son ancre),
+    // jamais cachée sous mon rond (et « Moi » reste au-dessus : z 10 > 9).
     final me = _userPosition;
     if (me != null) {
       final mePx = pawMercatorPx(me.latitude, me.longitude, z);
       final shifted = <Marker>{};
       for (final e in extra) {
-        final at = pawMercatorPx(e.position.latitude, e.position.longitude, z);
-        final off = pawPlushOffsetFromMe(at - mePx);
+        final off = pawPlushOffsetFromMe(pawPlushVisualCenter667(px(e), golden: g(e)) - mePx, minPx: 64);
         shifted.add(off == Offset.zero
             ? e
-            : e.copyWith(anchorParam: Offset(0.5 - off.dx / 44, 0.5 - off.dy / 44)));
+            : e.copyWith(anchorParam: pawPlushShiftedAnchor667(off, golden: g(e))));
       }
       final shownPx = [
-        for (final e in shifted)
-          pawMercatorPx(e.position.latitude, e.position.longitude, z) +
-              Offset((0.5 - e.anchor.dx) * 44, (0.5 - e.anchor.dy) * 44)
+        for (final e in shifted) pawPlushVisualCenter667(px(e), golden: g(e), anchor: e.anchor)
       ];
       kept.removeWhere((mk) {
         if (!pawLayerDroppable(pawLayerOf(mk.markerId.value))) return false;
-        final at = pawMercatorPx(mk.position.latitude, mk.position.longitude, z);
-        return shownPx.any((q) => (q - at).distance < 34);
+        final at = px(mk);
+        return shownPx.any((q) => (q - at).distance < 48);
       });
       return {...kept, ...shifted};
     }
     return {...kept, ...extra};
+  }
+
+  /// 667 (Daniel 15/12 : « améliore les peluches ») — toucher une peluche :
+  /// petite carte claire « Chiot · à 240 m · approche-toi à moins de 30 m »
+  /// et « Y aller » = l'itinéraire EXISTANT de la PawMap, à pied.
+  void _onPlushTap667(PawPlush p) {
+    if (!mounted) return;
+    final me = _liveMap.myLivePosition.value ?? _userPosition;
+    final double? d = me == null ? null : pawPlushMeters(me.latitude, me.longitude, p.lat, p.lng);
+    unawaited(showPawPlushSheet667(
+      context,
+      plush: p,
+      meters: d,
+      accent: pawMenuPaletteFor(_role).top,
+      onGo: () {
+        if (!mounted) return;
+        if (_routeMode != 'walk') setState(() => _routeMode = 'walk');
+        unawaited(_startDirections(LatLng(p.lat, p.lng), plushId: p.id)); // 667 — gratuit (Daniel 15/12)
+      },
+    ));
   }
 
   int _plushDbg = 0;
@@ -7279,7 +7370,7 @@ class _PawMapScreenState extends State<PawMapScreen>
         // 639 — pastille v2 : 17 pt de rayon, 22 pt avec un halo.
         final bool v2r = kPawPins639 && (!fr || kPawFriendPin639);
         final double r639 =
-            g.length == 1 && (fr || _hasHalo639(g.first)) ? kPawPinHaloR639 + 0.5 : 17;
+            g.length == 1 && (fr || _hasHalo639(g.first)) ? kPawPinHaloR639 + 0.5 : kPawPinDiscR639 + kPawPinRim667;
         if (fr) {
           fixedPx.add(c);
           fixedR.add(v2r ? r639 : kPawFriendBoxR640);
@@ -7435,6 +7526,7 @@ class _PawMapScreenState extends State<PawMapScreen>
             ...placedLabels,
           ];
       var groupIdx = -1;
+      var priceTags667 = 0; // 667
       for (final group in groups) {
         groupIdx++;
         if (group.length > 1) {
@@ -7696,7 +7788,43 @@ class _PawMapScreenState extends State<PawMapScreen>
           if (kPawPins639) {
             // 639 — pastille v2 : pleine couleur du rôle, un seul halo,
             // couronne, point vert « disponible aujourd'hui » (serveur).
-            final spec = _spec639(p, boosted: boosted, isFriend: false, focused: focused);
+            // 667 (pack) — au zoom rue, le prix de l'autre côté du marché en
+            // pastille SOUS l'épingle, si la place est libre (jamais sur un
+            // autre rond ni une autre étiquette) ; même prix, mêmes règles que
+            // la bulle du toucher ([_prices2610]). 14 au plus par image.
+            String tag667 = '';
+            if (showPrice && !focused && priceTags667 < 14) {
+              final Size scr = MediaQuery.sizeOf(context);
+              final Offset at = groupPx[groupIdx];
+              if (at.dx.abs() < scr.width / 2 && at.dy.abs() < scr.height / 2) {
+                final segs = _prices2610(p);
+                if (segs.isNotEmpty) {
+                  final String t = '${segs.first.amount}${segs.first.unit}';
+                  final bool multi = pawMapPersonRoles(p).length > 1;
+                  final double lw =
+                      math.min(160.0, PawMapPinPainter.photoLabelWidth(t) - 8);
+                  final side = pawPickLabelSide(
+                    center: at,
+                    radius: pawPinCaptionR639(multi),
+                    width: lw,
+                    obstacles: obstaclesBut(groupIdx),
+                    allowAbove: false,
+                  );
+                  if (side == PawLabelSide.below) {
+                    tag667 = t;
+                    priceTags667++;
+                    placedLabels
+                        .add(pawLabelRect(at, pawPinCaptionR639(multi), lw, side));
+                  }
+                }
+              }
+            }
+            final spec = _spec639(p,
+                boosted: boosted,
+                isFriend: false,
+                focused: focused,
+                caption: tag667,
+                price: tag667.isNotEmpty);
             if (kDebugMode && spec.available) {
               PawMapScreen.debugSigns2610['nearby_$id']?.add('disponible');
             }
@@ -8146,6 +8274,10 @@ class _PawMapScreenState extends State<PawMapScreen>
                     walking: g.walking,
                     mineLabel: ml,
                     count: g.reqs.length,
+                    // 667 — « Ma demande · 4 » : ses candidats.
+                    candidates: g.mine && g.reqs.length == 1
+                        ? (_candCount667[g.reqs.first.id] ?? 0)
+                        : 0,
                   ),
             anchor: pawShiftedAnchor612(_requestAnchor, sh,
                 width: PawMapPinPainter.requestBubbleBitmapWidth(
@@ -9026,7 +9158,30 @@ class _PawMapScreenState extends State<PawMapScreen>
 
   /// v584 — mes propres demandes ouvertes (propriétaire) : bulles « Ma
   /// demande » à leur position (c'est moi, donc position exacte).
+  /// 667 — nombre de candidats de MES demandes (route existante, réservée au
+  /// propriétaire), pour la pastille rose de « Ma demande ». Trois au plus ; en
+  /// cas d'échec, pas de pastille.
+  final Map<String, int> _candCount667 = <String, int>{};
+  Future<void> _loadCandCounts667(List<NearbyRequestPost> mine) async {
+    final api = Get.isRegistered<ApiClient>() ? Get.find<ApiClient>() : null;
+    if (api == null || _isSitterOrWalker) return;
+    for (final r in mine.take(3)) {
+      if (r.id.isEmpty) continue;
+      try {
+        final res =
+            await api.get('/pawsignals0912/posts/${r.id}/candidates', requiresAuth: true);
+        final list = res is Map ? res['candidates'] : null;
+        if (!mounted) return;
+        if (list is List && _candCount667[r.id] != list.length) {
+          _candCount667[r.id] = list.length;
+          _rev2610.value++;
+        }
+      } catch (_) {/* pas de pastille */}
+    }
+  }
+
   Future<void> _loadMyRequests() async {
+    if (!_viewerLoggedIn) return; // 667 (15/12) — sans compte : aucune demande à moi
     try {
       final api = Get.isRegistered<ApiClient>() ? Get.find<ApiClient>() : null;
       if (api == null) return;
@@ -9041,6 +9196,7 @@ class _PawMapScreenState extends State<PawMapScreen>
         if (p.lat != 0 || p.lng != 0) out.add(p);
       }
       _myRequests.assignAll(out);
+      unawaited(_loadCandCounts667(out));
     } catch (e) {
       debugPrint('[PawMap] mes demandes : $e');
       AppLog655.warn('LOAD_FAILED', screen: 'pawmap', error: e);
@@ -9095,16 +9251,27 @@ class _PawMapScreenState extends State<PawMapScreen>
     // l'onglet PawMap seulement, la barre système (3 boutons) devient
     // transparente, sans voile de contraste ; les autres onglets gardent la
     // barre teintée du rôle (v465/v469).
+    // 667 (ZOE, vu par PAM sur iPhone) — heure du téléphone : règle unique
+    // (utils/status_bar667.dart). iOS ne lisait rien ici (`statusBarBrightness`
+    // absent) : après une feuille ou un écran à en-tête foncé, l'heure restait
+    // BLANCHE sur la carte claire. Carte claire → heure foncée ; carte de nuit
+    // ou satellite → heure blanche (le voile du haut prend la même teinte).
+    final bool mapDark = pawMapTopIsDark667(
+        night: _nightMode.value, satellite: _mapType != MapType.normal);
+    // 667 — carte de nuit : tout ce qui est posé dessus (et les feuilles ouvertes
+    // d'ici) passe en nuit avec elle, même si l'app est en thème clair.
+    if (_nightMode.value) {
+      PawMapTheme.nightContext = context;
+    } else if (identical(PawMapTheme.nightContext, context)) {
+      PawMapTheme.nightContext = null;
+    }
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness:
-            _nightMode.value ? Brightness.light : Brightness.dark,
-        systemNavigationBarColor: Colors.transparent,
-        systemNavigationBarDividerColor: Colors.transparent,
-        systemNavigationBarContrastEnforced: false,
-        systemNavigationBarIconBrightness:
-            _nightMode.value ? Brightness.light : Brightness.dark,
+      value: StatusBar667.style(
+        paleBackground: !mapDark,
+        navigationBarColor: Colors.transparent,
+        navigationBarContrastEnforced: false,
+        navigationBarIconBrightness:
+            mapDark ? Brightness.light : Brightness.dark,
       ),
       child: PopScope(
       canPop: _followUserId == null &&
@@ -9151,8 +9318,10 @@ class _PawMapScreenState extends State<PawMapScreen>
       // par-dessus (en-tête, panneau, rails, dock, bouton retour) et masque le
       // menu du bas (`pawMapExpanded`, observé par le wrapper). La GoogleMap
       // n'est donc jamais redimensionnée ni recréée : zéro carte blanche.
+      child: Theme(
+      data: _nightMode.value ? pawNightTheme667(context) : Theme.of(context),
       child: Scaffold(
-        backgroundColor: AppColors.scaffold(context),
+        backgroundColor: PawChrome667.paper(_chromeDark667),
         extendBodyBehindAppBar: true,
         // ⚠️ Mesuré au simulateur (parcours integration_test, 24/09) : le
         // corps du Scaffold reçoit des contraintes LÂCHES ; une Stack qui
@@ -9300,121 +9469,40 @@ class _PawMapScreenState extends State<PawMapScreen>
                 ? _buildReportPickerOverlay()
                 : const SizedBox.shrink()),
 
-            // ── Rangée des rails (gauche : actions · droite : capsule) ──
-            // Baseline FIXE (point 20, v565) : petite carte au-dessus du menu
-            // flottant ; carte agrandie au-dessus du dock. Pendant un
-            // placement le rail gauche s'efface (ses boutons sont l'action en
-            // cours) et la rangée monte pour laisser respirer Annuler/Valider.
-            // v584 (25/09) — Daniel : « on avait dit UNE carte, il y a
-            // toujours les deux ». Le mode « Agrandir / Réduire » (rangée du
-            // haut, dock, bouton Retour, rails décalés — là où les boutons
-            // étaient COUPÉS sur son Samsung) est SUPPRIMÉ : une seule carte,
-            // un seul rail, une seule feuille, une seule mise en page.
+            // ── 667 — les deux barres repliables (pack « trois rôles ») ──
+            // Même hauteur et même ligne à gauche et à droite (Daniel : flèches
+            // alignées), sous l'en-tête mesuré, au-dessus de « Ma position ».
+            // Pendant un placement, seule la droite reste (zoom) ; feuille
+            // montée : elles s'effacent.
             Obx(() {
               final picking = _pickingSpotPos.value ||
                   _pickingReportPos.value ||
                   _pickingRoutePos.value;
-              // v584 — la feuille glissante recouvre les rails dès qu'elle
-              // dépasse sa position basse : ils s'effacent (elle porte les
-              // mêmes actions), et reviennent quand elle redescend.
-              final sheetUp = !picking && _sheetUp.value;
-              if (sheetUp) return const SizedBox.shrink();
+              if (!picking && _sheetUp.value) return const SizedBox.shrink();
+              _measureChrome667();
+              final l = _chromeLayout667(context);
               return Positioned(
-                // 643 — bord à bord : chaque barre porte sa marge de 12
-                // (`edgeGap`), sa languette rangée reste touchable au bord.
                 left: 0,
                 right: 0,
-                bottom: _railBottom(context, picking: picking),
+                top: l.barTop,
                 child: _fading(Row(
-                  // v561 — Daniel : colonne de gauche alignée sur le BAS de la
-                  // capsule de droite (jamais centrée).
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  // v587 (point 3) — chaque barre se range hors écran d'un
-                  // appui sur sa flèche (languette au bord), état retenu sur
-                  // le compte (`pawMap.railCollapsed` / `capsuleCollapsed`).
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (!picking)
-                      Padding(
-                       // 634 — barre ET sa flèche remontent au-dessus du rond.
-                       padding: EdgeInsets.only(
-                           bottom: _qwLift634(QuickWalkSide3110.left)),
-                       child: PawCollapsibleBar(
-                        key: _railKey622, // 622 — mesuré : les bulles l'évitent
-                        left: true,
-                        collapsed: _prefs.railCollapsed,
-                        tint: PawMapLegend.roleColor(_role.isEmpty ? 'owner' : _role),
-                        role: _role.isEmpty ? 'owner' : _role, // 607 — couleur du menu
-                        edgeGap: 12.w,
-                        tabBottom: 18.h,
-                        onToggle: () => _prefs.update(
-                            {'railCollapsed': !_prefs.railCollapsed}),
-                        child: _railScroller(_buildMapActionsColumn()),
-                      )),
+                    if (!picking) _buildLeftBar667(l),
                     const Spacer(),
-                    Padding(
-                     // 634 — Daniel : « au-dessus du menu, à droite, en dessous
-                     // de la barre, que rien ne se touche » : barre + flèche
-                     // remontent au-dessus du rond.
-                     padding: EdgeInsets.only(
-                         bottom: _qwLift634(QuickWalkSide3110.right)),
-                     child: PawCollapsibleBar(
-                      key: _capsuleKey622, // 622
-                      left: false,
-                      collapsed: _prefs.capsuleCollapsed,
-                      tint: PawMapLegend.roleColor(_role.isEmpty ? 'owner' : _role),
-                      role: _role.isEmpty ? 'owner' : _role, // 607 — couleur du menu
-                      edgeGap: 12.w,
-                      tabBottom: 18.h,
-                      onToggle: () => _prefs.update(
-                          {'capsuleCollapsed': !_prefs.capsuleCollapsed}),
-                      child: _buildMapControlsStack(),
-                    )),
+                    _buildRightBar667(l),
                   ],
                 )),
               );
             }),
 
-            // ── 631 (PAM-C, monté par PAM-A) — BOUTON « BALADE RAPIDE » ──
-            // Rond vert en bas, à portée du pouce, côté choisi dans
-            // Profil › Préférences › Ouverture. Les deux barres occupent les
-            // coins bas (alignées sur le menu, v589) : le bouton se pose À CÔTÉ
-            // de la barre de son bord (largeur mesurée, 622), jamais dessus,
-            // jamais sur « Publier » ; il s'efface comme les barres pendant
-            // un placement ou quand la feuille est montée.
+            // ── 667 — « Ma position », PawSpots, action du rôle, barre Direct ──
             Obx(() {
               final picking = _pickingSpotPos.value ||
                   _pickingReportPos.value ||
                   _pickingRoutePos.value;
               if (picking || _sheetUp.value) return const SizedBox.shrink();
-              // 633 (Daniel 01/11) — « Les deux » (par défaut) : un rond à
-              // gauche pour les gauchers, au-dessus du logo Google, et un à
-              // droite À LA MÊME HAUTEUR (même `bottom`).
-              final pref = OpenOnPrefs3110.quickWalkSide.value;
-              return Positioned.fill(
-                child: Stack(
-                  children: [
-                    for (final side in const [
-                      QuickWalkSide3110.left,
-                      QuickWalkSide3110.right,
-                    ])
-                      if (pref.shows(side))
-                        QuickWalkButton3110.positioned(
-                          context,
-                          side: side,
-                          // 634 — barre repliée : seule sa languette (≈ 24)
-                          // reste à l'écran ; la mesure 622 gardait la largeur
-                          // de la barre OUVERTE → les ronds se rejoignaient au
-                          // milieu de la carte (capture Daniel 03/11).
-                          // 634 — sous la barre de son bord, centré sur
-                          // elle, à la hauteur où la barre s'arrêtait.
-                          sideInset: _qwSideInset634(side),
-                          bottomOverride: _qwBottom634(context),
-                          // 632 — même geste que le bouton Balade de la barre.
-                          onTap: _onBaladeTap,
-                        ),
-                  ],
-                ),
-              );
+              return Positioned.fill(child: _buildBottomChrome667(context));
             }),
 
             // v589 — la poignée « Options » du bas est RETIRÉE (elle gênait
@@ -9440,66 +9528,65 @@ class _PawMapScreenState extends State<PawMapScreen>
               );
             }),
 
-            // ── Zone entre les rails, au-dessus de la feuille ──
-            // v584 (25/09) — par priorité : la PILULE DE SUIVI (quand je suis
-            // quelqu'un en direct : photo, « en direct · 12 s », chevron →
-            // feuille Suivre / Arrêter / Itinéraire / Message — plus aucune
-            // barre violette en haut), sinon le bandeau d'itinéraire, sinon
-            // la carte « Autour de vous ». Jamais pendant un placement.
+            // ── Zone du milieu, au-dessus de la barre Direct ──
+            // Une seule chose à la fois : le trajet en cours, sinon le rappel
+            // « peluches près de toi », sinon « Autour de vous ». À droite de
+            // « Ma position », jamais sur une barre. Jamais pendant un placement.
             Obx(() {
               final picking = _pickingSpotPos.value ||
                   _pickingReportPos.value ||
                   _pickingRoutePos.value;
-              if (picking) return const SizedBox.shrink();
-              // v584 (25/09, vu au parcours Samsung) : la feuille montée
-              // recouvrait le bandeau d'itinéraire (« 9,5 km · Étapes »
-              // posé sur « Calques ») → cette zone s'efface avec les rails
-              // dès que la feuille dépasse sa position basse.
-              final sheetUp = _sheetUp.value;
-              if (sheetUp) return const SizedBox.shrink();
-              if (_followUserId != null) {
-                return Positioned(
-                  left: 72.w,
-                  right: 62.w,
-                  bottom: _menuInset(context) + _sheetPeekPx + 10.h,
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+              if (picking || _sheetUp.value) return const SizedBox.shrink();
+              final l = _chromeLayout667(context);
+              final double w = MediaQuery.sizeOf(context).width;
+              final double room = w - (l.edge + 58) - 12;
+              final Widget? child;
+              if (_routePolylines.isNotEmpty) {
+                child = (_followUserId != null && _joining613)
                     // 613 — « Rejoindre john · 350 m · 4 min à pied »
-                    if (_joining613 && _routePolylines.isNotEmpty) ...[
-                      _buildJoinBanner613(),
-                      SizedBox(height: 8.h),
-                    ],
-                    Center(child: _buildFollowPill()),
-                  ]),
-                );
+                    ? _buildJoinBanner613()
+                    : FittedBox(fit: BoxFit.scaleDown, child: _buildDirectionsBanner());
+              } else if (_followUserId != null) {
+                child = null;
+              } else if (pawPlushHintVisible(
+                loggedIn: _viewerLoggedIn,
+                walking: _liveMap.broadcasting.value,
+                layerShown: _plush.shown.value,
+                count: _plush.nearbyCount.value,
+                closedToday: _plushHintClosed607.value,
+              )) {
+                // 607 (BOB/Daniel 02/10) — rappel « N peluches près de toi »,
+                // hors Balade seulement.
+                child = _fading(PawPlushHint(
+                  count: _plush.nearbyCount.value,
+                  accent: PawRole667.of(_role).main,
+                  dark: _chromeDark667,
+                  maxWidth: math.min(250.0, room),
+                  onTap: () => unawaited(_openLiveSheet()),
+                  onClose: () {
+                    pawPlushHintClose();
+                    _plushHintClosed607.value = true;
+                  },
+                ));
+              } else {
+                child = _fading(_buildAroundYouCard());
               }
-              if (_routePolylines.isEmpty) {
-                return Positioned(
-                  left: 72.w,
-                  right: 62.w,
-                  bottom: _menuInset(context) + _sheetPeekPx + 8.h,
-                  child: _fading(_buildAroundYouCard()),
-                );
-              }
-              // Bandeau d'itinéraire : entre les deux rails.
+              if (child == null) return const SizedBox.shrink();
               return Positioned(
-                left: 12.w,
-                right: 12.w,
-                bottom: _menuInset(context) + _sheetPeekPx + 16.h,
-                child: Center(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 52.w),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: _buildDirectionsBanner(),
-                    ),
-                  ),
-                ),
+                left: l.edge + 58,
+                right: 12,
+                bottom: l.middleBottom,
+                child: Align(alignment: Alignment.bottomCenter, child: child),
               );
             }),
 
-            // v585 — voile blanc chaud (encre en sombre) derrière la barre
-            // d'état : ses icônes ne se mélangent plus à la carte. Ne capte
-            // aucun toucher.
+            // v585 — voile blanc chaud (encre sur carte sombre) derrière la
+            // barre d'état : ses icônes ne se mélangent plus à la carte. Ne
+            // capte aucun toucher.
+            // 667 (ZOE) — sa teinte suit la CARTE (nuit / satellite) et non plus
+            // le thème de l'app : un voile brun sur une carte claire (ou crème
+            // sur une carte de nuit) donnait un gris sous l'heure, illisible
+            // quelle que soit sa couleur. Même règle que l'heure (plus haut).
             Positioned(
               top: 0,
               left: 0,
@@ -9512,70 +9599,13 @@ class _PawMapScreenState extends State<PawMapScreen>
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [
-                        (PawMapTheme.isDark(context)
-                                ? const Color(0xFF210702)
-                                : const Color(0xFFFFFAF1))
-                            .withValues(alpha: 0.82),
-                        (PawMapTheme.isDark(context)
-                                ? const Color(0xFF210702)
-                                : const Color(0xFFFFFAF1))
-                            .withValues(alpha: 0.0),
+                        pawMapTopVeil667(mapDark).withValues(alpha: 0.82),
+                        pawMapTopVeil667(mapDark).withValues(alpha: 0.0),
                       ],
                     ),
                   ),
                 ),
               ),
-            ),
-
-            // 607 (BOB/Daniel 02/10) — rappel discret « N peluches près de
-            // toi », posé à côté du bouton Balade, hors Balade seulement.
-            ValueListenableBuilder<Rect?>(
-              valueListenable: _baladeRect607,
-              builder: (context, rect, _) => Obx(() {
-                final show = pawPlushHintVisible(
-                  loggedIn: _viewerLoggedIn,
-                  walking: _liveMap.broadcasting.value,
-                  layerShown: _plush.shown.value,
-                  count: _plush.nearbyCount.value,
-                  closedToday: _plushHintClosed607.value,
-                );
-                final picking = _pickingSpotPos.value ||
-                    _pickingReportPos.value ||
-                    _pickingRoutePos.value;
-                final size = MediaQuery.sizeOf(context);
-                // Bouton hors écran (barre repliée) : pas de rappel orphelin.
-                if (!show ||
-                    picking ||
-                    rect == null ||
-                    rect.left < 0 ||
-                    rect.right > size.width ||
-                    rect.top < 0 ||
-                    rect.bottom > size.height) {
-                  return const SizedBox.shrink();
-                }
-                final onRight = rect.center.dx > size.width / 2;
-                const gap = 14.0;
-                final maxW = math.min(
-                    214.0,
-                    (onRight ? rect.left : size.width - rect.right) - gap - 8);
-                if (maxW < 120) return const SizedBox.shrink();
-                return Positioned(
-                  top: rect.center.dy - 24,
-                  right: onRight ? size.width - rect.left + gap : null,
-                  left: onRight ? null : rect.right + gap,
-                  child: PawPlushHint(
-                    count: _plush.nearbyCount.value,
-                    accent: pawMenuPaletteFor(_role).top,
-                    dark: PawMapTheme.isDark(context),
-                    maxWidth: maxW,
-                    onTap: () => unawaited(_openLiveSheet()),
-                    onClose: () {
-                      pawPlushHintClose();
-                      _plushHintClosed607.value = true;
-                    },
-                  ),
-                );
-              }),
             ),
 
             // ── Haut de l'écran : l'en-tête flottant SEUL (logo, titre,
@@ -9607,71 +9637,11 @@ class _PawMapScreenState extends State<PawMapScreen>
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           _fading(_buildFloatingHeader()),
-                          // v587 (point 1a) — la pilule « ● Direct » sous le
-                          // logo PawMap, pour les 3 profils.
-                          // v604 — Daniel (30/09) : « remettre le bouton
-                          // Direct qu'il y avait en haut à gauche ». Elle
-                          // COEXISTE avec le drapeau Balade de la barre de
-                          // droite (`PawWalkBadge`) : même vérité
-                          // (`LiveMapService.broadcasting`).
-                          if (pawMapShowsDirectPill(_role))
-                            Align(
-                              alignment: Alignment.centerLeft,
-                              child: Padding(
-                                padding: EdgeInsets.fromLTRB(12.w, 8.h, 12.w, 0),
-                                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                                  _fading(Obx(() {
-                                  final live = _liveMap.broadcasting.value;
-                                  // 632 — horloge commune (pilule, barre, rond).
-                                  final DateTime clock = _liveMap.liveNow.value;
-                                  return PawMapDirectPill(
-                                    now: () => clock,
-                                    key: const ValueKey<String>('pawmap_direct_pill'),
-                                    live: live,
-                                    followers: live ? _liveMap.myFollowers.value : 0,
-                                    elsewhere: !live && _liveMap.liveElsewhere.value,
-                                    following:
-                                        _liveMap.followingUserId.value != null,
-                                    startedAt: _liveMap.sessionStartedAt.value,
-                                    // 607 — tant que le serveur n'a pas confirmé.
-                                    connecting: live && !_liveMap.serverConfirmed.value,
-                                    noGps: live &&
-                                        _liveMap.liveStatus.value ==
-                                            LiveShareStatus.lost &&
-                                        _liveMap.myLivePosition.value == null,
-                                    onTap: () => unawaited(_onBaladeTap()),
-                                    // 610 — « 1 te suit » → QUI me suit.
-                                    onFollowersTap: () =>
-                                        unawaited(_openLiveSheet(focusFollowers: true)),
-                                    onLongPress: () => _showCapsuleHelp('direct'),
-                                  );
-                                })),
-                                  // 607 — peluche la plus proche, sur la MÊME ligne
-                                  // (ne pousse pas les barres vers le bas).
-                                  // 614 — mesuré sur iPhone SE (375 dp) : « En balade
-                                  // · 2 min » + « 1,6 km · 1/2 attrapée » débordait de
-                                  // 19 dp (pilule rognée au bord). Elle se réduit
-                                  // légèrement au lieu de sortir de l'écran.
-                                  Flexible(
-                                    child: FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      alignment: Alignment.centerLeft,
-                                      child: _buildNearestPlushPill(),
-                                    ),
-                                  ),
-                                  // 655 (audit 19) — « Demandes près de moi (N) »
-                                  // sur la MÊME ligne que Direct (ne pousse ni
-                                  // les barres ni la carte).
-                                  Flexible(
-                                    child: FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      alignment: Alignment.centerLeft,
-                                      child: _fading(_buildRequestsNear655()),
-                                    ),
-                                  ),
-                                ]),
-                              ),
-                            ),
+                          // 667 — sous l'en-tête : « Direct coupé » / « En balade »
+                          // à gauche (même vérité : `LiveMapService`), la peluche
+                          // la plus proche pendant ma balade, et à droite QUI ME
+                          // VOIT (l'œil quitte la barre, il reste dans « ••• »).
+                          if (pawMapShowsDirectPill(_role)) _buildTopRow667(),
                           // v590 — « ma mère ne voit personne » : des filtres
                           // enregistrés sur son compte cachaient les gens sans
                           // rien dire. Dès qu'un filtre cache des personnes :
@@ -9825,11 +9795,6 @@ class _PawMapScreenState extends State<PawMapScreen>
                           ]),
                         );
                       }),
-                      // 09/12 (lot H) — direct d'une PROMENADE réservée :
-                      // « Lancer le direct » / « En direct » / « Voir le direct »
-                      // (views/map/pawmap_live_walk0912.dart).
-                      _fading(PawMapLiveWalk0912(
-                          role: _viewerLoggedIn ? _role : '')),
                     ],
                   ),
                 ),
@@ -9850,6 +9815,7 @@ class _PawMapScreenState extends State<PawMapScreen>
           ),
           ),
         ),
+      ),
       ),
       ),
     );
@@ -9908,15 +9874,14 @@ class _PawMapScreenState extends State<PawMapScreen>
     }
   }
 
-  /// v605 — bouton « Ma position » : la caméra revient à moi (et me suit
-  /// pendant ma balade).
+  /// « Ma position » : la caméra revient à moi au PREMIER appui.
+  /// 667 (pack « trois rôles », 03-Direct) — même pendant un suivi : la carte
+  /// lâche la personne (comme le retour Android, v604), sans arrêter son direct
+  /// ni le mien, sans toucher aux filtres. N'allume jamais un partage.
   Future<void> _onMyPositionButton() async {
-    // 612 — critère 1 du §0 : pendant un SUIVI, le bouton de recentrage
-    // revient sur la personne suivie, AU MÊME ZOOM (avant : sur moi, puis
-    // le suivi tirait la caméra ailleurs).
     if (_followUserId != null) {
-      _resumeFollow();
-      return;
+      _liveMap.declineFollow(_followUserId!);
+      _stopFollow();
     }
     _userMovedMap = false;
     _friendFocusRequested = false;
@@ -10000,209 +9965,623 @@ class _PawMapScreenState extends State<PawMapScreen>
         child: child,
       ));
 
-  /// v584 — ligne de base (depuis le bas) de la rangée des rails : au-dessus
-  /// de la feuille glissante en position basse ; 284 pendant un placement
-  /// (au-dessus de la carte Annuler/Valider). Une seule mise en page (25/09).
-  /// 634 — hauteur libérée sous une barre pour le rond « Balade » de ce bord
-  /// (0 si le rond n'y est pas). Lu dans un Obx : suit les préférences.
-  double _qwLift634(QuickWalkSide3110 side) {
-    OpenOnPrefs3110.load();
-    if (!OpenOnPrefs3110.quickWalkVisible.value) return 0;
-    // 634b (Daniel 03/11 : « la barre de gauche et la flèche de gauche ne
-    // sont pas en face ») — les DEUX barres remontent ensemble dès qu'un rond
-    // est posé, quel que soit son côté : barres et flèches restent alignées.
-    // 634 — Daniel : « que rien ne se touche » : la barre commence au-dessus
-    // du rond ET de ses feuilles/pattes (halo), plus 6 d'air.
-    final double top = _qwBottom634(context) +
-        kQuickWalkSize3110 +
-        kQuickWalkHalo0311 +
-        6;
-    return math.max(0.0, top - _railBottom(context, picking: false));
-  }
+  /// 667 — l'en-tête du pack « trois rôles » : UNE carte (logo, PawMap, loupe,
+  /// aide, actualiser, réglages). Mêmes actions et mêmes clés qu'avant.
+  Widget _buildFloatingHeader() => Obx(() => Padding(
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+        child: PawMapTopBar667(
+          role: _role,
+          dark: _chromeDark667,
+          refreshing: _refreshing.value,
+          // v591 — point tant qu'un filtre cache des personnes.
+          settingsDot: _filtersHidePeople && _viewerLoggedIn,
+          onSearch: _onSearchCity,
+          onHelp: _openLegend,
+          onRefresh: _manualRefresh,
+          onSettings: () => unawaited(_sheetTo(PawSheetStop.high)),
+        ),
+      ));
 
-  /// 634 — bas du rond : juste au-dessus de la pilule du menu, à la hauteur
-  /// du logo Google (le rond de gauche se pose au-dessus de lui
-  /// au-dessus du bord de la pilule, 40 : le logo fait ~18 pt). Hors onglets : au-dessus de la barre
-  /// système, comme les barres.
-  double _qwBottom634(BuildContext context) {
+  // ─── 667 — HABILLAGE DU PACK « PAWMAP, TROIS RÔLES » ─────────────────────
+  //
+  // Rien de neuf dans ce que font les boutons : mêmes fonctions, même GPS, même
+  // partage. Seuls changent leur place et leur dessin (widgets/
+  // pawmap_chrome667.dart, pawmap_direct667.dart).
+
+  /// Ce qui est posé sur la carte passe en nuit avec la carte OU avec l'app.
+  bool get _chromeDark667 => pawChromeDark667(
+      night: _nightMode.value,
+      themeDark: Theme.of(context).brightness == Brightness.dark);
+
+  String get _roleKey667 => _role.isEmpty ? 'guest' : _role;
+
+  /// Du bas de l'écran au haut du menu (ou de la barre système hors onglets).
+  double _menuTop667(BuildContext context) {
     final double sys = _systemBottomInset(context);
-    if (_tabBarLift(context) > 0) return sys + 26;
-    return pawTabBarUsefulHeight(sys) + 40;
+    return _tabBarLift(context) > 0 ? sys + 4 : pawTabBarUsefulHeight(sys);
   }
 
-  /// 634 — distance au bord : le rond est centré sous sa barre (barre
-  /// ouverte), sinon au bord comme les barres (12).
-  double _qwSideInset634(QuickWalkSide3110 side) {
-    final bool left = side == QuickWalkSide3110.left;
-    final bool collapsed =
-        left ? _prefs.railCollapsed : _prefs.capsuleCollapsed;
-    final double w = left ? _railRect622.width : _capsuleRect622.width;
-    final double edge = 12.w;
-    if (collapsed || !(w > 4) || w > 120) return edge;
-    return math.max(4.0, edge + (w - kQuickWalkSize3110) / 2);
-  }
+  /// La barre Direct est-elle posée ? (réglage « Balade rapide » du Profil :
+  /// éteint, elle ne revient que si quelque chose est en direct).
+  final RxBool _stripShown667 = true.obs;
 
-  double _railBottom(BuildContext context, {required bool picking}) {
-    if (picking) {
-      return 284.h - _tabBarLift(context) + _systemBottomInset(context);
-    }
-    // v589 — Daniel : « on regagne toute la bande du bas, baisse un peu les
-    // barres ». La languette « Options » (qui réservait `_sheetPeekPx` au-dessus
-    // du menu) est partie : les deux barres descendent juste au-dessus du menu.
-    // Elles sont sur les bords, la patte du menu est au centre : aucun contact.
-    return _menuInset(context) + 12.h;
-  }
-
-  /// v584 — en-tête flottant de la petite carte (remplace l'AppBar : la carte
-  /// passe dessous, il ne la redimensionne jamais). Logo patte-épingle dans
-  /// sa tuile (v573/v575), titre Poppins, recherche de ville, rafraîchir.
-  Widget _buildFloatingHeader() {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(12.w, 6.h, 12.w, 0),
-      child: Row(
-        children: [
-          // v590 — handoff §3.5 : l'icône de l'app (et ses doigts animés)
-          // dans une pastille de verre, « Paw » à la couleur du texte et
-          // « Map » en dégradé rouge-orange.
-          // 666 — écran étroit (320 pt) : la pastille se resserre au lieu de
-          // pousser les quatre ronds hors de l'écran.
-          Expanded(
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Container(
-            height: 50,
-            padding: const EdgeInsets.fromLTRB(5, 5, 14, 5),
-            decoration: BoxDecoration(
-              color: PawMapTheme.isDark(context)
-                  ? const Color(0xE0210702)
-                  : const Color(0xE6FDF6EE),
-              borderRadius: BorderRadius.circular(25),
-              border: Border.all(
-                color: PawMapTheme.isDark(context)
-                    ? Colors.white.withValues(alpha: 0.08)
-                    : const Color(0xFF942905).withValues(alpha: 0.08),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.shadow(0.30),
-                  blurRadius: 22,
-                  spreadRadius: -10,
-                  offset: const Offset(0, 10),
-                ),
-              ],
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const PawMapHeaderBadge(size: 40),
-                const SizedBox(width: 8),
-                Text(
-                  'Paw',
-                  style: GoogleFonts.poppins(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.6,
-                    color: PawMapTheme.isDark(context)
-                        ? const Color(0xFFFFEDE1)
-                        : const Color(0xFF210702),
-                  ),
-                ),
-                ShaderMask(
-                  blendMode: BlendMode.srcIn,
-                  shaderCallback: (r) => const LinearGradient(
-                    colors: [Color(0xFFFE8039), Color(0xFFD22828)],
-                  ).createShader(r),
-                  child: Text(
-                    'Map',
-                    style: GoogleFonts.poppins(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.6,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-              ),
-            ),
-          ),
-          // v23.1.189 — recherche de ville (loupe) + mettre à jour (v554 :
-          // spinner à la place du bouton pendant le rechargement).
-          // v584 — « ? » : la légende en images (Daniel : « que les gens
-          // comprennent ce qu'ils font »).
-          _headerRoundButton(
-            key: const ValueKey<String>('pawmap_header_legend'),
-            icon: PawSymbols.help,
-            label: 'pawmap_legend_btn'.tr,
-            onTap: _openLegend,
-          ),
-          const SizedBox(width: 1), // 623 — écart 7 entre les ronds (3 + 1 + 3)
-          _headerRoundButton(
-            key: const ValueKey<String>('pawmap_header_search'),
-            icon: PawSymbols.search,
-            label: 'pawmap_search_city'.tr,
-            onTap: _onSearchCity,
-          ),
-          const SizedBox(width: 1),
-          Obx(() => _refreshing.value
-              ? PawRoleButton2610(
-                  role: _role.isEmpty ? 'owner' : _role,
-                  icon: PawSymbols.refresh,
-                  label: 'pawmap_appbar_refresh'.tr,
-                  busy: true,
-                  onTap: () {},
-                )
-              : _headerRoundButton(
-                  key: const ValueKey<String>('pawmap_header_refresh'),
-                  icon: PawSymbols.refresh,
-                  label: 'pawmap_appbar_refresh'.tr,
-                  onTap: _manualRefresh,
-                )),
-          // v589 — Daniel : « le bouton flottant Options gêne quand on dézoome,
-          // il est au milieu : le mettre en haut à droite, icône paramètres
-          // style iPhone, même orange, à droite du bouton actualiser ».
-          const SizedBox(width: 1),
-          // v591 — pastille tant qu'un filtre cache des personnes.
-          Obx(() => _headerRoundButton(
-                key: const ValueKey<String>('pawmap_header_options'),
-                icon: PawSymbols.settings,
-                label: 'pawmap589_options'.tr,
-                badge: _filtersHidePeople && _viewerLoggedIn
-                    ? const PawJewelDot()
-                    : null,
-                onTap: () => unawaited(_sheetTo(PawSheetStop.high)),
-              )),
-        ],
-      ),
+  PawChromeLayout667 _chromeLayout667(BuildContext context) {
+    final mq = MediaQuery.of(context);
+    final double fallback = math.max(mq.viewPadding.top, 28.0) +
+        62 +
+        (pawMapShowsDirectPill(_role) ? 48 : 0);
+    return PawChromeLayout667(
+      size: mq.size,
+      topBottom: _topChromeBottom > 0 ? _topChromeBottom : fallback,
+      menuTop: _menuTop667(context),
+      strip: _stripShown667.value,
     );
   }
 
-  /// Bouton rond de l'en-tête flottant : verre blanc (anthracite en sombre),
-  /// icône à l'orange de la marque, ombre douce.
-  Widget _headerRoundButton({
-    Key? key,
-    required IconData icon,
-    required String label,
-    required VoidCallback onTap,
-    Widget? badge,
-  }) {
-    // v590 — handoff §3.1/§3.2 : les 4 boutons du haut à droite sont des
-    // « bijoux » rouges de 40 dp pour les 3 rôles (?, loupe, actualiser,
-    // réglages), icônes Material Symbols pleines.
-    // 623 (maquette 26/10, README §4) — 38 pt, fond PLEIN couleur du rôle
-    // actif (#f23b16 / #1a6cff / #12b350), contour blanc 1,5, icône 19.
-    return PawRoleButton2610(
-      key: key,
-      role: _role.isEmpty ? 'owner' : _role,
-      icon: icon,
-      label: label,
-      badge: badge,
-      onTap: onTap,
+  /// Après chaque image : bas réel de l'en-tête, et rectangles des deux barres
+  /// (obstacles des bulles, 622).
+  void _measureChrome667() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final b = _measureTopChromeBottom();
+      if (b > 0 && (b - _topChromeBottom).abs() > 1) {
+        setState(() => _topChromeBottom = b);
+      }
+      final r = _globalRect622(_railKey622);
+      final c = _globalRect622(_capsuleKey622);
+      bool moved(Rect a, Rect b) =>
+          (a.left - b.left).abs() > 2 || (a.top - b.top).abs() > 2 ||
+          (a.width - b.width).abs() > 2 || (a.height - b.height).abs() > 2;
+      if (moved(r, _railRect622) || moved(c, _capsuleRect622)) {
+        setState(() {
+          _railRect622 = r;
+          _capsuleRect622 = c;
+        });
+      }
+    });
+  }
+
+  // ── rangée sous l'en-tête ──
+
+  Widget _buildTopRow667() => Padding(
+        padding: const EdgeInsets.fromLTRB(12, 5, 12, 0),
+        child: Row(children: [
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerLeft,
+              // 614 — « En balade · 2 min » + peluche : se réduit un peu au lieu
+              // de sortir de l'écran.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  _fading(PawMapLiveWalk0912(role: _viewerLoggedIn ? _role : '', builder: (ctx, d) {
+                    final live = _liveMap.broadcasting.value;
+                    final onAir = d.items.firstWhereOrNull((i) => i.isLive);
+                    // 632 — horloge commune (pilule et barre Direct).
+                    final DateTime clock = _liveMap.liveNow.value;
+                    return PawMapDirectPill(
+                      now: () => clock,
+                      key: const ValueKey<String>('pawmap_direct_pill'),
+                      dark: _chromeDark667,
+                      live: live,
+                      followers: live ? _liveMap.myFollowers.value : 0,
+                      elsewhere: !live && _liveMap.liveElsewhere.value,
+                      following: _liveMap.followingUserId.value != null,
+                      startedAt: _liveMap.sessionStartedAt.value,
+                      // 607 — tant que le serveur n'a pas confirmé.
+                      connecting: live && !_liveMap.serverConfirmed.value,
+                      noGps: _myLiveNoGps667,
+                      booked: onAir == null
+                          ? null
+                          : onAir.walk!.signalStale
+                              ? 'live0912_no_position'.tr
+                              : (onAir.petLabel.isEmpty
+                              ? 'live0912_live'.tr
+                              : 'live0912_live_pet'.trParams({'pet': onAir.petLabel})),
+                      onTap: () => unawaited(_openLiveSheet()),
+                      // 610 — « 1 te suit » → QUI me suit.
+                      onFollowersTap: () =>
+                          unawaited(_openLiveSheet(focusFollowers: true)),
+                      onLongPress: () => _showCapsuleHelp('direct'),
+                    );
+                  })),
+                  _buildNearestPlushPill(),
+                ]),
+              ),
+            ),
+          ),
+          if (_viewerLoggedIn) ...[
+            const SizedBox(width: 8),
+            _fading(Obx(() => PawMapAudiencePill667(
+                  state: _prefs.mapVisibility.value,
+                  dark: _chromeDark667,
+                  short: _liveMap.broadcasting.value &&
+                      (_liveMap.myFollowers.value > 0 ||
+                          MediaQuery.sizeOf(context).width <= 360),
+                  onTap: _openVisibilitySheet,
+                  onLongPress: () => _showCapsuleHelp('eye'),
+                ))),
+          ],
+        ]),
+      );
+
+  bool get _myLiveNoGps667 =>
+      _liveMap.broadcasting.value &&
+      _liveMap.liveStatus.value == LiveShareStatus.lost &&
+      _liveMap.myLivePosition.value == null;
+
+  // ── barres ──
+
+  Object? _barValue667(String field, Object? account) =>
+      _bars667.resolve(_roleKey667, field, account, _prefs.localAt[field]);
+
+  List<String>? _barList667(String field, List<String>? account) {
+    final v = _barValue667(field, account);
+    return v is List ? v.map((e) => e.toString()).toList() : null;
+  }
+
+  late final PawBarPrefs667 _bars667 = PawBarPrefs667();
+
+  /// Retient un réglage de barre pour CE profil (le compte vient d'être mis à
+  /// jour par l'appelant).
+  void _rememberBar667(String field, Object value) => _bars667.save(
+      _roleKey667,
+      field,
+      value,
+      _prefs.localAt[field] ?? DateTime.now().toUtc().toIso8601String());
+
+  bool get _railCollapsed667 =>
+      _barValue667('railCollapsed', _prefs.railCollapsed) == true;
+  bool get _capsuleCollapsed667 =>
+      _barValue667('capsuleCollapsed', _prefs.capsuleCollapsed) == true;
+
+  void _toggleBar667(String field, bool collapsed) {
+    _prefs.update({field: !collapsed});
+    _rememberBar667(field, !collapsed);
+    if (mounted) setState(() {});
+  }
+
+  PawBarItem667 _leftItem667(String id) {
+    final spec = pawRailSpecOf(id)!;
+    final look = kPawToolLooks667[id]!;
+    final int caught = _plush.caughtTodayCount.value;
+    // 610 — demandes d'amis reçues : pastille sur « Amis en direct ».
+    final int friendReqs =
+        pawPendingFriendRequests610(_friendController.incomingRequests);
+    return PawBarItem667(
+      id: id,
+      keyName: 'rail_$id',
+      icon: look.icon,
+      tone: look.tone,
+      label: spec.label,
+      sub: look.sub,
+      active: switch (id) {
+        'directions' => _routePolylines.isNotEmpty,
+        'live_friends' => _followUserId != null,
+        'spots' => _showPawSpots.value,
+        _ => false,
+      },
+      badge: switch (id) {
+        'pawpoints' when caught > 0 => PawPlushTodayBadge(count: caught),
+        'live_friends' when friendReqs > 0 =>
+          PawFriendReqCountBadge610(count: friendReqs),
+        _ => null,
+      },
+      onTap: () => _onRailTap(id),
+      onLongPress: () => _showRailHelp(id),
+    );
+  }
+
+  PawBarItem667 _rightItem667(String id) {
+    final look = kPawToolLooks667[id]!;
+    final bool satellite = _mapType != MapType.normal;
+    return PawBarItem667(
+      id: id,
+      keyName: switch (id) {
+        'zoom_in' => 'pawmap_btn_zoom_in',
+        'zoom_out' => 'pawmap_btn_zoom_out',
+        _ => 'capsule_$id',
+      },
+      icon: id == 'satellite' && satellite
+          ? PawLine667.map
+          : id == 'eye'
+              ? PawMapAudiencePill667.iconOf(_prefs.mapVisibility.value)
+              : look.icon,
+      tone: look.tone,
+      label: id == 'everyone' && _showEveryone.value
+          ? 'map_members_hide'.tr
+          : pawRightSpecOf667(id)!.label,
+      sub: look.sub,
+      active: switch (id) {
+        'satellite' => satellite,
+        'everyone' => _showEveryone.value,
+        'balade' => _liveMap.broadcasting.value || _liveMap.liveElsewhere.value,
+        _ => false,
+      },
+      onTap: () => _onRightTap667(id),
+      onLongPress: () => _showRailHelp(id),
+    );
+  }
+
+  /// Les actions de la barre de droite — les mêmes qu'avant le 667.
+  void _onRightTap667(String id) {
+    switch (id) {
+      case 'layers':
+        _openLayersSheet();
+      case 'satellite':
+        _toggleMapType();
+      case 'zoom_in':
+        unawaited(_zoomIn());
+      case 'zoom_out':
+        unawaited(_zoomOut());
+      case 'feed':
+        _openScreen(() => const AlertsScreen());
+      case 'locate':
+        unawaited(_onMyPositionButton());
+      case 'balade':
+        unawaited(_onBaladeTap());
+      case 'eye':
+        _openVisibilitySheet();
+      case 'everyone':
+        // v607 (décision 4.4 de Daniel) — afficher / masquer tous les membres.
+        _showEveryone.toggle();
+      default:
+        debugPrint('[PawMap] bouton de droite inconnu : $id');
+    }
+  }
+
+  Widget _buildLeftBar667(PawChromeLayout667 l) => PawMapSideBar667(
+        left: true,
+        boxKey: _railKey622,
+        dark: _chromeDark667,
+        role: _role,
+        edge: l.edge,
+        collapsed: _railCollapsed667,
+        onToggle: () => _toggleBar667('railCollapsed', _railCollapsed667),
+        onMore: () => _openTools667(left: true),
+        items: [for (final id in _railOrder.take(l.tools)) _leftItem667(id)],
+      );
+
+  Widget _buildRightBar667(PawChromeLayout667 l) => PawMapSideBar667(
+        left: false,
+        boxKey: _capsuleKey622,
+        dark: _chromeDark667,
+        role: _role,
+        edge: l.edge,
+        collapsed: _capsuleCollapsed667,
+        onToggle: () => _toggleBar667('capsuleCollapsed', _capsuleCollapsed667),
+        onMore: () => _openTools667(left: false),
+        items: [for (final id in _capsuleOrder.take(l.tools)) _rightItem667(id)],
+      );
+
+  /// « ••• » : TOUS les outils du côté choisi (les masqués aussi), puis le
+  /// réglage de la barre.
+  void _openTools667({required bool left}) {
+    final List<String> order = left ? _railOrder : _capsuleOrder;
+    final List<String> all = <String>[
+      ...order,
+      for (final id in left ? kPawRailDefaultOrder : kPawRightDefault667)
+        if (!order.contains(id)) id,
+    ];
+    showPawMapSheet<void>(
+      context,
+      Builder(builder: (ctx) {
+        PawBarItem667 close(PawBarItem667 it) => PawBarItem667(
+              id: it.id,
+              keyName: it.keyName,
+              icon: it.icon,
+              tone: it.tone,
+              label: it.label,
+              sub: it.sub,
+              // Dans la grille, seul ce qui tourne est cerclé (satellite,
+              // balade, trajet, suivi) : pas les calques affichés.
+              active: it.active && it.id != 'spots' && it.id != 'everyone',
+              badge: it.badge,
+              onLongPress: it.onLongPress,
+              onTap: () {
+                Navigator.of(ctx).pop();
+                it.onTap();
+              },
+            );
+        return PawMapToolsSheet667(
+          title: left ? 'pm667_tools_left'.tr : 'pm667_tools_right'.tr,
+          role: _role,
+          items: [
+            for (final id in all) close(left ? _leftItem667(id) : _rightItem667(id)),
+            close(left
+                ? PawBarItem667(
+                    id: 'pawspots_hub',
+                    keyName: 'rail_pawspots_hub',
+                    icon: PawLine667.paw,
+                    tone: PawTone667.gold,
+                    label: 'PawSpots',
+                    sub: 'pm667_spots_hero'.tr,
+                    onTap: _openSpotsHub667)
+                : PawBarItem667(
+                    id: 'action',
+                    keyName: 'capsule_action',
+                    icon: PawLine667.megaphone,
+                    tone: PawTone667.orange,
+                    label: PawMapRolePill667.labelOf(_role),
+                    sub: _isSitterOrWalker
+                        ? 'pm667_sub_requests'.tr
+                        : 'pm667_sub_publish'.tr,
+                    onTap: _onRoleAction667)),
+          ],
+          onCustomize: () {
+            Navigator.of(ctx).pop();
+            unawaited(left ? _openRailCustomize() : _openCapsuleCustomize());
+          },
+        );
+      }),
+    );
+  }
+
+  // ── bas de la carte ──
+
+  void _onRoleAction667() {
+    if (_isSitterOrWalker) {
+      unawaited(_openRequestsList());
+    } else {
+      _onPublishAction();
+    }
+  }
+
+  Widget _buildBottomChrome667(BuildContext context) {
+    final l = _chromeLayout667(context);
+    final bool dark = _chromeDark667;
+    final double w = MediaQuery.sizeOf(context).width;
+    // Tablette : la barre Direct s'arrête à 560, centrée comme le menu.
+    final double side = w > 600 ? (w - 560) / 2 : 11;
+    final double pill = w > 600 ? side : (l.edge < 12 ? 8 : 11);
+    return Stack(children: [
+      Positioned(
+        left: pill,
+        bottom: l.locateBottom,
+        child: PawMapLocate667(
+          dark: dark,
+          role: _role,
+          onTap: () => unawaited(_onMyPositionButton()),
+          onLongPress: () => _showRailHelp('locate'),
+        ),
+      ),
+      Positioned(
+        left: pill,
+        bottom: l.pillsBottom,
+        child: _fading(PawMapSpotsPill667(
+          dark: dark,
+          onTap: _openSpotsHub667,
+          onLongPress: () => _showRailHelp('spots'),
+        )),
+      ),
+      Positioned(
+        right: pill,
+        bottom: l.pillsBottom,
+        child: _fading(Obx(() => PawMapRolePill667(
+              role: _role,
+              dark: dark,
+              // 655 (audit 19) — gardien / promeneur : le nombre de demandes
+              // près de moi, sur le bouton NOMMÉ qui ouvre leur liste.
+              count: _isSitterOrWalker && _viewerLoggedIn ? _requests.length : 0,
+              maxWidth: w - 2 * pill - 128,
+              onTap: _onRoleAction667,
+              onLongPress: () =>
+                  _showCapsuleHelp(_isSitterOrWalker ? 'requests' : 'publish'),
+            ))),
+      ),
+      Positioned(
+        left: side,
+        right: side,
+        bottom: l.stripBottom,
+        child: _buildDirectBar667(l, dark),
+      ),
+    ]);
+  }
+
+  // ── barre Direct ──
+
+  Widget _buildDirectBar667(PawChromeLayout667 l, bool dark) => PawMapLiveWalk0912(
+        role: _viewerLoggedIn ? _role : '',
+        builder: (ctx, d) {
+          OpenOnPrefs3110.load();
+          final bool live = _liveMap.broadcasting.value;
+          final bool elsewhere = !live && _liveMap.liveElsewhere.value;
+          _liveMap.staleTick.value;
+          final int followers = _liveMap.myFollowers.value;
+          final uid = _followUserId;
+          final fp = uid == null ? null : _liveMap.friendPositions[uid];
+          final st = pawDirectState667(
+            role: _role,
+            now: d.now,
+            followName: uid == null
+                ? null
+                : (_followName.trim().isEmpty
+                    ? 'pawmap_following_default'.tr
+                    : _followName.trim()),
+            followLost: fp != null && fp.isLost,
+            followAgo: fp == null ? '' : _timeAgo(fp.seenAt),
+            mine: live,
+            connecting: live && !_liveMap.serverConfirmed.value,
+            noGps: _myLiveNoGps667,
+            elsewhere: elsewhere,
+            duration: pawLiveDurationLabel(
+                _liveMap.sessionStartedAt.value, _liveMap.liveNow.value),
+            followers: followers,
+            followersLabel: followers > 0 ? pawFollowersLabel(followers) : '',
+            items: d.items,
+            busy: d.busy,
+            dismissed: d.dismissed,
+          );
+          final bool shown =
+              st.kind != PawDirectKind667.off || OpenOnPrefs3110.quickWalkVisible.value;
+          if (_stripShown667.value != shown) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _stripShown667.value = shown;
+            });
+          }
+          if (!shown) return const SizedBox.shrink();
+          return PawMapDirectBar667(
+            view: st.view,
+            dark: dark,
+            height: l.stripHeight,
+            buttonLeft:
+                OpenOnPrefs3110.quickWalkSide.value == QuickWalkSide3110.left,
+            avatar: uid == null || _followAvatar.isEmpty
+                ? null
+                : ClipOval(
+                    child: NetImage620(_followAvatar,
+                        width: 42, height: 42, fit: BoxFit.cover)),
+            onBody: uid != null ? _openFollowSheet : () => unawaited(_openLiveSheet()),
+            onAction: () => unawaited(_onDirectAction667(st, d.controller)),
+            onLongPress: () => _showCapsuleHelp('direct'),
+          );
+        },
+      );
+
+  Future<void> _onDirectAction667(
+      PawDirectState667 st, LiveWalk0912Controller? c) async {
+    final item = st.item;
+    switch (st.kind) {
+      case PawDirectKind667.off:
+        await _onBaladeTap();
+      case PawDirectKind667.follow:
+      case PawDirectKind667.followLost:
+        await _onMyPositionButton();
+      case PawDirectKind667.mine:
+      case PawDirectKind667.mineConnecting:
+      case PawDirectKind667.mineNoGps:
+        await _toggleDirect(); // demande confirmation
+      case PawDirectKind667.mineElsewhere:
+        await _openLiveSheet();
+      case PawDirectKind667.booked:
+      case PawDirectKind667.bookedSeveral:
+      case PawDirectKind667.bookedAuto:
+      case PawDirectKind667.bookedAlert:
+      case PawDirectKind667.ownerNoGps:
+        _openDirectDetail667();
+      case PawDirectKind667.bookedBusy:
+        break;
+      case PawDirectKind667.bookedLive:
+      case PawDirectKind667.bookedNoGps:
+        final walkId = item?.walk?.id;
+        if (c == null || item == null || walkId == null) return;
+        final ok = await showPawStopDirect667(context,
+            name: item.petLabel.isEmpty ? 'live0912_live'.tr : item.petLabel);
+        if (ok) await c.stop(item.bookingId, walkId);
+      case PawDirectKind667.ownerLive:
+        if (item != null) c?.watch(item);
+      case PawDirectKind667.ownerEnd:
+      case PawDirectKind667.ownerAutoEnd:
+        if (item != null) c?.dismiss(item.bookingId);
+    }
+  }
+
+  /// « Direct · Gardien » : une carte par réservation.
+  void _openDirectDetail667() => unawaited(showPawMapSheet<void>(
+        context,
+        Builder(
+          builder: (ctx) => PawDirectDetailSheet667(
+            role: _role,
+            onOptions: () {
+              Navigator.of(ctx).pop();
+              unawaited(_openLiveSheet());
+            },
+          ),
+        ),
+      ));
+
+  /// Pied de la feuille « En direct » : Qui me voit ? · Ce que je vois.
+  List<Widget> _liveSettings667() => <Widget>[
+        if (_viewerLoggedIn)
+          Obx(() => PawRow667(
+                key: const ValueKey<String>('live_settings_audience'),
+                icon: PawMapAudiencePill667.iconOf(_prefs.mapVisibility.value),
+                tone: PawTone667.pink,
+                title: 'pm667_hub_audience'.tr,
+                sub: PawMapAudiencePill667.labelOf(_prefs.mapVisibility.value),
+                onTap: _openVisibilitySheet,
+              )),
+        Obx(() => PawRow667(
+              key: const ValueKey<String>('live_settings_see'),
+              icon: PawLine667.layers,
+              tone: PawTone667.blue,
+              title: 'pm667_see_title'.tr,
+              sub: 'pm667_see_sub'.trParams({
+                'n': '${_seeOn().length + (_plush.shown.value ? 1 : 0)}',
+                'total': '9',
+              }),
+              onTap: _openLayersSheet,
+            )),
+      ];
+
+  // ── PawSpots ──
+
+  /// Le bouton doré réunit les quatre gestes PawSpots et les lieux proches.
+  void _openSpotsHub667() {
+    final ref = _userPosition ?? _currentCenter;
+    final spots = _pawSpotController.spots.toList()
+      ..sort((a, b) => _distanceKm(ref, LatLng(a.lat, a.lng))
+          .compareTo(_distanceKm(ref, LatLng(b.lat, b.lng))));
+    final int near =
+        spots.where((s) => _distanceKm(ref, LatLng(s.lat, s.lng)) <= 5).length;
+    showPawMapSheet<void>(
+      context,
+      Builder(builder: (ctx) {
+        final bool dark = PawMapTheme.isDark(ctx);
+        PawBarItem667 tool(String id) {
+          final it = _leftItem667(id);
+          return PawBarItem667(
+            id: 'hub_$id',
+            keyName: it.keyName,
+            icon: it.icon,
+            tone: it.tone,
+            label: it.label,
+            sub: it.sub,
+            onLongPress: it.onLongPress,
+            onTap: () {
+              Navigator.of(ctx).pop();
+              it.onTap();
+            },
+          );
+        }
+
+        return PawMapToolsSheet667(
+          title: 'PawSpots',
+          role: _role,
+          onCustomize: null,
+          header: PawHero667(
+            title: 'pm667_spots_hero'.tr,
+            sub: near > 0
+                ? 'pm667_spots_n'.trParams({'n': '$near'})
+                : 'pm667_spots_none'.tr,
+            ink: const Color(0xFF39200C),
+            gradient: const LinearGradient(
+                colors: [Color(0xFFFFDFA4), Color(0xFFFFCA51)]),
+          ),
+          items: [tool('spots'), tool('tag'), tool('photo'), tool('report')],
+          footer: [
+            if (spots.isNotEmpty) ...[
+              const SizedBox(height: 18),
+              Text('pm667_spots_near'.tr, style: PawChrome667.title(dark, 15)),
+              const SizedBox(height: 9),
+              for (final s in spots.take(3)) ...[
+                PawRow667(
+                  icon: PawLine667.paw,
+                  tone: PawTone667.gold,
+                  title: s.name.trim().isEmpty ? 'PawSpot' : s.name.trim(),
+                  sub: _distanceLabelTo(s.lat, s.lng),
+                  onTap: () {
+                    Navigator.of(ctx).pop();
+                    _showPawSpotDetail(s);
+                  },
+                ),
+                const SizedBox(height: 8),
+              ],
+            ],
+          ],
+        );
+      }),
     );
   }
 
@@ -10266,7 +10645,8 @@ class _PawMapScreenState extends State<PawMapScreen>
           pawMap603Log('onMapCreated');
           if (!_mapCtl.isCompleted) _mapCtl.complete(c);
           if (kDebugMode) PawMapScreen.debugMapController616 = c; // 616
-          if (kDebugMode) PawMapScreen.debugNight2610 = (v) => _nightMode.value = v; // 623
+          if (kDebugMode) PawMapScreen.debugNight2610 = 
+              (v) => _setNight667(v ? PawNight667.night : PawNight667.day); // 623
           // 616 — premier sondage de présence peu après l'arrivée des listes.
           Timer(const Duration(seconds: 8), () => unawaited(_pollPresence616()));
           // v23.1 part 213 — centre initial demandé (alerte, ami, lien) :
@@ -10344,17 +10724,17 @@ class _PawMapScreenState extends State<PawMapScreen>
         // patte ne dépasse qu'au centre), sous la barre de gauche.
         padding: EdgeInsets.only(
             left: kPawTabBarSideMargin + 4,
-            bottom: (_tabBarLift(context) > 0
-                    ? _systemBottomInset(context)
-                    : pawTabBarUsefulHeight(_systemBottomInset(context))) +
-                4),
+            // 667 — dans la bande libre entre le menu et la barre Direct.
+            bottom: _menuTop667(context) + 3),
         mapType: _mapType,
         // v593 — sous les tuiles OSM, la carte Google dessinait ENCORE ses
         // noms, icônes de lieux et stations PAR-DESSUS (vu au banc d'essai) :
         // doublons illisibles. Fond détaillé actif → Google sans étiquettes.
+        // 667 — plan aux couleurs HoPetSit, de jour et de nuit (le satellite
+        // garde ses photos ; sous les tuiles OSM, la carte reste muette).
         style: night
-            ? _nightMapStyle
-            : (_osmActive ? _osmUnderStyle : null),
+            ? kPawMapNightStyle667
+            : (_osmActive ? _osmUnderStyle : kPawMapDayStyle667),
         tileOverlays: _osmActive
             ? <TileOverlay>{
                 TileOverlay(
@@ -10377,313 +10757,11 @@ class _PawMapScreenState extends State<PawMapScreen>
     });
   }
 
-  /// v23.1 part 68 — Daniel : "mettre bouton + - en haut a droit".
-  /// Small white pill that wraps a zoom-in / zoom-out icon.
-  /// v23.1.189 — Daniel : "geolocalicasation + et - paw follow et pawspot
-  /// un design beaucoupl plus moderne et jolie". Pill vertical blanc qui
-  /// regroupe zoom + / zoom - / geoloc cible dans une seule unite, style
-  /// Google Maps moderne avec divider fin entre chaque action et ombre
-  /// douce floue.
-  Widget _buildMapControlsStack() {
-    // v565 (18/09) — Daniel : « la barre de droite aussi, plus design ».
-    // v601 — barre de droite PERSONNALISABLE comme la gauche : « ma
-    // position », + et − sont FIXES et toujours en tête ; les autres
-    // (satellite, voir tout le monde, Balade, l'œil…) suivent l'ordre choisi
-    // par la personne (`_capsuleOrder`, retenu sur le compte) ; le petit
-    // bouton « Modifier » ouvre le même écran de réglage que la gauche. Trop
-    // de boutons pour la hauteur : seuls les personnalisables défilent.
-    final Color roleTint =
-        PawMapLegend.roleColor(_role.isEmpty ? 'owner' : _role);
-    return PawGlassCapsule(
-      // v590 — barres symétriques de 50 dp (handoff §3.3).
-      width: 50,
-      maxHeight: _railMaxHeight(),
-      leading: [
-        PawCapsuleButton(
-          key: const ValueKey<String>('pawmap_btn_locate'), // 607 — tests
-          icon: Icons.my_location_rounded,
-          label: 'pawmap_quick_follow'.tr,
-          // v585 (bug 8) — « ma position » à l'accent du rôle.
-          tint: roleTint,
-          onTap: () => unawaited(_onMyPositionButton()),
-        ),
-        // v598 — + / − à l'accent du rôle (jamais gris), comme « ma position ».
-        PawCapsuleButton(
-          key: const ValueKey<String>('pawmap_btn_zoom_in'),
-          icon: Icons.add_rounded,
-          label: '+',
-          tint: roleTint,
-          onTap: _zoomIn,
-        ),
-        PawCapsuleButton(
-          key: const ValueKey<String>('pawmap_btn_zoom_out'),
-          icon: Icons.remove_rounded,
-          label: '−',
-          tint: roleTint,
-          onTap: _zoomOut,
-        ),
-      ],
-      children: [
-        for (final id in _capsuleOrder)
-          if (_buildCapsuleSlot(id) case final Widget w) w,
-        // v601 — Balade masquée de la barre mais en cours : le drapeau reste
-        // visible (en tête des boutons personnalisables).
-        if (_viewerLoggedIn && !_capsuleOrder.contains('balade'))
-          Obx(() {
-            final live = _liveMap.broadcasting.value;
-            final elsewhere = !live && _liveMap.liveElsewhere.value;
-            if (!live && !elsewhere) return const SizedBox.shrink();
-            final DateTime clock = _liveMap.liveNow.value; // 632
-            return PawWalkBadge(
-              startedAt: _liveMap.sessionStartedAt.value,
-              followers: live ? _liveMap.myFollowers.value : 0,
-              elsewhere: elsewhere,
-              now: () => clock,
-            );
-          }),
-        Padding(
-          padding: EdgeInsets.only(top: 2.h, bottom: 2.h),
-          child: PawRailEditButton(
-            pressKey: 'capsule_customize',
-            labelKey: 'pawmap601_capsule_customize',
-            onTap: _openCapsuleCustomize,
-          ),
-        ),
-      ],
-      // v586 — l'action du rôle, sous un trait : Publier (propriétaire) ou
-      // Direct (gardien / promeneur, noir = arrêté, vert = en direct).
-      // v587 (point 1a) — le Direct est monté en haut à gauche (pilule sous
-      // le logo, 3 profils) : la capsule, identique pour tous (position, +,
-      // −, satellite, membres, œil, flèche de repli), garde « Publier » en bas
-      // pour le propriétaire.
-      footer: !pawMapCapsuleHasPublish(_role)
-          // v589 — gardien / promeneur : « Demandes » autour (nombre), la
-          // liste triée par distance ; chaque demande ouvre sa fiche.
-          ? (!_viewerLoggedIn
-              ? null
-              : Obx(() => PawCapsuleRoleAction(
-                    kind: PawRoleActionKind.requests,
-                    live: false,
-                    showLabel: true,
-                    count: _requests.length,
-                    color: PawMapLegend.roleColor(_role),
-                    onTap: _openRequestsList,
-                    onLongPress: () => _showCapsuleHelp('requests'),
-                  )))
-          : PawCapsuleRoleAction(
-              kind: PawRoleActionKind.publish,
-              live: false,
-              // v589 — « Publier » toujours écrit (plus seulement aux
-              // 3 premiers lancements).
-              showLabel: true,
-              onTap: _onPublishAction,
-              onLongPress: () => _showCapsuleHelp('publish'),
-            ),
-    );
-  }
-
-
-  /// v601 — boutons PERSONNALISABLES de la barre de droite, dans l'ordre
-  /// choisi (réglage du compte, clé `capsule`). Null = jamais réglé.
-  List<String> _capsuleOrder = kPawCapsuleDefaultOrder;
+  /// 667 — barre de DROITE : tous ses raccourcis, dans l'ordre choisi (réglage
+  /// du compte, clé `capsule`, et du profil). Les quatre premiers sont sur la
+  /// carte, les autres dans « ••• ».
+  List<String> _capsuleOrder = kPawRightDefault667;
   bool _capsuleMigrationPending = false;
-
-  /// Un bouton personnalisable de la barre de droite (mêmes actions
-  /// qu'avant la v601, au pixel près). Null = id inconnu / non disponible.
-  Widget? _buildCapsuleSlot(String id) {
-    switch (id) {
-      case 'satellite':
-        // v23.1.266 — vue satellite (hybride) ; actif = teinté.
-        return PawCapsuleButton(
-          key: const ValueKey<String>('capsule_satellite'),
-          icon: _mapType == MapType.normal
-              ? Icons.satellite_alt_rounded
-              : Icons.map_rounded,
-          label: 'pawmap_dock_layers'.tr,
-          secondary: true,
-          active: _mapType != MapType.normal,
-          tint: AppColors.primaryColor,
-          onTap: _toggleMapType,
-        );
-      case 'everyone':
-        // v607 (décision 4.4 de Daniel) — UN seul comportement partout :
-        // afficher / masquer tous les membres (avant : dézoom sur les amis).
-        // Rose (handoff §3.3), allumé = membres visibles.
-        return Obx(() => PawEveryoneButton(
-              shown: _showEveryone.value,
-              onTap: () => _showEveryone.toggle(),
-            ));
-      case 'balade':
-        // v590 — handoff §3.4 : bouton BALADE (3 rôles), noir à l'arrêt,
-        // vert en direct. v601 — le drapeau « en balade » (durée +
-        // suiveurs) est posé JUSTE AU-DESSUS, seulement pendant la balade
-        // (il remplace la pilule du haut à gauche).
-        if (!_viewerLoggedIn) return null;
-        // 607 — position du bouton, pour poser le rappel « peluches » à côté.
-        return _RectReporter607(
-          onRect: (r) {
-            if (_baladeRect607.value != r) _baladeRect607.value = r;
-          },
-          child: Obx(() {
-          final live = _liveMap.broadcasting.value;
-          final elsewhere = !live && _liveMap.liveElsewhere.value;
-          final n = live ? _liveMap.myFollowers.value : 0;
-          final startedAt = _liveMap.sessionStartedAt.value;
-          // 632 — même horloge que la pilule et le bouton rond.
-          final DateTime clock = _liveMap.liveNow.value;
-          // v605 — le bouton Balade = tableau de bord du direct : noir,
-          // vert (je partage), violet (je suis quelqu'un), vert + pastille
-          // violette (les deux).
-          final walkState = pawLiveButtonState(
-              meLive: live || elsewhere,
-              following: _liveMap.followingUserId.value != null ||
-                  _followUserId != null);
-          return Column(
-            key: const ValueKey<String>('capsule_balade'),
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // 607 — plus de ligne « 0 min » au-dessus (elle faisait déborder
-              // la barre) : la durée s'écrit sous le bouton, à la place du
-              // libellé, et les suiveurs restent en pastille sur le bouton.
-              if (elsewhere)
-                Padding(
-                  padding: EdgeInsets.only(bottom: 3.h),
-                  child: PawWalkBadge(
-                    startedAt: startedAt,
-                    followers: n,
-                    elsewhere: elsewhere,
-                    now: () => clock, // 632
-                  ),
-                ),
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  PawWalkJewel(
-                    key: const ValueKey<String>('pawmap_walk_btn'),
-                    // 639 — bouton « Balade en direct » redessiné (maquette de Daniel) :
-                    // toujours vert, animé seulement pendant MON direct sur cet appareil.
-                    live: live,
-                    label: live
-                        ? (_liveMap.serverConfirmed.value
-                            ? 'pawmap590_walk_live'.tr
-                            : 'live607_connecting'.tr)
-                        : 'pawmap590_walk'.tr,
-                    size: 38,
-                    // 664 — la seconde qui avance sur le cadran doré (même horloge que la durée écrite dessous).
-                    second: live && _liveMap.serverConfirmed.value && startedAt != null
-                        ? (clock.isAfter(startedAt) ? clock.difference(startedAt).inSeconds % 60 : 0)
-                        : null,
-                    minutes: live && _liveMap.serverConfirmed.value && startedAt != null
-                        ? (clock.isAfter(startedAt) ? clock.difference(startedAt).inMinutes : 0)
-                        : null,
-                    active: walkState != PawLiveButtonState.off,
-                    badge: n > 0 ? PawFollowersBadge(count: n) : null,
-                    onTap: () => unawaited(_onBaladeTap()),
-                    onLongPress: () => _showCapsuleHelp('direct'),
-                  ),
-                  // 639 — le bouton est toujours vert : « je suis quelqu'un » se lit
-                  // désormais à la pastille violette, seule ou avec mon direct.
-                  if (walkState == PawLiveButtonState.both ||
-                      walkState == PawLiveButtonState.following)
-                    const Positioned(
-                        left: -3, top: -3, child: PawFollowingDot()),
-                ],
-              ),
-              if (WalkPremium664.enabled)
-                // 664 — le chrono est dans le rond ; le statut se lit dessous, sans toucher le cadran.
-                Padding(
-                  padding: const EdgeInsets.only(top: 3),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: WalkStatusPill664(
-                      key: const ValueKey<String>('pawmap_walk_status664'),
-                      on: live,
-                      text: live
-                          ? (_liveMap.serverConfirmed.value
-                              ? 'pawmap590_walk_live'.tr
-                              : 'live607_connecting'.tr)
-                          : 'pawmap590_walk'.tr,
-                    ),
-                  ),
-                )
-              else
-              Transform.translate(
-                offset: const Offset(0, -4),
-                // v601 — « En direct » était coupé en « En » à 360 dp
-                // (Android) : réduit doucement, jamais rogné.
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: live && _liveMap.serverConfirmed.value
-                      ? PawWalkMinutesText(
-                          startedAt: startedAt,
-                          now: clock, // 632
-                          style: GoogleFonts.poppins(
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w700,
-                    color: live
-                        ? const Color(0xFF0A9A45)
-                        : walkState == PawLiveButtonState.following
-                        ? (PawMapTheme.isDark(context)
-                            ? const Color(0xFFFFC2D3)
-                            : const Color(0xFFC52259))
-                        : (PawMapTheme.isDark(context)
-                            ? const Color(0xFFFFEDE1)
-                            : const Color(0xFF210702)),
-                  ),
-                        )
-                      : Text(
-                  live
-                      ? 'live607_connecting'.tr
-                      : (walkState == PawLiveButtonState.following
-                          ? 'pm605_live_title'.tr
-                          : 'pawmap590_walk'.tr),
-                  maxLines: 1,
-                  softWrap: false,
-                  style: GoogleFonts.poppins(
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w700,
-                    color: live
-                        ? const Color(0xFF0A9A45)
-                        : walkState == PawLiveButtonState.following
-                        ? (PawMapTheme.isDark(context)
-                            ? const Color(0xFFFFC2D3)
-                            : const Color(0xFFC52259))
-                        : (PawMapTheme.isDark(context)
-                            ? const Color(0xFFFFEDE1)
-                            : const Color(0xFF210702)),
-                  ),
-                ),
-                ),
-              ),
-            ],
-          );
-        }),
-        );
-      case 'feed':
-        // v602 — « Voir signaux » (drapeau noir, point rouge), venu de la
-        // barre de gauche : mêmes icône, point, action et explication.
-        return PawJewel(
-          key: const ValueKey<String>('capsule_feed'),
-          palette: kJewelFeed,
-          icon: PawSymbols.feed,
-          label: kPawFeedSpec.label,
-          size: 38,
-          badge: const PawJewelDot(),
-          onTap: () => _openScreen(() => const AlertsScreen()),
-          onLongPress: () => _showRailHelp('feed'),
-        );
-      case 'eye':
-        // v586 — l'ŒIL : qui me voit (Tous · Amis seulement · Masqué).
-        return Obx(() => PawCapsuleEyeButton(
-              key: const ValueKey<String>('capsule_eye'),
-              state: _prefs.mapVisibility.value,
-              onTap: () => unawaited(_cycleVisibility()),
-              onLongPress: () => _showCapsuleHelp('eye'),
-            ));
-      default:
-        return null;
-    }
-  }
 
   /// v601 — même écran de réglage que la barre de gauche, pour la droite :
   /// choisir, ordonner, masquer ; ma position, + et − restent (phrase en
@@ -10694,9 +10772,8 @@ class _PawMapScreenState extends State<PawMapScreen>
       context,
       PawRailCustomizeSheet(
         order: _capsuleOrder,
-        specs: kPawCapsuleSlotSpecs,
+        specs: kPawRightSpecs667,
         titleKey: 'pawmap601_capsule_customize',
-        fixedNoteKey: 'pawmap601_capsule_fixed',
         allowEmpty: true,
         onChanged: (order) => chosen = order,
       ),
@@ -10705,6 +10782,7 @@ class _PawMapScreenState extends State<PawMapScreen>
     if (order == null || !mounted) return;
     setState(() => _capsuleOrder = order);
     _prefs.update({'capsule': capsuleOrderToSave(order)});
+    _rememberBar667('capsule', capsuleOrderToSave(order));
   }
 
   /// v589 — liste des demandes autour (gardien / promeneur), de la plus
@@ -10716,7 +10794,8 @@ class _PawMapScreenState extends State<PawMapScreen>
       // 663 — dit jusqu'où on a cherché (limite donnée par le serveur, 250 km par défaut).
       CustomSnackbar.showInfo(
         title: 'pawmap589_requests'.tr,
-        message: 'pm663_requests_none'.tr.replaceAll('{max}', '${applyMaxKm663().round()}'),
+        // 667 — miles pour un compte US (Units657).
+        message: Units657.text('pm663_requests_none'.tr.replaceAll('{max}', '${applyMaxKm663().round()}')),
       );
       return;
     }
@@ -10844,6 +10923,8 @@ class _PawMapScreenState extends State<PawMapScreen>
   Future<void> _openLiveSheet({bool focusFollowers = false}) => showPawLiveSheet(
         context,
         focusFollowers: focusFollowers,
+        booked: _viewerLoggedIn ? PawMapLiveWalk0912(role: _role) : null,
+        settings: _liveSettings667(),
         onOpenFollower: _openFollower610,
         onStartWalk: _toggleDirect,
         onFollowFriend: (fp) {
@@ -11112,30 +11193,6 @@ class _PawMapScreenState extends State<PawMapScreen>
 
   String _followAvatar = '';
   String _followRole = '';
-
-  /// v584 (25/09) — la PILULE de suivi (entre les rails, au-dessus de la
-  /// feuille) : photo, « Jose · en direct · 12 s », chevron → feuille.
-  Widget _buildFollowPill() {
-    return Obx(() {
-      _liveMap.staleTick.value; // « il y a X » se rafraîchit
-      final uid = _followUserId;
-      if (uid == null) return const SizedBox.shrink();
-      final fp = _liveMap.friendPositions[uid];
-      final state = _followPaused
-          ? PawFollowState.paused
-          : (fp != null && fp.isLost ? PawFollowState.lost : PawFollowState.live);
-      return PawMapFollowPill(
-        name: _followName.trim().isEmpty
-            ? 'pawmap_following_default'.tr
-            : _followName.trim(),
-        avatar: _followAvatar,
-        role: _followRole.isEmpty ? (fp?.role ?? 'owner') : _followRole,
-        state: state,
-        agoLabel: fp == null ? '' : _timeAgo(fp.seenAt),
-        onTap: _openFollowSheet,
-      );
-    });
-  }
 
   /// Feuille du suivi : Reprendre / Recentrer · Arrêter · Itinéraire · Message.
   void _openFollowSheet() {
@@ -11669,7 +11726,7 @@ class _PawMapScreenState extends State<PawMapScreen>
                           height: 30.w,
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            color: AppColors.softTint(confirmColor, 0.12),
+                            color: PawMapTheme.softOn(context, confirmColor, 0.12),
                             borderRadius: BorderRadius.circular(10.r),
                           ),
                           child:
@@ -11721,8 +11778,7 @@ class _PawMapScreenState extends State<PawMapScreen>
                               decoration: BoxDecoration(
                                 // PAM 14/12 — un voile d'encre à 5 % donnait un
                                 // gris (#F4F3F2) : ton pâle du profil, opaque.
-                                color: AppColors.softTint(
-                                    AppColors.activeRoleAccent(), 0.12),
+                                color: PawMapTheme.softOn(context, AppColors.activeRoleAccent(), 0.12),
                                 borderRadius: BorderRadius.circular(13.r),
                               ),
                               child: Center(
@@ -11955,7 +12011,7 @@ class _PawMapScreenState extends State<PawMapScreen>
           width: 32.w,
           height: 32.w,
           decoration: BoxDecoration(
-            color: AppColors.softTint(sev, 0.12),
+            color: PawMapTheme.softOn(context, sev, 0.12),
             borderRadius: BorderRadius.circular(8.r),
           ),
           // 657 — icône du type (plus d'émoji dans l'interface).
@@ -11986,7 +12042,7 @@ class _PawMapScreenState extends State<PawMapScreen>
         Container(
           padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
           decoration: BoxDecoration(
-            color: AppColors.softTint(sev, 0.15),
+            color: PawMapTheme.softOn(context, sev, 0.15),
             borderRadius: BorderRadius.circular(8.r),
             border: Border.all(color: sev.withValues(alpha: 0.4)),
           ),
@@ -12033,7 +12089,7 @@ class _PawMapScreenState extends State<PawMapScreen>
                         // teinte de l'icône à 18 % (sinon 4 carrés très clairs
                         // sur un panneau anthracite). Clair inchangé.
                         color: PawMapTheme.isDark(context)
-                            ? AppColors.softTint(iconColor, 0.18)
+                            ? PawMapTheme.softOn(context, iconColor, 0.18)
                             : pastel,
                         borderRadius: BorderRadius.circular(14.r),
                       ),
@@ -12407,33 +12463,6 @@ class _PawMapScreenState extends State<PawMapScreen>
   /// le menu de personnalisation (ordre et choix).
   List<String> _railOrder = kPawRailDefaultOrder;
 
-  Widget _buildMapActionsColumn() {
-    // 607 — Obx : la pastille du bouton PawPoints suit les captures.
-    return Obx(() {
-    final int caught = _plush.caughtTodayCount.value;
-    // 610 — demandes d'amis reçues : pastille sur le bouton Amis (rose).
-    final int friendReqs =
-        pawPendingFriendRequests610(_friendController.incomingRequests);
-    return PawMapRail(
-      order: _railOrder,
-      gap: _railGapFor(_railOrder.length),
-      badges: <String, Widget>{
-        if (caught > 0) 'pawpoints': PawPlushTodayBadge(count: caught),
-        if (friendReqs > 0)
-          'live_friends': PawFriendReqCountBadge610(count: friendReqs),
-      },
-      active: {
-        if (_routePolylines.isNotEmpty) 'directions',
-        if (_followUserId != null) 'live_friends',
-        if (_showPawSpots.value) 'spots',
-      },
-      onTap: _onRailTap,
-      onLongPress: _showRailHelp,
-      onCustomize: _openRailCustomize,
-    );
-    });
-  }
-
   /// Les actions du rail — inchangées depuis la v561/v565 (mêmes briques).
   void _onRailTap(String id) {
     // PAM 19/10 — mesuré au simulateur (invité, Paris) : « Chat » ouvrait la
@@ -12489,7 +12518,7 @@ class _PawMapScreenState extends State<PawMapScreen>
     // v602 — « Voir signaux » vit dans la barre de droite : sa bulle y
     // renvoie aussi (« Personnaliser » ouvre le réglage de droite).
     final bool right = pawRailSpecOf(id) == null;
-    final spec = pawRailSpecOf(id) ?? pawCapsuleSlotOf(id);
+    final spec = pawRailSpecOf(id) ?? pawRightSpecOf667(id);
     if (spec == null) return;
     showPawMapSheet<void>(
       context,
@@ -12499,9 +12528,10 @@ class _PawMapScreenState extends State<PawMapScreen>
           help: spec.help,
           color: spec.color,
           icon: spec.icon,
+          look: kPawToolLooks667[id],
           onDo: () {
             Navigator.of(ctx).pop();
-            _onRailTap(id);
+            right ? _onRightTap667(id) : _onRailTap(id);
           },
           onCustomize: () {
             Navigator.of(ctx).pop();
@@ -12548,6 +12578,7 @@ class _PawMapScreenState extends State<PawMapScreen>
     setState(() => _railOrder = order);
     // 607 — + `no_pawpoints` si PawPoints a été masqué (même règle que le site).
     _prefs.update({'rail': railOrderToSave(order)});
+    _rememberBar667('rail', railOrderToSave(order));
   }
 
   // ─── v584 — FEUILLE GLISSANTE (3 positions) + bouton principal ───────────
@@ -12567,10 +12598,6 @@ class _PawMapScreenState extends State<PawMapScreen>
   /// 100 dp.
   final GlobalKey _sheetHeaderKey = GlobalKey();
   double _sheetHeaderH = 0;
-  /// v586 — au repos la feuille est RANGÉE : seule la poignée « Options »
-  /// (pilule 32 + air) occupe le bas. Rails, pilule de suivi et logo Google
-  /// se posent au-dessus d'elle.
-  double get _sheetPeekPx => 50.h;
 
   void _measureSheetHeader() {
     final box =
@@ -12793,7 +12820,7 @@ class _PawMapScreenState extends State<PawMapScreen>
               _buildPanelActions(),
               Divider(
                 height: 14.h,
-                color: AppColors.softTint(PawMapTheme.accent, 0.12),
+                color: PawMapTheme.softOn(context, PawMapTheme.accent, 0.12),
               ),
               Obx(() => PawMapDockRow(
                     grid: true,
@@ -12801,7 +12828,7 @@ class _PawMapScreenState extends State<PawMapScreen>
                     onSos: _openSosAnimal,
                     onShare: _shareCurrentMap,
                     onLayers: _openLayersSheet,
-                    onNight: _toggleNightMode,
+                    onNight: _openNight667,
                     onHistory: _openHistory,
                     onLongPress: _showDockHelp,
                   )),
@@ -12851,114 +12878,42 @@ class _PawMapScreenState extends State<PawMapScreen>
     );
   }
 
-  /// v589 — en-tête du panneau : roue orange, « Options de la carte », croix.
-  Widget _sheetTitleRow() {
-    return Row(
-      key: const ValueKey<String>('sheet_title_row'),
-      children: [
-        Container(
-          width: 34.w,
-          height: 34.w,
-          decoration: const BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0xFFF5551A), Color(0xFFE53715)],
-            ),
-          ),
-          child: Icon(Icons.settings_rounded, size: 18.sp, color: Colors.white),
+  /// En-tête du panneau : « Options de la carte », croix (667 : dessin du pack).
+  Widget _sheetTitleRow() => KeyedSubtree(
+        key: const ValueKey<String>('sheet_title_row'),
+        child: PawSheetHead667(
+          title: 'pawmap589_options'.tr,
+          closeKey: 'sheet_close',
+          onClose: () => unawaited(_sheetTo(PawSheetStop.low)),
         ),
-        SizedBox(width: 10.w),
-        Expanded(
-          child: Text(
-            'pawmap589_options'.tr,
-            style: PawMapTheme.fontOn(context, size: 17.sp, weight: FontWeight.w800),
-          ),
-        ),
-        Semantics(
-          button: true,
-          label: 'pawmap_coach_close'.tr,
-          child: GestureDetector(
-            key: const ValueKey<String>('sheet_close'),
-            behavior: HitTestBehavior.opaque,
-            onTap: () => unawaited(_sheetTo(PawSheetStop.low)),
-            child: Container(
-              width: 34.w,
-              height: 34.w,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColors.softTint(PawMapTheme.accent, 0.10),
-              ),
-              child: Icon(Icons.close_rounded, size: 19.sp, color: PawMapTheme.accent),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
+      );
 
-  /// v589 — carte du panneau : fond du panneau, liseré et ombre teintés,
-  /// titre facultatif avec son icône (jamais de gris).
+  /// Carte du panneau : blanche (brune de nuit), liseré crème, titre Poppins.
   Widget _sheetCard({
     Key? key,
     required Color tone,
     required Widget child,
     String? title,
     IconData? icon,
-  }) {
-    final bool dark = PawMapTheme.isDark(context);
-    return Container(
-      key: key,
-      padding: EdgeInsets.fromLTRB(12.w, 12.h, 12.w, 12.h),
-      decoration: BoxDecoration(
-        color: dark ? AppColors.softTint(tone, 0.10) : Colors.white,
-        borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(color: tone.withValues(alpha: dark ? 0.35 : 0.18)),
-        boxShadow: [
-          BoxShadow(
-            color: tone.withValues(alpha: 0.08),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (title != null) ...[
-            Row(
-              children: [
-                Container(
-                  width: 26.w,
-                  height: 26.w,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppColors.softTint(tone, 0.14),
-                  ),
-                  child: Icon(icon ?? Icons.circle, size: 15.sp,
-                      color: PawMapTheme.toneOn(context, tone)),
-                ),
-                SizedBox(width: 8.w),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: PawMapTheme.fontOn(context,
-                        size: 14.sp, weight: FontWeight.w800),
-                  ),
-                ),
-              ],
-            ),
-            SizedBox(height: 10.h),
+  }) =>
+      PawCard667(
+        key: key,
+        padding: const EdgeInsets.all(13),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (title != null) ...[
+              Text(title,
+                  style: PawChrome667.title(PawMapTheme.isDark(context), 15)),
+              const SizedBox(height: 10),
+            ],
+            child,
           ],
-          child,
-        ],
-      ),
-    );
-  }
+        ),
+      );
 
-  /// v589 — tuile compacte (Amis, Mes abonnements) : 46 dp, couleur de la
-  /// fonction, icône dans un disque, texte sur une ligne.
+  /// Tuile compacte (Amis, Mes abonnements) : hauteur MINIMALE, le libellé passe
+  /// sur 2 lignes si besoin (Daniel, v589 : jamais coupé).
   Widget _quickTile({
     Key? key,
     required IconData icon,
@@ -12966,43 +12921,32 @@ class _PawMapScreenState extends State<PawMapScreen>
     required Color color,
     required VoidCallback onTap,
   }) {
-    return PawPressable(
+    final bool dark = PawMapTheme.isDark(context);
+    return PawTap667(
       key: key,
       label: label,
       onTap: onTap,
       child: Container(
-        // v589 — Daniel : « que My subscriptions ne soit coupé sur aucun
-        // bouton » : hauteur MINIMALE, le libellé passe sur 2 lignes si besoin.
-        constraints: BoxConstraints(minHeight: 46.h),
-        padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
+        constraints: const BoxConstraints(minHeight: 50),
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
         decoration: BoxDecoration(
-          color: AppColors.softTint(color, PawMapTheme.isDark(context) ? 0.18 : 0.08),
-          borderRadius: BorderRadius.circular(14.r),
-          border: Border.all(color: color.withValues(alpha: 0.35), width: 1.2),
+          color: PawChrome667.tile(dark),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: PawChrome667.line(dark)),
         ),
-        child: Row(
-          children: [
-            Container(
-              width: 28.w,
-              height: 28.w,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: color),
-              child: Icon(icon, size: 15.sp, color: Colors.white),
-            ),
-            SizedBox(width: 8.w),
-            Expanded(
-              child: Text(
-                label,
+        child: Row(children: [
+          PawIconTile667(
+              icon == Icons.favorite_rounded ? PawLine667.heart : PawLine667.crown,
+              icon == Icons.favorite_rounded ? PawTone667.pink : PawTone667.gold,
+              size: 32),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(label,
                 maxLines: 2,
-                softWrap: true,
-                style: PawMapTheme.font(
-                    size: 12.5.sp,
-                    weight: FontWeight.w800,
-                    height: 1.15,
-                    color: PawMapTheme.toneOn(context, color)),
-              ),
-            ),
-          ],
-        ),
+                style: PawChrome667.text(dark, 12.5,
+                    weight: FontWeight.w700, height: 1.2)),
+          ),
+        ]),
       ),
     );
   }
@@ -13391,14 +13335,22 @@ class _PawMapScreenState extends State<PawMapScreen>
   /// l'appareil n'a aucune mémoire locale (premier lancement ici).
   void _applyPrefs({required bool fromAccount}) {
     final p = _prefs;
-    final rail = p.rail;
+    // 667 — réglage de CE profil sur ce téléphone, sinon celui du compte.
+    final rail = _barList667('rail', p.rail);
     if (rail != null) _railOrder = normalizeRailOrder(rail);
     // v601 — barre de droite (ordre et choix), même mécanisme.
     // v602 — « Voir signaux » passe de la gauche à la droite (au-dessus de
     // Balade) : migration des réglages enregistrés, rejouée une seule fois.
-    final mig = migrateCapsuleFeed602(capsule: p.capsule, rail: p.rail);
-    _capsuleOrder = mig.order;
-    if (mig.changed) _capsuleMigrationPending = true;
+    final capsule667 = _barList667('capsule', p.capsule);
+    if (pawRightIsNew667(capsule667)) {
+      _capsuleOrder = pawRightOrder667(capsule667);
+    } else if (capsule667 == null && p.rail == null) {
+      _capsuleOrder = kPawRightDefault667;
+    } else {
+      final mig = migrateCapsuleFeed602(capsule: p.capsule, rail: p.rail);
+      _capsuleOrder = pawRightOrder667(mig.order);
+      if (mig.changed) _capsuleMigrationPending = true;
+    }
     final layers = p.layers;
     if (layers.containsKey('places')) _showPois.value = layers['places']!;
     if (layers.containsKey('reports')) _showReports.value = layers['reports']!;
@@ -13417,8 +13369,12 @@ class _PawMapScreenState extends State<PawMapScreen>
         ..addAll(roles);
       _memberRoles.refresh();
     }
-    final night = p.nightMode;
-    if (night != null) _nightMode.value = night;
+    _nightChoice667.value = pawNightChoice667(
+      saved: GetStorage().read(kPawNightKey667),
+      account: p.nightMode,
+      legacy: GetStorage().read(kPawNightLegacyKey667) == true,
+    );
+    _applyNight667();
     // v590 — « Disponible aujourd'hui » n'est plus restauré d'une ouverture
     // à l'autre (un filtre oublié laissait la carte vide sans explication).
     
@@ -13472,7 +13428,6 @@ class _PawMapScreenState extends State<PawMapScreen>
       ever<bool>(_plush.shown, pushLayers), // 607 — mini-peluches
       ever<Set<String>>(_memberRoles,
           (r) => _prefs.update({'memberRoles': r.toList()})),
-      ever<bool>(_nightMode, (v) => _prefs.update({'nightMode': v})),
       ever<bool>(_availableTodayOnly,
           (v) => _prefs.update({'availableTodayOnly': v})),
       ever<bool>(_verifiedOnly, (v) => _prefs.update({'verifiedOnly': v})), // 609
@@ -13869,259 +13824,170 @@ class _PawMapScreenState extends State<PawMapScreen>
     return box.localToGlobal(Offset(0, box.size.height)).dy;
   }
 
-  /// 666 — base réelle des barres : au-dessus du menu ET du rond Balade quand
-  /// il les remonte. La remontée n'était pas comptée : le haut de la barre de
-  /// gauche passait sous la pilule « Direct ».
-  double _railBase666() =>
-      _railBottom(context, picking: false) +
-      math.max(_qwLift634(QuickWalkSide3110.left),
-          _qwLift634(QuickWalkSide3110.right));
-
-  /// v589 — hauteur disponible pour la barre de gauche (sous la pilule
-  /// Direct, au-dessus du menu), mesurée comme dans [_railScroller].
-  double _railAvailableHeight() {
-    final mq = MediaQuery.of(context);
-    final double fallback = math.max(mq.viewPadding.top, 28.0) +
-        48.h +
-        // v604 — la pilule Direct est revenue en haut à gauche.
-        (pawMapShowsDirectPill(_role) ? 42.h : 0);
-    final double topBottom =
-        _topChromeBottom > 0 ? _topChromeBottom : fallback;
-    return mq.size.height - topBottom - 14.h - _railBase666();
-  }
-
-  /// v589 — écart entre les boutons : standard (10) si tout tient, sinon
-  /// resserré jusqu'à 4 pour que la barre COMPLÈTE tienne sans défiler (un
-  /// bouton coupé à moitié en haut, c'est laid). En dessous, elle défile.
-  double _railGapFor(int buttons) {
-    // v590 — bijoux de 38 dp dans une zone tactile de 44 dp (fixe), bouton
-    // « Modifier » de 38×28 : écart standard 4 dp (≈ 10 dp visibles).
-    const double size = 44;
-    final double edit = 28.w;
-    final double glass = 6.h + 4; // marge basse du verre + liseré
-    final double std = 4.h;
-    final double natural = buttons * (size + std) + edit + std + glass;
-    final double avail = _railAvailableHeight();
-    if (natural <= avail) return std;
-    final double g = (avail - buttons * size - edit - glass) / (buttons + 1);
-    return g.clamp(0.0, std).toDouble();
-  }
-
-  /// v601 — hauteur utile des barres (gauche ET droite) : de 14 dp sous
-  /// l'en-tête jusqu'à leur base au-dessus du menu. Elles ne chevauchent
-  /// jamais le menu ; au-delà, elles défilent.
-  double _railMaxHeight() {
-    final mq = MediaQuery.of(context);
-    final double fallback = math.max(mq.viewPadding.top, 28.0) +
-        48.h +
-        (pawMapShowsDirectPill(_role) ? 42.h : 0); // v604 — pilule Direct
-    final double topBottom =
-        _topChromeBottom > 0 ? _topChromeBottom : fallback;
-    final double maxH =
-        mq.size.height - topBottom - 14.h - _railBase666();
-    // 615 — clamp(120, h) plantait (« Invalid argument(s): 120.0 ») quand la
-    // fenêtre mesure moins de 120 dp (premier cadre iOS, lancement en fond).
-    return maxH.clamp(math.min(120.0, mq.size.height), mq.size.height).toDouble();
-  }
-
-  Widget _railScroller(Widget column) {
-    final mq = MediaQuery.of(context);
-    final h = mq.size.height;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final b = _measureTopChromeBottom();
-      if (b > 0 && (b - _topChromeBottom).abs() > 1) {
-        setState(() => _topChromeBottom = b);
-      }
-      // 622 — les deux barres (rail gauche, capsule droite) couvrent la
-      // carte : une bulle posée dessous était « coupée ». Mesurées ici,
-      // elles deviennent des obstacles du placement des bulles.
-      // 643 — la boîte d'une barre inclut sa marge et la cible tactile de sa
-      // flèche : on garde le rectangle VISIBLE, comme avant.
-      final r = PawCollapsibleBar.visualRect(_globalRect622(_railKey622),
-          left: true, edgeGap: 12.w);
-      final c = PawCollapsibleBar.visualRect(_globalRect622(_capsuleKey622),
-          left: false, edgeGap: 12.w);
-      bool moved(Rect a, Rect b) =>
-          (a.left - b.left).abs() > 2 || (a.top - b.top).abs() > 2 ||
-          (a.width - b.width).abs() > 2 || (a.height - b.height).abs() > 2;
-      if (moved(r, _railRect622) || moved(c, _capsuleRect622)) {
-        setState(() {
-          _railRect622 = r;
-          _capsuleRect622 = c;
-        });
-      }
-    });
-    // Repli avant la 1re mesure : barre d'état (28 dp au moins) + en-tête
-    // (≈ 48) + pilule Direct (≈ 42).
-    final double fallback = math.max(mq.viewPadding.top, 28.0) +
-        48.h +
-        // v604 — la pilule Direct est revenue en haut à gauche.
-        (pawMapShowsDirectPill(_role) ? 42.h : 0);
-    final double topBottom =
-        _topChromeBottom > 0 ? _topChromeBottom : fallback;
-    // 14 dp d'air sous la pilule Direct, jamais moins.
-    final double maxH =
-        h - topBottom - 14.h - _railBase666();
-    return ConstrainedBox(
-      // 615 — borne basse jamais au-dessus de h (sinon ArgumentError au 1er cadre).
-      constraints: BoxConstraints(maxHeight: maxH.clamp(math.min(120.0, h), h)),
-      // 607 — rétrécit avant de défiler (jamais un bouton coupé à moitié).
-      child: PawFitOrScroll(
-        reverse: true,
-        alignment: Alignment.bottomCenter,
-        child: column,
-      ),
-    );
-  }
-
-  /// v552 — style sombre de la carte (mode nuit du dock). Palette calée sur
-  /// les jetons de la maquette pour rester dans l'ambiance PawMap.
-  static const String _nightMapStyle = '''
-[
-  {"elementType":"geometry","stylers":[{"color":"#1d1b18"}]},
-  {"elementType":"labels.text.fill","stylers":[{"color":"#9c948a"}]},
-  {"elementType":"labels.text.stroke","stylers":[{"color":"#1d1b18"}]},
-  {"featureType":"poi","elementType":"geometry","stylers":[{"color":"#26231f"}]},
-  {"featureType":"poi.park","elementType":"geometry","stylers":[{"color":"#232a24"}]},
-  {"featureType":"road","elementType":"geometry","stylers":[{"color":"#2b2823"}]},
-  {"featureType":"road.arterial","elementType":"geometry","stylers":[{"color":"#332f29"}]},
-  {"featureType":"road.highway","elementType":"geometry","stylers":[{"color":"#3d3831"}]},
-  {"featureType":"transit","elementType":"geometry","stylers":[{"color":"#262320"}]},
-  {"featureType":"water","elementType":"geometry","stylers":[{"color":"#141d24"}]},
-  {"featureType":"water","elementType":"labels.text.fill","stylers":[{"color":"#4a5b66"}]}
-]
-''';
-
   /// v593 — carte Google SOUS les tuiles OpenStreetMap : aucune étiquette,
   /// aucun lieu, aucun transport (les tuiles OSM portent déjà tout ça).
   static const String _osmUnderStyle = '''
 [
   {"elementType":"labels","stylers":[{"visibility":"off"}]},
-  {"featureType":"poi","elementType":"geometry","stylers":[{"color":"#f2efe9"}]},
+  {"featureType":"poi","elementType":"geometry","stylers":[{"color":"#f5e9da"}]},
   {"featureType":"poi.park","elementType":"geometry","stylers":[{"color":"#c8facc"}]},
   {"featureType":"poi","elementType":"labels","stylers":[{"visibility":"off"}]},
   {"featureType":"transit","stylers":[{"visibility":"off"}]},
   {"featureType":"administrative","elementType":"geometry","stylers":[{"visibility":"off"}]},
-  {"featureType":"landscape","elementType":"geometry","stylers":[{"color":"#f2efe9"}]},
-  {"featureType":"landscape.natural","elementType":"geometry","stylers":[{"color":"#e8f0d8"}]},
+  {"featureType":"landscape","elementType":"geometry","stylers":[{"color":"#f5e9da"}]},
+  {"featureType":"landscape.natural","elementType":"geometry","stylers":[{"color":"#dcebbf"}]},
   {"featureType":"water","elementType":"geometry","stylers":[{"color":"#aad3df"}]},
-  {"featureType":"road","elementType":"geometry.fill","stylers":[{"color":"#ffffff"}]},
-  {"featureType":"road","elementType":"geometry.stroke","stylers":[{"color":"#d9d0c9"}]},
+  {"featureType":"road","elementType":"geometry.fill","stylers":[{"color":"#fffcf2"}]},
+  {"featureType":"road","elementType":"geometry.stroke","stylers":[{"color":"#ecd8c3"}]},
   {"featureType":"road.highway","elementType":"geometry.fill","stylers":[{"color":"#fcd6a4"}]},
   {"featureType":"road.arterial","elementType":"geometry.fill","stylers":[{"color":"#f7fabf"}]}
 ]
 ''';
 
-  /// Mode nuit : style sombre appliqué à la carte (pas au reste de l'app).
-  void _toggleNightMode() {
-    _nightMode.value = !_nightMode.value;
-    GetStorage().write('pawmap_night_mode', _nightMode.value);
-    if (mounted) setState(() {});
-  }
-
-  /// Feuille « Calques » : toutes les couches de la carte au même endroit.
+  /// 667 — « Ce que je vois » (pack « trois rôles ») : les neuf familles de la
+  /// carte, « Tout afficher » / « Tout masquer », puis les réglages techniques
+  /// de l'ancienne feuille « Calques » (rien n'est retiré). Change MA carte
+  /// seulement : jamais ma visibilité ni mes partages.
   void _openLayersSheet() {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      // v554 — Daniel : « sur la grande map, quand on appuie sur Calques,
-      // c'est coupé par le menu du bas ». La feuille n'avait NI useSafeArea NI
-      // marge système : la dernière ligne (PawFollow) passait sous la barre
-      // Samsung. On ajoute les deux + un défilement de sécurité pour les
-      // petits écrans et les grandes tailles de police.
-      useSafeArea: true,
-      isScrollControlled: true,
-      builder: (ctx) => Container(
-        decoration: BoxDecoration(
-          color: PawMapTheme.bgOn(ctx),
-          borderRadius: BorderRadius.vertical(top: Radius.circular(26.r)),
-        ),
-        padding: EdgeInsets.fromLTRB(
-          18.w,
-          14.h,
-          18.w,
-          24.h + appBottomInset(ctx),
-        ),
-        child: Obx(() {
-          Widget row(String label, bool value, VoidCallback onTap,
-              IconData icon, Color color) {
-            return ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Container(
-                width: 38.w,
-                height: 38.w,
-                decoration: BoxDecoration(
-                  color: AppColors.softTint(color, 0.12),
-                  borderRadius: BorderRadius.circular(13.r),
-                ),
-                child: Icon(icon, size: 18.sp, color: color),
-              ),
-              title: Text(label,
-                  style: PawMapTheme.fontOn(ctx,
-                      size: 13.sp, weight: FontWeight.w700)),
-              trailing: Switch.adaptive(
-                value: value,
-                activeThumbColor: PawMapTheme.ok,
-                onChanged: (_) => onTap(),
-              ),
-            );
-          }
-
+    const families = <(String, String, String, PawTone667)>[
+      ('sitters', 'pawmap586_see_sitters', PawLine667.house, PawTone667.blue),
+      ('walkers', 'pawmap586_see_walkers', PawLine667.footprints, PawTone667.green),
+      ('owners', 'pawmap586_see_owners', PawLine667.users, PawTone667.orange),
+      ('friends', 'pawmap586_see_friends', PawLine667.heart, PawTone667.pink),
+      ('pawspots', 'pawmap586_see_pawspots', PawLine667.paw, PawTone667.gold),
+      ('places', 'pawmap586_see_places', PawLine667.cross, PawTone667.orange),
+      ('reports', 'pawmap586_see_reports', PawLine667.alert, PawTone667.orange),
+      ('requests', 'pawmap586_see_requests', PawLine667.megaphone, PawTone667.blue),
+      ('plush', 'plush607_layer', PawLine667.star, PawTone667.gold),
+    ];
+    showPawMapSheet<void>(
+      context,
+      Builder(builder: (ctx) {
+        final bool dark = PawMapTheme.isDark(ctx);
+        return Obx(() {
+          // Dépendances réactives de la feuille.
+          _showFriends.value;
+          _showProviders.value;
+          _memberRoles.length;
+          _showPois.value;
+          _showPawSpots.value;
+          _showReports.value;
+          _showRequests.value;
+          final Set<String> on = <String>{
+            ..._seeOn(),
+            if (_plush.shown.value) 'plush',
+          };
+          Widget setting(String key, String label, bool value, VoidCallback onTap,
+                  String icon, PawTone667 tone, {bool last = false}) =>
+              PawSwitchRow667(
+                key: ValueKey<String>('see667_$key'),
+                icon: icon,
+                tone: tone,
+                title: label,
+                on: value,
+                last: last,
+                onTap: onTap,
+              );
           return SingleChildScrollView(
-              child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 42.w,
-                height: 4.h,
-                decoration: BoxDecoration(
-                  color: PawMapTheme.veilOn(ctx, 0.12, darkAlpha: 0.22),
-                  borderRadius: BorderRadius.circular(999),
+            key: const ValueKey<String>('pawmap_see_sheet'),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                PawSheetHead667(title: 'pm667_see_title'.tr),
+                const SizedBox(height: 4),
+                Text('pm667_see_intro'.tr,
+                    style: PawChrome667.text(dark, 13,
+                        color: PawChrome667.sub(dark), height: 1.45)),
+                const SizedBox(height: 12),
+                PawCard667(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+                  child: Column(children: [
+                    for (final (id, key, icon, tone) in families)
+                      setting(
+                        id,
+                        key.tr,
+                        on.contains(id),
+                        id == 'plush' ? () => _plush.shown.toggle() : () => _toggleSee(id),
+                        icon,
+                        tone,
+                        last: id == families.last.$1,
+                      ),
+                  ]),
                 ),
-              ),
-              SizedBox(height: 12.h),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text('pawmap_dock_layers'.tr,
-                    style: PawMapTheme.fontOn(ctx,
-                        size: 18.sp, weight: FontWeight.w800)),
-              ),
-              SizedBox(height: 6.h),
-              row('pawmap_filter_places'.tr, _showPois.value,
-                  () => _showPois.value = !_showPois.value,
-                  Icons.place_rounded, PawMapTheme.accent),
-              row('pawmap_filter_reports'.tr, _showReports.value,
-                  () => _showReports.value = !_showReports.value,
-                  Icons.warning_amber_rounded, PawMapTheme.danger),
-              row('pawmap_layer_members'.tr, _showProviders.value, () {
-                _showProviders.value = !_showProviders.value;
-                if (mounted) setState(() {});
-              }, Icons.people_alt_rounded, PawMapTheme.rose),
-              row('PawSpot', _showPawSpots.value, _togglePawSpot,
-                  Icons.pets_rounded, PawMapTheme.pawSpot),
-              row('PawFollow', _showLiveLayer.value, _togglePawFollow,
-                  Icons.share_location_rounded, PawMapTheme.pawFollow),
-              // 607 — mini-peluches (visibles pendant une Balade).
-              row('plush607_layer'.tr, _plush.shown.value,
-                  () => _plush.shown.toggle(),
-                  Icons.toys_rounded, const Color(0xFFE02F68)),
-              // 613 §4c — « ding » en passant près d'une alerte (balade).
-              row('alert613_setting'.tr, _passingOn613.value, () {
-                _passingOn613.toggle();
-                try {
-                  GetStorage().write(kPawPassingKey613, _passingOn613.value);
-                } catch (_) {}
-              }, Icons.notifications_active_rounded, const Color(0xFFE53715)),
-              row('pawmap592_osm_base'.tr, _osmBase.value, () {
-                _osmBase.value = !_osmBase.value;
-                GetStorage().write('pawmap_osm_base_v593', _osmBase.value);
-                if (mounted) setState(() {});
-              }, Icons.map_rounded, PawMapTheme.accent),
-            ],
-          ));
-        }),
-      ),
+                const SizedBox(height: 10),
+                Row(children: [
+                  Expanded(
+                    child: PawAct667(
+                      key: const ValueKey<String>('see667_all'),
+                      label: 'pawmap590_show_all'.tr,
+                      color: PawChrome667.start,
+                      outlined: true,
+                      onTap: () {
+                        _setAllSee(true);
+                        _plush.shown.value = true;
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: PawAct667(
+                      key: const ValueKey<String>('see667_none'),
+                      label: 'pm667_hide_all'.tr,
+                      color: PawChrome667.start,
+                      outlined: true,
+                      onTap: () {
+                        _setAllSee(false);
+                        _plush.shown.value = false;
+                      },
+                    ),
+                  ),
+                ]),
+                const SizedBox(height: 18),
+                Text('pm667_see_more'.tr, style: PawChrome667.title(dark, 15)),
+                const SizedBox(height: 9),
+                PawCard667(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+                  child: Column(children: [
+                    setting('everyone', 'pawmap_layer_members'.tr, _showEveryone.value,
+                        () => _showEveryone.toggle(), PawLine667.users, PawTone667.green),
+                    setting('live', 'PawFollow', _showLiveLayer.value, _togglePawFollow,
+                        PawLine667.radio, PawTone667.pink),
+                    // 613 §4c — « ding » en passant près d'une alerte (balade).
+                    setting('passing', 'alert613_setting'.tr, _passingOn613.value, () {
+                      _passingOn613.toggle();
+                      try {
+                        GetStorage().write(kPawPassingKey613, _passingOn613.value);
+                      } catch (_) {/* stockage indisponible */}
+                    }, PawLine667.flag, PawTone667.orange),
+                    setting('osm', 'pawmap592_osm_base'.tr, _osmBase.value, () {
+                      _osmBase.value = !_osmBase.value;
+                      GetStorage().write('pawmap_osm_base_v593', _osmBase.value);
+                      if (mounted) setState(() {});
+                    }, PawLine667.map, PawTone667.gold, last: true),
+                  ]),
+                ),
+                const SizedBox(height: 18),
+                Text('pm667_night_title'.tr, style: PawChrome667.title(dark, 15)),
+                const SizedBox(height: 9),
+                PawNightPicker667(value: _nightChoice667.value, onChanged: _setNight667),
+                const SizedBox(height: 7),
+                Text(pawNightLook667(_nightChoice667.value).sub,
+                    key: const ValueKey<String>('night667_note'),
+                    style: PawChrome667.text(dark, 12.5, color: PawChrome667.sub(dark))),
+                const SizedBox(height: 14),
+                PawAct667(
+                  key: const ValueKey<String>('see667_done'),
+                  label: 'pm667_see_map'.tr,
+                  color: PawRole667.of(_role).main,
+                  onTap: () => Navigator.of(ctx).pop(),
+                ),
+              ],
+            ),
+          );
+        });
+      }),
     );
   }
 
@@ -14227,7 +14093,7 @@ class _PawMapScreenState extends State<PawMapScreen>
               decoration: BoxDecoration(
                 color: on
                     ? color
-                    : AppColors.softTint(color, isDark ? 0.18 : 0.10),
+                    : PawMapTheme.softOn(context, color, isDark ? 0.18 : 0.10),
                 borderRadius: BorderRadius.circular(20.r),
               ),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -14266,7 +14132,7 @@ class _PawMapScreenState extends State<PawMapScreen>
                     width: 40.w,
                     height: 40.w,
                     decoration: BoxDecoration(
-                      color: AppColors.softTint(PawMapTheme.pawFollow, 0.12),
+                      color: PawMapTheme.softOn(context, PawMapTheme.pawFollow, 0.12),
                       borderRadius: BorderRadius.circular(14.r),
                     ),
                     child: Icon(Icons.near_me_rounded,
@@ -14358,7 +14224,7 @@ class _PawMapScreenState extends State<PawMapScreen>
                               child: Container(
                                 padding: EdgeInsets.symmetric(horizontal: 12.w),
                                 decoration: BoxDecoration(
-                                  color: AppColors.softTint(PawMapTheme.pawFollow, 0.07),
+                                  color: PawMapTheme.softOn(context, PawMapTheme.pawFollow, 0.07),
                                   borderRadius: BorderRadius.circular(16.r),
                                   border: Border.all(
                                       color: PawMapTheme.pawFollow.withValues(alpha: 0.18)),
@@ -14589,7 +14455,7 @@ class _PawMapScreenState extends State<PawMapScreen>
                 height: 26.w,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: AppColors.softTint(reticleColor, 0.18),
+                  color: PawMapTheme.softOn(context, reticleColor, 0.18),
                 ),
                 child: Center(
                   child: Container(
@@ -14927,9 +14793,11 @@ class _PawMapScreenState extends State<PawMapScreen>
   /// → polyline orange + caméra englobant le trajet + bandeau distance.
   /// 402 PAWFOLLOW_REQUIRED → upsell PawFollow (CoinShop onglet 1).
   Future<void> _startDirections(LatLng dest,
-      {String? followFriendId, String followName = '', bool quiet = false, String? friendId}) async {
+      {String? followFriendId, String followName = '', bool quiet = false, String? friendId, String? plushId}) async {
     // 611 — ami : itinéraire gratuit (le serveur vérifie l'amitié).
     if (!quiet) _routeFriendId = friendId ?? followFriendId;
+    // 667 — peluche : itinéraire gratuit aussi (le serveur vérifie la peluche du jour et la destination).
+    if (!quiet) _routePlushId = plushId;
     // 611 — vers un ami EN DIRECT : la destination le suivra ; tout autre
     // itinéraire arrête ce suivi. [quiet] = recalcul en marchant (ni caméra
     // recadrée, ni message d'erreur).
@@ -14967,6 +14835,7 @@ class _PawMapScreenState extends State<PawMapScreen>
         to: dest,
         mode: _routeMode,
         friendId: _routeFriendId,
+        plushId: _routePlushId,
       );
       if (!mounted) return;
       if (route.points.length < 2) {
@@ -15156,6 +15025,7 @@ class _PawMapScreenState extends State<PawMapScreen>
     });
     _routeFollow.stop(); // 611
     _routeFriendId = null;
+    _routePlushId = null; // 667
     if (_joining613) {
       _joining613 = false;
       _followHoldUntil = null; // 613 — le suivi reprend la caméra
@@ -15185,7 +15055,7 @@ class _PawMapScreenState extends State<PawMapScreen>
     final mq = MediaQuery.of(ctx);
     final size = mq.size;
     final double top = mq.padding.top + 64.h + 58.h;
-    final double bottom = _menuInset(ctx) + _sheetPeekPx + 10.h + 64.h + 60.h;
+    final double bottom = _chromeLayout667(ctx).locateBottom + 60;
     final double left = 72.w, right = 62.w;
     return (size, Rect.fromLTRB(left, top, size.width - right, size.height - bottom));
   }
@@ -15277,7 +15147,7 @@ class _PawMapScreenState extends State<PawMapScreen>
     if (dest != null) {
       _startDirections(dest,
           followFriendId: _routeFollow.friendId, followName: _routeFollowName,
-          friendId: _routeFriendId);
+          friendId: _routeFriendId, plushId: _routePlushId);
     }
   }
 
@@ -15452,7 +15322,7 @@ class _PawMapScreenState extends State<PawMapScreen>
                             width: 28.w,
                             height: 28.w,
                             decoration: BoxDecoration(
-                              color: AppColors.softTint(color, 0.12),
+                              color: PawMapTheme.softOn(context, color, 0.12),
                               shape: BoxShape.circle,
                             ),
                             child: Icon(ic, size: 16.sp, color: color),
@@ -15519,7 +15389,7 @@ class _PawMapScreenState extends State<PawMapScreen>
             width: 30.w,
             height: 30.w,
             decoration: BoxDecoration(
-              color: selected ? color : AppColors.softTint(color, 0.10),
+              color: selected ? color : PawMapTheme.softOn(context, color, 0.10),
               shape: BoxShape.circle,
               border: Border.all(
                 color: selected
@@ -15620,7 +15490,7 @@ class _PawMapScreenState extends State<PawMapScreen>
                   height: 28.w,
                   padding: EdgeInsets.symmetric(horizontal: 9.w),
                   decoration: BoxDecoration(
-                    color: AppColors.softTint(color, 0.12),
+                    color: PawMapTheme.softOn(context, color, 0.12),
                     borderRadius: BorderRadius.circular(999),
                     border: Border.all(
                       color: color.withValues(alpha: 0.28),
@@ -15659,7 +15529,7 @@ class _PawMapScreenState extends State<PawMapScreen>
                   width: 28.w,
                   height: 28.w,
                   decoration: BoxDecoration(
-                    color: AppColors.softTint(danger, 0.12),
+                    color: PawMapTheme.softOn(context, danger, 0.12),
                     shape: BoxShape.circle,
                     border: Border.all(
                       color: danger.withValues(alpha: 0.28),
@@ -15706,7 +15576,7 @@ class _PawMapScreenState extends State<PawMapScreen>
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: AppColors.softTint(PawMapLegend.placeColor(poi.category), 0.12),
+                    color: PawMapTheme.softOn(context, PawMapLegend.placeColor(poi.category), 0.12),
                   ),
                   child: Icon(PawMapLegend.placeIcon(poi.category),
                       size: 24.sp, color: PawMapLegend.placeColor(poi.category)),
@@ -15723,7 +15593,7 @@ class _PawMapScreenState extends State<PawMapScreen>
                 Container(
                   padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
                   decoration: BoxDecoration(
-                    color: AppColors.softTint(AppColors.primaryColor, 0.12),
+                    color: PawMapTheme.softOn(context, AppColors.primaryColor, 0.12),
                     borderRadius: BorderRadius.circular(8.r),
                   ),
                   child: InterText(
@@ -16116,7 +15986,7 @@ class _PawMapScreenState extends State<PawMapScreen>
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
                 decoration: BoxDecoration(
-                  color: AppColors.softTint(AppColors.primaryColor, 0.12),
+                  color: PawMapTheme.softOn(context, AppColors.primaryColor, 0.12),
                   borderRadius: BorderRadius.circular(14.r),
                 ),
                 child: InterText(
@@ -16177,7 +16047,7 @@ class _TtlBadgeState extends State<_TtlBadge> {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
       decoration: BoxDecoration(
-        color: AppColors.softTint(color, 0.15),
+        color: PawMapTheme.softOn(context, color, 0.15),
         borderRadius: BorderRadius.circular(8.r),
         border: Border.all(color: color, width: 1),
       ),
@@ -16200,78 +16070,8 @@ class _TtlBadgeState extends State<_TtlBadge> {
   }
 }
 
-/// 607 — rapporte la position à l'écran (repère global) de son enfant après
-/// chaque image où elle change. Pas de GlobalKey : le bouton peut changer de
-/// barre (rails personnalisables).
-class _RectReporter607 extends StatefulWidget {
-  const _RectReporter607({required this.onRect, required this.child});
-  final ValueChanged<Rect> onRect;
-  final Widget child;
-
-  @override
-  State<_RectReporter607> createState() => _RectReporter607State();
-}
-
-class _RectReporter607State extends State<_RectReporter607> {
-  Rect? _last;
-  Timer? _poll;
-
-  // La barre peut glisser (repliée / dépliée) sans reconstruire ce bouton :
-  // relecture légère toutes les 400 ms.
-  @override
-  void initState() {
-    super.initState();
-    _poll = Timer.periodic(const Duration(milliseconds: 400), (_) => _report());
-  }
-
-  @override
-  void dispose() {
-    _poll?.cancel();
-    super.dispose();
-  }
-
-  void _report() {
-    if (!mounted) return;
-    final box = context.findRenderObject();
-    if (box is! RenderBox || !box.hasSize || !box.attached) return;
-    final r = box.localToGlobal(Offset.zero) & box.size;
-    if (r != _last) {
-      _last = r;
-      widget.onRect(r);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    WidgetsBinding.instance.addPostFrameCallback((_) => _report());
-    return NotificationListener<SizeChangedLayoutNotification>(
-      onNotification: (_) {
-        WidgetsBinding.instance.addPostFrameCallback((_) => _report());
-        return false;
-      },
-      child: SizeChangedLayoutNotifier(child: widget.child),
-    );
-  }
-}
-
 /// 607 — halo violet d'un ami : seulement quand son épingle est posée
 /// (pastille Amis allumée, ami en direct ou « signal perdu », pas « vu il y a »).
-/// 631 (PAM-A) — distance au bord du bouton « Balade rapide » : à côté de la
-/// barre (rail gauche / capsule droite) qui occupe ce coin, 8 pt d'air, et la
-/// marge de 16 quand la barre est repliée ou pas encore mesurée (largeur ≤ 4).
-double pawQuickWalkSideInset631({
-  required double railWidth,
-  double margin = kQuickWalkSideMargin3110,
-  double gap = 8,
-  double screenWidth = double.infinity,
-}) {
-  if (!(railWidth > 4)) return margin;
-  final double inset = margin + railWidth + gap;
-  // Jamais au-delà du tiers de l'écran : la barre ne peut pas être si large.
-  final double cap = screenWidth.isFinite ? screenWidth / 3 : inset;
-  return inset > cap ? cap : inset;
-}
-
 bool pawFriendHaloShown({required bool showFriends, required FriendLiveState state}) =>
     showFriends && state != FriendLiveState.seen;
 
@@ -16398,3 +16198,14 @@ class _ReqGroup622 {
   /// Décalage écran (px) vérifié par la simulation de placement.
   final Offset shift;
 }
+
+/// 667 (ZOE) — le haut de la carte (sous l'heure du téléphone) est-il sombre ?
+/// Carte de nuit ou vue satellite : oui ; carte claire : non. Le thème de
+/// l'app n'y est pour rien (la carte garde ses couleurs en thème sombre). Pure.
+bool pawMapTopIsDark667({required bool night, required bool satellite}) =>
+    night || satellite;
+
+/// 667 (ZOE) — teinte du voile posé sous la barre d'état de la carte :
+/// crème sur une carte claire, encre brune sur une carte sombre. Pure.
+Color pawMapTopVeil667(bool mapDark) =>
+    mapDark ? const Color(0xFF210702) : const Color(0xFFFFFAF1);

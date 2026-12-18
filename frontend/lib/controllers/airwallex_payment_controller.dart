@@ -3,6 +3,7 @@ import 'dart:developer';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/pay_state667.dart';
 import 'package:hopetsit/services/deep_link_service.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:hopetsit/utils/storage_keys.dart';
@@ -74,6 +75,10 @@ class AirwallexPaymentController extends GetxController {
   /// 08/12 (lot B) — total que le propriétaire a explicitement validé sur le
   /// récapitulatif (« Payer 18,00 € »). Null = `totalAmount` (comportement d'avant).
   double? agreedTotal0812;
+
+  /// 667 — moyen choisi sur le récapitulatif ('wallet' | 'card'), transmis à
+  /// la page de paiement ; null = l'écran de choix d'avant.
+  String? payMethod667;
 
   /// 08/12 (lot B) — montant réellement demandé : le total validé.
   double get chargeTotal0812 => agreedTotal0812 ?? totalAmount;
@@ -161,10 +166,11 @@ class AirwallexPaymentController extends GetxController {
       countryCode: countryCode654,
       customerId: customerId,
       directUrl: directUrl,
+      method667: payMethod667,
     );
   }
 
-  void _showResult654(PayOutcome654 outcome, {String? transactionId}) {
+  void _showResult654(PayOutcome654 outcome, {String? transactionId, bool checking667 = false}) {
     gatewaySucceeded654 = outcome != PayOutcome654.failed;
     resultShown654 = true;
     track654(
@@ -187,12 +193,15 @@ class AirwallexPaymentController extends GetxController {
         pending654: outcome == PayOutcome654.pending,
         // « On finalise » : le bouton relit l'état réel de la réservation.
         onRecheck654: outcome == PayOutcome654.pending && transactionId != null
-            ? () => recheckPaid654(paymentIntentId: transactionId)
+            ? () => checking667
+                ? recheckProcessing667(paymentIntentId: transactionId)
+                : recheckPaid654(paymentIntentId: transactionId)
             : null,
+        checking667: checking667,
         message: outcome == PayOutcome654.paid
             ? 'payment_success_message'.tr
             : (outcome == PayOutcome654.pending
-                ? 'pay654_pending_body'.tr
+                ? (checking667 ? 'pay667_check_body' : 'pay654_pending_body').tr
                 : 'payment_confirmation_failed_retry'.tr),
         transactionId: transactionId,
         amount: chargeTotal0812,
@@ -238,6 +247,59 @@ class AirwallexPaymentController extends GetxController {
       );
     } finally {
       if (!_listsFresh661 && !_emailFlow654) await _refreshLists661();
+    }
+  }
+
+  /// 667 — le serveur refuse d'ouvrir un NOUVEAU paiement parce que l'ancien
+  /// est déjà accepté, en cours ou illisible. Vrai = traité ici.
+  Future<bool> _payState667(ApiException error) async {
+    final PayRefusal667 r = payRefusalOf667(error);
+    final String id = payIntentOf667(error).isNotEmpty ? payIntentOf667(error) : (_paymentIntentId ?? '');
+    switch (r) {
+      case PayRefusal667.other:
+        return false;
+      case PayRefusal667.already:
+        // La carte est déjà débitée : la confirmation existante finalise.
+        gatewaySucceeded654 = true;
+        if (id.isNotEmpty) {
+          _paymentIntentId = id;
+          await confirmPayment(paymentIntentId: id);
+        } else {
+          _showResult654(PayOutcome654.pending);
+          isProcessing.value = false;
+        }
+        return true;
+      case PayRefusal667.processing:
+        _paymentIntentId = id.isEmpty ? _paymentIntentId : id;
+        _showResult654(PayOutcome654.pending, transactionId: id.isEmpty ? null : id, checking667: true);
+        isProcessing.value = false;
+        return true;
+      case PayRefusal667.unknown:
+        CustomSnackbar.showInfo(title: 'pay667_check_title'.tr, message: 'pay667_unknown'.tr);
+        isProcessing.value = false;
+        return true;
+      case PayRefusal667.busy:
+        CustomSnackbar.showInfo(title: 'pay667_busy_title'.tr, message: 'pay667_busy'.tr);
+        isProcessing.value = false;
+        return true;
+    }
+  }
+
+  /// 667 — écran d'attente d'un paiement EN COURS à la banque : payé → succès ;
+  /// refusé par la banque → échec ordinaire (rien n'est débité) ; sinon on
+  /// attend encore. Vrai = l'écran d'attente a été remplacé.
+  Future<bool> recheckProcessing667({required String paymentIntentId}) async {
+    final Settle654 s = await _settleNow654(paymentIntentId);
+    switch (s) {
+      case Settle654.paid:
+        await _afterPaid654(paymentIntentId);
+        _showResult654(PayOutcome654.paid, transactionId: paymentIntentId);
+        return true;
+      case Settle654.notPaid:
+        _showResult654(PayOutcome654.failed, transactionId: paymentIntentId);
+        return true;
+      case Settle654.unknown:
+        return false;
     }
   }
 
@@ -451,6 +513,7 @@ class AirwallexPaymentController extends GetxController {
       }
     } on ApiException catch (error) {
       AppLogger.logError('Payment initiation failed', error: error.message);
+      if (await _payState667(error)) return; // 667 — jamais un 2e débit
 
       // v23.1 — read the structured backend code first (PAYMENT_INTENT_FAILED,
       // PROVIDER_NOT_CONFIGURED, PAYMENT_DECLINED, …) and translate via

@@ -413,7 +413,8 @@ void main() {
       await open(t, <Map<String, dynamic>>[post('a1', <Map<String, dynamic>>[_pet('r', 'Rex', breed: 'Corgi', age: 3)])]);
       expect(t.takeException(), isNull);
       expect(find.byKey(const ValueKey<String>('short655_pet_a1')), findsOneWidget);
-      expect(find.text('Rex · Corgi · 3 ans'), findsOneWidget);
+      // 667 — « · » collé au mot qui le précède (espace insécable) : jamais en tête de ligne.
+      expect(find.text('Rex\u00A0· Corgi\u00A0· 3 ans'), findsOneWidget);
       expect(find.byKey(const ValueKey<String>('pet655_thumb_r')), findsOneWidget);
     });
 
@@ -445,11 +446,14 @@ void main() {
       final Finder cnt = find.byKey(const ValueKey<String>('home655_results_count'));
       expect(find.descendant(of: cnt, matching: find.text('2 demandes')), findsOneWidget);
       expect(find.descendant(of: cnt, matching: find.text('1 libre')), findsOneWidget);
-      // Vu au simulateur : sur une seule ligne le texte rétrécissait — sur 2
-      // lignes il garde sa taille (aucune réduction par le FittedBox).
-      final Size box = t.getSize(cnt);
-      final Size col = t.getSize(find.descendant(of: cnt, matching: find.byType(Column)).first);
-      expect(col.width <= box.width + 0.5, isTrue, reason: 'col=$col box=$box');
+      // Vu au simulateur : sur une seule ligne le texte rétrécissait.
+      // 667 — deux pastilles (« 2 demandes », « 1 libre ») qui passent à la
+      // ligne au besoin, chacune dans la largeur, jamais réduites.
+      final Rect box = t.getRect(cnt);
+      for (final String s in <String>['2 demandes', '1 libre']) {
+        final Rect r = t.getRect(find.descendant(of: cnt, matching: find.text(s)));
+        expect(r.left >= box.left - 0.5 && r.right <= box.right + 0.5, isTrue, reason: '$s $r dans $box');
+      }
     });
 
     test('compteur « Autour de moi » : libre seulement quand il diffère (9 langues)', () {

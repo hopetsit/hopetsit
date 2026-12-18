@@ -31,12 +31,13 @@ import 'package:get/get.dart';
 import 'package:hopetsit/utils/units657.dart';
 
 import '../../../utils/app_colors.dart';
-import '../../../widgets/status0912.dart' show G662; // 663 (D4) — tons teintés du profil
 import '../../../utils/bottom_inset.dart';
 import '../../../utils/conclure1011.dart';
 import '../../../utils/pawmap_theme.dart';
 import 'pawmap_buttons.dart';
+import 'pawmap_chrome667.dart';
 import 'pawmap_jewel.dart';
+import 'pawmap_line667.dart';
 import 'pawmap_pins.dart';
 import 'pawmap_ring2610.dart';
 import '../../../widgets/paw_rank611.dart';
@@ -44,17 +45,21 @@ import '../../../widgets/paw_pins618.dart';
 import '../../../utils/video655.dart' show PresentationVideo655;
 import '../../../widgets/video655_owner.dart' show VideoAvatarPlay655;
 
-/// 663 (D4) — fond d'une feuille de la PawMap : ton très pâle du profil (clair), panneau teinté (sombre).
+/// 663 (D4) — fond d'une feuille de la PawMap, jamais blanc pur ni gris.
+/// 667 — crème de jour, brun de nuit (pack « trois rôles »).
 Color pawSheetFill663(BuildContext context) =>
-    PawMapTheme.isDark(context) ? PawMapTheme.panelDark : G662.surface(context);
+    PawChrome667.paper(PawMapTheme.isDark(context));
 
-/// Conteneur commun des feuilles de la carte : carte flottante, coins 24,
-/// ombre douce, poignée, marge système.
+/// Conteneur commun des feuilles de la carte.
+///
+/// 667 (PAM, pack « PawMap, trois rôles ») — posée au bas de l'écran, coins
+/// hauts de 30, fond crème (brun de nuit), poignée douce, voile brun. Sur une
+/// tablette elle reste centrée (640 au plus).
 class PawMapSheetShell extends StatelessWidget {
   const PawMapSheetShell({
     super.key,
     required this.child,
-    this.maxHeightFactor = 0.86,
+    this.maxHeightFactor = 0.88,
   });
 
   final Widget child;
@@ -62,55 +67,60 @@ class PawMapSheetShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final maxH = MediaQuery.of(context).size.height * maxHeightFactor;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        12.w,
-        0,
-        12.w,
-        appBottomInset(context) + 12.h,
+    final MediaQueryData mq = MediaQuery.of(context);
+    final bool dark = PawMapTheme.isDark(context);
+    return Container(
+      constraints: BoxConstraints(maxHeight: mq.size.height * maxHeightFactor),
+      decoration: BoxDecoration(
+        color: PawChrome667.paper(dark),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+        boxShadow: const [
+          BoxShadow(color: Color(0x254E180E), blurRadius: 45, offset: Offset(0, -8)),
+        ],
       ),
-      child: Container(
-        constraints: BoxConstraints(maxHeight: maxH),
-        decoration: BoxDecoration(
-          // 663 (D4 du contrôle de ZOE, PAM) — plus de feuille à fond BLANC pur sur la carte (Daniel, 11/12 :
-          // « jamais de fond blanc ») : le plus pâle du profil en clair ; le sombre garde son panneau teinté.
-          color: pawSheetFill663(context),
-          borderRadius: BorderRadius.circular(24.r),
-          border: Border.all(color: PawMapTheme.borderOn(context)),
-          boxShadow: PawMapTheme.pillShadowOn(context),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(height: 10.h),
-            Container(
-              width: 40.w,
-              height: 4.h,
-              decoration: BoxDecoration(
-                color: PawMapTheme.accent.withValues(alpha: 0.55),
-                borderRadius: BorderRadius.circular(999),
-              ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SizedBox(height: 10),
+          Container(
+            width: 40,
+            height: 5,
+            decoration: BoxDecoration(
+              color: dark ? const Color(0xFF8A5F4A) : const Color(0xFFEBC5AE),
+              borderRadius: BorderRadius.circular(999),
             ),
-            Flexible(child: child),
-          ],
-        ),
+          ),
+          const SizedBox(height: 4),
+          Flexible(child: child),
+          SizedBox(height: appBottomInset(context)),
+        ],
       ),
     );
   }
 }
 
+/// Thème de nuit posé sur ce qui flotte au-dessus d'une carte de nuit.
+ThemeData pawNightTheme667(BuildContext context) {
+  final ThemeData t = Theme.of(context);
+  return t.brightness == Brightness.dark ? t : t.copyWith(brightness: Brightness.dark);
+}
+
 Future<T?> showPawMapSheet<T>(
   BuildContext context,
   Widget child, {
-  double maxHeightFactor = 0.86,
+  double maxHeightFactor = 0.88,
 }) {
+  final bool night = identical(context, PawMapTheme.nightContext);
   return showModalBottomSheet<T>(
     context: context,
     backgroundColor: Colors.transparent,
+    elevation: 0, // l'ombre du thème dessinait un liseré coloré aux coins
+    barrierColor: PawChrome667.veil,
     isScrollControlled: true,
-    builder: (_) =>
-        PawMapSheetShell(maxHeightFactor: maxHeightFactor, child: child),
+    builder: (ctx) {
+      final Widget shell = PawMapSheetShell(maxHeightFactor: maxHeightFactor, child: child);
+      return night ? Theme(data: pawNightTheme667(ctx), child: shell) : shell;
+    },
   );
 }
 
@@ -928,7 +938,7 @@ class _PricePill extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 4.h),
       decoration: BoxDecoration(
-        color: dark ? AppColors.softTint(color, 0.24) : Colors.white,
+        color: dark ? PawMapTheme.softOn(context, color, 0.24) : Colors.white,
         borderRadius: BorderRadius.circular(999),
         border: Border.all(color: color.withValues(alpha: 0.55), width: 1.2),
       ),
@@ -1011,7 +1021,7 @@ class _ActionPill extends StatelessWidget {
       child: Opacity(
         opacity: enabled ? 1 : 0.6,
         child: Material(
-          color: AppColors.softTint(color, dark ? 0.20 : 0.09),
+          color: PawMapTheme.softOn(context, color, dark ? 0.20 : 0.09),
           borderRadius: BorderRadius.circular(18.r),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -1713,164 +1723,52 @@ class PawMapVisibilitySheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget option({
-      required Key key,
-      required String value,
-      required IconData icon,
-      required String title,
-      required String sub,
-    }) {
-      final bool selected = state == value;
-      final Color tone = switch (value) {
-        'all' => PawMapLegend.walker,
-        'friends' => PawMapLegend.friend,
-        _ => PawMapLegend.ink,
-      };
-      final bool isDark = PawMapTheme.isDark(context);
-      final Color fg = selected
-          ? Colors.white
-          : (isDark ? PawMapTheme.lighten(tone, 0.4) : tone);
-      return Padding(
-        padding: EdgeInsets.only(bottom: 8.h),
-        child: Semantics(
-          button: true,
-          selected: selected,
-          label: title,
-          child: GestureDetector(
-            key: key,
-            behavior: HitTestBehavior.opaque,
+    final bool dark = PawMapTheme.isDark(context);
+    Widget option(String value, String icon, PawTone667 tone, String title, String sub) =>
+        Padding(
+          padding: const EdgeInsets.only(bottom: 9),
+          child: PawRow667(
+            key: ValueKey<String>('visibility_$value'),
+            icon: icon,
+            tone: tone,
+            title: title,
+            sub: sub,
+            chosen: state == value,
             onTap: saving ? null : () => onChanged(value),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
-              decoration: BoxDecoration(
-                color: selected
-                    ? tone
-                    : AppColors.softTint(tone, isDark ? 0.16 : 0.07),
-                borderRadius: BorderRadius.circular(16.r),
-                border: Border.all(
-                  color: selected ? tone : tone.withValues(alpha: 0.35),
-                  width: 1.4,
-                ),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 38.w,
-                    height: 38.w,
-                    decoration: BoxDecoration(
-                      color: selected
-                          ? Colors.white.withValues(alpha: 0.18)
-                          : AppColors.paleTint(tone).withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(12.r),
-                    ),
-                    child: Icon(icon, color: fg, size: 20.sp),
-                  ),
-                  SizedBox(width: 12.w),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          maxLines: 2,
-                          style: PawMapTheme.fontOn(
-                            context,
-                            size: 14.sp,
-                            weight: FontWeight.w800,
-                            color: selected
-                                ? Colors.white
-                                : PawMapTheme.inkOn(context),
-                          ),
-                        ),
-                        Text(
-                          sub,
-                          maxLines: 3,
-                          style: PawMapTheme.fontOn(
-                            context,
-                            size: 11.5.sp,
-                            weight: FontWeight.w500,
-                            color: selected
-                                ? Colors.white.withValues(alpha: 0.9)
-                                : PawMapTheme.subOn(context),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (selected)
-                    Icon(
-                      Icons.check_rounded,
-                      color: value == 'hidden'
-                          ? PawMapLegend.gold
-                          : Colors.white,
-                      size: 20.sp,
-                    ),
-                ],
-              ),
-            ),
           ),
-        ),
-      );
-    }
-
-    return Padding(
-      padding: EdgeInsets.fromLTRB(18.w, 12.h, 18.w, 16.h),
+        );
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'vis587_title'.tr,
-            style: PawMapTheme.fontOn(
-              context,
-              size: 18.sp,
-              weight: FontWeight.w800,
-            ),
-          ),
-          SizedBox(height: 12.h),
-          option(
-            key: const ValueKey<String>('visibility_all'),
-            value: 'all',
-            icon: Icons.visibility_rounded,
-            title: 'vis587_all_t'.tr,
-            sub: Units657.text('vis587_all_d'.tr),
-          ),
-          option(
-            key: const ValueKey<String>('visibility_friends'),
-            value: 'friends',
-            icon: Icons.favorite_rounded,
-            title: 'vis587_friends_t'.tr,
-            sub: 'vis587_friends_d'.tr,
-          ),
-          option(
-            key: const ValueKey<String>('visibility_hidden'),
-            value: 'hidden',
-            icon: Icons.visibility_off_rounded,
-            title: 'vis587_hidden_t'.tr,
-            sub: 'vis587_hidden_d'.tr,
-          ),
+          PawSheetHead667(title: 'pm667_hub_audience'.tr),
+          const SizedBox(height: 8),
+          option('all', PawLine667.eye, PawTone667.orange, 'vis587_all_t'.tr,
+              Units657.text('vis587_all_d'.tr)),
+          option('friends', PawLine667.heart, PawTone667.pink, 'vis587_friends_t'.tr,
+              'vis587_friends_d'.tr),
+          option('hidden', PawLine667.eyeOff, PawTone667.blue, 'vis587_hidden_t'.tr,
+              'vis587_hidden_d'.tr),
           // v587 — Daniel : « ces options doivent être claires » : où on change
           // le réglage et ce que voient les amis en direct.
           Padding(
-            padding: EdgeInsets.only(top: 2.h, bottom: 4.h),
+            padding: const EdgeInsets.only(top: 2, bottom: 4),
             child: Text(
               '${'vis587_live'.tr}\n${'vis587_where'.tr}',
               key: const ValueKey<String>('visibility_notes'),
-              style: PawMapTheme.fontOn(
-                context,
-                size: 12.sp,
-                weight: FontWeight.w600,
-              ).copyWith(color: PawMapTheme.subOn(context), height: 1.35),
+              style: PawChrome667.text(dark, 12.5,
+                  color: PawChrome667.sub(dark), height: 1.45),
             ),
           ),
           if (saving)
-            Center(
+            const Center(
               child: Padding(
-                padding: EdgeInsets.only(top: 4.h),
+                padding: EdgeInsets.only(top: 4),
                 child: SizedBox(
-                  width: 18.w,
-                  height: 18.w,
+                  width: 18,
+                  height: 18,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
                     color: PawMapTheme.accent,
@@ -2576,11 +2474,12 @@ class PawMapFollowPill extends StatelessWidget {
                           breathing: state == PawFollowState.live,
                         ),
                         SizedBox(width: 4.w),
+                        // 667 (ZOE) — « en directo · ahora mismo » coupé à
+                        // 320 px : sur deux lignes propres quand il le faut.
                         Flexible(
-                          child: Text(
-                            '$stateLabel · $agoLabel',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                          child: PawFollowStatus667(
+                            state: stateLabel,
+                            ago: agoLabel,
                             style: PawMapTheme.font(
                               size: 10.5.sp,
                               weight: FontWeight.w700,
@@ -3218,3 +3117,109 @@ String pawJoinLine613({
 String pawKeepNumberWithUnit613(String s) => s
     .replaceAllMapped(RegExp(r'(\d)[ \t]+'), (m) => '${m[1]}\u00A0')
     .replaceAllMapped(RegExp(r'[ \t]+(\d)'), (m) => '\u00A0${m[1]}');
+
+/// 667 (ZOE) — état de la pilule de suivi : « en direct · 12 s » sur UNE ligne
+/// quand ça tient, sinon « en direct » puis « 12 s » sur deux lignes (jamais
+/// un « · » en bout de ligne, jamais un mot coupé net).
+class PawFollowStatus667 extends StatelessWidget {
+  const PawFollowStatus667({
+    super.key,
+    required this.state,
+    required this.ago,
+    required this.style,
+  });
+
+  final String state;
+  final String ago;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final String a = ago.trim();
+    final String one = a.isEmpty ? state : '$state · $a';
+    Text line(String t, String key) => Text(t,
+        key: ValueKey<String>(key),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: style);
+    if (a.isEmpty) return line(one, 'pawmap_follow_status');
+    return LayoutBuilder(builder: (BuildContext c, BoxConstraints box) {
+      bool fits = true;
+      if (box.maxWidth.isFinite) {
+        final TextPainter tp = TextPainter(
+          // Même fusion que le `Text` affiché (style par défaut du thème).
+          text: TextSpan(text: one, style: DefaultTextStyle.of(c).style.merge(style)),
+          maxLines: 1,
+          textDirection: Directionality.of(c),
+          textScaler: MediaQuery.textScalerOf(c),
+        )..layout(maxWidth: box.maxWidth);
+        fits = !tp.didExceedMaxLines;
+        tp.dispose();
+      }
+      if (fits) return line(one, 'pawmap_follow_status');
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          line(state, 'pawmap_follow_status'),
+          line(a, 'pawmap_follow_status_ago'),
+        ],
+      );
+    });
+  }
+}
+
+/// 667 (ZOE, vu par PAM : la pilule de l'ami suivi touchait le rond
+/// « Balade » en espagnol) — bords gauche / droit (distances aux bords de
+/// l'écran) de la zone où la pilule se centre : entre les barres ([baseLeft],
+/// [baseRight]) et jamais à moins de [gap] d'un bouton posé à sa hauteur
+/// ([obstacles], rectangles en coordonnées écran : ronds « Balade » avec leurs
+/// décorations). Pure.
+({double left, double right}) pawFollowPillSides667({
+  required double screenWidth,
+  required double baseLeft,
+  required double baseRight,
+  List<Rect> obstacles = const <Rect>[],
+  double gap = 8,
+}) {
+  double left = baseLeft, right = baseRight;
+  for (final Rect r in obstacles) {
+    if (r.width <= 0) continue;
+    if (r.center.dx < screenWidth / 2) {
+      if (r.right + gap > left) left = r.right + gap;
+    } else {
+      if (screenWidth - r.left + gap > right) right = screenWidth - r.left + gap;
+    }
+  }
+  return (left: left, right: right);
+}
+
+/// 667 (ZOE) — place de la pilule de suivi. À sa hauteur habituelle (juste
+/// au-dessus du menu), entre les ronds « Balade » ([walks], cadres complets)
+/// quand il y reste au moins [minWidth] ; sinon (écran étroit, un rond de
+/// chaque côté) elle monte au-dessus des ronds ([walksTop] = distance du bas
+/// de l'écran au haut de leur cadre), entre les barres ([bars]). [gap] d'air
+/// partout. Renvoie les distances aux bords gauche / droit et au bas. Pure.
+({double left, double right, double bottom}) pawFollowPillPlace667({
+  required double screenWidth,
+  required double baseLeft,
+  required double baseRight,
+  required double bottom,
+  List<Rect> walks = const <Rect>[],
+  double walksTop = 0,
+  List<Rect> bars = const <Rect>[],
+  double minWidth = 220,
+  double gap = 8,
+}) {
+  final at = pawFollowPillSides667(
+      screenWidth: screenWidth, baseLeft: baseLeft, baseRight: baseRight,
+      obstacles: walks, gap: gap);
+  if (walks.isEmpty || screenWidth - at.left - at.right >= minWidth) {
+    return (left: at.left, right: at.right, bottom: bottom);
+  }
+  final up = pawFollowPillSides667(
+      screenWidth: screenWidth, baseLeft: baseLeft, baseRight: baseRight,
+      obstacles: bars, gap: gap);
+  final double b = walksTop + gap > bottom ? walksTop + gap : bottom;
+  return (left: up.left, right: up.right, bottom: b);
+}

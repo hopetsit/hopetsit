@@ -18,6 +18,7 @@ import 'package:hopetsit/utils/units657.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/ui661.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -30,6 +31,7 @@ import 'package:hopetsit/utils/name_dots655.dart' show masked655;
 import 'package:hopetsit/utils/nbsp655.dart' show labelColon655;
 import 'package:hopetsit/widgets/paw_icons.dart';
 import 'package:hopetsit/widgets/photo_viewer_screen.dart';
+import 'package:hopetsit/utils/de_nom667.dart';
 
 /// Rouge propriétaire : l'animal appartient au propriétaire, sa fiche en
 /// porte la couleur (vignette sans photo, puces d'identité).
@@ -302,13 +304,13 @@ class _Chip655 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color ink = AppColors.accentOn(context, color);
+    // 667 — pastille pleine pâle de sa couleur, sans contour (maquettes v2).
+    final Color ink = D667.onTint(context, color);
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
+      padding: EdgeInsets.symmetric(horizontal: 11.w, vertical: 6.h),
       decoration: BoxDecoration(
-        color: AppColors.softTint(color, strong ? 0.16 : 0.09),
-        borderRadius: BorderRadius.circular(12.r),
-        border: Border.all(color: color.withValues(alpha: strong ? 0.55 : 0.28)),
+        color: D667.tint(context, color),
+        borderRadius: BorderRadius.circular(13),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -449,7 +451,6 @@ class _PetSheet655State extends State<PetSheet655> {
       if (p.behavior.isNotEmpty) p.behavior,
     ];
     final traits = p.characterTraits;
-    final bool dark = Theme.of(context).brightness == Brightness.dark;
 
     Widget hero() {
       final double h = 230.h;
@@ -488,7 +489,7 @@ class _PetSheet655State extends State<PetSheet655> {
                             SizedBox(width: 10.w),
                             Expanded(
                               child: Text(
-                                'lot10_add_photo'.tr.replaceAll('{name}', name),
+                                'lot10_add_photo'.tr.nom667('{name}', name),
                                 maxLines: 2,
                                 style: T661.caption(context, color: U661.ink(context))
                                     .copyWith(fontWeight: FontWeight.w600),
@@ -583,10 +584,10 @@ class _PetSheet655State extends State<PetSheet655> {
       margin: EdgeInsets.only(bottom: 14.h),
       // 661 (PAM, 2e passe) — carte du kit : surface, filet chaud, aucune
       // ombre colorée.
+      // 667 — dans une carte d'annonce : encart crème sans contour.
       decoration: BoxDecoration(
         color: U661.surface(context),
         borderRadius: BorderRadius.circular(U661.rCard),
-        border: Border.all(color: U661.line(context)),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -600,7 +601,7 @@ class _PetSheet655State extends State<PetSheet655> {
               children: <Widget>[
                 // Petit sur-titre à la couleur du profil (le seul accent).
                 Text(
-                  'lot10_sheet_title'.tr.replaceAll('{name}', name).toUpperCase(),
+                  'lot10_sheet_title'.tr.nom667('{name}', name).toUpperCase(),
                   style: T661.caption(context, color: U661.accentText(context, accent))
                       .copyWith(fontSize: 11.5, fontWeight: FontWeight.w600, letterSpacing: 0.6),
                 ),
@@ -634,9 +635,9 @@ class _PetSheet655State extends State<PetSheet655> {
                     margin: EdgeInsets.only(top: 12.h, bottom: 4.h),
                     padding: EdgeInsets.all(12.w),
                     decoration: BoxDecoration(
-                      color: AppColors.softTint(_amber655, dark ? 0.16 : 0.12),
+                      // 667 — « À savoir » : jaune doux des maquettes, sans contour.
+                      color: D667.tint(context, D667.amber.main),
                       borderRadius: BorderRadius.circular(16.r),
-                      border: Border.all(color: _amber655.withValues(alpha: 0.60), width: 1.4),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

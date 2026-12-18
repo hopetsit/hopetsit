@@ -49,8 +49,11 @@ void main() {
     expect(say('at_owner', chosen: false), 'Chez Corinne ou chez toi : à voir ensemble');
     expect(say(null, chosen: false), 'Chez Corinne ou chez toi : à voir ensemble');
     expect(say('both'), 'Chez Corinne ou chez toi, au choix');
-    // Promenade : rien (la prise en charge est écrite ailleurs). Sans prénom : libellé neutre.
-    expect(say('pickup', service: 'dog_walking'), '');
+    // 667 (maquettes v2, BOB) — promenade : « Départ de chez Corinne » seulement si
+    // la prise en charge chez elle est vraiment choisie ; sinon rien. Sans prénom : libellé neutre.
+    expect(say('pickup', service: 'dog_walking'), 'Départ de chez Corinne');
+    expect(say('pickup', service: 'dog_walking', chosen: false), '');
+    expect(say('meeting_point', service: 'dog_walking'), '');
     expect(say('at_owner', name: ''), 'Chez le propriétaire');
     expect(say('at_owner', name: '', chosen: false), 'Chez le propriétaire ou le gardien');
     expect(say('at_sitter', name: ''), 'Tu gardes son chien chez toi');
@@ -139,7 +142,9 @@ void main() {
 
   for (final dark in <bool>[false, true]) {
     testWidgets('image — carte + chat (${dark ? 'sombre' : 'clair'})', (t) async {
-      lotdPhone(t, width: 375, height: 640);
+      // 667 — cartes au nouveau design, plus hautes ; le bandeau porte le
+      // chevron des maquettes (créneau à la ligne) : image de 790 de haut.
+      lotdPhone(t, width: 375, height: 790);
       const k = Key('p667');
       await t.pumpWidget(lotdApp(RepaintBoundary(key: k, child: Scaffold(body: Padding(
         padding: const EdgeInsets.all(12),

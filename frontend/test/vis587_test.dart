@@ -6,6 +6,7 @@
 //   · œil de la capsule (libellé d'accessibilité / infobulle).
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hopetsit/localization/v565/pawmap667_i18n.dart';
 import 'package:hopetsit/localization/v565/vis587_i18n.dart';
 import 'package:hopetsit/models/profile_model.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_discreet.dart';
@@ -33,12 +34,14 @@ void main() {
       ));
       await lotdSettle(t);
       expect(t.takeException(), isNull);
-      expect(find.text(v['vis587_title']!), findsOneWidget);
+      // 667 — titre du pack : « Qui me voit ? ».
+      expect(find.text(pawmap667I18n[lang]!['pm667_hub_audience']!), findsOneWidget);
       for (final k in ['all', 'friends', 'hidden']) {
         expect(find.text(v['vis587_${k}_t']!), findsOneWidget, reason: k);
         expect(find.text(v['vis587_${k}_d']!), findsOneWidget, reason: k);
       }
-      expect(find.text('${v['vis587_live']}\n${v['vis587_where']}'), findsOneWidget);
+      expect(
+          find.text('${v['vis587_live']}\n${pawmap667I18n[lang]!['vis587_where']}'), findsOneWidget);
     });
 
     testWidgets('$lang : Profil › Préférences = titre + phrase pour chaque option', (t) async {

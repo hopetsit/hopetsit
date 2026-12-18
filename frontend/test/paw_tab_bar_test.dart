@@ -182,10 +182,25 @@ void main() {
       expect(pawTabIsLive(liveFriends: 2), isTrue);
       expect(pawTabIsLive(liveFriends: 0, myLive: true), isTrue);
       expect(pawTabIsLive(liveFriends: 0, myLiveLost: true), isTrue);
-      expect(pawTabWaveColor(selected: false), PawNavTokens.cream);
-      expect(pawTabWaveColor(selected: true), PawNavTokens.live);
-      expect(pawTabWaveColor(selected: true, myLiveLost: true), kPawRimLost);
-      expect(pawTabWaveColor(selected: false, myLiveLost: true), PawNavTokens.ink);
+      const Color bar = Color(0xFFF5551A);
+      PawWaveTones tones({bool sel = false, bool me = false, bool friend = false, bool lost = false}) =>
+          pawTabWaveTones(selected: sel, myLive: me, friendLive: friend, bar: bar, myLiveLost: lost);
+      for (final bool sel in <bool>[false, true]) {
+        // 667 — la couleur dit QUI, jamais quel onglet est ouvert.
+        expect(tones(sel: sel, me: true).inner, PawNavTokens.live);
+        expect(tones(sel: sel, me: true).outer, PawNavTokens.live);
+        expect(tones(sel: sel, friend: true).inner, PawNavTokens.friend);
+        expect(tones(sel: sel, friend: true).outer, PawNavTokens.friend);
+        expect(tones(sel: sel, me: true, friend: true).inner, PawNavTokens.live);
+        expect(tones(sel: sel, me: true, friend: true).outer, PawNavTokens.friend);
+        expect(tones(sel: sel, me: true, friend: true, lost: true).inner,
+            sel ? kPawRimLost : PawNavTokens.ink);
+      }
+      // Liseré là où la couleur se perdrait dans le fond.
+      expect(tones(me: true).innerEdge, PawNavTokens.cream);
+      expect(tones(sel: true, me: true).innerEdge, isNull);
+      expect(tones(friend: true).innerEdge, isNull);
+      expect(tones(sel: true, friend: true).innerEdge, bar);
     });
 
     testWidgets('personne en direct : aucune onde ; un ami : ondes animées', (tester) async {

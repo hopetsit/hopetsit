@@ -5,6 +5,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/widgets/app_text.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 
 /// v441 — Barre « Autour de moi » + rayon km PARTAGÉE par les 3 accueils.
 ///
@@ -101,17 +103,10 @@ class _AroundMeSearchBarState extends State<AroundMeSearchBar> {
     final current = _snap(_dragKm ?? widget.radiusKm);
     // Tick médian indicatif : valeur fournie ou milieu mathématique.
     final midTick = widget.midTickKm ?? ((_min + _max) / 2).round();
-    return Container(
-      padding: EdgeInsets.fromLTRB(12.w, 12.h, 12.w, 10.h),
-      decoration: BoxDecoration(
-        color: AppColors.card(context),
-        borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(
-          color: AppColors.divider(context).withValues(alpha: 0.7),
-          width: 1,
-        ),
-        boxShadow: AppColors.cardShadow(context),
-      ),
+    // 667 — carte crème du nouveau design (ombre douce, sans contour).
+    return Card661u(
+      accent: widget.accent,
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -128,35 +123,28 @@ class _AroundMeSearchBarState extends State<AroundMeSearchBar> {
   /// Ligne 1 — pastille-bouton PLEINE LARGEUR, clairement cliquable.
   Widget _cityButton(BuildContext context) {
     return Material(
-      color: AppColors.softTint(widget.accent, 0.07),
-      borderRadius: BorderRadius.circular(16.r),
+      color: D667.tint(context, widget.accent),
+      borderRadius: BorderRadius.circular(20),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         key: const ValueKey<String>('around_me_city_button'),
         onTap: widget.onTapCity,
         child: Container(
-          padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 9.h),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16.r),
-            border: Border.all(
-              color: AppColors.paleTint(widget.accent).withValues(alpha: 0.20),
-              width: 1,
-            ),
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
           child: Row(
             children: [
               Container(
-                width: 34.w,
-                height: 34.w,
+                width: 36,
+                height: 36,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: AppColors.softTint(widget.accent, 0.14),
+                  color: D667.card(context),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
                   Icons.location_on_rounded,
-                  size: 18.sp,
-                  color: widget.accent,
+                  size: 19,
+                  color: D667.accent(context, widget.accent),
                 ),
               ),
               SizedBox(width: 10.w),
@@ -171,7 +159,7 @@ class _AroundMeSearchBarState extends State<AroundMeSearchBar> {
                       text: 'home_around_me'.tr,
                       fontSize: 10.5.sp,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.textSecondary(context),
+                      color: D667.soft(context),
                       maxLines: 1,
                     )),
                     SizedBox(height: 1.h),
@@ -195,14 +183,14 @@ class _AroundMeSearchBarState extends State<AroundMeSearchBar> {
                   text: 'home571_change'.tr,
                   fontSize: 11.5.sp,
                   fontWeight: FontWeight.w700,
-                  color: widget.accent,
+                  color: D667.onTint(context, widget.accent),
                   maxLines: 1,
                 )),
               ),
               Icon(
                 Icons.chevron_right_rounded,
                 size: 18.sp,
-                color: widget.accent,
+                color: D667.onTint(context, widget.accent),
               ),
             ],
           ),
@@ -242,7 +230,7 @@ class _AroundMeSearchBarState extends State<AroundMeSearchBar> {
     return SliderTheme(
       data: SliderTheme.of(context).copyWith(
         activeTrackColor: widget.accent,
-        inactiveTrackColor: widget.accent.withValues(alpha: 0.18),
+        inactiveTrackColor: D667.tint(context, widget.accent),
         thumbColor: widget.accent,
         overlayColor: widget.accent.withValues(alpha: 0.15),
         trackHeight: 4,
@@ -279,8 +267,15 @@ class _AroundMeSearchBarState extends State<AroundMeSearchBar> {
 
   /// Les 3 graduations sous le slider (min / milieu / max).
   Widget _ticks(BuildContext context, int midTick) {
+    // 667 (BOB, point 4) — le libellé du milieu était collé à gauche de son
+    // tiers (le cadre de réduction ignorait l'alignement du texte) ; les bornes
+    // sont posées sous les extrémités de la piste.
     Widget tick(String text, TextAlign align) => Expanded(
-          child: OneLine657(child: InterText(
+          child: OneLine657(
+              alignment: align == TextAlign.center
+                  ? Alignment.center
+                  : (align == TextAlign.end ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart),
+              child: InterText(
             text: text,
             fontSize: 9.sp,
             color: AppColors.textSecondary(context),
@@ -289,7 +284,7 @@ class _AroundMeSearchBarState extends State<AroundMeSearchBar> {
           )),
         );
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 2.w),
+      padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Row(
         children: [
           tick(Units657.text('${_min.round()} km'), TextAlign.start),

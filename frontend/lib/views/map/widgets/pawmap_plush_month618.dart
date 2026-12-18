@@ -21,7 +21,9 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
 import '../../../utils/app_colors.dart';
+import '../../../widgets/one_line657.dart';
 import 'pawmap_plush607.dart';
+import 'pawmap_plush667.dart';
 
 /// Premier mois de la collection du mois (clé 'YYYY-MM').
 const String kPawMonthlyStartKey618 = '2026-11';
@@ -208,18 +210,17 @@ class PawThemedPlush618 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Opacity(
-      opacity: caught ? 1 : 0.42,
-      child: SizedBox(
-        width: size,
-        height: size,
-        child: CustomPaint(
-          foregroundPainter: PawMonthThemePainter618(theme: theme, color: color),
-          child: Padding(
-            padding: EdgeInsets.all(size * 0.06),
-            child: Image.asset(pawPlushAsset(type), fit: BoxFit.contain,
-                errorBuilder: (_, __, ___) => Icon(Icons.toys_rounded, color: color, size: size * 0.7)),
-          ),
+    // 667 — peluche entière ; pas encore attrapée ce mois-ci = silhouette
+    // (comme la collection), l'accessoire du mois reste visible, atténué.
+    final double inner = size * 0.88;
+    return SizedBox(
+      width: size,
+      height: size,
+      child: CustomPaint(
+        foregroundPainter: PawMonthThemePainter618(theme: theme, color: color, faded: !caught, type: type),
+        child: Padding(
+          padding: EdgeInsets.all(size * 0.06),
+          child: PawPlushArt667(type: type, size: inner, found: caught),
         ),
       ),
     );
@@ -230,51 +231,135 @@ class PawThemedPlush618 extends StatelessWidget {
 /// (neige), cœurs, fleurs, soleil, lunettes de soleil, chapeau de rentrée,
 /// citrouille… Formes simples, couleurs pleines (aucun gris).
 class PawMonthThemePainter618 extends CustomPainter {
-  PawMonthThemePainter618({required this.theme, required this.color});
+  PawMonthThemePainter618({required this.theme, required this.color, this.faded = false, this.type = ''});
+  /// 667 — quelle peluche : les oreilles du lapin passent à travers le bonnet.
+  final String type;
   final String theme;
   final Color color;
+  /// 667 — peluche pas encore attrapée : accessoire atténué.
+  final bool faded;
+
+  // 667 — repères de la peluche ENTIÈRE (en fraction du carré, marge de 6 %
+  // comprise) : haut de la tête, yeux, menton / cou, bas des pattes.
+  static const double _headTop = 0.27;
+  static const double _eyes = 0.40;
+  static const double _neck = 0.55;
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (faded) {
+      canvas.saveLayer(Offset.zero & size, Paint()..color = const Color(0x8CFFFFFF));
+    }
+    _paint(canvas, size);
+    if (faded) canvas.restore();
+  }
+
+  void _paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
     final fill = Paint()..color = color;
     final white = Paint()..color = Colors.white;
-    final edge = Paint()
-      ..color = Colors.white
+    // 667 — le trait brun des peluches, pour que l'accessoire ait l'air cousu avec elles ; or de la marque.
+    final ink = Paint()
+      ..color = const Color(0xFF5A2A12)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = math.max(1, w * 0.025);
+      ..strokeJoin = StrokeJoin.round
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = math.max(0.9, w * 0.014);
+    final gold = Paint()..color = const Color(0xFFFFB83F);
     switch (theme) {
       case 'autumn':
-        // Écharpe nouée sous le museau + feuille d'érable en haut à droite.
-        // Écharpe en bas du médaillon (sous le museau, jamais dessus).
-        final scarf = RRect.fromRectAndRadius(
-            Rect.fromLTWH(w * 0.24, h * 0.78, w * 0.52, h * 0.1), Radius.circular(h * 0.05));
-        canvas.drawRRect(scarf, fill);
-        canvas.drawRRect(scarf, edge);
-        final tail = Path()
-          ..moveTo(w * 0.6, h * 0.84)
-          ..lineTo(w * 0.7, h * 0.99)
-          ..lineTo(w * 0.56, h * 0.97)
+        // 667 (BOB, 15/12) — écharpe tricotée : un pan pendant à franges, le tour de cou par-dessus, rayures or.
+        // Même trait brun que les peluches (avant : un rectangle et un triangle).
+        canvas.save();
+        canvas.translate(w * 0.575, h * (_neck + 0.02));
+        canvas.rotate(-0.16);
+        final tail = RRect.fromRectAndRadius(Rect.fromLTWH(-w * 0.045, 0, w * 0.09, h * 0.175), Radius.circular(w * 0.018));
+        for (var i = 0; i < 4; i++) {
+          final x = -w * 0.033 + i * w * 0.022;
+          canvas.drawLine(Offset(x, h * 0.17), Offset(x, h * 0.2), ink..strokeWidth = math.max(1, w * 0.012));
+        }
+        canvas.drawRRect(tail, fill);
+        for (final y in const [0.07, 0.115]) {
+          canvas.drawRect(Rect.fromLTWH(-w * 0.045, h * y, w * 0.09, h * 0.02), gold);
+        }
+        canvas.drawRRect(tail, ink);
+        canvas.restore();
+        final wrap = Path()
+          ..moveTo(w * 0.375, h * (_neck - 0.035))
+          ..quadraticBezierTo(w * 0.5, h * (_neck + 0.03), w * 0.625, h * (_neck - 0.035))
+          ..quadraticBezierTo(w * 0.655, h * (_neck + 0.005), w * 0.625, h * (_neck + 0.03))
+          ..quadraticBezierTo(w * 0.5, h * (_neck + 0.1), w * 0.375, h * (_neck + 0.03))
+          ..quadraticBezierTo(w * 0.345, h * (_neck + 0.005), w * 0.375, h * (_neck - 0.035))
           ..close();
-        canvas.drawPath(tail, fill);
-        canvas.drawPath(tail, edge);
-        _leaf(canvas, Offset(w * 0.84, h * 0.16), w * 0.13, const Color(0xFFF09300));
+        canvas.drawPath(wrap, fill);
+        canvas.save();
+        canvas.clipPath(wrap);
+        for (final x in const [0.425, 0.49, 0.555]) {
+          canvas.drawRect(Rect.fromLTWH(w * x, h * (_neck - 0.06), w * 0.02, h * 0.2), gold);
+        }
+        canvas.restore();
+        canvas.drawPath(wrap, ink);
+        _leaf(canvas, Offset(w * 0.84, h * 0.16), w * 0.1, const Color(0xFFF09300));
         break;
       case 'winter':
-        // Bonnet à pompon.
+        // 667 (BOB, 15/12) — bonnet tricoté à pompon : mailles, revers côtelé crème et trait brun comme les peluches
+        // (avant : revers et pompon blancs sans contour, invisibles sur les cartes claires).
+        // Posé ENTRE les oreilles ; celles du lapin, au milieu de la tête, passent à travers.
+        const cream = Color(0xFFFFEBD2);
+        canvas.save();
+        final bool bunny = type == 'bunny';
+        // Lapin : bonnet large et bas ; les autres : petit, entre les oreilles.
+        final double half = bunny ? 0.14 : 0.1, top = bunny ? 0.075 : 0.105;
+        if (bunny) {
+          final holes = Path();
+          for (final x in const [0.443, 0.557]) {
+            holes.addOval(Rect.fromCenter(center: Offset(w * x, h * 0.2), width: w * 0.088, height: h * 0.21));
+          }
+          canvas.clipPath(Path.combine(PathOperation.difference, Path()..addRect(Offset.zero & size), holes));
+        }
         final hat = Path()
-          ..moveTo(w * 0.24, h * 0.3)
-          ..quadraticBezierTo(w * 0.5, -h * 0.08, w * 0.76, h * 0.3)
+          ..moveTo(w * (0.5 - half), h * (_headTop + 0.03))
+          ..cubicTo(w * (0.5 - half), h * (_headTop - top * 0.66), w * (0.5 - half / 2), h * (_headTop - top), w * 0.5,
+              h * (_headTop - top))
+          ..cubicTo(w * (0.5 + half / 2), h * (_headTop - top), w * (0.5 + half), h * (_headTop - top * 0.66),
+              w * (0.5 + half), h * (_headTop + 0.03))
           ..close();
         canvas.drawPath(hat, fill);
+        canvas.save();
+        canvas.clipPath(hat);
+        final knit = Paint()
+          ..color = Colors.white.withValues(alpha: 0.6)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = math.max(0.8, w * 0.013)
+          ..strokeJoin = StrokeJoin.round;
+        final zig = Path()..moveTo(w * 0.33, h * (_headTop - 0.015));
+        for (var i = 0; i < 13; i++) {
+          zig.lineTo(w * (0.344 + i * 0.026), h * (_headTop + (i.isEven ? -0.045 : -0.015)));
+        }
+        canvas.drawPath(zig, knit);
+        canvas.restore();
+        canvas.drawPath(hat, ink);
+        canvas.restore();
+        final pom = Offset(w * 0.5, h * (_headTop - top - (bunny ? 0.012 : 0.02)));
+        canvas.drawCircle(pom, w * (bunny ? 0.036 : 0.042), Paint()..color = cream);
+        canvas.drawCircle(pom, w * (bunny ? 0.036 : 0.042), ink);
         final band = RRect.fromRectAndRadius(
-            Rect.fromLTWH(w * 0.2, h * 0.26, w * 0.6, h * 0.09), Radius.circular(h * 0.04));
-        canvas.drawRRect(band, white);
-        canvas.drawCircle(Offset(w * 0.5, h * 0.06), w * 0.07, white);
+            Rect.fromLTWH(w * (0.5 - half - 0.015), h * (_headTop + 0.004), w * (half + 0.015) * 2, h * 0.052),
+            Radius.circular(h * 0.026));
+        canvas.drawRRect(band, Paint()..color = cream);
+        for (var i = 1; i < 6; i++) {
+          final x = w * (0.5 - half - 0.015 + i * (half + 0.015) / 3);
+          canvas.drawLine(Offset(x, h * (_headTop + 0.015)), Offset(x, h * (_headTop + 0.045)),
+              Paint()
+                ..color = const Color(0xFFE3B887)
+                ..strokeWidth = math.max(0.7, w * 0.01)
+                ..strokeCap = StrokeCap.round);
+        }
+        canvas.drawRRect(band, ink);
         break;
       case 'snow':
-        for (final o in [Offset(w * 0.12, h * 0.18), Offset(w * 0.88, h * 0.3), Offset(w * 0.84, h * 0.82)]) {
+        for (final o in [Offset(w * 0.12, h * 0.18), Offset(w * 0.88, h * 0.3), Offset(w * 0.14, h * 0.82)]) {
           _flake(canvas, o, w * 0.09, color);
         }
         break;
@@ -286,25 +371,26 @@ class PawMonthThemePainter618 extends CustomPainter {
         _flower(canvas, Offset(w * 0.8, h * 0.14), w * 0.1, color, const Color(0xFFFFB83F));
         break;
       case 'flowers':
-        for (final o in [Offset(w * 0.3, h * 0.12), Offset(w * 0.5, h * 0.06), Offset(w * 0.7, h * 0.12)]) {
-          _flower(canvas, o, w * 0.08, color, const Color(0xFFFFB83F));
+        for (final o in [Offset(w * 0.4, h * (_headTop + 0.01)), Offset(w * 0.5, h * (_headTop - 0.02)), Offset(w * 0.6, h * (_headTop + 0.01))]) {
+          _flower(canvas, o, w * 0.055, color, const Color(0xFFFFB83F));
         }
         break;
       case 'picnic':
-        // Nœud vichy.
-        final c = Offset(w * 0.5, h * 0.7);
+        // Nœud vichy, au cou.
+        final c = Offset(w * 0.5, h * (_neck + 0.01));
         final bow = Path()
           ..moveTo(c.dx, c.dy)
-          ..lineTo(c.dx - w * 0.16, c.dy - h * 0.08)
-          ..lineTo(c.dx - w * 0.16, c.dy + h * 0.08)
+          ..lineTo(c.dx - w * 0.11, c.dy - h * 0.055)
+          ..lineTo(c.dx - w * 0.11, c.dy + h * 0.055)
           ..close()
           ..moveTo(c.dx, c.dy)
-          ..lineTo(c.dx + w * 0.16, c.dy - h * 0.08)
-          ..lineTo(c.dx + w * 0.16, c.dy + h * 0.08)
+          ..lineTo(c.dx + w * 0.11, c.dy - h * 0.055)
+          ..lineTo(c.dx + w * 0.11, c.dy + h * 0.055)
           ..close();
         canvas.drawPath(bow, fill);
-        canvas.drawPath(bow, edge);
-        canvas.drawCircle(c, w * 0.04, white);
+        canvas.drawPath(bow, ink);
+        canvas.drawCircle(c, w * 0.036, white);
+        canvas.drawCircle(c, w * 0.036, ink);
         break;
       case 'beach':
         // Vague + soleil.
@@ -325,9 +411,9 @@ class PawMonthThemePainter618 extends CustomPainter {
         _sun(canvas, Offset(w * 0.84, h * 0.16), w * 0.1, color);
         break;
       case 'holidays':
-        // Lunettes de soleil.
-        final l = Rect.fromCenter(center: Offset(w * 0.38, h * 0.42), width: w * 0.2, height: h * 0.13);
-        final r = Rect.fromCenter(center: Offset(w * 0.62, h * 0.42), width: w * 0.2, height: h * 0.13);
+        // Lunettes de soleil, sur les yeux.
+        final l = Rect.fromCenter(center: Offset(w * 0.445, h * _eyes), width: w * 0.1, height: h * 0.065);
+        final r = Rect.fromCenter(center: Offset(w * 0.555, h * _eyes), width: w * 0.1, height: h * 0.065);
         canvas.drawRRect(RRect.fromRectAndRadius(l, Radius.circular(h * 0.05)), fill);
         canvas.drawRRect(RRect.fromRectAndRadius(r, Radius.circular(h * 0.05)), fill);
         canvas.drawLine(Offset(l.right, l.center.dy), Offset(r.left, r.center.dy),
@@ -336,21 +422,22 @@ class PawMonthThemePainter618 extends CustomPainter {
               ..strokeWidth = math.max(1, w * 0.03));
         break;
       case 'back_to_school':
-        // Toque carrée.
+        // Toque carrée, sur la tête.
         final top = Path()
-          ..moveTo(w * 0.5, h * 0.0)
-          ..lineTo(w * 0.86, h * 0.12)
-          ..lineTo(w * 0.5, h * 0.24)
-          ..lineTo(w * 0.14, h * 0.12)
+          ..moveTo(w * 0.5, h * (_headTop - 0.1))
+          ..lineTo(w * 0.7, h * (_headTop - 0.03))
+          ..lineTo(w * 0.5, h * (_headTop + 0.04))
+          ..lineTo(w * 0.3, h * (_headTop - 0.03))
           ..close();
         canvas.drawPath(top, fill);
-        canvas.drawLine(Offset(w * 0.78, h * 0.15), Offset(w * 0.82, h * 0.32),
+        canvas.drawPath(top, ink);
+        canvas.drawLine(Offset(w * 0.66, h * (_headTop - 0.02)), Offset(w * 0.69, h * (_headTop + 0.09)),
             Paint()
               ..color = const Color(0xFFFFB83F)
               ..strokeWidth = math.max(1, w * 0.03));
         break;
       case 'halloween':
-        _pumpkin(canvas, Offset(w * 0.84, h * 0.82), w * 0.12, color);
+        _pumpkin(canvas, Offset(w * 0.15, h * 0.8), w * 0.1, color);
         break;
       default:
         _sparkle(canvas, Offset(w * 0.86, h * 0.14), w * 0.1, color);
@@ -445,7 +532,8 @@ class PawMonthThemePainter618 extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant PawMonthThemePainter618 old) => old.theme != theme || old.color != color;
+  bool shouldRepaint(covariant PawMonthThemePainter618 old) =>
+      old.theme != theme || old.color != color || old.faded != faded || old.type != type;
 }
 
 // ── carte « Collection du mois » (page PawPoints) ────────────────────────
@@ -483,14 +571,38 @@ class PawMonthlyCard618 extends StatelessWidget {
               child: Text(title,
                   style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w800, color: ink)),
             ),
+            // 667 — compteur du mois bien visible (« 3/5 »).
             Container(
               key: const ValueKey<String>('month618_counter'),
-              padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 3.h),
-              decoration: BoxDecoration(color: m.color, borderRadius: BorderRadius.circular(999)),
+              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 4.h),
+              decoration: BoxDecoration(
+                color: m.color,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: Colors.white, width: 1.5),
+              ),
               child: Text('$caught/${kPawPlushTypes.length}',
-                  style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w900, color: Colors.white)),
+                  style: TextStyle(fontSize: 17.sp, height: 1.1, fontWeight: FontWeight.w900, color: Colors.white)),
             ),
           ]),
+          SizedBox(height: 6.h),
+          // 667 — 5 cases, une par peluche attrapée ce mois-ci.
+          Row(
+            key: const ValueKey<String>('month667_progress'),
+            children: [
+              for (var i = 0; i < kPawPlushTypes.length; i++) ...[
+                if (i > 0) SizedBox(width: 4.w),
+                Expanded(
+                  child: Container(
+                    height: 7.h,
+                    decoration: BoxDecoration(
+                      color: i < caught ? m.color : Color.lerp(m.color, dark ? Colors.black : Colors.white, dark ? 0.6 : 0.72),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
           SizedBox(height: 2.h),
           if (m.label.isNotEmpty)
             Text('month618_theme_line'.trParams({'theme': m.label}),
@@ -513,14 +625,18 @@ class PawMonthlyCard618 extends StatelessWidget {
                       type: t,
                       theme: m.theme,
                       color: m.color,
-                      size: 46.w,
+                      size: 58.w,
                       caught: started && m.caughtTypes.contains(t),
                     ),
                     SizedBox(height: 3.h),
-                    Text('plush607_type_$t'.tr,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 10.sp, color: sub)),
+                    // 667 — nom entier (réduit ou sur 2 lignes), jamais « … ».
+                    OneLine657(
+                      alignment: Alignment.center,
+                      child: Text('plush607_type_$t'.tr,
+                          maxLines: 1,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 10.sp, color: sub)),
+                    ),
                   ]),
                 ),
             ],

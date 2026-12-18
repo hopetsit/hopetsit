@@ -206,6 +206,21 @@ void main() {
       expect(closed, isEmpty);
     });
 
+    test('667 — animal remis ou rendu : « Réservation confirmée » ne revient plus, pour les deux côtés', () {
+      final now = DateTime.now();
+      for (final step in const <String>['in_progress', 'awaiting_confirmation', 'confirmed', 'disputed']) {
+        final b = BookingModel.fromJson(
+            <String, dynamic>{..._paid(_id1, now.add(const Duration(minutes: 15)), code: _code), 'confirmationStatus': step});
+        for (final owner in const <bool>[true, false]) {
+          expect(
+              paidCards0912(<BookingModel>[b],
+                  isOwner: owner, nowMs: now.millisecondsSinceEpoch, maxAgeMs: 24 * 3600 * 1000, dismissed: const <String>{}),
+              isEmpty,
+              reason: '$step owner=$owner');
+        }
+      }
+    });
+
     test('doublons : même notification par push puis socket = 1 ; deux notifications de la même étape = 1', () {
       StepDedup0912.resetForTests();
       var t = DateTime(2026, 12, 9, 12);

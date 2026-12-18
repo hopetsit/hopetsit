@@ -294,17 +294,27 @@ void main() {
   });
 
   group('patte verte du menu : 0 / 1 / 3 amis en direct', () {
-    PawTabLiveAction610 act(int n, {bool onMap = false, bool lost = false, bool declined = false, bool explicit = false}) =>
+    PawTabLiveAction610 act(int n, {bool onMap = false, bool lost = false, bool following = false, bool explicit = false, bool offer = true}) =>
         pawTabLiveAction610(
-            liveCount: n, myLiveLost: lost, onPawMapTab: onMap, explicitNow: explicit, singleDeclined: declined);
+            liveCount: n, myLiveLost: lost, onPawMapTab: onMap, explicitNow: explicit, alreadyFollowing: following, offerOnOpen: offer);
 
     test('0 ami en direct (contour blanc) : comportement inchangé', () {
       expect(act(0), PawTabLiveAction610.none);
       expect(act(0, onMap: true), PawTabLiveAction610.none);
     });
-    test('1 ami : la carte file sur lui ; lâché → la liste, jamais suivi d\'office', () {
-      expect(act(1), PawTabLiveAction610.focusOne);
-      expect(act(1, declined: true), PawTabLiveAction610.showList);
+    test('667 — 1 ami : la liste, jamais suivi d\'office ; déjà suivi ou réglage coupé : pas de liste', () {
+      expect(act(1), PawTabLiveAction610.showList);
+      expect(act(1, following: true), PawTabLiveAction610.none);
+      expect(act(1, offer: false), PawTabLiveAction610.none);
+      // Un 2e appui sur PawMap rouvre toujours la liste.
+      expect(act(1, following: true, onMap: true), PawTabLiveAction610.showList);
+      expect(act(1, offer: false, onMap: true), PawTabLiveAction610.showList);
+    });
+    test('667 — liste refermée sans choix : ma position, sauf si je suis quelqu\'un', () {
+      expect(pawLiveListReturnsToMe667(following: false, kmFromMe: 12), isTrue);
+      expect(pawLiveListReturnsToMe667(following: false, kmFromMe: 0.1), isFalse);
+      expect(pawLiveListReturnsToMe667(following: false, kmFromMe: null), isFalse);
+      expect(pawLiveListReturnsToMe667(following: true, kmFromMe: 12), isFalse);
     });
     test('3 amis : la liste ; déjà sur la carte : la liste rouvre', () {
       expect(act(3), PawTabLiveAction610.showList);

@@ -13,11 +13,12 @@ import 'package:hopetsit/controllers/applications_controller.dart';
 import 'package:hopetsit/models/application_model.dart';
 import 'package:hopetsit/services/deep_link_service.dart';
 import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/booking/widgets/booking667_kit.dart' show ResaAction667;
 import 'package:hopetsit/views/chat_shared/chat_models.dart';
 import 'package:hopetsit/views/chat_shared/pawfollow_widgets.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/dates620_candidates.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/post_candidates_sheet.dart';
-import 'package:hopetsit/widgets/action_banner_kit.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 
 /// La candidature EN ATTENTE de l'interlocuteur [contactId] : d'abord une
@@ -122,18 +123,23 @@ class _ChatChooseBanner628State extends State<ChatChooseBanner628> {
           app.sitter.name.isNotEmpty ? app.sitter.name : 'provider_unknown'.tr;
       final first = name.split(' ').first;
       final bool dark = Theme.of(context).brightness == Brightness.dark;
-      return Container(
+      // 667 (PAM, 15/12) — carte crème flottante (coins 22, ombre douce
+      // teintée), comme le bandeau de la réservation au-dessus ; bouton pilule.
+      final BorderRadius radius = BorderRadius.circular(D667.rTile - 6);
+      return Padding(
+        padding: EdgeInsets.fromLTRB(12.w, 2, 12.w, 6),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            boxShadow: D667.cardShadow(context, owner),
+          ),
+          child: Container(
         key: const Key('chat628_choose'),
         width: double.infinity,
-        padding: EdgeInsets.fromLTRB(14.w, 10.h, 14.w, 10.h),
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
         decoration: BoxDecoration(
-          // Site : fond #FFF6F2, liseré #F6D9CF ; sombre = teinte du rôle
-          // sur la carte (jamais de gris).
-          color: dark ? AppColors.softTint(owner, 0.16) : const Color(0xFFFFFAF1),
-          border: Border(
-            bottom: BorderSide(
-                color: dark ? owner.withValues(alpha: 0.45) : const Color(0xFFFFDBC5)),
-          ),
+          color: D667.card(context),
+          borderRadius: radius,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -147,14 +153,14 @@ class _ChatChooseBanner628State extends State<ChatChooseBanner628> {
               maxLines: 2,
             ),
             SizedBox(height: 8.h),
-            ActionPillButton(
+            ResaAction667(
               key: const Key('chat628_cta'),
               label: chatChooseLabel628(app),
               icon: payable
                   ? Icons.account_balance_wallet_rounded
                   : Icons.visibility_rounded,
-              tone: owner,
-              expand: true,
+              accent: owner,
+              compact: true,
               haptic: payable,
               busy: _busy,
               onPressed: () => _open(app),
@@ -174,6 +180,8 @@ class _ChatChooseBanner628State extends State<ChatChooseBanner628> {
               ),
             ],
           ],
+        ),
+          ),
         ),
       );
     });

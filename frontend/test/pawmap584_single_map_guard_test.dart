@@ -17,8 +17,10 @@ void main() {
   });
 
   test('exactement UN rail gauche et UNE capsule droite', () {
-    expect(count('PawMapRail('), 1, reason: 'un seul rail');
-    expect(count('_buildMapControlsStack(),'), 1, reason: 'une seule capsule + / − / position');
+    // 667 — les deux barres du pack : une à gauche, une à droite, posées une fois.
+    expect(count('PawMapSideBar667('), 2, reason: 'une barre par bord');
+    expect(count('_buildLeftBar667(l),'), 1);
+    expect(count('_buildRightBar667(l),'), 1);
   });
 
   test('plus aucun mode « Agrandir / Réduire », dock ni bouton Retour de grande carte', () {
@@ -30,9 +32,11 @@ void main() {
     expect(src.contains("'pawmap_expand_short'"), isFalse);
   });
 
-  test('plus de bandeau violet « Suivi en direct » en haut : une pilule + une feuille', () {
+  test('plus de bandeau violet « Suivi en direct » en haut : la barre Direct + une feuille', () {
     expect(src.contains('_buildFollowingBanner'), isFalse);
-    expect(src.contains('_buildFollowPill()'), isTrue);
+    // 667 — le suivi se lit dans la barre Direct du bas, plus dans une pilule à part.
+    expect(src.contains('PawMapFollowPill('), isFalse);
+    expect(count('_buildDirectBar667(l, dark),'), 1);
     expect(src.contains('PawMapFollowSheet('), isTrue);
   });
 

@@ -31,6 +31,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_plush607.dart';
+import 'package:hopetsit/views/map/widgets/pawmap_plush667.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_signal.dart';
 import 'package:hopetsit/services/app_log655.dart';
 
@@ -404,6 +405,10 @@ class _PawCatchFx613State extends State<PawCatchFx613> with TickerProviderStateM
     final dark = Theme.of(context).brightness == Brightness.dark;
     final title = pawCatchTitle613(widget.win);
     final sub = pawCatchSubtitle613(widget.win);
+    // 667 — « Réduire les animations » : la carte apparaît en fondu, sans rebond.
+    final bool reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final double hero = (132.w).clamp(110.0, 150.0).toDouble();
+    final Color halo = widget.win.golden ? _kGold : _kRaspberry;
     return IgnorePointer(
       child: Material(
         type: MaterialType.transparency,
@@ -427,7 +432,7 @@ class _PawCatchFx613State extends State<PawCatchFx613> with TickerProviderStateM
                 child: FadeTransition(
                   opacity: CurvedAnimation(parent: _card, curve: Curves.easeOut, reverseCurve: Curves.easeIn),
                   child: ScaleTransition(
-                    scale: Tween<double>(begin: 0.8, end: 1).animate(
+                    scale: Tween<double>(begin: reduce ? 1 : 0.8, end: 1).animate(
                         CurvedAnimation(parent: _card, curve: Curves.elasticOut, reverseCurve: Curves.easeIn)),
                     child: Semantics(
                       liveRegion: true,
@@ -435,68 +440,93 @@ class _PawCatchFx613State extends State<PawCatchFx613> with TickerProviderStateM
                       child: Container(
                         key: const ValueKey<String>('catch613_card'),
                         constraints: BoxConstraints(maxWidth: box.maxWidth),
-                        padding: EdgeInsets.fromLTRB(8.w, 8.h, 18.w, 8.h),
+                        padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 12.h),
+                        // 667 — coins 26 : la pilule (999) faisait un ovale
+                        // avec la peluche en grand.
                         decoration: PawSignalStyle.glass(dark).copyWith(
+                          borderRadius: BorderRadius.circular(26),
                           border: Border.all(
                               color: widget.win.golden ? _kGold : _kRaspberry.withValues(alpha: 0.55),
-                              width: 1.4),
+                              width: widget.win.golden ? 2 : 1.4),
                         ),
-                        child: Row(
+                        child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Container(
-                              width: 48.w,
-                              height: 48.w,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                gradient: RadialGradient(colors: [
-                                  Colors.white,
-                                  (widget.win.golden ? _kGold : _kRaspberry).withValues(alpha: 0.18),
-                                ]),
-                              ),
-                              padding: EdgeInsets.all(4.w),
-                              child: Image.asset(
-                                pawPlushAsset(widget.win.type, golden: widget.win.golden),
-                                fit: BoxFit.contain,
-                                errorBuilder: (_, __, ___) =>
-                                    Icon(Icons.toys_rounded, color: _kRaspberry, size: 28.w),
-                              ),
-                            ),
-                            SizedBox(width: 12.w),
-                            Flexible(
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                            // 667 (Daniel 15/12) — la nouvelle peluche EN GRAND
+                            // au centre de la carte, sur un halo fixe.
+                            SizedBox(
+                              key: const ValueKey<String>('catch667_hero'),
+                              width: hero,
+                              height: hero * 0.95,
+                              child: Stack(
+                                alignment: Alignment.center,
+                                clipBehavior: Clip.none,
                                 children: [
-                                  if (title.isNotEmpty)
-                                    // 618 — « +500 ×2 Premium = 1000 » tient
-                                    // entier : réduit plutôt que coupé.
-                                    FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      alignment: Alignment.centerLeft,
-                                      child: Text(title,
-                                        maxLines: 1,
-                                        style: TextStyle(
-                                          fontSize: 20.sp,
-                                          height: 1.1,
-                                          fontWeight: FontWeight.w900,
-                                          color: widget.win.golden ? const Color(0xFFC57200) : _kRaspberry,
-                                          decoration: TextDecoration.none,
-                                        )),
+                                  Container(
+                                    width: hero * 0.9,
+                                    height: hero * 0.9,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      gradient: RadialGradient(colors: [
+                                        halo.withValues(alpha: dark ? 0.42 : 0.34),
+                                        halo.withValues(alpha: 0),
+                                      ]),
                                     ),
-                                  Text(sub,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 13.5.sp,
-                                        height: 1.25,
-                                        fontWeight: FontWeight.w700,
-                                        color: dark ? PawSignalStyle.textInkDark : PawSignalStyle.textInk,
-                                        decoration: TextDecoration.none,
-                                      )),
+                                  ),
+                                  ScaleTransition(
+                                    scale: Tween<double>(begin: reduce ? 1 : 0.55, end: 1).animate(CurvedAnimation(
+                                        parent: _card,
+                                        curve: const Interval(0.15, 1, curve: Curves.elasticOut),
+                                        reverseCurve: Curves.easeIn)),
+                                    // l'image (marges transparentes comprises)
+                                    // déborde un peu : la peluche elle-même
+                                    // remplit le halo.
+                                    // (remontée : les pattes ne touchent
+                                    // jamais « +20 points »).
+                                    child: Transform.translate(
+                                      offset: Offset(0, -hero * 0.06),
+                                      child: OverflowBox(
+                                        maxWidth: hero * 1.15,
+                                        maxHeight: hero * 1.15,
+                                        child: PawPlushArt667(
+                                          type: widget.win.type,
+                                          golden: widget.win.golden,
+                                          size: hero * 1.15,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
                                 ],
                               ),
                             ),
+                            SizedBox(height: 2.h),
+                            if (title.isNotEmpty)
+                              // 618 — « +500 ×2 Premium = 1000 » tient
+                              // entier : réduit plutôt que coupé.
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(title,
+                                  maxLines: 1,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 24.sp,
+                                    height: 1.1,
+                                    fontWeight: FontWeight.w900,
+                                    color: widget.win.golden ? const Color(0xFFC57200) : _kRaspberry,
+                                    decoration: TextDecoration.none,
+                                  )),
+                              ),
+                            SizedBox(height: 2.h),
+                            Text(sub,
+                                maxLines: 3,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 14.sp,
+                                  height: 1.25,
+                                  fontWeight: FontWeight.w700,
+                                  color: dark ? PawSignalStyle.textInkDark : PawSignalStyle.textInk,
+                                  decoration: TextDecoration.none,
+                                )),
                           ],
                         ),
                       ),

@@ -94,8 +94,11 @@ class PawNavTokens {
   /// Badge de notification (chiffre blanc).
   static const Color badge = Color(0xFFFA3479);
 
-  /// Ondes « en direct » quand PawMap est sélectionné.
+  /// Ondes vertes : MOI en direct (667, Daniel 14/12).
   static const Color live = Color(0xFF09B950);
+
+  /// Ondes blanches : un ami en direct (667, Daniel 14/12).
+  static const Color friend = Color(0xFFFFFFFF);
 
   /// Ombre chaude des reliefs.
   static const Color relief = Color(0x478C2406);
@@ -172,9 +175,9 @@ class PawMapLogo extends StatelessWidget {
 /// Les deux paires d'ondes « (( )) » autour de la tête du chiot (SPEC §6).
 /// [t] en secondes ; `null` = fixes, à pleine opacité (animations réduites).
 class PawLiveWaves extends StatelessWidget {
-  const PawLiveWaves({super.key, required this.color, this.t, this.width = 62});
+  const PawLiveWaves({super.key, required this.tones, this.t, this.width = 62});
 
-  final Color color;
+  final PawWaveTones tones;
   final double? t;
   final double width;
 
@@ -188,20 +191,21 @@ class PawLiveWaves extends StatelessWidget {
   Widget build(BuildContext context) => CustomPaint(
         size: Size(width, width * 30 / 62),
         painter: _WavesPainter(
-          color: color,
+          tones: tones,
           inner: t == null ? 1 : _wave(t!),
           outer: t == null ? 1 : _wave(t! + 1.4 - 0.35),
         ),
       );
 }
 
-/// Le chiot du menu quand un ami est en direct : le logo et ses ondes vertes
-/// (aide, illustration de la balade). Même dessin que le menu, fixe.
+/// Le chiot et ses ondes (aide, réglages, illustration de la balade). Même
+/// dessin que le menu, fixe. Vertes = moi en direct ; [friendEdge] donné =
+/// blanches à liseré, un ami en direct.
 class PawMapLiveLogo extends StatelessWidget {
-  const PawMapLiveLogo({super.key, required this.width, this.color = PawNavTokens.live});
+  const PawMapLiveLogo({super.key, required this.width, this.friendEdge});
 
   final double width;
-  final Color color;
+  final Color? friendEdge;
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -213,7 +217,20 @@ class PawMapLiveLogo extends StatelessWidget {
             height: 42,
             child: Stack(
               children: <Widget>[
-                Positioned(left: 0, top: 3, child: PawLiveWaves(color: color)),
+                Positioned(
+                  left: 0,
+                  top: 3,
+                  child: PawLiveWaves(
+                    tones: friendEdge == null
+                        ? const PawWaveTones(inner: PawNavTokens.live, outer: PawNavTokens.live)
+                        : PawWaveTones(
+                            inner: PawNavTokens.friend,
+                            outer: PawNavTokens.friend,
+                            innerEdge: friendEdge,
+                            outerEdge: friendEdge,
+                          ),
+                  ),
+                ),
                 const Positioned(
                   left: 0,
                   right: 0,
@@ -228,41 +245,45 @@ class PawMapLiveLogo extends StatelessWidget {
 }
 
 class _WavesPainter extends CustomPainter {
-  const _WavesPainter({required this.color, required this.inner, required this.outer});
+  const _WavesPainter({required this.tones, required this.inner, required this.outer});
 
-  final Color color;
+  final PawWaveTones tones;
   final double inner;
   final double outer;
+
+  static final Path _innerPath = Path()
+    ..moveTo(43.72, 7.05)
+    ..arcToPoint(const Offset(43.72, 22.95), radius: const Radius.circular(15))
+    ..moveTo(18.28, 7.05)
+    ..arcToPoint(const Offset(18.28, 22.95), radius: const Radius.circular(15), clockwise: false);
+
+  static final Path _outerPath = Path()
+    ..moveTo(48.66, 5.61)
+    ..arcToPoint(const Offset(48.66, 24.39), radius: const Radius.circular(20))
+    ..moveTo(13.34, 5.61)
+    ..arcToPoint(const Offset(13.34, 24.39), radius: const Radius.circular(20), clockwise: false);
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.scale(size.width / 62);
-    Paint p(double o) => Paint()
-      ..color = color.withValues(alpha: o)
+    Paint p(Color c, double o, double w) => Paint()
+      ..color = c.withValues(alpha: o)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2
+      ..strokeWidth = w
       ..strokeCap = StrokeCap.round;
-    canvas.drawPath(
-      Path()
-        ..moveTo(43.72, 7.05)
-        ..arcToPoint(const Offset(43.72, 22.95), radius: const Radius.circular(15))
-        ..moveTo(18.28, 7.05)
-        ..arcToPoint(const Offset(18.28, 22.95), radius: const Radius.circular(15), clockwise: false),
-      p(inner),
-    );
-    canvas.drawPath(
-      Path()
-        ..moveTo(48.66, 5.61)
-        ..arcToPoint(const Offset(48.66, 24.39), radius: const Radius.circular(20))
-        ..moveTo(13.34, 5.61)
-        ..arcToPoint(const Offset(13.34, 24.39), radius: const Radius.circular(20), clockwise: false),
-      p(outer),
-    );
+    void wave(Path path, Color c, Color? edge, double o) {
+      // Le liseré d'abord : du vert ou du blanc reste lisible sur tout fond.
+      if (edge != null) canvas.drawPath(path, p(edge, o, 4));
+      canvas.drawPath(path, p(c, o, 2));
+    }
+
+    wave(_innerPath, tones.inner, tones.innerEdge, inner);
+    wave(_outerPath, tones.outer, tones.outerEdge, outer);
   }
 
   @override
   bool shouldRepaint(covariant _WavesPainter old) =>
-      old.color != color || old.inner != inner || old.outer != outer;
+      old.tones != tones || old.inner != inner || old.outer != outer;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -369,6 +390,8 @@ class PawTabBar extends StatelessWidget {
                           selected: currentIndex == 2,
                           live: pawTabIsLive(liveFriends: liveFriends, myLive: myLive, myLiveLost: myLiveLost),
                           friendLive: liveFriends > 0,
+                          myLive: myLive,
+                          bar: palette.bar,
                           lost: myLiveLost,
                           reduceMotion: reduce,
                           onTap: () => _tap(2),
@@ -699,6 +722,8 @@ class _PawMapTab extends StatefulWidget {
     required this.selected,
     required this.live,
     required this.friendLive,
+    required this.myLive,
+    required this.bar,
     required this.lost,
     required this.reduceMotion,
     required this.onTap,
@@ -708,6 +733,8 @@ class _PawMapTab extends StatefulWidget {
   final bool selected;
   final bool live;
   final bool friendLive;
+  final bool myLive;
+  final Color bar;
   final bool lost;
   final bool reduceMotion;
   final VoidCallback onTap;
@@ -757,11 +784,21 @@ class _PawMapTabState extends State<_PawMapTab> with SingleTickerProviderStateMi
   @override
   Widget build(BuildContext context) {
     final bool moving = widget.live && !widget.lost && !widget.reduceMotion;
-    final Color waves = pawTabWaveColor(selected: widget.selected, myLiveLost: widget.lost);
+    final PawWaveTones waves = pawTabWaveTones(
+      selected: widget.selected,
+      myLive: widget.myLive,
+      friendLive: widget.friendLive,
+      myLiveLost: widget.lost,
+      bar: widget.bar,
+    );
     return Semantics(
       button: true,
       selected: widget.selected,
-      label: widget.friendLive ? 'nav666_pawmap_live'.tr : widget.label,
+      label: widget.friendLive
+          ? 'nav666_pawmap_live'.tr
+          : widget.myLive
+              ? 'live667_nav_me'.tr
+              : widget.label,
       excludeSemantics: true,
       onTap: widget.onTap,
       child: _Pressable(
@@ -781,7 +818,7 @@ class _PawMapTabState extends State<_PawMapTab> with SingleTickerProviderStateMi
                     animation: _loop,
                     builder: (BuildContext _, Widget? __) => PawLiveWaves(
                       key: const ValueKey<String>('paw_tab_waves'),
-                      color: waves,
+                      tones: waves,
                       t: moving ? _loop.value * _loopSeconds : null,
                     ),
                   ),
@@ -922,11 +959,54 @@ class PawTabIconPainter extends CustomPainter {
 /// Rouge « mon direct ne part plus ».
 const Color kPawRimLost = Color(0xFFE63131);
 
-/// Couleur des ondes (pure, testée) : crème sur la barre, vert quand PawMap est
-/// choisi. Si MON direct est lancé mais ne part plus : rouge sur la capsule
-/// crème, encre brune sur la barre (un rouge n'y serait pas visible), et les
-/// ondes ne bougent plus.
-Color pawTabWaveColor({required bool selected, bool myLiveLost = false}) {
-  if (myLiveLost) return selected ? kPawRimLost : PawNavTokens.ink;
-  return selected ? PawNavTokens.live : PawNavTokens.cream;
+/// Couleurs des deux paires d'ondes, avec un liseré quand le fond l'exige.
+@immutable
+class PawWaveTones {
+  const PawWaveTones({required this.inner, required this.outer, this.innerEdge, this.outerEdge});
+
+  final Color inner;
+  final Color outer;
+  final Color? innerEdge;
+  final Color? outerEdge;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PawWaveTones &&
+      other.inner == inner &&
+      other.outer == outer &&
+      other.innerEdge == innerEdge &&
+      other.outerEdge == outerEdge;
+
+  @override
+  int get hashCode => Object.hash(inner, outer, innerEdge, outerEdge);
+}
+
+/// Couleurs des ondes (pure, testée). 667 — Daniel, 14/12 : « quand on est en
+/// direct il y a les effets verts, et si un ami est en ligne les effets
+/// blancs ». La couleur dit donc QUI est en direct, plus l'onglet ouvert :
+///   · moi seul : vert ; un ami seul : blanc ;
+///   · les deux : vert près du chiot (moi), blanc autour (les amis) ;
+///   · liseré crème sous le vert quand il est posé sur la barre, liseré à la
+///     couleur du rôle sous le blanc quand il est sur la capsule crème ;
+///   · MON direct est lancé mais ne part plus : rouge sur la capsule, encre
+///     brune sur la barre (un rouge n'y serait pas visible), ondes figées.
+PawWaveTones pawTabWaveTones({
+  required bool selected,
+  required bool myLive,
+  required bool friendLive,
+  required Color bar,
+  bool myLiveLost = false,
+}) {
+  if (myLiveLost) {
+    final Color c = selected ? kPawRimLost : PawNavTokens.ink;
+    return PawWaveTones(inner: c, outer: c);
+  }
+  final Color? greenEdge = selected ? null : PawNavTokens.cream;
+  final Color? whiteEdge = selected ? bar : null;
+  return PawWaveTones(
+    inner: myLive ? PawNavTokens.live : PawNavTokens.friend,
+    innerEdge: myLive ? greenEdge : whiteEdge,
+    outer: friendLive ? PawNavTokens.friend : PawNavTokens.live,
+    outerEdge: friendLive ? whiteEdge : greenEdge,
+  );
 }

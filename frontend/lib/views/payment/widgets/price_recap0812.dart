@@ -6,6 +6,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:hopetsit/views/payment/money0812.dart';
@@ -80,8 +81,14 @@ class PriceRecapCard0812 extends StatelessWidget {
                     ? 'pay661_price_agreed'.tr.replaceAll('{name}', agreedWith661.trim())
                     : 'pay661_price'.tr)
                 : 'm0812_agreed'.tr,
-            value: CurrencyHelper.format(r.currency, r.agreed),
+            value: CurrencyHelper.format(r.currency, r.service),
           ),
+          if (r.extraPets != null)
+            AmountRow661(
+              key: const Key('xpet667_row'),
+              label: r.extraPets!.label,
+              value: r.extraPets!.value(r.currency),
+            ),
           AmountRow661(
             label: r.pct != null ? 'm0812_fee'.tr.replaceAll('{pct}', '${r.pct}') : 'm0812_fee_plain'.tr,
             value: CurrencyHelper.format(r.currency, r.fee),
@@ -115,6 +122,7 @@ Future<bool> showTotalChangedSheet0812(
 }) async {
   final ok = await showModalBottomSheet<bool>(
     context: context,
+    barrierColor: D667.veilOf(context), // 667 — voile brun
     isScrollControlled: true,
     useSafeArea: true,
     isDismissible: false,

@@ -35,6 +35,8 @@
 //    événements socket `booking:paid` / `booking:accepted` / `booking:cancelled`
 //    avec un handler NOMMÉ (un `off(event)` global casserait les listeners de
 //    BookingsController / PostsController).
+import 'package:hopetsit/utils/extra_pets667.dart';
+import 'package:hopetsit/utils/server_error_message.dart' show displayError667;
 import 'package:hopetsit/widgets/owner_contact_todo661.dart';
 import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/widgets/status0912.dart';
@@ -67,7 +69,10 @@ import 'package:hopetsit/utils/agreement_qty650.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:hopetsit/utils/logger.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/booking/widgets/booking667_kit.dart';
 import 'package:hopetsit/views/booking/widgets/booking_ui_kit.dart';
+import 'package:hopetsit/views/shared/widgets/home667_kit.dart' show HomeBackdrop667;
 import 'package:hopetsit/views/payment/airwallex_payment_screen.dart';
 import 'package:hopetsit/views/payment/paypal_payment_screen.dart';
 import 'package:hopetsit/widgets/app_text.dart';
@@ -82,7 +87,6 @@ import 'package:hopetsit/views/booking/widgets/booking_hub_view0812.dart';
 import 'package:hopetsit/views/booking/widgets/booking_actions0812.dart';
 import 'package:hopetsit/views/booking/widgets/booking_tiles0812.dart';
 import 'package:hopetsit/widgets/service_confirmation_card.dart';
-import 'package:hopetsit/widgets/action_banner_kit.dart';
 import 'package:hopetsit/views/invoices/invoices_screen.dart';
 import 'package:hopetsit/views/payment/money_open0812.dart';
 // 661 (Daniel 11/12) — « Mon rendez-vous » : lieu + contacts, une action par
@@ -147,10 +151,19 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
     // a pu accepter / annuler pendant que la liste était en cache).
     _refreshAll();
     _bindSocket();
+    // 667 (essai Android, p_77) — un geste fait AILLEURS (chat « Terminer la
+    // balade », accueil) : la fiche restée dessous se relit, le retour arrière
+    // ne montre plus « Promenade en cours » ni « J'ai rendu Rex ».
+    BookingActions0812.changed667.addListener(_onChanged667);
+  }
+
+  void _onChanged667() {
+    if (mounted) _refreshAll(silent: true);
   }
 
   @override
   void dispose() {
+    BookingActions0812.changed667.removeListener(_onChanged667);
     _unbindSocket();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -350,7 +363,14 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
       final canPay = agreementData['canPay'];
       _serverCanPay = canPay is bool ? canPay : null;
 
-      _agreementPricing = BookingPricing.fromJson(pricing);
+      // 667 — un accord sans prix (réponse partielle) n'efface plus le palier,
+      // le tarif et le supplément déjà connus de la réservation.
+      if (agreementData['pricing'] is Map || pricing['basePrice'] is num || pricing['totalPrice'] is num) {
+        _agreementPricing = BookingPricing.fromJson(<String, dynamic>{
+          if (agreementData['extraPets'] is Map) 'extraPets': agreementData['extraPets'],
+          ...pricing,
+        });
+      }
 
       if (_basePrice == null || _basePrice! <= 0) {
         final fb = _agreementPricing?.resolvedBaseAmount ??
@@ -371,7 +391,8 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
         error: e,
       );
       _applyLocalFallback();
-      _errorMessage = _hasAnyPrice ? '' : (e.message.isNotEmpty ? e.message : 'agr569_error_msg'.tr);
+      // 667 — jamais le texte technique du serveur.
+      _errorMessage = _hasAnyPrice ? '' : (e.message.isNotEmpty ? displayError667(e.message) : 'agr569_error_msg'.tr);
     } catch (e) {
       AppLogger.logError('Failed to load booking agreement', error: e);
       _applyLocalFallback();
@@ -716,7 +737,7 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
       AppLogger.logError('Failed to agree before payment', error: e.message);
       CustomSnackbar.showError(
         title: 'common_error'.tr,
-        message: e.message.isNotEmpty ? e.message : 'common_error_generic'.tr,
+        message: e.message.isNotEmpty ? displayError667(e.message) : 'common_error_generic'.tr,
       );
       return false;
     } catch (e) {
@@ -739,31 +760,25 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
     final showSkeleton = _isLoading && !_hasAnyPrice;
     final showError = !_isLoading && _errorMessage.isNotEmpty && !_hasAnyPrice;
 
-    // 661 (PAM, 2e passe) — écran d'arrivée après le paiement : fond ivoire
-    // du kit, sans motif de pattes, en-tête à plat, texte anthracite.
-    return Scaffold(
-      backgroundColor: G662.bg(context),
-      appBar: AppBar(
-        backgroundColor: G662.bg(context),
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        surfaceTintColor: Colors.transparent,
-        iconTheme: IconThemeData(color: U661.ink(context)),
-        leading: const BackButton(),
-        centerTitle: true,
-        // 661 — « Mon rendez-vous » (plus « Accord de réservation ») ; plus
-        // d'icône « Actualiser » : tirer la page suffit, et la fiche se relit
-        // seule (retour au premier plan, événements du serveur).
-        title: Text('rdv661_title'.tr,
-            style: T661.cardTitle(context).copyWith(fontSize: 17)),
-      ),
-      // 661 (Daniel 11/12) — fond du kit : base chaude + motif de pattes.
-      body: Backdrop662(
+    // 667 (Daniel 15/12 : « dans le même design » que les accueils v2) — toute
+    // la fiche sous Scope667 : page crème à pattes, cartes crème sans contour à
+    // ombre douce teintée, barre du haut crème avec bouton rond de retour, barre
+    // d'action du bas crème. Même contenu, mêmes boutons, mêmes appels.
+    return Scope667(
+      child: Scaffold(
+      backgroundColor: D667.page(context),
+      // 661 — « Mon rendez-vous » (plus « Accord de réservation ») ; plus
+      // d'icône « Actualiser » : tirer la page suffit, et la fiche se relit
+      // seule (retour au premier plan, événements du serveur).
+      appBar: ResaDetailBar667(title: 'rdv661_title'.tr, accent: accent),
+      body: HomeBackdrop667(
+          accent: accent,
           child: showSkeleton
           ? _AgreementSkeleton(accent: accent)
           : showError
-              ? BookingErrorState(
+              ? ResaError667(
                   message: _errorMessage,
+                  accent: accent,
                   onRetry: () => _refreshAll(),
                 )
               : RefreshIndicator(
@@ -771,7 +786,7 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
                   onRefresh: () => _refreshAll(),
                   child: ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: EdgeInsets.fromLTRB(U661.gutter, 8.h, U661.gutter, 32.h),
+                    padding: EdgeInsets.fromLTRB(D667.gutter, 8.h, D667.gutter, 32.h),
                     children: [
                       // Lot 10 — l'animal d'abord : vignette + nom en tête de l'accord.
                       BookingPetHeader655(
@@ -826,6 +841,7 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
                 ),
         ),
       bottomNavigationBar: showSkeleton ? null : _buildActionBar(accent),
+    ),
     );
   }
 
@@ -987,6 +1003,11 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
       out.add(SizedBox(height: 12.h));
       out.add(HandoverCodeTile0812(code: b.handoverCode!));
     }
+    // 667 — pendant la garde : le même code, à donner au RETOUR seulement.
+    if (_isOwnerView && (b.handoverCode ?? '').isNotEmpty && paid && !dead && hub.situation == Hub0812Situation.inProgress) {
+      out.add(SizedBox(height: 12.h));
+      out.add(HandoverCodeTile0812(code: b.handoverCode!, isReturn: true));
+    }
     if (paid && !dead) {
       final role = _role0812;
       out.add(SizedBox(height: 12.h));
@@ -1002,6 +1023,7 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
         // dans la barre du bas (toujours visible) ; la carte n'est plus
         // qu'une frise d'état, avec « Signaler un problème » en lien discret.
         actionsInFooter: true,
+        style667: true, // 667 — même design que la fiche (accueil inchangé)
         onDispute: role == 'owner'
             ? () => _svc0812(() => BookingActions0812.ownerDispute(b))
             : null,
@@ -1061,28 +1083,24 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
         ],
       ));
       rows.add(SizedBox(height: 10.h));
-      rows.add(ActionPillButton(
+      rows.add(ResaAction667(
         key: const ValueKey<String>('bh0812_cancel'),
         label: 'rdv661_cancel_button'.tr,
         icon: Icons.event_busy_rounded,
-        tone: ActionTone.danger,
-        kind: ActionPillKind.outlined,
-        expand: true,
-        flat661: true,
+        accent: accent,
+        danger: true,
         onPressed: () async {
           final done = await BookingActions0812.selfCancel(b, role: role);
           if (done && mounted) await _refreshAll(silent: true);
         },
       ));
     } else if (requestCancel) {
-      rows.add(ActionPillButton(
+      rows.add(ResaAction667(
         key: const ValueKey<String>('bh0812_cancel_request'),
         label: 'sitter_bookings_cancel_button'.tr,
         icon: Icons.close_rounded,
-        tone: ActionTone.danger,
-        kind: ActionPillKind.outlined,
-        expand: true,
-        flat661: true,
+        accent: accent,
+        danger: true,
         onPressed: () =>
             BookingActions0812.providerRequestCancellation(context, b, role: role),
       ));
@@ -1129,13 +1147,12 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
   Widget _quietLink0812(
       Color accent, String label, IconData icon, VoidCallback onTap,
       {Key? key}) {
-    // 661 (PAM, 2e passe) — lien discret du kit : contour fin, texte
-    // anthracite, icône grise chaude (plus de pastille teintée).
-    final fg = U661.ink(context);
+    // 667 — pilule pâle du rôle, sans contour (accueils v2).
+    final fg = D667.onTint(context, accent);
     return Material(
       key: key,
-      color: G662.surface(context),
-      shape: StadiumBorder(side: BorderSide(color: G662.line(context))),
+      color: D667.tint(context, accent),
+      shape: const StadiumBorder(),
       child: InkWell(
         customBorder: const StadiumBorder(),
         onTap: onTap,
@@ -1146,12 +1163,12 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, size: 16.sp, color: G662.muted(context)),
+                Icon(icon, size: 16.sp, color: fg),
                 SizedBox(width: 8.w),
                 Flexible(
                   child: Text(label,
                       style: T661.caption(context, color: fg)
-                          .copyWith(fontWeight: FontWeight.w600)),
+                          .copyWith(fontWeight: FontWeight.w700)),
                 ),
               ],
             ),
@@ -1167,12 +1184,10 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
     return Container(
       // 661 (PAM, 2e passe) — bandeau du kit : surface + filet, icône de la
       // couleur d'état, texte anthracite.
+      // 667 — carte crème sans contour, ombre douce du rôle.
       padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
-      decoration: BoxDecoration(
-        color: G662.surface(context),
-        borderRadius: BorderRadius.circular(U661.rButton),
-        border: Border.all(color: G662.line(context)),
-      ),
+      decoration: resaCardDecoration667(
+          context, AppColors.roleAccent(_viewerRole), radius: U661.rButton),
       child: Row(
         children: [
           Icon(s.icon, size: 18.sp, color: s.color),
@@ -1222,7 +1237,7 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
                   children: [
                     OneLine657(child: Text(roleLabel, maxLines: 1, style: G662.caption(context))),
                     SizedBox(height: 2.h),
-                    Text(other.trim().isNotEmpty ? other : '—', style: T661.cardTitle(context)),
+                    Text(other.trim().isNotEmpty ? other : '—', style: T661.title(context, 18)),
                   ],
                 ),
               ),
@@ -1240,14 +1255,12 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
           // 08/12 (§3) — « Message » : le fil existant avec l'autre personne.
           if (_hasOtherParty0812) ...[
             SizedBox(height: 12.h),
-            ActionPillButton(
+            ResaAction667(
               key: const ValueKey<String>('bh0812_message'),
               label: 'bh0812_a_message'.tr,
               icon: Icons.chat_bubble_outline_rounded,
-              tone: accent,
-              kind: ActionPillKind.outlined,
-              expand: true,
-              flat661: true,
+              accent: accent,
+              primary: false,
               onPressed: () => BookingActions0812.openChat(context, _booking,
                   role: _isOwnerView ? 'owner' : _viewerRole),
             ),
@@ -1473,6 +1486,12 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
     final base = _basePrice ?? p?.resolvedBaseAmount ?? 0.0;
     final fee = _platformFee ?? _calculatePlatformFee(base);
     final total = _finalTotal ?? _calculateFinalTotal(base, fee);
+    // 667 — « animal en plus » : lu du serveur, pour le propriétaire comme pour
+    // le prestataire. Incohérent avec le total : aucune ligne.
+    final ExtraPets667? extraAsked = p?.extraPets ?? _booking.pricing?.extraPets;
+    final double? service667 =
+        extraAsked == null ? null : serviceOnly667(total: total, fee: fee, base: base, extra: extraAsked);
+    final ExtraPets667? extra = service667 == null ? null : extraAsked;
 
     // 655 (audit 31) — plus de « Palier tarifaire » (jargon) : l'unité est
     // déjà dans le tarif (« 39,60 € / jour »).
@@ -1485,16 +1504,16 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
     // 650f (ZOE, vu à l'écran : visite affichée « Total jours 4 ») — la
     // quantité facturée dans SA vraie unité : visites, balades, nuits, jours.
     final qty = tier == 'hourly' ? null : AgreementQty650.of(p);
-    final showDays = qty != null;
-    // 655 (audit 12) — le propriétaire lit le tarif qu'il PAIE (total ÷
-    // quantité, frais compris, comme la feuille « 4 jours × 39,60 € ») ;
-    // le détail tarif + frais reste dessous.
-    // 661 (ZOE, simulateur : « Tarif appliqué 8,00 € / balade » à côté de
-    // « Prix de base 6,67 € ») — le tarif se lit sur le PRIX DE BASE (sans
-    // les frais), comme la ligne juste dessous ; le total payé reste en bas.
-    if (_isOwnerView && qty != null && qty.count > 0 && base > 0) {
-      rateLabel = _formattedRate(p, overrideRate: (base / qty.count * 100).round() / 100);
+    // 667 (BOB) — « tarif » puis « jours » ne s'écrivent que si le tarif fois le
+    // nombre RETOMBE sur le prix du service ([agreementRate667]). Une semaine ou
+    // un mois : le tarif annoncé, jamais un tarif recalculé (« 14,29 € /
+    // semaine »). Sinon, le prix du service et le total suffisent.
+    final double service = service667 ?? base;
+    if (tier != 'hourly') {
+      final double? r = agreementRate667(tier: tier, applied: p?.appliedRate, count: qty?.count ?? 0, service: service, fee: fee);
+      rateLabel = r == null ? null : _formattedRate(p, overrideRate: r);
     }
+    final bool showDays = qty != null && rateLabel != null;
     final qtyLabel = switch (qty?.unit) {
       'visit' => 'agr650_total_visits'.tr,
       'walk' => 'agr650_total_walks'.tr,
@@ -1515,7 +1534,7 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('agr569_section_price'.tr, style: T661.cardTitle(context).copyWith(fontSize: 16)),
+          Text('agr569_section_price'.tr, style: T661.title(context, 18)),
           SizedBox(height: 12.h),
           // 655 (lot 5) — gardien / promeneur : l'échéance du « payer plus tard ».
           if (!_isOwnerView)
@@ -1539,7 +1558,12 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
           if (tierLabel != null || rateLabel != null || showHours || showDays)
             const Divider662(),
           _receiptRow('booking_agreement_base_price_label'.tr,
-              _formatPrice(base)),
+              _formatPrice(service667 ?? base)),
+          if (extra != null)
+            KeyedSubtree(
+              key: const ValueKey<String>('xpet667_row'),
+              child: _receiptRow(extra.label, '+ ${_formatPrice(extra.total)}'),
+            ),
           _receiptRow('booking_agreement_platform_fee_label'.tr,
               _formatPrice(fee),
               muted: true),
@@ -1567,7 +1591,7 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: T661.cardTitle(context).copyWith(fontSize: 16)),
+          Text(title, style: T661.title(context, 18)),
           SizedBox(height: 14.h),
           ...rows,
         ],
@@ -1705,13 +1729,11 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
         if (act.primary) {
           children.add(Padding(
             padding: EdgeInsets.only(bottom: 10.h),
-            child: ActionPillButton(
+            child: ResaAction667(
               key: const ValueKey<String>('bh0812_fiche_primary'),
               label: act.label,
               icon: act.icon,
-              tone: accent,
-              expand: true,
-              flat661: true,
+              accent: accent,
               onPressed: () async {
                 await act.run();
                 if (mounted) await _refreshAll(silent: true);
@@ -1727,11 +1749,9 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
     }
     if (children.isEmpty) return const SizedBox.shrink();
 
+    // 667 — barre crème, coins hauts 26, ombre douce du rôle vers le haut.
     return Container(
-      decoration: BoxDecoration(
-        color: G662.bg(context),
-        border: Border(top: BorderSide(color: G662.line(context))),
-      ),
+      decoration: resaBottomBarDecoration667(context, accent),
       // ⚠️ dégagement bas UNIQUE de l'app (utils/bottom_inset.dart) : la barre
       // n'est pas dans un SafeArea → appBottomInset, jamais doublé (le scroll
       // ne l'applique plus).

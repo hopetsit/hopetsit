@@ -9,9 +9,11 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/paw_button_kit.dart';
 import 'package:hopetsit/views/auth/location_picker_map_screen.dart';
+import 'package:hopetsit/views/chat_shared/chat667_kit.dart';
 
 // ── v610 NEO (Daniel, 04/10 : « on peut écrire n'importe quoi ») ───────────
 // La ville se CHOISIT : suggestion de la liste, « Ma position » ou carte.
@@ -372,7 +374,6 @@ class _CityLocationPickerState extends State<CityLocationPicker> {
     required VoidCallback? onTap,
     bool busy = false,
   }) {
-    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     if (widget.kit661) {
       final Color fg = U661.ink(context);
       return Material(
@@ -408,45 +409,32 @@ class _CityLocationPickerState extends State<CityLocationPicker> {
         ),
       );
     }
+    final Color tone = D667.onTint(context, _accent655);
     return Material(
       key: key,
-      color: isDark
-          ? AppColors.softTint(_accent655, 0.16)
-          : AppColors.paleTint(_accent655).withValues(alpha: 0.08),
-      borderRadius: BorderRadius.circular(99.r),
+      color: D667.tint(context, _accent655),
+      borderRadius: BorderRadius.circular(20),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Container(
-          padding: EdgeInsets.symmetric(horizontal: 11.w, vertical: 7.h),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(99.r),
-            border: Border.all(
-              color: _accent655.withValues(alpha: 0.30),
-            ),
-          ),
+          constraints: const BoxConstraints(minHeight: 36),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               if (busy)
                 SizedBox(
-                  width: 13.w,
-                  height: 13.w,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 1.8,
-                    valueColor: AlwaysStoppedAnimation<Color>(
-                      _accent655,
-                    ),
-                  ),
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(strokeWidth: 1.8, color: tone),
                 )
               else
-                Icon(icon, color: _accent655, size: 14.sp),
-              SizedBox(width: 6.w),
-              InterText(
-                text: label,
-                fontSize: 11.5,
-                fontWeight: FontWeight.w700,
-                color: _accent655,
+                Icon(icon, color: tone, size: 16),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(label,
+                    style: inter667(size: 12.5, weight: FontWeight.w700, color: tone, height: 1.2)),
               ),
             ],
           ),
@@ -489,7 +477,7 @@ class _CityLocationPickerState extends State<CityLocationPicker> {
   }
 
   OutlineInputBorder _border(Color color, double width) => OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14.r),
+        borderRadius: BorderRadius.circular(18),
         borderSide: BorderSide(color: color, width: width),
       );
 
@@ -501,19 +489,10 @@ class _CityLocationPickerState extends State<CityLocationPicker> {
     // des autres champs : fond crème teinté du profil, contour au pâle du
     // profil, indication en encre teintée lisible (≥ 4,5:1).
     final Color a662 = _accent655;
-    final Color line = isDark
-        ? Color.lerp(const Color(0xFF210702), a662, 0.45)!
-        : Color.lerp(Colors.white, a662, 0.32)!;
-    final Color fill662 = isDark
-        ? Color.lerp(const Color(0xFF210702), a662, 0.20)!
-        // Propriétaire : le crème orangé des autres champs ; gardien /
-        // promeneur : bleu / vert très pâle.
-        : a662 == AppColors.ownerAccent
-            ? Color.lerp(const Color(0xFFFFFAF1), a662, 0.07)!
-            : Color.lerp(Colors.white, a662, 0.10)!;
-    final Color hint662 = isDark
-        ? Color.lerp(Colors.white, a662, 0.35)!
-        : Color.lerp(a662, Colors.black, 0.45)!;
+    // 667 — mêmes tons que tous les champs du nouveau design.
+    final Color line = D667.line(context, a662);
+    final Color fill662 = D667.card(context);
+    final Color hint662 = D667.soft(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

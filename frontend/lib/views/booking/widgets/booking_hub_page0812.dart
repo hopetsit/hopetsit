@@ -7,14 +7,14 @@
 // 664 (Daniel, 13/12) — l'en-tête n'annonce plus « N choses à faire » : c'est
 // l'accès « Action requise » de la page et le badge du menu qui le disent.
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
 import 'package:hopetsit/models/booking_model.dart';
 import 'package:hopetsit/views/booking/widgets/booking_hub_view0812.dart';
-import 'package:hopetsit/views/booking/widgets/booking_ui_kit.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/views/booking/widgets/hub_money0912.dart';
-import 'package:hopetsit/widgets/status0912.dart';
+import 'package:hopetsit/views/booking/widgets/booking667_kit.dart' show ResaHeader667;
+import 'package:hopetsit/views/shared/widgets/home667_kit.dart' show HomeBackdrop667;
 import 'package:hopetsit/widgets/ui661.dart';
 
 class BookingHubPage0812 extends StatelessWidget {
@@ -47,33 +47,43 @@ class BookingHubPage0812 extends StatelessWidget {
     // appel, les vignettes et les boutons à contour restaient rosés (couleur
     // du propriétaire) sur la page bleue ou verte ouverte en premier.
     U661.bg(context, accent: accent);
+    final Hub0812Link money = hubMoneyLink664(context, role);
+    // 667 (Daniel 15/12 : « dans le même design » que les accueils v2) — plus
+    // de barre Material : l'en-tête dégradé du rôle (coins bas 30, heure
+    // blanche), puis la page crème à pattes (Scope667 : cartes et boutons du
+    // kit en crème). Même titre, même accès « Paiements et factures ».
     return Scaffold(
-      backgroundColor: G662.bg(context),
-      appBar: AppBar(
-        backgroundColor: G662.bg(context),
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        surfaceTintColor: Colors.transparent,
-        iconTheme: IconThemeData(color: accent),
-        // Flèche seulement si l'écran a été poussé (onglet racine sinon).
-        title: BookingAppBarTitle(title: 'sitter_bookings_title'.tr),
-        actions: <Widget>[
-          HubMoneyHeaderButton0912(link: hubMoneyLink664(context, role), accent: accent),
-          SizedBox(width: 12.w),
-        ],
-      ),
-      // 661 (Daniel 11/12) — fond du kit : base chaude + motif de pattes.
-      body: Backdrop662(
+      backgroundColor: D667.page(context),
+      body: HomeBackdrop667(
         accent: accent,
-        child: BookingHubView0812(
-          role: role,
-          accent: accent,
-          bookings: bookings,
-          isLoading: isLoading,
-          lastError: lastError,
-          onRefresh: onRefresh,
-          openDetail: openDetail,
-          links: links,
+        child: Column(
+          children: <Widget>[
+            ResaHeader667(
+              role: role,
+              title: 'sitter_bookings_title'.tr,
+              titleKey: const ValueKey<String>('resa667_title'),
+              // Flèche seulement si l'écran a été poussé (onglet racine sinon).
+              showBack: Navigator.of(context).canPop(),
+              backLabel: MaterialLocalizations.of(context).backButtonTooltip,
+              pill: hubMoneyHeaderPill667(money),
+            ),
+            Expanded(
+              child: MediaQuery.removePadding(
+                context: context,
+                removeTop: true,
+                child: BookingHubView0812(
+                  role: role,
+                  accent: accent,
+                  bookings: bookings,
+                  isLoading: isLoading,
+                  lastError: lastError,
+                  onRefresh: onRefresh,
+                  openDetail: openDetail,
+                  links: links,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

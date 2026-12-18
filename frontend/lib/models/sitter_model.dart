@@ -28,6 +28,11 @@ class SitterModel {
   /// Premium card — surcharge per extra pet (0 = not configured / hidden).
   final double extraPetRate;
 
+  /// 667 — tarif par VISITE à domicile et sa durée (30 ou 60 min) : facturé en
+  /// réservation directe, donc montré sur la fiche. 0 = pas de tarif.
+  final double visitRate;
+  final int visitDurationMinutes;
+
   /// Premium card — typical reply time in minutes (0 = unknown / hidden).
   final int responseTimeMinutes;
 
@@ -115,6 +120,8 @@ class SitterModel {
     this.weeklyRate = 0.0,
     this.monthlyRate = 0.0,
     this.extraPetRate = 0.0,
+    this.visitRate = 0.0,
+    this.visitDurationMinutes = 30,
     this.responseTimeMinutes = 0,
     this.defaultRateType = 'hour',
     this.availableDates = const <DateTime>[],
@@ -198,6 +205,8 @@ class SitterModel {
       weeklyRate: (json['weeklyRate'] as num?)?.toDouble() ?? 0.0,
       monthlyRate: (json['monthlyRate'] as num?)?.toDouble() ?? 0.0,
       extraPetRate: (json['extraPetRate'] as num?)?.toDouble() ?? 0.0,
+      visitRate: (json['visitRate'] as num?)?.toDouble() ?? 0.0,
+      visitDurationMinutes: (json['visitDurationMinutes'] as num?)?.toInt() ?? 30,
       responseTimeMinutes: (json['responseTimeMinutes'] as num?)?.toInt() ?? 0,
       defaultRateType: (json['defaultRateType'] as String?) ?? 'hour',
       availableDates: ((json['availableDates'] as List?) ?? const [])

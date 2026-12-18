@@ -10,7 +10,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
@@ -18,7 +17,8 @@ import 'package:permission_handler/permission_handler.dart' show openAppSettings
 
 import '../services/push_notification_service.dart';
 import '../utils/app_colors.dart';
-import 'app_text.dart';
+import 'package:hopetsit/views/shared/widgets/home667_kit.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 
 /// Clé locale : date (ms) jusqu'à laquelle le rappel est masqué.
 const String kNotifNudgeSnoozeKey622 = 'notif_nudge_snooze_622';
@@ -124,92 +124,32 @@ class _NotifNudge622State extends State<NotifNudge622> with WidgetsBindingObserv
     if (!_show) return const SizedBox.shrink();
     final bool walker = widget.role.toLowerCase() == 'walker';
     // Couleur du rôle : bleu gardien, vert promeneur (jamais de gris).
+    // 667 — carte crème des maquettes : case d'icône, titre, phrase, puis
+    // « Activer » plein et « Plus tard » en pilule pâle.
     final Color a = walker ? AppColors.walkerAccent : const Color(0xFF2B6AFD);
-    final Color b = walker ? const Color(0xFF077A38) : const Color(0xFF215DEB);
-    return Container(
+    return Padding(
       key: const ValueKey<String>('notif_nudge_622'),
-      margin: EdgeInsets.only(bottom: 12.h),
-      padding: EdgeInsets.fromLTRB(14.w, 12.h, 10.w, 12.h),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18.r),
-        // Dégradé horizontal à la couleur du rôle (préférence de Daniel).
-        gradient: LinearGradient(colors: [a, b]),
-        boxShadow: [
-          BoxShadow(color: a.withValues(alpha: 0.28), blurRadius: 14, offset: const Offset(0, 6)),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 40.r,
-            height: 40.r,
-            decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-            child: Icon(Icons.notifications_active_rounded, color: a, size: 22.r),
+      padding: EdgeInsets.only(bottom: 12.h, top: 8.h),
+      child: RemindCard667(
+        icon: Icons.notifications_active_rounded,
+        accent: a,
+        title: 'notif622_title'.tr,
+        body: (walker ? 'notif622_body_walker' : 'notif622_body_sitter').tr,
+        actions: <Widget>[
+          Primary661(
+            key: const ValueKey<String>('notif_nudge_622_on'),
+            label: 'notif622_cta'.tr,
+            accent: a,
+            height: 46,
+            loading: _busy,
+            onTap: _busy ? null : _activate,
           ),
-          SizedBox(width: 12.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                OneLine657(child: InterText(
-                  text: 'notif622_title'.tr,
-                  fontSize: 14.sp,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white,
-                  maxLines: 1,
-                )),
-                SizedBox(height: 2.h),
-                InterText(
-                  text: (walker ? 'notif622_body_walker' : 'notif622_body_sitter').tr,
-                  fontSize: 12.sp,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.white,
-                  maxLines: 3,
-                ),
-                SizedBox(height: 8.h),
-                Row(
-                  children: [
-                    GestureDetector(
-                      key: const ValueKey<String>('notif_nudge_622_on'),
-                      onTap: _activate,
-                      child: Container(
-                        padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 7.h),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12.r),
-                        ),
-                        child: _busy
-                            ? SizedBox(
-                                width: 14.r,
-                                height: 14.r,
-                                child: CircularProgressIndicator(strokeWidth: 2, color: a))
-                            : InterText(
-                                text: 'notif622_cta'.tr,
-                                fontSize: 12.5.sp,
-                                fontWeight: FontWeight.w800,
-                                color: b,
-                              ),
-                      ),
-                    ),
-                    SizedBox(width: 10.w),
-                    GestureDetector(
-                      key: const ValueKey<String>('notif_nudge_622_later'),
-                      onTap: _later,
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 7.h),
-                        child: InterText(
-                          text: 'notif622_later'.tr,
-                          fontSize: 12.5.sp,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+          Secondary661(
+            key: const ValueKey<String>('notif_nudge_622_later'),
+            label: 'notif622_later'.tr,
+            accent: a,
+            height: 46,
+            onTap: _later,
           ),
         ],
       ),

@@ -236,6 +236,35 @@ void main() {
       expect(events, contains(kEvVideoAdded655));
     });
 
+    testWidgets('667 : accueil + profil, une vidéo envoyée ou supprimée d’un côté se voit de l’autre', (t) async {
+      lotdPhone(t);
+      final svc = FakeVideo655(uploadResult: Video655Result('OK', video: vid(sec: 12)));
+      final other = FakeVideo655();
+      final f = tmpFile('deux.mp4', 0, content: Uint8List.fromList(mvhd(12000)));
+      await pump(
+        t,
+        Column(children: <Widget>[
+          MyVideo655Block(key: const ValueKey('A'), role: 'sitter', service: svc, picker: (_) async => f),
+          MyVideo655Block(key: const ValueKey('B'), role: 'sitter', service: other),
+        ]),
+      );
+      final inA = find.descendant(of: find.byKey(const ValueKey('A')), matching: find.byKey(const ValueKey('video655_online')));
+      final inB = find.descendant(of: find.byKey(const ValueKey('B')), matching: find.byKey(const ValueKey('video655_online')));
+      expect(inA, findsNothing);
+      expect(inB, findsNothing);
+      await t.runAsync(() async {
+        await t.tap(find.descendant(of: find.byKey(const ValueKey('A')), matching: find.byKey(const ValueKey('video655_pick'))));
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+      });
+      await lotdSettle(t);
+      other.mineVideo = vid(sec: 12); // le serveur a la vidéo : l'autre bloc la lira
+      await t.tap(find.byKey(const ValueKey('video655_send')));
+      await lotdSettle(t);
+      expect(svc.uploads, 1);
+      expect(inA, findsOneWidget);
+      expect(inB, findsOneWidget, reason: 'le bloc du profil / de l’accueil se relit tout seul');
+    });
+
     testWidgets('lot 8 : deux appuis dans la même image = un seul envoi ; écran détruit = envoi annulé', (t) async {
       lotdPhone(t);
       final gate = Completer<void>();

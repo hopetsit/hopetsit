@@ -29,7 +29,7 @@ const Map<String, Map<String, String>> shop569I18n = <String, Map<String, String
     'shop569_boost_b3_title': 'Your choice of duration',
     'shop569_boost_b4_title': 'Boosted badge',
     // PawFollow / PawFamily
-    'shop569_follow_b1_title': 'Live tracking, 2 h',
+    'shop569_follow_b1_title': 'Live tracking, 2 hours',
     'shop569_follow_b2_title': 'Routes included',
     'shop569_follow_b3_title': 'Walk history',
     'shop569_follow_b4_title': 'Family up to 5',

@@ -33,6 +33,7 @@ import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/utils/publish_draft600.dart';
 import 'package:hopetsit/utils/service_location587.dart';
 import 'package:hopetsit/widgets/app_dialog_kit.dart';
+import 'package:hopetsit/widgets/time_sheet667.dart' show ceilToStep667;
 
 class PublishReservationRequestScreen extends StatefulWidget {
   const PublishReservationRequestScreen({
@@ -635,7 +636,9 @@ class _PublishReservationRequestScreenState
                 child: Text(
                   action!,
                   textAlign: TextAlign.end,
-                  style: P662.strong(context, color: P662.accentText(context), size: 14.5),
+                  // 18/12 : l'orange du texte faisait 4,45 sur la case crème ;
+                  // l'orange foncé des pastilles passe la barre des 4,5.
+                  style: P662.strong(context, color: P662.chipFg(context), size: 14.5),
                 ),
               ),
             ),
@@ -646,7 +649,7 @@ class _PublishReservationRequestScreenState
       height: 34,
       alignment: Alignment.center,
       decoration: BoxDecoration(color: P662.chipBg(context), shape: BoxShape.circle),
-      child: Icon(icon, size: 18, color: P662.accentText(context)),
+      child: Icon(icon, size: 18, color: P662.chipFg(context)),
     );
     final Widget label = Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
@@ -1709,7 +1712,9 @@ class _PublishReservationRequestScreenState
     if (e.currency.isNotEmpty && e.currency.toUpperCase() != cur.toUpperCase()) return '';
     final q = e.quantity!;
     String money(double v) => CurrencyHelper.format(cur, v.ceilToDouble(), decimals: 0);
-    final from = money(e.fromRate! * q);
+    // 667 — « dès » ne dépasse jamais le vrai prix le plus bas : arrondi à
+    // l'unité INFÉRIEURE (la médiane « autour de » garde son arrondi).
+    final from = CurrencyHelper.format(cur, (e.fromRate! * q + 1e-9).floorToDouble(), decimals: 0);
     final med = e.median;
     if (med != null && med > e.fromRate! && e.basedOn >= 3) {
       return 'dem661_price_hint_median'.tr.replaceAll('{median}', money(med * q)).replaceAll('{price}', from);
@@ -2241,7 +2246,7 @@ class _PublishReservationRequestScreenState
   Future<TimeOfDay?> _showTimePicker24(TimeOfDay initial) => showWalkTimePicker663(context, initial);
 
   Future<void> _pickTime({required bool isStart}) async {
-    final now = TimeOfDay.now();
+    final now = ceilToStep667(TimeOfDay.now()); // 667 — « maintenant » arrondi au pas de 5 min
     TimeOfDay initial =
         (isStart ? controller.startTime.value : controller.endTime.value) ??
         now;

@@ -15,7 +15,7 @@ const Map<String, Map<String, String>> bob617I18n =
         'You have already posted this request: it is online and providers can see it.',
     'bob617_nothing_within_max': 'No request within {max} km of you right now.',
     'bob617_nothing_within_max_sub':
-        'Requests further away are not shown: you could not honour them. You will be alerted as soon as one is posted near you.',
+        'Requests further away are not shown: you could not honor them. You will be alerted as soon as one is posted near you.',
     'bob617_new': 'New',
     'bob617_new_verified': 'New · verified',
     'bob617_new_hint': 'No reviews yet: this profile has just joined. Be the first to book.',

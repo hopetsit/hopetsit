@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart' show Get, GetNavigation;
 import 'package:get_storage/get_storage.dart';
+import 'package:hopetsit/utils/design667.dart';
 
 class AppColors {
   // ── v578 — « aucun gris nulle part » (Daniel, 22/09) ──────────────────
@@ -115,11 +116,13 @@ class AppColors {
 
   /// Fond de page sombre de la couleur donnée (même encre que les onglets).
   static Color nightPageFor(Color accent) {
-    final double hue = HSLColor.fromColor(accent).hue;
-    if (hue >= 200 && hue <= 245) return backgroundDarkSitter;
-    if (hue >= 120 && hue <= 170) return backgroundDarkWalker;
-    return backgroundDark;
+    return backgroundDark; // 667 — le même brun pour les 3 profils
   }
+
+  /// 667 — couleur du papier peint sur la crème : pêche pour les 3 profils ;
+  /// une couleur de produit (rose, or) garde la sienne.
+  static Color motifOnCream(Color accent) =>
+      _family(accent) == 0 ? accent : brandLight;
 
   /// Fond de page et surface de carte d'un accent (mêmes couples que le site).
   static Color pageFor(Color accent) {
@@ -138,11 +141,9 @@ class AppColors {
   static Color cardFor(Color accent) {
     switch (_family(accent)) {
       case 1:
-        return const Color(0xFFFFFAF1);
       case 2:
-        return const Color(0xFFEFF5FF);
       case 3:
-        return const Color(0xFFF1FFF7);
+        return D667.cardLight; // 667 — cartes crème, les 3 profils
       default:
         return wash(accent, 0.05);
     }
@@ -219,12 +220,16 @@ class AppColors {
   static const purpleLineNavigation = Color(0xFFE02F68);
 
   // Sprint 6 step 1 — dark mode palette.
-  static const Color backgroundDark = Color(0xFF210702);
-  static const Color surfaceDark = Color(0xFF2A1712);
-  static const Color cardDark = Color(0xFF33201A);
+  // 667 (BOB, 17/12 : « une seule source, pas une troisième crème ») — fonds,
+  // cartes, champs et textes secondaires viennent des jetons du nouveau design
+  // (`D667`, design667.dart), les mêmes pour les 3 profils. La couleur du rôle
+  // reste sur les boutons, icônes, pastilles et en-têtes.
+  static const Color backgroundDark = D667.pageDark;
+  static const Color surfaceDark = D667.cardDark;
+  static const Color cardDark = D667.cardDark;
   static const Color textPrimaryDark = Color(0xFFFFEDE1);
-  static const Color textSecondaryDark = Color(0xFFCB9E8A);
-  static const Color dividerDark = Color(0xFF452A24);
+  static const Color textSecondaryDark = D667.softDark;
+  static const Color dividerDark = D667.lineDark;
 
   // ── Modern light palette ──
   // v449 — Daniel : « au lieu du jaune, couleur PAR RÔLE depuis l'inscription
@@ -235,12 +240,12 @@ class AppColors {
 
   // Fonds de page pâles par rôle.
   static const Color scaffoldOwnerLight = cream; // crème officiel
-  static const Color scaffoldSitterLight = Color(0xFFE3ECFF); // bleu pâle
-  static const Color scaffoldWalkerLight = Color(0xFFDDF8E7); // vert pâle
+  static const Color scaffoldSitterLight = cream; // 667 — crème, les 3 profils
+  static const Color scaffoldWalkerLight = cream;
   // Fill des inputs : un cran plus soutenu que le scaffold (par rôle).
-  static const Color inputFillOwnerLight = Color(0xFFFFEBDD);
-  static const Color inputFillSitterLight = Color(0xFFF1F6FF);
-  static const Color inputFillWalkerLight = Color(0xFFEBFCF2);
+  static const Color inputFillOwnerLight = D667.creamDeep;
+  static const Color inputFillSitterLight = D667.creamDeep;
+  static const Color inputFillWalkerLight = D667.creamDeep;
 
   /// v449 — override de rôle posé par le wizard d'inscription (qui connaît le
   /// rôle AVANT toute auth). Sert UNIQUEMENT de fallback : une fois connecté,
@@ -327,17 +332,11 @@ class AppColors {
   // ── 662 — mode sombre teinté du PROFIL (Daniel 11/12 : « aucun gris ») ──
   // Avant : un seul brun pour les 3 profils ; le gardien et le promeneur
   // avaient donc des fonds sombres brun-gris. Encres foncées par rôle.
-  static const Color backgroundDarkSitter = Color(0xFF0B1222);
-  static const Color backgroundDarkWalker = Color(0xFF0A1810);
-  static const Color surfaceDarkSitter = Color(0xFF13203A);
-  static const Color surfaceDarkWalker = Color(0xFF12281A);
-  static const Color cardDarkSitter = Color(0xFF182844);
-  static const Color cardDarkWalker = Color(0xFF17301F);
-  static const Color dividerDarkSitter = Color(0xFF2A3D63);
-  static const Color dividerDarkWalker = Color(0xFF27482F);
-  static const Color inputFillDarkOwner = Color(0xFF3A2720);
-  static const Color inputFillDarkSitter = Color(0xFF1D2E4D);
-  static const Color inputFillDarkWalker = Color(0xFF1B3825);
+  // 667 — un seul brun, celui de la marque : les encres bleue et verte par
+  // profil ont disparu avec les fonds bleu et vert pâles.
+  static const Color inputFillDark = D667.creamDeepDark;
+  static const Color dividerDarkSitter = D667.lineDark;
+  static const Color dividerDarkWalker = D667.lineDark;
 
   /// 662 — rôle courant SANS relire le stockage : le dernier rôle lu par
   /// [_activeRole] (le thème et chaque fond de page le relisent), sinon
@@ -348,31 +347,15 @@ class AppColors {
     return r.isEmpty ? 'owner' : r;
   }
 
-  static Color _darkFor(Color owner, Color sitter, Color walker) {
-    switch (_roleSoft()) {
-      case 'sitter':
-        return sitter;
-      case 'walker':
-        return walker;
-      default:
-        return owner;
-    }
-  }
-
-  static Color scaffoldDarkForRole() =>
-      _darkFor(backgroundDark, backgroundDarkSitter, backgroundDarkWalker);
-  static Color surfaceDarkForRole() =>
-      _darkFor(surfaceDark, surfaceDarkSitter, surfaceDarkWalker);
-  static Color cardDarkForRole() =>
-      _darkFor(cardDark, cardDarkSitter, cardDarkWalker);
-  static Color dividerDarkForRole() =>
-      _darkFor(dividerDark, dividerDarkSitter, dividerDarkWalker);
-  static Color inputFillDarkForRole() =>
-      _darkFor(inputFillDarkOwner, inputFillDarkSitter, inputFillDarkWalker);
+  static Color scaffoldDarkForRole() => backgroundDark;
+  static Color surfaceDarkForRole() => surfaceDark;
+  static Color cardDarkForRole() => cardDark;
+  static Color dividerDarkForRole() => dividerDark;
+  static Color inputFillDarkForRole() => inputFillDark;
 
   /// AppBar background
   static Color appBar(BuildContext context) =>
-      _isDark(context) ? surfaceDarkForRole() : _darkFor(scaffoldOwnerLight, scaffoldSitterLight, scaffoldWalkerLight); // 662 — plus de barre blanche à plat
+      _isDark(context) ? backgroundDark : cream; // 667 — la barre a le fond de la page
 
   /// Card / container surface
   static Color card(BuildContext context) =>
@@ -396,16 +379,13 @@ class AppColors {
   // le brun du propriétaire ressortait « beige » chez le gardien (bleu) et le
   // promeneur (vert). Propriétaire : valeurs d'avant ; gardien / promeneur :
   // encres bleu nuit / vert sapin (contraste ≥ 7:1 sur leur fond pâle).
-  static Color textSecondaryLightForRole() =>
-      _darkFor(greyText, const Color(0xFF123997), const Color(0xFF1C5A33));
-  static Color textStrongLightForRole() =>
-      _darkFor(grey700Color, const Color(0xFF16305F), const Color(0xFF144526));
-  static Color textTertiaryLightForRole() =>
-      _darkFor(grey500Color, const Color(0xFF194BC2), const Color(0xFF077A38));
-  static Color textSecondaryDarkForRole() =>
-      _darkFor(textSecondaryDark, const Color(0xFFA5C1FF), const Color(0xFF87E2AD));
-  static Color dividerLightForRole() =>
-      _darkFor(grey300Color, const Color(0xFFC5D7FF), const Color(0xFFA9ECC6));
+  // 667 — sur la crème, l'encre bleue ou verte n'a plus de raison d'être : le
+  // brun chaud de la maquette, pour les 3 profils.
+  static Color textSecondaryLightForRole() => D667.softLight;
+  static Color textStrongLightForRole() => grey700Color;
+  static Color textTertiaryLightForRole() => grey500Color;
+  static Color textSecondaryDarkForRole() => D667.softDark;
+  static Color dividerLightForRole() => grey300Color;
 
   /// Texte secondaire APPUYÉ — même rôle que [textSecondary] mais plus
   /// contrasté en thème CLAIR (`grey700Color` #414651, la valeur qui était

@@ -27,6 +27,7 @@ import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 
 import '../data/network/api_client.dart';
+import '../data/network/api_config.dart';
 import '../data/network/api_exception.dart';
 import '../data/network/secure_token_store.dart';
 import '../utils/map_ui_state.dart' show currentMainTab;
@@ -529,7 +530,17 @@ class AppLog655 {
   static ({String version, int? build})? _currentVersion() =>
       contextOverride != null ? null : splitVersion655(ApiClient.appVersion);
 
+  /// 667 (15/12) — nos propres essais au simulateur d'iPhone arrivaient dans le journal des vraies personnes
+  /// (« 5 téléphones » = 5 installations de test). Le simulateur se reconnaît à son environnement ; un banc d'essai
+  /// local (`HPS_API_ROOT`) garde son journal. Pure, testée.
+  static bool isSimulator667({required bool ios, required Map<String, String> env}) =>
+      ios && (env.containsKey('SIMULATOR_UDID') || env.containsKey('SIMULATOR_DEVICE_NAME'));
+
+  static final bool _mute667 = !ApiConfig.isRig667 &&
+      isSimulator667(ios: Platform.isIOS, env: Platform.environment);
+
   static Future<void> _send(List<Map<String, dynamic>> events) async {
+    if (_mute667) return; // simulateur branché sur le vrai serveur : rien ne part
     if (!Get.isRegistered<ApiClient>()) {
       throw StateError('no client');
     }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -726,6 +727,7 @@ class _ApplicationScreenState extends State<ApplicationScreen> {
     try {
       showDialog(
         context: context,
+        barrierColor: D667.veilOf(context), // 667 — voile brun
         barrierDismissible: false,
         builder: (context) => const Center(
           child: CircularProgressIndicator(

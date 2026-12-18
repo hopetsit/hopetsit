@@ -99,9 +99,14 @@ Map<String, dynamic> fromRateBody620({
   double? lat,
   double? lng,
   String? city,
+  bool? dayOnly,
+
+  /// 667 — demande enregistrée : le serveur garde l'ancien compte des jours
+  /// pour celles d'avant la règle des 24 h.
+  String postId = '',
 }) {
   final mode = _modeOf(dateMode, startDate, endDate);
-  return estimateBody620(
+  final Map<String, dynamic> body = estimateBody620(
     serviceType: serviceType,
     dateMode: mode,
     startDate: startDate,
@@ -112,7 +117,10 @@ Map<String, dynamic> fromRateBody620({
     lat: lat,
     lng: lng,
     city: city,
+    dayOnly: dayOnly,
   );
+  if (postId.isNotEmpty) (body['post'] as Map<String, dynamic>)['_id'] = postId;
+  return body;
 }
 
 /// Corps pour une demande du propriétaire (« Mes annonces », détail).
@@ -132,6 +140,8 @@ Map<String, dynamic>? fromRateBodyForPost620(PostModel post) {
     lat: loc?.lat,
     lng: loc?.lng,
     city: loc?.city,
+    dayOnly: post.dayOnly,
+    postId: post.id,
   );
 }
 
@@ -147,6 +157,8 @@ Map<String, dynamic>? fromRateBodyForNearby620(NearbyRequestPost r) {
     lat: r.lat,
     lng: r.lng,
     city: r.city,
+    dayOnly: r.dayOnly,
+    postId: r.id,
   );
 }
 

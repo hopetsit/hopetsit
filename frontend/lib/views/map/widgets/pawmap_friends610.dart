@@ -9,7 +9,6 @@
 //     « Membres » (GET /friends/search, 300 ms, 2 lettres minimum) et, champ
 //     vide, les demandes reçues avec Accepter / Refuser.
 // Accepter / Refuser = mêmes appels que l'écran Amis (FriendController).
-import 'package:hopetsit/utils/app_colors.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -116,7 +115,7 @@ class _Pm610Avatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final initial = name.trim().isEmpty ? '?' : name.trim()[0].toUpperCase();
     final fallback = Container(
-      color: AppColors.softTint(ring, 0.16),
+      color: PawMapTheme.softOn(context, ring, 0.16),
       alignment: Alignment.center,
       child: Text(initial,
           style: PawMapTheme.fontOn(context,
@@ -224,7 +223,7 @@ class PawFriendRequestCard610 extends StatelessWidget {
                             height: 20,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: AppColors.softTint(kPm610Friend, dark ? 0.35 : 0.14),
+                              color: PawMapTheme.softOn(context, kPm610Friend, dark ? 0.35 : 0.14),
                             ),
                             child: Icon(Icons.close_rounded,
                                 size: 13, color: dark ? Colors.white : kPm610Friend),
@@ -303,6 +302,7 @@ class PawPersonTile610 extends StatelessWidget {
     required this.onTap,
     this.ring = kPm610Friend,
     this.trailing,
+    this.leading,
   });
 
   final String name;
@@ -311,6 +311,9 @@ class PawPersonTile610 extends StatelessWidget {
   final VoidCallback onTap;
   final Color ring;
   final Widget? trailing;
+
+  /// 667 — remplace la photo (même place, 36 × 36) : ligne « Ma position ».
+  final Widget? leading;
 
   @override
   Widget build(BuildContext context) {
@@ -321,7 +324,7 @@ class PawPersonTile610 extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 4),
         child: Row(
           children: [
-            _Pm610Avatar(name: name, url: avatar, size: 36, ring: ring),
+            leading ?? _Pm610Avatar(name: name, url: avatar, size: 36, ring: ring),
             const SizedBox(width: 11),
             Expanded(
               child: Column(
@@ -602,29 +605,36 @@ class PawFriendReqCountBadge610 extends StatelessWidget {
 // je clique sur l'un et ça zoome sur lui ».
 // ─────────────────────────────────────────────────────────────────────────────
 
-enum PawTabLiveAction610 { none, focusOne, showList }
+enum PawTabLiveAction610 { none, showList }
 
-/// Que fait l'appui sur la patte du menu ?
-///   · contour blanc (personne en direct) ou rouge (mon direct perdu) : rien
-///     de nouveau ;
+/// Que fait l'appui sur PawMap dans le menu ?
+/// 667 (Daniel, 14/12 : « ça me met les personnes en direct et je choisis qui
+/// je veux voir, sinon c'est ma position normale ») — plus JAMAIS de suivi
+/// d'office, même avec un seul ami en direct :
+///   · personne en direct, ou mon direct perdu : rien de nouveau ;
 ///   · déjà sur l'onglet PawMap : la liste « En direct maintenant » ;
 ///   · un autre écran vient de demander la carte (chat, lien) : il passe avant ;
-///   · UN ami en direct, jamais lâché : la carte file sur lui ;
-///   · sinon (plusieurs, ou l'unique a été lâché) : la liste — c'est moi qui
-///     choisis, personne n'est suivi d'office.
+///   · je suis déjà quelqu'un (je l'ai choisi) : la carte reste sur lui ;
+///   · réglage [offerOnOpen] coupé : la carte s'ouvre sur moi, sans liste ;
+///   · sinon : la liste, et c'est moi qui choisis.
 PawTabLiveAction610 pawTabLiveAction610({
   required int liveCount,
   required bool myLiveLost,
   required bool onPawMapTab,
   required bool explicitNow,
-  required bool singleDeclined,
+  required bool alreadyFollowing,
+  bool offerOnOpen = true,
 }) {
   if (liveCount <= 0 || myLiveLost) return PawTabLiveAction610.none;
   if (onPawMapTab) return PawTabLiveAction610.showList;
-  if (explicitNow) return PawTabLiveAction610.none;
-  if (liveCount == 1 && !singleDeclined) return PawTabLiveAction610.focusOne;
+  if (explicitNow || alreadyFollowing || !offerOnOpen) return PawTabLiveAction610.none;
   return PawTabLiveAction610.showList;
 }
+
+/// 667 — liste refermée sans choix : faut-il ramener la carte sur moi ? Non si
+/// je suis quelqu'un, si ma position est inconnue, ou si j'y suis déjà.
+bool pawLiveListReturnsToMe667({required bool following, required double? kmFromMe}) =>
+    !following && kmFromMe != null && kmFromMe > 0.3;
 
 /// Une ligne de la feuille « En direct maintenant ».
 class PawLiveNowEntry610 {
@@ -655,9 +665,22 @@ String pawLiveNowSubtitle610(PawLiveNowEntry610 e, {DateTime? now}) {
 
 /// Feuille « En direct maintenant » : photo, prénom, « en balade · 12 min ».
 class PawLiveNowSheet610 extends StatelessWidget {
-  const PawLiveNowSheet610({super.key, required this.entries, required this.onPick, this.now});
+  const PawLiveNowSheet610({
+    super.key,
+    required this.entries,
+    required this.onPick,
+    this.onMe,
+    this.followingId,
+    this.now,
+  });
   final List<PawLiveNowEntry610> entries;
   final void Function(PawLiveNowEntry610 e) onPick;
+
+  /// 667 — « Ma position » : la carte reste (ou revient) sur moi.
+  final VoidCallback? onMe;
+
+  /// 667 — la personne que je suis déjà (cochée dans la liste).
+  final String? followingId;
   final DateTime? now;
 
   @override
@@ -694,9 +717,16 @@ class PawLiveNowSheet610 extends StatelessWidget {
               decoration: const BoxDecoration(color: Color(0xFF078A3C), shape: BoxShape.circle),
             ),
             const SizedBox(width: 8),
-            Text('pm610_live_now'.tr,
-                style: PawMapTheme.fontOn(context, size: 16, weight: FontWeight.w800)),
+            Expanded(
+              child: Text('pm610_live_now'.tr,
+                  style: PawMapTheme.fontOn(context, size: 16, weight: FontWeight.w800)),
+            ),
           ]),
+          const SizedBox(height: 4),
+          Text('live667_sheet_lead'.tr,
+              key: const ValueKey<String>('live667_sheet_lead'),
+              style: PawMapTheme.fontOn(context,
+                  size: 12.5, weight: FontWeight.w600, color: PawMapTheme.subOn(context))),
           const SizedBox(height: 6),
           Flexible(
             child: ListView(
@@ -711,8 +741,13 @@ class PawLiveNowSheet610 extends StatelessWidget {
                     subtitle: pawLiveNowSubtitle610(e, now: now),
                     ring: e.lost ? const Color(0xFFE28800) : const Color(0xFF078A3C),
                     onTap: () => onPick(e),
-                    trailing: const Icon(Icons.near_me_rounded, size: 18, color: Color(0xFFE02F68)),
+                    trailing: _LiveTrail667(
+                        child: Icon(
+                            e.id == followingId ? Icons.check_circle_rounded : Icons.near_me_rounded,
+                            size: e.id == followingId ? 22 : 18,
+                            color: const Color(0xFFE02F68))),
                   ),
+                if (onMe != null) _MeRow667(selected: followingId == null, onTap: onMe!),
               ],
             ),
           ),
@@ -720,4 +755,49 @@ class PawLiveNowSheet610 extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 667 — dernière ligne de la liste : ne suivre personne.
+/// 667 (ZOE, vu par PAM : « Ma position » décalée de quelques pixels) — la
+/// ligne est une [PawPersonTile610] comme les autres (rond de 36, même écart,
+/// mêmes marges, même place à droite) : seule l'image change.
+class _MeRow667 extends StatelessWidget {
+  const _MeRow667({required this.selected, required this.onTap});
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color tone = PawMapTheme.toneOn(context, PawMapTheme.accent);
+    return PawPersonTile610(
+      key: const ValueKey<String>('live667_me'),
+      name: 'live667_me'.tr,
+      avatar: '',
+      subtitle: 'live667_me_sub'.tr,
+      onTap: onTap,
+      leading: Container(
+        key: const ValueKey<String>('live667_me_dot'),
+        width: 36,
+        height: 36,
+        decoration: const BoxDecoration(color: Color(0xFFF5551A), shape: BoxShape.circle),
+        child: const Icon(Icons.my_location_rounded, size: 19, color: Colors.white),
+      ),
+      trailing: _LiveTrail667(
+        child: selected
+            ? Icon(Icons.check_circle_rounded, size: 22, color: tone)
+            : const SizedBox.shrink(),
+      ),
+    );
+  }
+}
+
+/// 667 — place fixe à droite des lignes « En direct maintenant » : la flèche,
+/// la coche ou rien, le texte de chaque ligne a la même largeur.
+class _LiveTrail667 extends StatelessWidget {
+  const _LiveTrail667({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      SizedBox(width: 24, height: 24, child: Center(child: child));
 }

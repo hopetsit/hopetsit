@@ -4,6 +4,8 @@ import 'package:hopetsit/utils/nbsp655.dart';
 import 'package:hopetsit/widgets/net_image620.dart';
 import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/ui661.dart';
+import 'package:hopetsit/utils/status_bar667.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:hopetsit/widgets/paw_icons.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
@@ -27,6 +29,7 @@ import 'package:hopetsit/widgets/photo_viewer_screen.dart';
 import 'package:hopetsit/widgets/report_dialog.dart';
 import 'package:hopetsit/widgets/paw_pattern_background.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
+import 'package:hopetsit/utils/de_nom667.dart';
 
 /// 663 (D4) — teinte de l'avatar d'un PROPRIÉTAIRE sans photo (auteur d'une demande) : le rouge propriétaire.
 const Color kOwnerAvatarTint663 = Color(0xFFE53715);
@@ -183,6 +186,10 @@ class PetPostCard extends StatelessWidget {
   /// « Mes publications » de l'owner sur sa propre annonce).
   final VoidCallback? onOwnerTap;
 
+  /// 667 (BOB, point 8) — identité du propriétaire vérifiée (serveur). La coche
+  /// sur son portrait n'apparaît QUE dans ce cas (avant : chez tous).
+  final bool ownerVerified;
+
   /// DEEP WORK — tap sur un animal de la bande « animaux » de l'annonce :
   /// ouvre la fiche complète de CET animal (PetRepository.getPetById →
   /// PetDetailScreen, même chemin que onViewPetDetails). Reçoit l'id de
@@ -252,6 +259,7 @@ class PetPostCard extends StatelessWidget {
     this.walkTimesPerDay,
     this.serviceTime,
     this.onOwnerTap,
+    this.ownerVerified = false,
     this.onPetTap,
     this.onMessageOwner,
     this.isMessageOwnerLoading = false,
@@ -323,13 +331,6 @@ class PetPostCard extends StatelessWidget {
         return AppColors.primaryColor;
     }
   }
-
-  /// 662 — fond de la carte : crème teintée du profil (clair), encre foncée
-  /// du profil (sombre). Jamais blanc pur, jamais brun.
-  Color _cardTint662(BuildContext context) =>
-      Theme.of(context).brightness == Brightness.dark
-          ? Color.lerp(const Color(0xFF210702), _accent, 0.20)!
-          : AppColors.wash(_accent, 0.11);
 
   /// v442 — true quand un prestataire (promeneur / pet-sitter) consulte le
   /// détail d'une annonce owner. Pilote les variantes maquettes (grille
@@ -460,7 +461,7 @@ class PetPostCard extends StatelessWidget {
                   SizedBox(width: 8.w),
                   Expanded(
                     child: InterText(
-                      text: 'lot10_kept'.tr.replaceAll('{name}',
+                      text: 'lot10_kept'.tr.nom667('{name}',
                           chosenMe655!.isNotEmpty ? chosenMe655! : 'ux651_owner_fallback'.tr),
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
@@ -584,35 +585,17 @@ class PetPostCard extends StatelessWidget {
     // v23.1 part 232 — Daniel : "sa surrame le scroll est au ralenti".
     // RepaintBoundary isole chaque card du repaint des voisins quand on
     // scrolle. Sur Oppo low-end : gros gain de fluidite scroll feed.
+    // 667 — maquettes « accueils v2 » : carte crème très ronde, ombre douce
+    // teintée du profil, sans contour (sauf le cadre d'une annonce boostée).
+    final BorderRadius shellR = BorderRadius.circular(D667.rCard);
     return RepaintBoundary(
       child: Container(
-      // 661 (PAM, finition) — fiche prestataire : carte blanche à filet fin,
-      // sans ombre (kit 661). Les autres vues sont inchangées.
-      // 661 (PAM, 2e passe) — « Mes annonces » du propriétaire aussi.
-      decoration: (_apply661 || ownerViewOfOwnPost) && !isOwnerBoosted
-          ? BoxDecoration(
-              // 662 (Daniel 11/12 : « aucun gris ») — crème teintée du profil
-              // en clair, encre foncée du profil en sombre (plus de brun).
-              color: _cardTint662(context),
-              borderRadius: BorderRadius.circular(U661.rCard),
-              border: Border.all(color: U661.line(context)),
-            )
-          : BoxDecoration(
-        color: _cardTint662(context),
-        borderRadius: BorderRadius.circular(PostCardKit.cardRadius.r),
-        border: boostBorder,
-        // v23.1 part 232 — perf : blurRadius 16 → 5 pour scroll fluide
-        // sur Oppo low-end GPU. Le ruban URGENT reste visuel mais le
-        // shadow est 10x moins couteux GPU-side.
-        boxShadow: isOwnerBoosted
-            ? const [
-                BoxShadow(
-                  color: Color(0x2EF5551A), // alpha 0.18 hex-baked
-                  blurRadius: 5,
-                  offset: Offset(0, 2),
-                ),
-              ]
-            : AppColors.cardShadow(context),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: D667.card(context),
+        borderRadius: shellR,
+        border: isOwnerBoosted ? boostBorder : null,
+        boxShadow: D667.cardShadow(context, ownerViewOfOwnPost ? AppColors.ownerAccent : _accent),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -687,8 +670,9 @@ class PetPostCard extends StatelessWidget {
                               size: 36.r,
                             ),
                     ),
-                    if (_isProviderView)
+                    if (_isProviderView && ownerVerified)
                       Positioned(
+                        key: const ValueKey<String>('post667_owner_verified'),
                         right: -1.w,
                         bottom: -1.h,
                         child: Container(
@@ -837,8 +821,7 @@ class PetPostCard extends StatelessWidget {
                   // 661 — la fiche de l'animal en UN appui (repliée).
                   ? Collapsible661(
                       key: const ValueKey<String>('apply661_pet_sheets'),
-                      title: 'apply661_pet_sheet'.tr.replaceAll(
-                          '{pet}',
+                      title: 'apply661_pet_sheet'.tr.nom667('{pet}',
                           pets!.map((p) => p.petName.trim()).where((n) => n.isNotEmpty).join(', ').isNotEmpty
                               ? pets!.map((p) => p.petName.trim()).where((n) => n.isNotEmpty).join(', ')
                               : 'bh0812_pet_fallback'.tr),
@@ -1043,8 +1026,7 @@ class PetPostCard extends StatelessWidget {
                       child: PostSecondaryButton(
                         key: const Key('post0812_message_owner'),
                         icon: Icons.chat_bubble_rounded,
-                        label: 'c0812_write_to'.tr.replaceAll(
-                            '{name}',
+                        label: 'c0812_write_to'.tr.nom667('{name}',
                             _ownerFirst655.isEmpty
                                 ? 'common_user'.tr
                                 : _ownerFirst655),
@@ -1146,7 +1128,7 @@ class PetPostCard extends StatelessWidget {
                         SizedBox(width: 8.w),
                         Expanded(
                           child: InterText(
-                            text: 'post655_next'.tr.replaceAll('{name}', _ownerFirst655),
+                            text: 'post655_next'.tr.nom667('{name}', _ownerFirst655),
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
                             color: AppColors.textPrimary(context),
@@ -1236,7 +1218,7 @@ class PetPostCard extends StatelessWidget {
                           child: PostSecondaryButton(
                             icon: Icons.edit_outlined,
                             label: 'post_action_edit'.tr,
-                            color: const Color(0xFFFC4D7F),
+                            color: AppColors.ownerAccent, // 667 — rose hors charte retiré
                             onTap: isReserved ? null : onEdit,
                           ),
                         ),
@@ -2028,7 +2010,7 @@ class PetPostCard extends StatelessWidget {
                 // 655 (audit P3-23) — « À propos de Camille », plus « À propos de moi ».
                 text: _ownerFirst655.isEmpty
                     ? 'post_about_owner'.tr
-                    : 'post655_about_name'.tr.replaceAll('{name}', _ownerFirst655),
+                    : 'post655_about_name'.tr.nom667('{name}', _ownerFirst655),
                 fontSize: 12.sp,
                 fontWeight: FontWeight.w700,
                 color: AppColors.textPrimary(context),
@@ -3124,7 +3106,11 @@ class _AssetPhotoViewerState extends State<_AssetPhotoViewer> {
   Widget build(BuildContext context) {
     final MediaQueryData mq = MediaQuery.of(context);
     final bool multiple = widget.images.length > 1;
-    return Scaffold(
+    // 667 (BOB, ZOE) — visionneuse sur fond noir : heure et icônes du
+    // téléphone en BLANC (règle unique StatusBar667), iOS et Android.
+    return StatusBar667.region(
+      style: StatusBar667.colored(),
+      child: Scaffold(
       backgroundColor: Colors.black,
       body: PawPatternBackground(
           color: AppColors.activeRoleAccent(),
@@ -3207,6 +3193,7 @@ class _AssetPhotoViewerState extends State<_AssetPhotoViewer> {
         ],
       ),
         ),
+    ),
     );
   }
 }

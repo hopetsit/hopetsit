@@ -23,12 +23,13 @@
 //
 // HABILLAGE SEULEMENT : aucun widget de ce fichier ne porte de logique.
 
-import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:hopetsit/widgets/app_text.dart' show cjkFontFallback;
+import 'package:hopetsit/utils/app_colors.dart';
 
 /// Jetons de couleur et de texte du lot 662.
 class P662 {
@@ -66,34 +67,32 @@ class P662 {
 
   static bool dark(BuildContext c) => Theme.of(c).brightness == Brightness.dark;
 
-  static Color surface(BuildContext c) => dark(c) ? surfaceD : surfaceL;
-  static Color field(BuildContext c) => dark(c) ? fieldD : fieldL;
-  static Color line(BuildContext c) => dark(c) ? lineD : lineL;
-  static Color fieldLine(BuildContext c) => dark(c) ? fieldLineD : fieldLineL;
-  static Color ink(BuildContext c) => dark(c) ? inkD : inkL;
-  static Color soft(BuildContext c) => dark(c) ? softD : softL;
-  static Color muted(BuildContext c) => dark(c) ? mutedD : mutedL;
-  static Color chipBg(BuildContext c) => dark(c) ? chipBgD : chipBgL;
-  static Color chipFg(BuildContext c) => dark(c) ? chipFgD : chipFgL;
+  // 667 (17/12) — les tons viennent des jetons du nouveau design (`D667`) :
+  // une seule crème dans toute l'app.
+  static Color surface(BuildContext c) => D667.card(c);
+  static Color field(BuildContext c) => D667.quiet(c);
+  static Color line(BuildContext c) => D667.line(c, owner);
+  static Color fieldLine(BuildContext c) => D667.slot(c, owner);
+  static Color ink(BuildContext c) => D667.ink(c);
+  static Color soft(BuildContext c) => D667.soft(c);
+  static Color muted(BuildContext c) => D667.soft(c);
+  static Color chipBg(BuildContext c) => D667.tint(c, owner);
+  static Color chipFg(BuildContext c) => D667.onTint(c, owner);
 
   /// L'orange du profil lisible en texte (éclairci en sombre).
-  static Color accentText(BuildContext c) => dark(c) ? ownerOnDark : owner;
+  static Color accentText(BuildContext c) => D667.accent(c, owner);
 
   /// Une couleur de rôle lisible en texte sur la surface.
-  static Color on(BuildContext c, Color a) => dark(c) ? Color.lerp(a, Colors.white, 0.38)! : a;
+  static Color on(BuildContext c, Color a) => D667.accent(c, a);
 
   /// Fond pâle d'une couleur (tuile de service au repos, encart).
-  static Color pale(BuildContext c, Color a) =>
-      dark(c) ? Color.lerp(surfaceD, a, 0.22)! : AppColors.wash(a, 0.11);
+  static Color pale(BuildContext c, Color a) => D667.tint(c, a);
 
   /// Contour pâle d'une couleur.
-  static Color paleLine(BuildContext c, Color a) =>
-      dark(c) ? Color.lerp(surfaceD, a, 0.50)! : AppColors.wash(a, 0.32);
+  static Color paleLine(BuildContext c, Color a) => D667.slot(c, a);
 
   /// Bouton désactivé : orange pâle plein (jamais gris).
-  static Color disabledBg(BuildContext c) =>
-      dark(c) ? Color.lerp(surfaceD, owner, 0.30)! : const Color(0xFFFFD7BE);
-
+  static Color disabledBg(BuildContext c) => D667.tint(c, owner);
 
   /// Couleur d'un service : garde = bleu gardien, promenade = vert promeneur.
   static Color service(String? value) => value == 'dog_walking' ? walker : sitter;
@@ -341,6 +340,8 @@ class Chip662 extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Color fg = selected ? Colors.white : P662.chipFg(context);
+    // Assez foncé pour un texte blanc (4,5), même en vert.
+    final Color fill = AppColors.textFor(selectedColor);
     return Semantics(
       button: true,
       selected: selected,
@@ -360,9 +361,9 @@ class Chip662 extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 48),
           padding: EdgeInsets.fromLTRB(leading == null ? 16 : 8, 8, 16, 8),
           decoration: BoxDecoration(
-            color: selected ? selectedColor : P662.chipBg(context),
+            color: selected ? fill : P662.chipBg(context),
             borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: selected ? selectedColor : P662.paleLine(context, P662.owner)),
+            border: Border.all(color: selected ? fill : P662.paleLine(context, P662.owner)),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -417,14 +418,11 @@ class Step662 extends StatelessWidget {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 250),
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+      padding: const EdgeInsets.fromLTRB(16, 15, 16, 17),
       decoration: BoxDecoration(
         color: P662.surface(context),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: error ? P662.error : P662.line(context), width: error ? 1.6 : 1),
-        boxShadow: P662.dark(context)
-            ? null
-            : const <BoxShadow>[BoxShadow(color: Color(0x0FE53715), blurRadius: 28, offset: Offset(0, 3))],
+        borderRadius: BorderRadius.circular(D667.rCard),
+        border: error ? Border.all(color: P662.error, width: 1.6) : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -519,7 +517,8 @@ class ServiceTile662 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color fg = selected ? Colors.white : P662.on(context, color);
+    final Color fg = selected ? Colors.white : D667.onTint(context, color);
+    final Color fill = AppColors.textFor(color);
     return Semantics(
       button: true,
       selected: selected,
@@ -539,9 +538,8 @@ class ServiceTile662 extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 118),
           padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
           decoration: BoxDecoration(
-            color: selected ? color : P662.pale(context, color),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: selected ? color : P662.paleLine(context, color), width: 1.2),
+            color: selected ? fill : P662.pale(context, color),
+            borderRadius: BorderRadius.circular(24),
             boxShadow: selected && !P662.dark(context)
                 ? <BoxShadow>[BoxShadow(color: color.withValues(alpha: 0.30), blurRadius: 16, offset: const Offset(0, 6))]
                 : null,
@@ -558,10 +556,10 @@ class ServiceTile662 extends StatelessWidget {
                     height: 42,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: selected ? Colors.white : color,
+                      borderRadius: BorderRadius.circular(14),
+                      color: selected ? Colors.white : D667.card(context),
                     ),
-                    child: icon(selected ? color : Colors.white),
+                    child: icon(selected ? fill : D667.onTint(context, color)),
                   ),
                   const Spacer(),
                   AnimatedOpacity(
@@ -572,11 +570,33 @@ class ServiceTile662 extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 10),
-              Text(
-                label,
-                maxLines: 3,
-                style: P662.strong(context, color: fg, size: 15).copyWith(height: 1.2, fontWeight: FontWeight.w700),
-              ),
+              // 18/12 (contrôle 667) — un mot plus large que la tuile
+              // (« Tagesbetreuung » en allemand, 320 px) était coupé en deux :
+              // le texte se réduit alors juste assez pour que le plus long mot
+              // tienne. Les autres libellés restent à leur taille, sur 3 lignes.
+              LayoutBuilder(builder: (BuildContext ctx, BoxConstraints box) {
+                final TextStyle st = P662.strong(context, color: fg, size: 15)
+                    .copyWith(height: 1.2, fontWeight: FontWeight.w700);
+                double longest = 0;
+                for (final String w in label.split(RegExp(r'\s+'))) {
+                  final TextPainter tp = TextPainter(
+                    text: TextSpan(text: w, style: st),
+                    textDirection: Directionality.of(ctx),
+                    textScaler: MediaQuery.textScalerOf(ctx),
+                    maxLines: 1,
+                  )..layout();
+                  if (tp.width > longest) longest = tp.width;
+                  tp.dispose();
+                }
+                final double k = box.maxWidth.isFinite && longest > box.maxWidth
+                    ? (box.maxWidth / longest) * 0.98
+                    : 1;
+                return Text(
+                  label,
+                  maxLines: 3,
+                  style: k < 1 ? st.copyWith(fontSize: (st.fontSize ?? 15) * k) : st,
+                );
+              }),
             ],
           ),
         ),

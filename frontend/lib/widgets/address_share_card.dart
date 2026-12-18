@@ -16,6 +16,7 @@ import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/views/chat_shared/chat_theme.dart';
 import 'package:hopetsit/utils/map_ui_state.dart';
 import 'package:hopetsit/widgets/app_text.dart';
@@ -63,21 +64,11 @@ class AddressShareCard extends StatelessWidget {
           child: Container(
             decoration: BoxDecoration(
               // v23.1.276 — Daniel : "en dark mode la police se lit mal".
-              // Fond adaptatif : le texte (textPrimary = blanc en dark) était
-              // invisible sur un fond blanc hardcodé. En light = carte blanche.
-              color: AppColors.card(context),
-              borderRadius: BorderRadius.circular(20.r),
-              border: Border.all(
-                color: _orangeBrand.withValues(alpha: 0.30),
-                width: 1.4,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: _orangeBrand.withValues(alpha: 0.10),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+              // 667 — carte crème des maquettes (brun profond en sombre),
+              // coins 22, sans contour, ombre douce teintée.
+              color: D667.card(context),
+              borderRadius: BorderRadius.circular(D667.rTile - 6),
+              boxShadow: D667.cardShadow(context, _orangeBrand),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -124,7 +115,7 @@ class AddressShareCard extends StatelessWidget {
                             InterText(
                               text: 'address_share_subtitle'.tr,
                               fontSize: 11.sp,
-                              color: AppColors.textSecondary(context),
+                              color: D667.soft(context),
                               maxLines: 2,
                             ),
                           ],

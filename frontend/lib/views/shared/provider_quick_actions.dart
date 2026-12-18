@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/data/network/api_client.dart';
 import 'package:hopetsit/data/network/api_endpoints.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:hopetsit/views/shared/availability_calendar_screen.dart';
@@ -220,7 +221,8 @@ class _QuickActionCardState extends State<_QuickActionCard> {
   @override
   Widget build(BuildContext context) {
     final accent = widget.accent;
-    const amber = Color(0xFFE28800);
+    // 667 : ambre foncé du kit (E28800 sur la carte = 2,60).
+    final Color amber = D667.onTint(context, D667.amber.main);
     return GestureDetector(
       onTapDown: (_) => _set(true),
       onTapUp: (_) => _set(false),
@@ -241,7 +243,7 @@ class _QuickActionCardState extends State<_QuickActionCard> {
             color: G662.surface(context),
             borderRadius: BorderRadius.circular(20.r),
             border: Border.all(
-              color: accent.withValues(alpha: _pressed ? 0.45 : 0.16),
+              color: _pressed ? D667.accent(context, accent) : D667.line(context, accent),
               width: 1.1,
             ),
             boxShadow: _pressed ? null : AppColors.cardShadow(context),
@@ -255,15 +257,15 @@ class _QuickActionCardState extends State<_QuickActionCard> {
                     width: 40.w,
                     height: 40.w,
                     decoration: BoxDecoration(
-                      color: AppColors.softTint(accent, 0.12),
+                      color: D667.tint(context, accent),
                       borderRadius: BorderRadius.circular(12.r),
                     ),
                     alignment: Alignment.center,
                     // 657 — icône du kit à la couleur du rôle (plus d'émoji).
-                    child: Icon(widget.icon, size: 22.sp, color: accent),
+                    child: Icon(widget.icon, size: 22.sp, color: D667.onTint(context, accent)),
                   ),
                   const Spacer(),
-                  Icon(Icons.chevron_right_rounded, size: 22.sp, color: accent),
+                  Icon(Icons.chevron_right_rounded, size: 22.sp, color: D667.accent(context, accent)),
                 ],
               ),
               SizedBox(height: 8.h),

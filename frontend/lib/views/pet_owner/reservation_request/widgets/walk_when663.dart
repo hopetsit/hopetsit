@@ -9,30 +9,18 @@
 // Couleurs : kit 662 uniquement (zéro gris).
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:hopetsit/utils/app_colors.dart';
+
+import 'package:hopetsit/views/chat_shared/chat667_kit.dart' show pop667;
+
+import 'package:hopetsit/widgets/time_sheet667.dart';
 
 import 'pub662_kit.dart';
 
 /// 663 — sélecteur de l'HEURE DE DÉPART (24 h, saisie directe, tons du kit 662, aucun gris) : le même pour le
 /// formulaire connecté et pour le parcours sans compte (« publier d'abord »).
-Future<TimeOfDay?> showWalkTimePicker663(BuildContext context, TimeOfDay initial) {
-  return showTimePicker(
-    context: context,
-    initialTime: initial,
-    initialEntryMode: TimePickerEntryMode.input,
-    barrierColor: AppColors.modalBarrier(),
-    builder: (context, child) {
-      return MediaQuery(
-        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
-        child: Theme(
-          // 662 — sélecteur d'heure du kit (tons teintés, aucun gris).
-          data: P662.pickerTheme(context),
-          child: child!,
-        ),
-      );
-    },
-  );
-}
+Future<TimeOfDay?> showWalkTimePicker663(BuildContext context, TimeOfDay initial) =>
+    // 667 (18/12, Daniel : « plus moderne et facile ») — la feuille commune du choix de l'heure.
+    showTimeSheet667(context, initial: initial);
 
 class WalkWhen663 extends StatelessWidget {
   const WalkWhen663({
@@ -265,13 +253,17 @@ class _Block663 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    // 667 (lot A) — plus de boîte dans la carte : un titre Poppins et ses
+    // pastilles, posés sur la carte du formulaire. Le filet rouge ne revient
+    // que si le bloc a été oublié (même règle qu'avant).
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 180),
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+      padding: error ? const EdgeInsets.fromLTRB(12, 10, 12, 12) : const EdgeInsets.fromLTRB(2, 6, 2, 6),
       decoration: BoxDecoration(
-        color: P662.field(context),
+        color: error ? P662.surface(context) : Colors.transparent,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: error ? P662.error : P662.line(context), width: error ? 1.5 : 1),
+        border: error ? Border.all(color: P662.error, width: 1.5) : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -279,10 +271,16 @@ class _Block663 extends StatelessWidget {
         children: <Widget>[
           Row(
             children: <Widget>[
-              Icon(icon, size: 18, color: P662.accentText(context)),
-              const SizedBox(width: 8),
+              Container(
+                width: 32,
+                height: 32,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: P662.chipBg(context), borderRadius: BorderRadius.circular(10)),
+                child: Icon(icon, size: 18, color: P662.chipFg(context)),
+              ),
+              const SizedBox(width: 10),
               Expanded(
-                child: Text(title, maxLines: 2, style: P662.strong(context, color: P662.chipFg(context), size: 14.5)),
+                child: Text(title, maxLines: 2, style: pop667(size: 16, color: P662.ink(context))),
               ),
             ],
           ),

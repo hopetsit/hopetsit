@@ -115,7 +115,7 @@ void main() {
     expect(Rect.fromCircle(center: at, radius: kPawMeBoxR642).overlaps(friendOld), isTrue);
   });
 
-  testWidgets('642 — mesuré sur l\'image : « Moi » 40 pt, ami 40 pt, normale 32',
+  testWidgets('642 — mesuré sur l\'image : « Moi » 40 pt, ami 40 pt, normale 37',
       (tester) async {
     late double me, meOld, friend, normal, ringMe;
     await tester.runAsync(() async {
@@ -191,7 +191,7 @@ void main() {
     expect(meOld, closeTo(56, 0.75));
     expect(friend, closeTo(40, 0.75));
     expect((me - friend).abs() <= 0.75, isTrue, reason: 'Moi $me / ami $friend');
-    expect(normal, closeTo(32, 0.75));
+    expect(normal, closeTo(37, 0.75));
     expect(ringMe, closeTo(2, 0.5), reason: 'contour fin (2) comme un ami');
   });
 

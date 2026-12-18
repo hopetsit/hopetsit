@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/widgets/paw_button_kit.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 
 /// Bouton principal de l'app — MÊME API qu'avant (34 fichiers : connexion,
 /// inscription, mot de passe, réservation, paiement, code promo, dialogues…).
@@ -70,6 +71,21 @@ class CustomButton extends StatelessWidget {
 
     // Contenu libre : on garde exactement ce que l'écran a construit.
     final Widget? custom = child;
+
+    // 667 (BOB, point 5) — un fond CLAIR sans contour (« Plus tard », « Annuler »)
+    // passait par le dégradé du bouton plein : un pêche assombri qui tirait au
+    // gris. Il devient une pilule plate de ce ton, texte foncé du profil.
+    if (!outlined && !isGradient && custom == null && base.a > 0.05 && base.computeLuminance() > 0.6) {
+      final Widget flat = Secondary661(
+        label: title ?? '',
+        onTap: isLoading ? null : onTap,
+        loading: isLoading,
+        background: base,
+        color: textColor,
+        height: height ?? 52.h,
+      );
+      return width != null && width != double.infinity ? SizedBox(width: width, child: flat) : flat;
+    }
 
     final Widget button = PawButton(
       label: title ?? '',

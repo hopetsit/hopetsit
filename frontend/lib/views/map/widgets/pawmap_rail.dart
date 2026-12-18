@@ -19,13 +19,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/units657.dart';
 
 import '../../../utils/pawmap_theme.dart';
+import '../pawmap_bars667.dart' show PawToolLook667, kPawToolLooks667;
 import 'paw_rail_button.dart';
-import 'pawmap_buttons.dart';
+import 'pawmap_chrome667.dart';
 import 'pawmap_jewel.dart';
+import 'pawmap_line667.dart';
 
 // v561 — handoff « Paw Buttons » (Daniel, 12/09) : icônes SVG blanches
 // pleines des boutons ronds (dégradé 165°, bord blanc, aucun libellé visible).
@@ -612,7 +613,11 @@ class PawRailHelpSheet extends StatelessWidget {
     required this.icon,
     this.onCustomize,
     this.onDo,
+    this.look,
   });
+
+  /// 667 — dessin au trait de l'outil (sinon [icon] sur [color]).
+  final PawToolLook667? look;
 
   final String title;
   final String help;
@@ -625,63 +630,53 @@ class PawRailHelpSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(18.w, 12.h, 18.w, 16.h),
+    final bool dark = PawMapTheme.isDark(context);
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 46.w,
-                height: 46.w,
-                decoration: BoxDecoration(
-                  gradient: PawMapTheme.railGradient(color),
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 1.4),
-                  boxShadow: PawMapTheme.railShadow(color),
+          PawSheetHead667(title: title),
+          const SizedBox(height: 6),
+          PawCard667(
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              if (look != null)
+                PawIconTile667(look!.icon, look!.tone, size: 40)
+              else
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                      color: color, borderRadius: BorderRadius.circular(14)),
+                  child: Icon(icon, color: Colors.white, size: 21),
                 ),
-                child: Icon(icon, color: Colors.white, size: 22.sp),
-              ),
-              SizedBox(width: 12.w),
+              const SizedBox(width: 11),
               Expanded(
-                child: Text(
-                  title,
-                  maxLines: 2,
-                  style: PawMapTheme.fontOn(context,
-                      size: 17.sp, weight: FontWeight.w800),
-                ),
+                child: Text(help,
+                    style: PawChrome667.text(dark, 13.5, height: 1.45)),
               ),
-            ],
+            ]),
           ),
-          SizedBox(height: 10.h),
-          Text(
-            help,
-            style: PawMapTheme.fontOn(context,
-                size: 13.5.sp, weight: FontWeight.w500, height: 1.35),
-          ),
-          SizedBox(height: 14.h),
-          if (onDo != null)
-            PawSignatureButton(
+          if (onDo != null) ...[
+            const SizedBox(height: 12),
+            PawAct667(
               key: const ValueKey<String>('rail_help_do'),
               label: title,
-              icon: icon,
+              icon: look?.icon,
               color: color,
               onTap: onDo,
             ),
+          ],
           if (onCustomize != null) ...[
-            SizedBox(height: 6.h),
-            Center(
-              child: PawSignatureButton(
-                key: const ValueKey<String>('rail_help_customize'),
-                kind: PawButtonKind.link,
-                label: 'pawmap_rail_customize'.tr,
-                icon: Icons.swap_vert_rounded,
-                color: PawMapTheme.accent,
-                expand: false,
-                onTap: onCustomize,
-              ),
+            const SizedBox(height: 9),
+            PawAct667(
+              key: const ValueKey<String>('rail_help_customize'),
+              label: 'pawmap_rail_customize'.tr,
+              icon: PawLine667.sliders,
+              color: PawMapTheme.accent,
+              outlined: true,
+              onTap: onCustomize,
             ),
           ],
         ],
@@ -753,62 +748,62 @@ class _PawRailCustomizeSheetState extends State<PawRailCustomizeSheet> {
 
   void _emit() => widget.onChanged(List<String>.unmodifiable(_shown));
 
+  void _move(int from, int to) {
+    if (from >= _shown.length || to < 0 || to >= _shown.length) return;
+    setState(() {
+      final id = _shown.removeAt(from);
+      _shown.insert(to, id);
+    });
+    _emit();
+  }
+
+  void _toggle(String id, bool on) {
+    setState(() {
+      if (on) {
+        _hidden.remove(id);
+        _shown.add(id);
+      } else {
+        _shown.remove(id);
+        _hidden.insert(0, id);
+      }
+    });
+    _emit();
+  }
+
+  // 667 (PAM, pack « trois rôles », vue Setup) — une carte par raccourci : case
+  // d'icône, nom, flèches monter / descendre, interrupteur, et son explication
+  // dessous (Daniel, 584 : « que les gens comprennent à quoi ça sert »). Le
+  // glisser reste : appui long sur la carte, ou poignée.
   @override
   Widget build(BuildContext context) {
+    final bool dark = PawMapTheme.isDark(context);
     final all = [..._shown, ..._hidden];
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: EdgeInsets.fromLTRB(18.w, 12.h, 18.w, 4.h),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(widget.titleKey.tr,
-                  style: PawMapTheme.fontOn(context,
-                      size: 18.sp, weight: FontWeight.w800)),
-              SizedBox(height: 4.h),
-              Text('pawmap_rail_customize_sub'.tr,
-                  style: PawMapTheme.fontOn(context,
-                      size: 12.sp,
-                      weight: FontWeight.w500,
-                      color: PawMapTheme.subOn(context))),
+              PawSheetHead667(title: widget.titleKey.tr),
+              const SizedBox(height: 4),
+              Text('pm667_customize_sub'.tr,
+                  style: PawChrome667.text(dark, 13,
+                      color: PawChrome667.sub(dark), height: 1.45)),
               // v601 — barre de droite : ce qui ne bouge jamais.
               if (widget.fixedNoteKey != null) ...[
-                SizedBox(height: 6.h),
-                Row(
-                  children: [
-                    Icon(Icons.push_pin_rounded,
-                        size: 15.sp, color: PawMapTheme.accent),
-                    SizedBox(width: 4.w),
-                    Expanded(
-                      child: Text(widget.fixedNoteKey!.tr,
-                          key: const ValueKey<String>('capsule_fixed_note'),
-                          style: PawMapTheme.fontOn(context,
-                              size: 12.sp,
-                              weight: FontWeight.w600,
-                              color: PawMapTheme.subOn(context))),
-                    ),
-                  ],
-                ),
+                const SizedBox(height: 6),
+                Text(widget.fixedNoteKey!.tr,
+                    key: const ValueKey<String>('capsule_fixed_note'),
+                    style: PawChrome667.text(dark, 13,
+                        weight: FontWeight.w600, color: PawChrome667.sub(dark))),
               ],
               // v589 — le geste pour déplacer, dit clairement.
-              SizedBox(height: 6.h),
-              Row(
-                children: [
-                  Icon(Icons.swap_vert_rounded,
-                      size: 16.sp, color: PawMapTheme.accent),
-                  SizedBox(width: 4.w),
-                  Expanded(
-                    child: Text('rail589_drag_hint'.tr,
-                        style: PawMapTheme.fontOn(context,
-                            size: 12.sp,
-                            weight: FontWeight.w700,
-                            color: PawMapTheme.accent)),
-                  ),
-                ],
-              ),
+              const SizedBox(height: 6),
+              Text('rail589_drag_hint'.tr,
+                  style: PawChrome667.text(dark, 12.5, weight: FontWeight.w700)),
             ],
           ),
         ),
@@ -816,168 +811,106 @@ class _PawRailCustomizeSheetState extends State<PawRailCustomizeSheet> {
           child: ReorderableListView.builder(
             shrinkWrap: true,
             buildDefaultDragHandles: false,
-            padding: EdgeInsets.fromLTRB(10.w, 6.h, 10.w, 6.h),
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 2),
             itemCount: all.length,
-            // v587 (point 5) — prise et lâcher sentis au doigt ; la ligne
-            // soulevée est un simple agrandissement ombré (pas l'élévation
-            // Material animée par défaut, coûteuse sur Android d'entrée de
-            // gamme).
+            // v587 (point 5) — prise et lâcher sentis au doigt.
             onReorderStart: (_) => HapticFeedback.mediumImpact(),
             onReorderEnd: (_) => HapticFeedback.lightImpact(),
             proxyDecorator: (child, index, animation) => AnimatedBuilder(
               animation: animation,
               child: child,
-              builder: (ctx, c) {
-                final t = Curves.easeOut.transform(animation.value);
-                return Transform.scale(
-                  scale: 1 + 0.03 * t,
-                  // v593 — Daniel : « les barres qu'on déplace buguent ». Vu
-                  // au banc d'essai : le fond des lignes est translucide, la
-                  // ligne tirée laissait voir celle du dessous (textes
-                  // superposés) et l'ombre orange la teintait de brun. Fond
-                  // PLEIN de la feuille + ombre neutre.
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: PawMapTheme.bgOn(ctx),
-                      borderRadius: BorderRadius.circular(16.r),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFF210702).withValues(alpha: 0.16 * t),
-                          blurRadius: 16 * t,
-                          offset: Offset(0, 6 * t),
-                        ),
-                      ],
-                    ),
-                    child: Material(type: MaterialType.transparency, child: c),
-                  ),
-                );
-              },
+              builder: (ctx, c) => Transform.scale(
+                scale: 1 + 0.03 * Curves.easeOut.transform(animation.value),
+                child: Material(type: MaterialType.transparency, child: c),
+              ),
             ),
             onReorder: (oldIndex, newIndex) {
               // Seuls les boutons AFFICHÉS se réordonnent entre eux.
               if (oldIndex >= _shown.length) return;
               var target = newIndex.clamp(0, _shown.length);
               if (target > oldIndex) target -= 1;
-              setState(() {
-                final id = _shown.removeAt(oldIndex);
-                _shown.insert(target.clamp(0, _shown.length), id);
-              });
-              _emit();
+              _move(oldIndex, target.clamp(0, _shown.length - 1));
             },
             itemBuilder: (_, i) {
               final id = all[i];
               final spec = _specOf(id)!;
-              final shown = i < _shown.length;
+              final look = kPawToolLooks667[id];
+              final bool shown = i < _shown.length;
+              Widget arrow(String d, String label, String k, VoidCallback? onTap) =>
+                  PawTap667(
+                    key: ValueKey<String>('rail_${k}_$id'),
+                    label: '$label : ${spec.label}',
+                    onTap: onTap,
+                    enabled: onTap != null,
+                    child: SizedBox(
+                      width: 38,
+                      height: 44,
+                      child: Center(
+                        child: PawLineIcon667(d,
+                            color: onTap == null
+                                ? PawChrome667.line(dark)
+                                : PawChrome667.ink(dark),
+                            size: 18),
+                      ),
+                    ),
+                  );
               // v587 — chaque ligne isolée : le glisser ne redessine que la
               // ligne déplacée, jamais toute la liste.
-              // v589 — Daniel : « au lieu de rester appuyé tout à gauche,
-              // juste en restant appuyé sur la barre entière ça déplace le
-              // bouton ». Toute la ligne d'un bouton affiché se prend par un
-              // appui long (la poignée reste en repère visuel).
-              final Widget row = Container(
-                margin: EdgeInsets.only(bottom: 6.h),
-                padding: EdgeInsets.fromLTRB(8.w, 8.h, 6.w, 8.h),
-                decoration: BoxDecoration(
-                  color: shown
-                      ? spec.color.withValues(
-                          alpha: PawMapTheme.isDark(context) ? 0.18 : 0.08)
-                      : AppColors.softTint(AppColors.activeRoleAccent(), 0.08), // PAM 14/12 : zéro gris
-                  borderRadius: BorderRadius.circular(16.r),
-                  border: Border.all(
-                      color: spec.color.withValues(alpha: shown ? 0.35 : 0.12)),
-                ),
-                child: Row(
-                  children: [
-                    if (shown)
-                      ReorderableDragStartListener(
-                        index: i,
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 4.w),
-                          child: Icon(Icons.drag_indicator_rounded,
-                              size: 22.sp, color: spec.color),
-                        ),
-                      )
-                    else
-                      SizedBox(width: 30.w),
-                    Container(
-                      width: 36.w,
-                      height: 36.w,
-                      decoration: BoxDecoration(
-                        gradient: PawMapTheme.railGradient(spec.color,
-                            top: spec.g1, bottom: spec.g2),
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 1.2),
+              // v589 — toute la ligne d'un bouton affiché se prend par un
+              // appui long.
+              final Widget row = Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: PawCard667(
+                  padding: const EdgeInsets.fromLTRB(11, 8, 10, 10),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      PawIconTile667(look?.icon ?? PawLine667.star,
+                          look?.tone ?? PawTone667.orange),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(spec.label,
+                            maxLines: 2,
+                            style: PawChrome667.text(dark, 13.5, weight: FontWeight.w700)),
                       ),
-                      child: spec.id == 'pawpoints'
-                          ? Padding(
-                              padding: EdgeInsets.all(5.w),
-                              child: Image.asset('assets/images/plush607_teddy.png'),
-                            )
-                          : Icon(spec.icon, color: Colors.white, size: 18.sp),
-                    ),
-                    SizedBox(width: 10.w),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(spec.label,
-                              maxLines: 2,
-                              style: PawMapTheme.fontOn(context,
-                                  size: 13.5.sp, weight: FontWeight.w800)),
-                          // v601 — l'explication entière, jamais coupée
-                          // (« Un appui démarre » s'arrêtait net à 3 lignes).
-                          Text(spec.help,
-                              style: PawMapTheme.fontOn(context,
-                                  size: 11.sp,
-                                  weight: FontWeight.w500,
-                                  color: PawMapTheme.subOn(context))),
-                        ],
+                      if (shown) ...[
+                        arrow(PawLine667.arrowUp, 'pm667_up'.tr, 'up',
+                            i == 0 ? null : () => _move(i, i - 1)),
+                        arrow(PawLine667.arrowDown, 'pm667_down'.tr, 'down',
+                            i == _shown.length - 1 ? null : () => _move(i, i + 1)),
+                        const SizedBox(width: 4),
+                      ],
+                      PawSwitch667(
+                        key: ValueKey<String>('rail_switch_$id'),
+                        on: shown,
+                        label: spec.label,
+                        onTap: () => _toggle(id, !shown),
                       ),
-                    ),
-                    Switch.adaptive(
-                      key: ValueKey<String>('rail_switch_$id'),
-                      value: shown,
-                      activeThumbColor: Colors.white,
-                      activeTrackColor: spec.color,
-                      inactiveThumbColor: Colors.white,
-                      inactiveTrackColor:
-                          PawMapTheme.accent.withValues(alpha: 0.35),
-                      onChanged: (v) {
-                        setState(() {
-                          if (v) {
-                            _hidden.remove(id);
-                            _shown.add(id);
-                          } else {
-                            _shown.remove(id);
-                            _hidden.insert(0, id);
-                          }
-                        });
-                        _emit();
-                      },
-                    ),
-                  ],
+                    ]),
+                    const SizedBox(height: 5),
+                    // v601 — l'explication entière, jamais coupée.
+                    Text(spec.help,
+                        style: PawChrome667.text(dark, 12,
+                            color: PawChrome667.sub(dark), height: 1.4)),
+                  ]),
                 ),
               );
               return RepaintBoundary(
                 key: ValueKey<String>('rail_row_$id'),
                 child: shown
-                    ? ReorderableDelayedDragStartListener(
-                        index: i,
-                        child: row,
-                      )
+                    ? ReorderableDelayedDragStartListener(index: i, child: row)
                     : row,
               );
             },
           ),
         ),
         Padding(
-          padding: EdgeInsets.fromLTRB(18.w, 4.h, 18.w, 14.h),
-          child: PawSignatureButton(
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 14),
+          child: PawAct667(
             key: const ValueKey<String>('rail_reset'),
-            kind: PawButtonKind.secondary,
             label: 'pawmap_rail_reset'.tr,
-            icon: Icons.restart_alt_rounded,
+            icon: PawLine667.refresh,
             color: PawMapTheme.accent,
+            outlined: true,
             onTap: () {
               setState(() {
                 _shown = List<String>.from(_defaultOrder);

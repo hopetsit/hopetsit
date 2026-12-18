@@ -271,12 +271,18 @@ void main() {
       await tester.pumpWidget(lotdApp(guestHome649()));
       await lotdSettle(tester);
       expect(find.byType(Need649Screen), findsOneWidget);
-      expect(find.text('De quoi as-tu besoin ?'), findsOneWidget);
+      // 667 (maquette « Début V5 ») — le titre est sur deux lignes de couleurs
+      // différentes ; la connexion est la pilule du haut.
+      expect(find.byKey(const Key('need649_title')), findsOneWidget);
+      expect(find.text('De quoi'), findsOneWidget);
+      expect(find.text('as-tu besoin ?'), findsOneWidget);
+      expect(find.byKey(const Key('need667_publish')), findsOneWidget);
       for (final s in kServices649) {
         expect(find.byKey(Key('need649_svc_$s')), findsOneWidget);
       }
-      expect(find.text('Je suis gardien ou promeneur'), findsOneWidget);
-      expect(find.text("J'ai déjà un compte"), findsOneWidget);
+      expect(find.textContaining('Je suis gardien ou promeneur'), findsOneWidget);
+      expect(find.byKey(const Key('need649_login')), findsOneWidget);
+      expect(find.text('Connexion'), findsOneWidget);
       expect(find.text("Découvrir l'app d'abord"), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
@@ -704,20 +710,23 @@ void main() {
   });
   // 649 (ordre de Daniel du 29/11, soir) — écran d'accueil sans compte : la
   // tuile « Invité » est remplacée par « Publier ma demande ».
-  group('accueil sans compte : tuile « Publier ma demande »', () {
-    testWidgets('la tuile remplace « Invité » et ouvre le formulaire court', (tester) async {
+  // 667 (Daniel, 17/12) — « je pense pas que c'est nécessaire » : la tuile
+  // « Publier ma demande, sans compte » est retirée ; le bouton du premier
+  // écran reste et mène au même formulaire court.
+  group('accueil sans compte : plus de tuile « sans compte »', () {
+    testWidgets('les trois profils restent, « sans compte » a disparu', (tester) async {
       lotdPhone(tester);
       await tester.pumpWidget(lotdApp(const GuestLandingScreen()));
       await lotdSettle(tester, frames: 12);
       await tester.pump(const Duration(seconds: 2));
       expect(find.text('Invité'), findsNothing);
-      expect(find.text('Publier ma demande'), findsOneWidget);
-      expect(find.text('Sans compte, en 1 minute.'), findsOneWidget);
-      await tester.ensureVisible(find.text('Publier ma demande'));
-      await tester.tap(find.text('Publier ma demande'));
-      await lotdSettle(tester, frames: 12);
-      expect(find.byType(QuickRequest649Screen), findsOneWidget);
-      expect(find.byKey(const Key('need649_form')), findsOneWidget);
+      expect(find.text('Publier ma demande'), findsNothing);
+      expect(find.text('Sans compte, en 1 minute.'), findsNothing);
+      expect(find.textContaining('sans compte'), findsNothing);
+      // 667 (maquette « Début V5 ») — les trois profils, dits en clair.
+      expect(find.text('Trouver de l’aide'), findsOneWidget);
+      expect(find.text('Être gardien'), findsOneWidget);
+      expect(find.text('Être promeneur'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await _finish(tester);
     });
@@ -738,7 +747,7 @@ void main() {
             locale: Locale(l), brightness: l == 'fr' ? Brightness.dark : Brightness.light));
         await lotdSettle(tester, frames: 12);
         await tester.pump(const Duration(seconds: 2));
-        expect(find.text(need649I18n[l]!['need649_publish']!), findsOneWidget, reason: l);
+        expect(find.text(need649I18n[l]!['need649_tile_sub']!), findsNothing, reason: l);
         expect(tester.takeException(), isNull, reason: l);
       }
       await _finish(tester);

@@ -20,6 +20,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:hopetsit/views/shared/widgets/home667_kit.dart' show HomeArt667, Art667;
+import 'package:hopetsit/widgets/ui661.dart' show Primary661, Secondary661;
 import 'package:hopetsit/views/profile/widgets/my_profiles_card.dart';
 import 'package:hopetsit/views/shared/pet_sheet655.dart';
 import 'package:hopetsit/utils/storage_keys.dart';
@@ -140,6 +142,12 @@ Future<void> _open(
 
 /// Le dégradé du bouton « Partager ».
 LinearGradient? _shareGradient(WidgetTester tester) {
+  // 667 — « Partager » = bouton principal du kit (Primary661) : son dégradé est
+  // porté par la boîte décorée du bouton.
+  for (final Element e in find.descendant(of: _k('neo607_home_share'), matching: find.byType(AnimatedContainer)).evaluate()) {
+    final Decoration? d = (e.widget as AnimatedContainer).decoration;
+    if (d is BoxDecoration && d.gradient is LinearGradient) return d.gradient as LinearGradient;
+  }
   final Finder ink = find.descendant(of: _k('neo607_home_share'), matching: find.byType(Ink));
   if (ink.evaluate().isEmpty) return null;
   final Decoration? d = tester.widget<Ink>(ink.first).decoration;
@@ -218,9 +226,10 @@ void main() {
         // 641 — silhouette du bandeau pour les DEUX rôles (gardien : chien et
         // chat ; promeneur : chien en laisse). Patte en filigrane : promeneur seul.
         expect(_k('home640_status_deco'), findsOneWidget);
+        // 667 (maquettes v2) — le dessin du rôle dans sa case crème.
         expect(
-          tester.widget<HomeSilhouette640>(_k('home640_status_deco')).deco,
-          walker ? HomeDeco640.dogOnLeash : HomeDeco640.dogAndCat,
+          tester.widget<HomeArt667>(find.descendant(of: _k('home640_status_deco'), matching: find.byType(HomeArt667))).art,
+          walker ? Art667.promeneur : Art667.chienChat,
         );
         // 661 (PAM, 2e passe — en-tête allégé) : plus de patte en filigrane,
         // pour aucun rôle ; la fusée et la cloche reçoivent toujours le tap.
@@ -235,9 +244,9 @@ void main() {
         final LinearGradient? g = _shareGradient(tester);
         expect(g, isNotNull);
         expect(g!.colors, <Color>[tokens.heroStart, tokens.heroEnd]);
-        final Iterable<PillButton3110> pills = tester.widgetList<PillButton3110>(find.byType(PillButton3110));
-        expect(pills.where((p) => p.filled).length, 1);
-        expect(pills.where((p) => !p.filled).length, greaterThanOrEqualTo(1));
+        // 667 — « Partager » plein (Primary661), « Affiche QR » pâle (Secondary661).
+        expect(find.descendant(of: find.byType(BringClientsCard3110), matching: find.byType(Primary661)), findsOneWidget);
+        expect(find.descendant(of: find.byType(BringClientsCard3110), matching: find.byType(Secondary661)), findsOneWidget);
 
         // 3. Rayon : curseur et valeur inchangés.
         expect(_k('around_me_radius_slider'), findsOneWidget);

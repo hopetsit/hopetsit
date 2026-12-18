@@ -12,7 +12,7 @@ import 'package:hopetsit/views/booking/widgets/booking_ui_kit.dart';
 import 'package:hopetsit/views/booking/widgets/booking_when655.dart';
 
 BookingModel _b({String date = '2026-12-25T10:00:00Z', String? end = '2026-12-28T10:00:00Z',
-        String status = 'agreed', String pay = 'pending', String slot = '15:00'}) =>
+        String status = 'agreed', String pay = 'pending', String slot = '15:00', int? days}) =>
     BookingModel.fromJson(<String, dynamic>{
       'id': 'b1',
       'status': status,
@@ -22,6 +22,7 @@ BookingModel _b({String date = '2026-12-25T10:00:00Z', String? end = '2026-12-28
       'date': date,
       if (end != null) 'endDate': end,
       'timeSlot': slot,
+      if (days != null) 'pricing': <String, dynamic>{'totalDays': days, 'totalPrice': 84, 'currency': 'EUR'},
       'owner': <String, dynamic>{},
       'sitter': <String, dynamic>{'id': 's1', 'name': 'Nora Lambert'},
       'createdAt': '2026-12-05T10:00:00Z',
@@ -38,12 +39,15 @@ void main() {
     Get.locale = const Locale('fr', 'FR');
   });
 
-  test('garde de 4 jours : toute la garde, pas de créneau', () {
-    final b = _b();
+  test('garde de plusieurs jours : toute la garde, pas de créneau', () {
+    final b = _b(days: 3);
     expect(bookingMultiDay655(b), isTrue);
-    expect(bookingDays655(b), 4);
-    expect(bookingWhen655(b), '25 → 28 déc. · 4 jours');
+    // 667 (Daniel, « 2 jours partout ») — le nombre du SERVEUR, jamais recompté.
+    expect(bookingDays655(b), 3);
+    expect(bookingWhen655(b), '25 → 28 déc. · 3 jours');
     expect(bookingShowsSlot655(b), isFalse);
+    expect(bookingDays655(_b()), isNull);
+    expect(bookingWhen655(_b()), '25 → 28 déc.', reason: 'serveur muet : les dates, aucun nombre');
   });
 
   test('un seul jour : date et créneau comme avant', () {

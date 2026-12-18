@@ -11,6 +11,7 @@
 // /posts/requests/nearby, `limitKm` dans un refus TOO_FAR ; réglage
 // APPLY_MAX_KM, 250 km par défaut) ; l'app la retient sur l'appareil et s'en
 // sert partout via [applyMaxKm663]. Tant que le serveur n'a rien dit : 250.
+import 'package:hopetsit/utils/units657.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:hopetsit/data/network/api_exception.dart';
@@ -150,13 +151,15 @@ String tooFarKmText663(double km, {String? lang}) {
   final String l = lang ?? Get.locale?.languageCode ?? 'fr';
   final String max = tooFarKmText663(t.limitKm ?? applyMaxKm663(), lang: l);
   final String title = f('pm663_too_far_title');
+  // 667 (ZOE) — miles pour un compte US en anglais, comme partout (Units657).
+  String u(String s) => l.toLowerCase().startsWith('en') ? Units657.text(s) : s;
   if (t.km == null) {
-    return (title: title, message: f('pm663_too_far_body_nokm').replaceAll('{max}', max));
+    return (title: title, message: u(f('pm663_too_far_body_nokm').replaceAll('{max}', max)));
   }
   return (
     title: title,
-    message: f('pm663_too_far_body')
+    message: u(f('pm663_too_far_body')
         .replaceAll('{km}', tooFarKmText663(t.km!, lang: l))
-        .replaceAll('{max}', max),
+        .replaceAll('{max}', max)),
   );
 }

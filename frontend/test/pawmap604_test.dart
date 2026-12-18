@@ -142,16 +142,14 @@ void main() {
   });
 
   // ── 1. Pilule Direct revenue ──────────────────────────────────────────
-  test('pilule Direct en haut à gauche + drapeau Balade, mêmes mesures', () {
+  test('pilule Direct en haut à gauche, juste sous l\'en-tête (667)', () {
     final src = File('lib/views/map/paw_map_screen.dart').readAsStringSync();
-    final header = src.indexOf('_fading(_buildFloatingHeader())');
-    final pill = src.indexOf('PawMapDirectPill(', header);
-    expect(header, greaterThan(0));
-    expect(pill, greaterThan(header));
-    expect(pill - header, lessThan(2500), reason: 'juste sous l\'en-tête');
-    expect(src.contains("ValueKey<String>('pawmap_walk_btn')"), isTrue);
-    // Les 3 replis de hauteur réservent la pilule (≈ 42) : rien ne se superpose.
-    expect('(pawMapShowsDirectPill(_role) ? 42.h : 0)'.allMatches(src).length, 3);
+    final row = src.indexOf('Widget _buildTopRow667()');
+    expect(row, greaterThan(0));
+    final pill = src.indexOf('PawMapDirectPill(', src.indexOf('PawMapTopBar667('));
+    expect(pill, greaterThan(0));
+    // La hauteur réservée est MESURÉE (PawChromeLayout667), plus écrite en dur.
+    expect(src.contains('PawChromeLayout667'), isTrue);
   });
 
   // ── 3. Arrêts ─────────────────────────────────────────────────────────

@@ -40,6 +40,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/widgets/paw_pattern_background.dart' show PawPatternPainter;
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter/services.dart';
@@ -129,7 +130,13 @@ class PawButton extends StatefulWidget {
     this.child,
     this.semanticLabel,
     this.haptic = true,
+    this.pill667 = false,
   });
+
+  /// 667 — habillage du nouveau design (maquettes du 16/12) : pilule, dégradé
+  /// 135° du rôle, icône simple au lieu du disque blanc. Comportement identique.
+  /// Faux (défaut) = rendu d'avant, inchangé.
+  final bool pill667;
 
   final String label;
 
@@ -299,7 +306,9 @@ class _PawButtonState extends State<PawButton> with TickerProviderStateMixin {
             : widget.compact
                 ? 44.h
                 : (primary ? 56.h : 48.h));
-    final double radius = widget.compact ? 14.r : (primary ? 18.r : 16.r);
+    final bool pill = widget.pill667;
+    final double radius =
+        pill ? 29 : widget.compact ? 14.r : (primary ? 18.r : 16.r);
     // Désactivé : teinte du rôle PÂLE et PLEINE, texte dans le foncé.
     final Color paleFill = AppColors.wash(base, 0.22);
     final Color lightOnDark = Color.lerp(base, Colors.white, 0.28)!;
@@ -308,7 +317,7 @@ class _PawButtonState extends State<PawButton> with TickerProviderStateMixin {
             ? (isDark ? lightOnDark : dark)
             : primary
                 ? (active ? Colors.white : dark)
-                : (isDark ? lightOnDark : dark));
+                : (active ? D667.onTint(context, base) : (isDark ? lightOnDark : dark)));
     final Color discIconColor =
         widget.textColor != null && widget.kind == PawButtonKind.product
             ? widget.textColor!
@@ -321,28 +330,28 @@ class _PawButtonState extends State<PawButton> with TickerProviderStateMixin {
       if (widget.icon == null && !loading && !_done) return const SizedBox.shrink();
       final Widget inner = loading
           ? Padding(
-              padding: EdgeInsets.all(primary ? 8.w : 6.w),
+              padding: EdgeInsets.all(pill ? 1 : primary ? 8.w : 6.w),
               child: CircularProgressIndicator(
                 strokeWidth: 2.2,
-                color: primary ? discIconColor : fg,
+                color: primary && !pill ? discIconColor : fg,
               ),
             )
           : _done
               ? PawIconWidget(PawIcon.check,
                   size: iconSize + 3,
-                  color: primary ? discIconColor : fg,
+                  color: primary && !pill ? discIconColor : fg,
                   fill: Colors.transparent)
               : Center(
                   child: pawIconAny(widget.icon,
                       size: iconSize,
-                      color: primary ? discIconColor : fg,
-                      fill: primary
+                      color: primary && !pill ? discIconColor : fg,
+                      fill: primary && !pill
                           ? discIconColor.withValues(alpha: 0.18)
                           : fg.withValues(alpha: 0.18)),
                 );
-      if (link) {
+      if (link || pill) {
         return Padding(
-          padding: EdgeInsets.only(right: 6.w),
+          padding: EdgeInsets.only(right: pill ? 8 : 6.w),
           child: SizedBox(width: iconSize + 2, height: iconSize + 2, child: inner),
         );
       }
@@ -389,7 +398,9 @@ class _PawButtonState extends State<PawButton> with TickerProviderStateMixin {
                 begin: Alignment.centerLeft,
                 end: Alignment.centerRight,
               )
-            : pawRoleGradient(base);
+            : pill
+                ? D667.of(base).gradient
+                : pawRoleGradient(base);
 
     final Decoration deco = link
         ? const BoxDecoration()
@@ -408,15 +419,13 @@ class _PawButtonState extends State<PawButton> with TickerProviderStateMixin {
                       ]
                     : null,
               )
+            // 667 (maquettes v2) — secondaire = pilule pâle PLEINE de la
+            // couleur du profil, sans contour (même langage que l'accueil).
             : BoxDecoration(
                 color: active
-                    ? (isDark ? AppColors.cardDarkForRole() : Colors.white)
+                    ? D667.tint(context, base)
                     : paleFill.withValues(alpha: isDark ? 0.35 : 1),
                 borderRadius: BorderRadius.circular(radius),
-                border: Border.all(
-                  color: active ? (isDark ? lightOnDark : base) : paleFill,
-                  width: 1.5,
-                ),
               );
 
     Widget box = Container(

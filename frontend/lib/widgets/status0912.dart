@@ -30,6 +30,7 @@ import 'package:hopetsit/models/booking_model.dart';
 import 'package:hopetsit/views/booking/widgets/booking_hub0812.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/paw_pattern_background.dart';
 import 'package:hopetsit/widgets/ui661.dart';
@@ -335,10 +336,20 @@ String paidHomeCtaKey0912(BookingModel b, {required bool isOwner, DateTime? now}
   }
 }
 
+/// 667 — l'animal a été remis (ou rendu) : « Réservation confirmée » n'a plus
+/// lieu d'être, les étapes suivantes ont leurs propres cartes.
+const Set<String> kPickedUpStates667 = <String>{
+  'in_progress', 'awaiting_confirmation', 'confirmed', 'disputed', 'refunded',
+};
+
 /// Réservations payées à montrer sur l'accueil : celles dont le code est
 /// disponible maintenant (en premier, même au-delà de 24 h), puis celles
 /// payées depuis moins de [maxAgeMs]. Fermer la carte du code n'efface pas
 /// celle du paiement et inversement (`code_<id>` / `<id>`).
+///
+/// 667 (Daniel, 14/12 : « réservation confirmée, je la reçois à la fin de
+/// tout ») — la carte s'arrête dès que l'animal est remis : le statut principal
+/// reste « payée » jusqu'au bout, c'est `confirmationStatus` qui dit l'étape.
 List<BookingModel> paidCards0912(
   Iterable<BookingModel> bookings, {
   required bool isOwner,
@@ -353,6 +364,7 @@ List<BookingModel> paidCards0912(
     final pay = (b.paymentStatus ?? '').toLowerCase();
     final st = b.status.toLowerCase();
     if (pay != 'paid' || st == 'completed') continue;
+    if (kPickedUpStates667.contains(b.confirmationStatus.toLowerCase())) continue;
     if (codePanelFor0912(b, isOwner: isOwner, now: now) != CodePanel0912.none) {
       if (!dismissed.contains('code_${b.id}')) codeFirst.add(b);
       continue;
@@ -656,33 +668,40 @@ class G662 {
       HSLColor.fromAHSL(1, HSLColor.fromColor(accent).hue, s, l).toColor();
 
   /// Fond de page : pâle du profil (vert / bleu / orangé), jamais beige-gris.
-  static Color bg(BuildContext c, {Color? accent}) =>
-      _d(c) ? toneAt(_a(accent), 0.45, 0.08) : AppColors.pageFor(_a(accent));
+  static Color bg(BuildContext c, {Color? accent}) => Scope667.on(c)
+      ? D667.page(c) // 667 — crème sur les accueils et le récapitulatif
+      : _d(c) ? toneAt(_a(accent), 0.45, 0.08) : AppColors.pageFor(_a(accent));
 
   /// Surface d'une carte / feuille : le plus pâle du profil (clair), foncé
   /// teinté (sombre). Écart des canaux ≥ 14 : jamais un blanc ni un beige.
-  static Color surface(BuildContext c, {Color? accent}) =>
-      _d(c) ? toneAt(_a(accent), 0.40, 0.12) : AppColors.cardFor(_a(accent));
+  static Color surface(BuildContext c, {Color? accent}) => Scope667.on(c)
+      ? D667.card(c)
+      : _d(c) ? toneAt(_a(accent), 0.40, 0.12) : AppColors.cardFor(_a(accent));
 
   /// Filet 1 px, séparateurs.
-  static Color line(BuildContext c, {Color? accent}) =>
-      _d(c) ? toneAt(_a(accent), 0.30, 0.25) : AppColors.wash(_a(accent), 0.26);
+  static Color line(BuildContext c, {Color? accent}) => Scope667.on(c)
+      ? D667.line(c, _a(accent))
+      : _d(c) ? toneAt(_a(accent), 0.30, 0.25) : AppColors.wash(_a(accent), 0.26);
 
   /// Fond d'une pastille / puce au repos.
-  static Color quiet(BuildContext c, {Color? accent}) =>
-      _d(c) ? toneAt(_a(accent), 0.40, 0.17) : AppColors.wash(_a(accent), 0.15);
+  static Color quiet(BuildContext c, {Color? accent}) => Scope667.on(c)
+      ? D667.tint(c, _a(accent))
+      : _d(c) ? toneAt(_a(accent), 0.40, 0.17) : AppColors.wash(_a(accent), 0.15);
 
   /// Texte secondaire : encre teintée du profil.
-  static Color soft(BuildContext c, {Color? accent}) =>
-      _d(c) ? toneAt(_a(accent), 0.30, 0.76) : toneAt(_a(accent), 0.30, 0.32);
+  static Color soft(BuildContext c, {Color? accent}) => Scope667.on(c)
+      ? D667.soft(c)
+      : _d(c) ? toneAt(_a(accent), 0.30, 0.76) : toneAt(_a(accent), 0.30, 0.32);
 
   /// Légendes, icônes discrètes.
-  static Color muted(BuildContext c, {Color? accent}) =>
-      _d(c) ? toneAt(_a(accent), 0.28, 0.64) : toneAt(_a(accent), 0.28, 0.44);
+  static Color muted(BuildContext c, {Color? accent}) => Scope667.on(c)
+      ? D667.soft(c)
+      : _d(c) ? toneAt(_a(accent), 0.28, 0.64) : toneAt(_a(accent), 0.28, 0.44);
 
   /// Texte foncé du profil (pastilles, liens forts).
-  static Color deep(BuildContext c, {Color? accent}) =>
-      _d(c) ? toneAt(_a(accent), 0.62, 0.80) : toneAt(_a(accent), 0.70, 0.24);
+  static Color deep(BuildContext c, {Color? accent}) => Scope667.on(c)
+      ? D667.onTint(c, _a(accent))
+      : _d(c) ? toneAt(_a(accent), 0.62, 0.80) : toneAt(_a(accent), 0.70, 0.24);
 
   /// Contour d'un bouton secondaire : la couleur du profil.
   static Color outline(BuildContext c, {Color? accent}) =>
@@ -741,7 +760,8 @@ class Card662 extends StatelessWidget {
         onTap: onTap,
         padding: padding,
         color: color ?? G662.surface(context, accent: accent),
-        borderColor: borderColor ?? G662.line(context, accent: accent),
+        borderColor: borderColor, // 667 — plus de contour : ombre douce du kit
+        accent: accent,
         child: child,
       );
 }

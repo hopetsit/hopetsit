@@ -9,11 +9,11 @@ const Map<String, Map<String, String>> postal2310I18n =
     'postal2310_label': 'Postal code',
     'postal2310_hint': 'e.g. 75011',
     'postal2310_help_signup':
-        'It places your account in your neighbourhood, not in the city centre.',
+        'It places your account in your neighborhood, not in the city center.',
     'postal2310_help_profile':
-        'Your spot on the PawMap follows your postal code, not the city centre.',
+        'Your spot on the PawMap follows your postal code, not the city center.',
     'postal2310_help_request':
-        'Without a precise GPS position, your postal code places your request in your neighbourhood.',
+        'Without a precise GPS position, your postal code places your request in your neighborhood.',
     'postal2310_required': 'Enter your postal code (3 to 10 characters).',
     'postal2310_moved': 'Your spot on the PawMap has been moved.',
   },

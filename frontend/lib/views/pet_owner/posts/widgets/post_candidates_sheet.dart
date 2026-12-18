@@ -1,3 +1,4 @@
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/utils/slot_display663.dart';
 import 'package:hopetsit/utils/units657.dart';
 import 'package:hopetsit/views/shared/pet_sheet655.dart';
@@ -10,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/nbsp655.dart';
 import 'package:hopetsit/utils/slot663.dart';
 
 import 'package:hopetsit/controllers/applications_controller.dart';
@@ -49,6 +51,7 @@ import 'package:hopetsit/controllers/ret655_controller.dart';
 import 'package:hopetsit/utils/ret655.dart';
 import 'package:hopetsit/widgets/ret655_widgets.dart';
 import 'package:hopetsit/services/app_log655.dart';
+import 'package:hopetsit/utils/de_nom667.dart';
 
 /// v23.1 — B5 : bottom sheet listing every pending candidate for one of the
 /// owner's posts. The owner can choose one (auto-rejects the others on the
@@ -72,6 +75,7 @@ class PostCandidatesSheet {
     // sur « Payer maintenant » (réservation « payer plus tard »).
     final Object? closed = await showModalBottomSheet<Object>(
       context: context,
+      barrierColor: D667.veilOf(context), // 667 — voile brun
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
@@ -99,7 +103,14 @@ class PostCandidatesSheet {
                   : const <ApplicationModel>[],
               postId);
       if (id != null) {
-        await openBookingPay661(id, closed.total);
+        // 667 — le moyen choisi sur le récapitulatif suit jusqu'à la page de
+        // paiement (lu une seule fois par l'écran de paiement).
+        Pay667.hold(closed.method667);
+        try {
+          await openBookingPay661(id, closed.total);
+        } finally {
+          Pay667.take();
+        }
       } else {
         unawaited(DeepLinkService.instance.openRoute('/bookings'));
       }
@@ -167,8 +178,8 @@ Future<void> Function(String bookingId) openBookingPayment628 =
 /// total qu'il a validé (s'il diffère du montant réel, la feuille « Le total a
 /// changé » redemande son accord avant la page carte). Remplaçable en test.
 Future<void> Function(String bookingId, double agreedTotal) openBookingPay661 =
-    (bookingId, agreedTotal) =>
-        DeepLinkService.instance.openBookingPayment628(bookingId, autoPayTotal661: agreedTotal);
+    (bookingId, agreedTotal) => DeepLinkService.instance
+        .openBookingPayment628(bookingId, autoPayTotal661: agreedTotal, payMethod667: Pay667.take());
 
 /// 624 (ADA) — repère « le propriétaire a ouvert ses candidats » : envoyé
 /// sans attendre, toutes les erreurs ignorées (le serveur répond 204).
@@ -362,7 +373,7 @@ Future<bool?> _showModernConfirm({
     context: context,
     barrierDismissible: true,
     // 662 — voile teinté (encre du profil), jamais noir translucide (= gris).
-    barrierColor: AppColors.shadowInkForRole().withValues(alpha: dark ? 0.62 : 0.42),
+    barrierColor: D667.veilOf(context), // 667 — voile brun
     builder: (dialogCtx) => Dialog(
       backgroundColor: Colors.transparent,
       elevation: 0,
@@ -1043,7 +1054,7 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
       tone: ActionTone.danger,
       title: 'candidates_reject_dialog_title'.tr,
       message:
-          'candidates_reject_dialog_message'.trParams({'name': app.sitter.name}),
+          'candidates_reject_dialog_message'.trParamsNom667({'name': app.sitter.name}),
       confirmLabel: 'common_reject'.tr,
       destructive: true,
     );
@@ -1936,7 +1947,7 @@ class _CandidateCard extends StatelessWidget {
       return KeyedSubtree(
         key: Key('cand661_pitch_full_${app.id}'),
         child: Text(
-          pitch.invite ? pitch.text : '« ${pitch.text} »',
+          pitch.invite ? pitch.text : quote667(pitch.text, Get.locale?.languageCode), // 667 — guillemets de la langue
           style: pitch.invite
               ? T661.secondary(context).copyWith(fontStyle: FontStyle.italic)
               : T661.body(context).copyWith(fontSize: 14, height: 1.35),
@@ -2064,7 +2075,11 @@ class _CandidateCard extends StatelessWidget {
                             key: Key('c1011_vehicle_${app.id}'),
                             accent: role,
                           ),
-                        if (highlighted)
+                        // 667 (BOB, point 7) — « Nouveau » à côté d'une note
+                        // « ★ 4,9 » se lisait « nouveau membre » : la pastille
+                        // n'apparaît plus quand la personne a déjà une note (le
+                        // cadre de la carte dit déjà qu'elle vient d'arriver).
+                        if (highlighted && !(app.sitter.rating > 0))
                           // 661 (PAM, 2e passe) — « Nouveau » en pastille
                           // neutre (plus de rose).
                           _chip(context, 'cand2610_c1610_new'.tr, null,
@@ -2216,7 +2231,7 @@ class _CandidateCard extends StatelessWidget {
           ] else if (!Cand661Flags.on && app.description.trim().isNotEmpty) ...[
             SizedBox(height: 8.h),
             InterText(
-              text: '« ${app.description.trim()} »',
+              text: quote667(app.description, Get.locale?.languageCode), // 667 — guillemets de la langue
               fontSize: 12.5.sp,
               height: 1.35,
               color: AppColors.textPrimary(context),

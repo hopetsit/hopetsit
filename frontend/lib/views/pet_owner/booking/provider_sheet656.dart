@@ -1,3 +1,5 @@
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/booking/widgets/booking667_kit.dart' show ResaSheetHandle667;
 // 656 (point 16 — Daniel, 06/12/2026) : « dans Réservations, si j'appuie sur
 // la photo de profil du gardien ou du promeneur que j'ai déjà payé, ça me
 // donne la possibilité de le recontacter, de l'ajouter en favoris et de le
@@ -69,13 +71,15 @@ Future<void> showBookingProviderSheet656(
   if (!bookingProviderSheetAvailable656(booking)) return;
   await showModalBottomSheet<void>(
     context: context,
+    barrierColor: D667.veilOf(context), // 667 — voile brun
     useSafeArea: true,
     isScrollControlled: true,
-    backgroundColor: AppColors.card(context),
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(28.r)),
+    // 667 — feuille crème des accueils v2 (coins hauts 32).
+    backgroundColor: D667.card(context),
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(D667.rSheet)),
     ),
-    builder: (BuildContext ctx) => ProviderSheet656(booking: booking),
+    builder: (BuildContext ctx) => Scope667(child: ProviderSheet656(booking: booking)),
   );
 }
 
@@ -204,16 +208,7 @@ class _ProviderSheet656State extends State<ProviderSheet656> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Center(
-            child: Container(
-              width: 40.w,
-              height: 4.h,
-              decoration: BoxDecoration(
-                color: AppColors.divider(context),
-                borderRadius: BorderRadius.circular(2.r),
-              ),
-            ),
-          ),
+          ResaSheetHandle667(accent: AppColors.activeRoleAccent()),
           SizedBox(height: 16.h),
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,

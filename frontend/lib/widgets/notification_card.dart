@@ -24,6 +24,7 @@ import 'package:hopetsit/controllers/applications_controller.dart';
 import 'package:hopetsit/controllers/friend_controller.dart';
 import 'package:hopetsit/models/app_notification_model.dart';
 import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/utils/ux651.dart';
 import 'package:hopetsit/widgets/action_banner_kit.dart';
 import 'package:hopetsit/widgets/app_text.dart';
@@ -344,16 +345,16 @@ class _NotificationCardState extends State<NotificationCard> {
 
   @override
   Widget build(BuildContext context) {
-    final accent = _accentForType(notification.type);
+    // 667 (lot A) — maquette « notif » : une seule couleur, celle du profil
+    // (carte crème, case teintée, heure à l'accent). La couleur de la
+    // catégorie ne colore plus que la petite icône du sujet.
+    final Color typeAccent = _accentForType(notification.type);
+    final Color accent = AppColors.activeRoleAccent();
     final unread = widget.showAsNew ?? notification.isUnread;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final radius = BorderRadius.circular(18.r);
+    final radius = BorderRadius.circular(22);
 
-    // Fond : la surface du thème, très légèrement teintée de la couleur de
-    // la catégorie quand la notification n'est pas lue.
-    final background = unread
-        ? AppColors.softTint(accent, dark ? 0.14 : 0.09)
-        : AppColors.card(context);
+    // Fond : la carte crème ; teinte pâle opaque du profil quand c'est nouveau.
+    final background = unread ? D667.tint(context, accent) : D667.card(context);
 
     return Material(
       color: Colors.transparent,
@@ -364,11 +365,9 @@ class _NotificationCardState extends State<NotificationCard> {
           decoration: BoxDecoration(
             color: background,
             borderRadius: radius,
-            boxShadow: AppColors.cardShadow(context),
+            boxShadow: D667.cardShadow(context, accent),
             border: Border.all(
-              color: unread
-                  ? accent.withValues(alpha: dark ? 0.42 : 0.28)
-                  : AppColors.divider(context),
+              color: unread ? D667.slot(context, accent) : D667.line(context, accent),
               width: 1,
             ),
           ),
@@ -386,14 +385,14 @@ class _NotificationCardState extends State<NotificationCard> {
                       width: 7.w,
                       height: 7.w,
                       decoration: BoxDecoration(
-                        color: unread ? accent : Colors.transparent,
+                        color: unread ? D667.accent(context, accent) : Colors.transparent,
                         shape: BoxShape.circle,
                       ),
                     ),
                   ),
                 ),
                 // 664 — la même patte que la bannière et que la barre d'état Android ; l'icône du sujet (candidature,
-                // paiement, message…) reste en petit, en bas à droite.
+                // paiement, message…) reste en petit, en bas à droite. 667 : case teintée comme la maquette.
                 SizedBox(
                   width: 48.w,
                   height: 48.w,
@@ -405,11 +404,11 @@ class _NotificationCardState extends State<NotificationCard> {
                         width: 44.w,
                         height: 44.w,
                         decoration: BoxDecoration(
-                          color: accent,
-                          borderRadius: BorderRadius.circular(13.r),
+                          color: unread ? D667.card(context) : D667.tint(context, accent),
+                          borderRadius: BorderRadius.circular(14.r),
                         ),
                         alignment: Alignment.center,
-                        child: PawGlyph664(color: Colors.white, size: 27.w),
+                        child: PawGlyph664(color: D667.onTint(context, accent), size: 27.w),
                       ),
                       Positioned(
                         right: 0,
@@ -418,12 +417,13 @@ class _NotificationCardState extends State<NotificationCard> {
                           width: 21.w,
                           height: 21.w,
                           decoration: BoxDecoration(
-                            color: AppColors.card(context),
+                            color: D667.card(context),
                             shape: BoxShape.circle,
-                            border: Border.all(color: accent.withValues(alpha: 0.35)),
+                            border: Border.all(color: D667.line(context, typeAccent)),
                           ),
                           alignment: Alignment.center,
-                          child: Icon(_iconForType(notification.type), color: accent, size: 12.5.sp),
+                          child: Icon(_iconForType(notification.type),
+                              color: D667.onTint(context, typeAccent), size: 12.5.sp),
                         ),
                       ),
                     ],
@@ -442,19 +442,19 @@ class _NotificationCardState extends State<NotificationCard> {
                               text: notification.title.isNotEmpty
                                   ? _localizedTitle(notification.title)
                                   : 'notifications_fallback_title'.tr,
-                              fontSize: 14.sp,
+                              fontSize: 14.5.sp,
                               fontWeight:
                                   unread ? FontWeight.w700 : FontWeight.w600,
-                              color: AppColors.textPrimary(context),
+                              color: D667.ink(context),
 // 646 — titre long lisible en entier
                             ),
                           ),
                           SizedBox(width: 8.w),
                           OneLine657(child: InterText(
                             text: _formatTime(notification.createdAt),
-                            fontSize: 11.sp,
-                            fontWeight: FontWeight.w500,
-                            color: AppColors.textSecondary(context),
+                            fontSize: 12.sp,
+                            fontWeight: FontWeight.w700,
+                            color: D667.accent(context, accent),
                             maxLines: 1,
                           )),
                         ],
@@ -475,7 +475,7 @@ class _NotificationCardState extends State<NotificationCard> {
                         text: _localizedBody(notification.body),
                         fontSize: 13.sp,
                         fontWeight: FontWeight.w400,
-                        color: AppColors.textSecondary(context),
+                        color: D667.soft(context),
                         // 646 — 3 lignes : « …écris ton prix par jour » était
                         // coupé à 2 lignes (ZOE, 25/11).
                         maxLines: 3,

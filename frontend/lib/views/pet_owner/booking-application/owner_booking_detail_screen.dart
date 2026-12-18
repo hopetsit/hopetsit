@@ -1,3 +1,8 @@
+import 'package:hopetsit/views/booking/widgets/booking_actions0812.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/booking/widgets/booking667_kit.dart' show ResaDetailBar667;
+import 'package:hopetsit/views/shared/widgets/home667_kit.dart' show HomeBackdrop667;
+import 'package:hopetsit/utils/units657.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:hopetsit/utils/ux651.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
@@ -23,7 +28,6 @@ import 'package:hopetsit/repositories/owner_repository.dart';
 import 'package:hopetsit/widgets/service_confirmation_card.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/widgets/submit_review_dialog.dart';
-import 'package:hopetsit/widgets/paw_pattern_background.dart';
 import 'package:hopetsit/services/live_map_service.dart';
 import 'package:hopetsit/utils/map_ui_state.dart';
 import 'package:hopetsit/views/map/pawmap_friend_focus.dart';
@@ -131,28 +135,13 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
     }
   }
 
+  /// 667 — la fenêtre « Retour de Rex » (règle du versement, puis le geste),
+  /// la même que dans Réservations.
   Future<void> _onOwnerConfirm() async {
-    setState(() => _serviceBusy = true);
-    try {
-      // v565 — « Confirmer le rendu » = /handover/confirm-return (repli
-      // /service/confirm si le backend n'est pas encore déployé).
-      await Get.find<OwnerRepository>().confirmReturn(bookingId: widget.booking.id);
-      if (!mounted) return;
-      setState(() => _confirmationStatus = 'confirmed');
-      CustomSnackbar.showSuccess(
-        title: 'service_confirmed_snack_title'.tr,
-        message: 'service_confirmed_snack_msg'.tr,
-      );
-      await _reloadDetail();
-    } catch (e) {
-      if (!mounted) return;
-      CustomSnackbar.showError(
-        title: 'common_error'.tr,
-        message: e.toString().replaceAll('ApiException:', '').trim(),
-      );
-    } finally {
-      if (mounted) setState(() => _serviceBusy = false);
-    }
+    final bool ok = await BookingActions0812.ownerReturn667(context, _liveBooking ?? widget.booking);
+    if (!mounted) return;
+    if (ok) setState(() => _confirmationStatus = 'confirmed');
+    await _reloadDetail();
   }
 
   Future<void> _onOwnerDispute() async {
@@ -291,24 +280,17 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
             paymentStatusLower == 'pending' ||
             paymentStatusLower == 'failed');
 
-    return Scaffold(
-      backgroundColor: AppColors.scaffold(context),
-      appBar: AppBar(
-        backgroundColor: AppColors.appBar(context),
-        elevation: 0,
-        scrolledUnderElevation: 0.5,
-        surfaceTintColor: Colors.transparent,
-        iconTheme: IconThemeData(color: AppColors.primaryColor),
-        leading: BackButton(onPressed: () => Navigator.of(context).pop()),
-        title: PoppinsText(
-          text: 'owner_booking_details_title'.tr,
-          fontSize: 18.sp,
-          fontWeight: FontWeight.w700,
-          color: AppColors.textPrimary(context),
-        ),
+    // 667 (Daniel 15/12 : « dans le même design ») — page crème à pattes
+    // (Scope667), barre du haut crème avec bouton rond de retour, titre Poppins.
+    return Scope667(
+      child: Scaffold(
+      backgroundColor: D667.page(context),
+      appBar: ResaDetailBar667(
+        title: 'owner_booking_details_title'.tr,
+        accent: AppColors.ownerAccent,
       ),
-      body: PawPatternBackground(
-          color: AppColors.activeRoleAccent(),
+      body: HomeBackdrop667(
+          accent: AppColors.ownerAccent,
           child: SafeArea(
         child: SingleChildScrollView(
           // v585 (lot D) — Samsung : SafeArea ne protège pas le bas → complément.
@@ -352,7 +334,7 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
                           : null,
                       child: CircleAvatar(onBackgroundImageError: (sitter.avatar.url.isNotEmpty) ? netImageOnError620 : null, 
                       radius: 28.r,
-                      backgroundColor: AppColors.grey300Color,
+                      backgroundColor: D667.slot(context, AppColors.ownerAccent), // 667 — jamais gris
                       backgroundImage: sitter.avatar.url.isNotEmpty
                           ? CachedNetworkImageProvider(sitter.avatar.url)
                           : null,
@@ -360,7 +342,7 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
                           ? Icon(
                               Icons.person,
                               size: 28.sp,
-                              color: AppColors.greyColor,
+                              color: D667.onTint(context, AppColors.ownerAccent), // 667 — jamais gris
                             )
                           : null,
                     ),
@@ -556,9 +538,8 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
                   category: '',
                   breed: '',
                   details:
-                      '${booking.petWeight.isNotEmpty ? "${booking.petWeight} kg" : ""}'
-                              '${booking.petHeight.isNotEmpty ? ", ${booking.petHeight} cm" : ""}'
-                          .replaceFirst(RegExp(r'^,\s*'), ''),
+                      // 667 — livres / pouces pour un compte US en anglais (Units657).
+                        Units657.petSize(booking.petWeight, booking.petHeight),
                   traits: '',
                   medication: '',
                   imageUrl: '',
@@ -571,10 +552,7 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
                       petName: pet.petName,
                       category: pet.category,
                       breed: pet.breed,
-                      details: [
-                        if (pet.weight.isNotEmpty) '${pet.weight} kg',
-                        if (pet.height.isNotEmpty) pet.height,
-                      ].join(', '),
+                      details: Units657.petSize(pet.weight, pet.height), // 667 — unités US + « cm » qui manquait
                       traits: pet.vaccination.isNotEmpty ? pet.vaccination : '',
                       medication: pet.medicationAllergies.isNotEmpty
                           ? 'owner_pet_needs_medication'.tr.replaceAll(
@@ -824,6 +802,7 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
         ),
       ),
         ),
+    ),
     );
   }
 
@@ -887,6 +866,7 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
             onTap: () {
               showDialog(
                 context: context,
+                barrierColor: D667.veilOf(context), // 667 — voile brun
                 builder: (ctx) => AlertDialog(
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16.r),
@@ -989,26 +969,34 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
                 ),
               );
             },
+            // 667 (essai iPhone, bouton rouge VIDE) — le fond était passé au
+            // rouge plein alors que l'icône et le libellé restaient rouges :
+            // rouge sur rouge, invisible. Rouge foncé plein, texte et icône
+            // BLANCS (contraste 5,6), et le geste écrit : « Annuler la
+            // réservation » (la ligne dessous dit si c'est gratuit).
             child: Container(
-              height: 48.h,
+              key: const ValueKey<String>('owner667_cancel_button'),
+              constraints: BoxConstraints(minHeight: 48.h),
+              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
               decoration: BoxDecoration(
-                color: AppColors.errorColor,
+                color: kDanger667,
                 borderRadius: BorderRadius.circular(24.r),
-                border: Border.all(color: AppColors.errorColor),
               ),
               alignment: Alignment.center,
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.cancel_outlined, color: AppColors.errorColor, size: 18.sp),
+                  Icon(Icons.event_busy_rounded, color: Colors.white, size: 18.sp),
                   SizedBox(width: 8.w),
-                  InterText(
-                    text: canFreeCancelation
-                        ? 'cancel_72h_free_button'.tr
-                        : 'cancel_72h_not_free_button'.tr,
-                    fontSize: 14.sp,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.errorColor,
+                  Flexible(
+                    child: InterText(
+                      text: 'owner_cancel_booking'.tr,
+                      fontSize: 14.sp,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                    ),
                   ),
                 ],
               ),
@@ -1063,7 +1051,7 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w500,
                 color: isPlaceholder
-                    ? AppColors.greyColor
+                    ? D667.soft(context) // 667 — brun discret, jamais gris
                     : AppColors.textPrimary(context),
               ),
             ],
@@ -1102,12 +1090,12 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
         children: [
           CircleAvatar(onBackgroundImageError: (imageUrl.isNotEmpty) ? netImageOnError620 : null, 
             radius: 32.r,
-            backgroundColor: AppColors.grey300Color,
+            backgroundColor: D667.slot(context, AppColors.ownerAccent), // 667 — jamais gris
             backgroundImage: imageUrl.isNotEmpty
                 ? CachedNetworkImageProvider(imageUrl)
                 : null,
             child: imageUrl.isEmpty
-                ? Icon(Icons.pets, size: 32.sp, color: AppColors.greyColor)
+                ? Icon(Icons.pets, size: 32.sp, color: D667.onTint(context, AppColors.ownerAccent))
                 : null,
           ),
           SizedBox(width: 14.w),
@@ -1163,7 +1151,7 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
           Icon(
             Icons.arrow_forward_ios,
             size: 14.sp,
-            color: AppColors.greyColor,
+            color: D667.soft(context), // 667 — jamais gris
           ),
         ],
       ),
@@ -1261,7 +1249,7 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
       case 'pending': return AppColors.amberText;
       case 'failed': return AppColors.errorColor;
       case 'refunded': return const Color(0xFF0F3083);
-      default: return AppColors.greyColor;
+      default: return const Color(0xFF6B3A26); // 667 — brun discret, jamais gris
     }
   }
 
@@ -1313,3 +1301,6 @@ bool ownerBookingBadgesSame663(String status, String paymentStatus) {
       (s == 'refunded' && (p == 'refunded' || p == 'refund')) ||
       (s == 'payment_failed' && p == 'failed');
 }
+
+/// 667 — rouge des boutons destructifs pleins : texte blanc lisible (5,6:1).
+const Color kDanger667 = Color(0xFFC62828);

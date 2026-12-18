@@ -10,6 +10,7 @@
 //  (c) v565 — dont on a une position en direct (le serveur a déjà appliqué les
 //      règles d'accès), avec l'état réel « actif / signal perdu · vu il y a X ».
 import 'package:flutter/material.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -23,7 +24,6 @@ import 'package:hopetsit/views/friends/tabs/friends_ui.dart';
 import 'package:hopetsit/views/profile/widgets/profile_ui_kit.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
-import 'package:hopetsit/widgets/dotted_invite_card.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/services/app_log655.dart';
 
@@ -101,14 +101,18 @@ class PeopleLiveScreen extends StatelessWidget {
               // v552 — porte de sortie : inviter quelqu'un à partager.
               footer: Padding(
                 padding: EdgeInsets.only(top: 4.h),
-                child: GestureDetector(
-                  onTap: () => Get.to(() => const FriendsScreen()),
-                  behavior: HitTestBehavior.opaque,
-                  child: DottedInviteCard(
-                    title: 'friends_live_invite_title'.tr,
-                    subtitle: 'friends_live_invite_sub'.tr,
-                    color: accent,
-                  ),
+                // 667 (lot A) — rangée en tuile du nouveau design (plus de
+                // cadre pointillé) : même texte, même destination.
+                child: ProfileGroupCard(
+                  children: [
+                    ProfileRow(
+                      icon: Icons.person_add_alt_1_rounded,
+                      title: 'friends_live_invite_title'.tr,
+                      subtitle: 'friends_live_invite_sub'.tr,
+                      color: accent,
+                      onTap: () => Get.to(() => const FriendsScreen()),
+                    ),
+                  ],
                 ),
               ),
             );
@@ -231,6 +235,8 @@ class _LivePersonCardState extends State<_LivePersonCard> {
     final Color dot = pos == null
         ? AppColors.textSecondary(context)
         : (stale ? _liveAmber : _liveGreen);
+    // 667 — le texte d'état garde la couleur du point, en nuance lisible.
+    final Color dotText = pos == null ? D667.soft(context) : D667.onTint(context, stale ? D667.amber.main : _liveGreen);
     final String statusText = pos == null
         ? 'friends_people_live_subtitle'.tr
         : (stale
@@ -294,9 +300,7 @@ class _LivePersonCardState extends State<_LivePersonCard> {
                             text: statusText,
                             fontSize: 12.sp,
                             fontWeight: FontWeight.w600,
-                            color: pos == null
-                                ? AppColors.textSecondary(context)
-                                : dot,
+                            color: dotText,
                           ),
                         ),
                       ],

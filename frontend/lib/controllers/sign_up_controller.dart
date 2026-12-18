@@ -296,9 +296,9 @@ class SignUpController extends GetxController {
     // v532 — coréen et japonais.
     '한국어', '日本語',
   ];
-  final List<String> currencyOptions = CurrencyHelper.supportedCurrencies
-      .map((c) => CurrencyHelper.label(c))
-      .toList();
+  // 667 — relue à chaque construction : l'étape 1 peut changer la langue.
+  List<String> get currencyOptions =>
+      CurrencyHelper.supportedCurrencies.map(CurrencyHelper.label).toList();
 
   @override
   void onClose() {
@@ -338,6 +338,11 @@ class SignUpController extends GetxController {
 
   void updateCurrency(String? label) {
     if (label == null || label.isEmpty) return;
+    // 667 — un CODE (« USD ») ou un libellé, comme « Mes tarifs » du profil.
+    if (CurrencyHelper.supportedCurrencies.contains(label.toUpperCase())) {
+      selectedCurrency.value = label.toUpperCase();
+      return;
+    }
     for (final code in CurrencyHelper.supportedCurrencies) {
       if (CurrencyHelper.label(code) == label) {
         selectedCurrency.value = code;

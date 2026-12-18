@@ -1,7 +1,7 @@
 import 'package:hopetsit/services/perf657.dart';
 import 'package:hopetsit/widgets/paw_pattern_background.dart';
 import 'package:hopetsit/utils/map_ui_state.dart';
-import 'dart:async' show unawaited;
+import 'dart:async' show Timer, unawaited;
 
 import 'package:get/get.dart';
 import 'package:hopetsit/views/profile/widgets/profile_settings_host.dart';
@@ -153,7 +153,40 @@ class SitterProfileController extends GetxController implements ProfileSettingsH
     }
   }
 
-  Future<void> loadMyProfile({bool retry657 = false}) async {
+  /// 667 (17/12/2026) — journal de l'app : trois gardiens ont vu le bandeau
+  /// rouge « Erreur » à l'ouverture, profil déjà affiché (réseau lent). Le
+  /// chargement est « de confort » : on réessaie seul, en silence, après 3 s
+  /// puis 10 s ; le bandeau ne sort que si l'écran est resté VIDE.
+  static const List<Duration> quietRetries667 = [
+    Duration(seconds: 3),
+    Duration(seconds: 10),
+  ];
+  Timer? _retry667;
+
+  @override
+  void onClose() {
+    _retry667?.cancel();
+    super.onClose();
+  }
+
+  /// Vrai = le bandeau doit rester muet.
+  bool _quietFailure667(Object error, int attempt) {
+    if (attempt == 0) {
+      AppLog655.warn('LOAD_FAILED',
+          screen: 'profil', route: '/users/me/profile', error: error);
+    }
+    if (attempt < quietRetries667.length) {
+      _retry667?.cancel();
+      _retry667 = Timer(quietRetries667[attempt], () {
+        if (!isClosed) loadMyProfile(attempt667: attempt + 1);
+      });
+      return true;
+    }
+    return userName.value.trim().isNotEmpty;
+  }
+
+  Future<void> loadMyProfile(
+      {bool retry657 = false, int attempt667 = 0}) async {
     isLoading.value = true;
 
     try {
@@ -308,6 +341,7 @@ class SitterProfileController extends GetxController implements ProfileSettingsH
         await AuthController.handleLoginRequiredError();
         return;
       }
+      if (_quietFailure667(error, attempt667)) return;
       CustomSnackbar.showError(
         title: 'common_error'.tr,
         message: 'profile_load_error'.tr,
@@ -325,6 +359,7 @@ class SitterProfileController extends GetxController implements ProfileSettingsH
           isRetry: retry657, retry: () => loadMyProfile(retry657: true))) {
         return;
       }
+      if (_quietFailure667(error, attempt667)) return;
       CustomSnackbar.showError(
         title: 'common_error'.tr,
         message: 'profile_load_error'.tr,

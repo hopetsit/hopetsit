@@ -134,6 +134,9 @@ void main() {
       'lib/views/booking/booking_agreement_screen.dart': 'showPromoCodeSheet(',
       'lib/views/boost/coin_shop_screen.dart': "label: 'v565_promo_have_code'.tr",
       'lib/views/profile/promo_code_screen.dart': "onPressed: () => showPromoCodeSheet(",
+      // 18/12 : l'accueil de la boutique (design 667) reprend le lien « J'ai un code »,
+      // même garde : on vérifie qu'il est gardé au lieu de l'ignorer.
+      'lib/views/boost/shop_home667.dart': 'showPromoCodeSheet(',
     };
     entries.forEach((file, pattern) {
       test(file, () {
@@ -169,6 +172,7 @@ void main() {
         'lib/views/profile/widgets/profile_categories.dart',
         'lib/views/booking/booking_agreement_screen.dart',
         'lib/views/boost/coin_shop_screen.dart',
+        'lib/views/boost/shop_home667.dart', // gardé, contrôlé plus haut
       };
       final offenders = <String>[];
       for (final f in Directory('lib').listSync(recursive: true)) {

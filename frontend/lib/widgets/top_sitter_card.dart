@@ -5,9 +5,9 @@ import 'package:hopetsit/controllers/bookings_refresh657.dart';
 import 'package:hopetsit/services/perf657.dart';
 import 'package:hopetsit/controllers/notifications_controller.dart';
 import 'package:hopetsit/data/network/api_client.dart';
-import 'package:get_storage/get_storage.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:hopetsit/utils/storage_keys.dart';
+import 'package:hopetsit/utils/session_id667.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/views/reviews/widgets/rating_stars.dart';
 import 'package:hopetsit/widgets/action_banner_kit.dart';
@@ -93,8 +93,7 @@ class _TopSitterCardState extends State<TopSitterCard>
 
   Future<void> _load() async {
     try {
-      final profile = GetStorage().read<Map<String, dynamic>>(StorageKeys.userProfile);
-      final sitterId = profile?['id']?.toString() ?? '';
+      final sitterId = sessionId667(); // 667 — jamais l'identifiant de l'autre profil
       if (sitterId.isEmpty) return;
       final r = await _api.get('/sitters/$sitterId', requiresAuth: true);
       final sitter = (r is Map && r['sitter'] is Map)
@@ -128,11 +127,12 @@ class _TopSitterCardState extends State<TopSitterCard>
       margin: EdgeInsets.only(bottom: 12.h),
       padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
-        color: AppColors.card(context),
+        color: D667.card(context),
         borderRadius: BorderRadius.circular(18.r),
         boxShadow: AppColors.cardShadow(context),
+        // 667 : contour opaque du kit (l'alpha sur la carte grisait).
         border: Border.all(
-          color: accent.withValues(alpha: _isTop ? 0.65 : 0.22),
+          color: _isTop ? D667.accent(context, accent) : D667.line(context, accent),
           width: _isTop ? 1.6 : 1,
         ),
       ),
@@ -145,15 +145,15 @@ class _TopSitterCardState extends State<TopSitterCard>
                 width: 40.w,
                 height: 40.w,
                 decoration: BoxDecoration(
-                  color: AppColors.softTint(accent, 0.14),
-                  shape: BoxShape.circle,
+                  color: D667.tint(context, accent),
+                  borderRadius: BorderRadius.circular(D667.rIcon),
                 ),
                 alignment: Alignment.center,
                 child: Icon(
                   _isTop
                       ? Icons.emoji_events_rounded
                       : Icons.trending_up_rounded,
-                  color: accent,
+                  color: D667.onTint(context, accent),
                   size: 21.sp,
                 ),
               ),
@@ -165,7 +165,7 @@ class _TopSitterCardState extends State<TopSitterCard>
                       : 'top_sitter_badge'.tr,
                   fontSize: 15.sp,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary(context),
+                  color: D667.ink(context),
                 ),
               ),
             ],
@@ -177,7 +177,7 @@ class _TopSitterCardState extends State<TopSitterCard>
             rating: _avg,
             reviewsCount: _avg > 0 ? 1 : 0,
             showCount: false,
-            newAccent: accent,
+            newAccent: D667.onTint(context, accent),
           ),
           SizedBox(height: 12.h),
           OneLine657(child: InterText(
@@ -186,7 +186,7 @@ class _TopSitterCardState extends State<TopSitterCard>
                 .replaceAll('{goal}', '$_goal'),
             fontSize: 12.sp,
             fontWeight: FontWeight.w600,
-            color: AppColors.textSecondary(context),
+            color: D667.soft(context),
             maxLines: 1,
           )),
           SizedBox(height: 6.h),
@@ -195,8 +195,8 @@ class _TopSitterCardState extends State<TopSitterCard>
             child: LinearProgressIndicator(
               value: progress,
               minHeight: 7.h,
-              backgroundColor: AppColors.softTint(accent, 0.12),
-              valueColor: AlwaysStoppedAnimation<Color>(accent),
+              backgroundColor: D667.tint(context, accent),
+              valueColor: AlwaysStoppedAnimation<Color>(D667.accent(context, accent)),
             ),
           ),
           SizedBox(height: 10.h),
@@ -220,7 +220,7 @@ class _TopSitterCardState extends State<TopSitterCard>
             fontWeight: FontWeight.w600,
             color: _isTop
                 ? ActionTone.success
-                : AppColors.textSecondary(context),
+                : D667.soft(context),
             maxLines: 3,
           ),
         ],

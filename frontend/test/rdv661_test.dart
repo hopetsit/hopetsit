@@ -522,7 +522,10 @@ void main() {
       await _pumpFiche(t, _raw('c1', st: _St.codeDue), role: 'owner');
       await t.scrollUntilVisible(find.byKey(const ValueKey<String>('bh0812_code_tile')), 300,
           scrollable: find.byType(Scrollable).first);
-      expect(find.text('5228'), findsOneWidget);
+      // 667 — un chiffre par case (maquette `Code`).
+      for (int i = 0; i < 4; i++) {
+        expect(find.descendant(of: find.byKey(ValueKey<String>('ho667_box_$i')), matching: find.text('5228'[i])), findsOneWidget);
+      }
       await _shot(t, 'rdv_proprio_jourJ_code_tuile_clair');
     });
 

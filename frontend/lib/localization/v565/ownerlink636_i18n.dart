@@ -5,15 +5,15 @@
 const Map<String, Map<String, String>> ownerlink636I18n =
     <String, Map<String, String>>{
   'en': <String, String>{
-    'ownerlink636_title': 'No password? Get your link by e-mail',
+    'ownerlink636_title': 'No password? Get your link by email',
     'ownerlink636_body':
-        'Your account has no password? Enter your e-mail: you will receive a link that opens your candidates directly in the app.',
-    'ownerlink636_email_hint': 'Your e-mail address',
+        'Your account has no password? Enter your email: you will receive a link that opens your candidates directly in the app.',
+    'ownerlink636_email_hint': 'Your email address',
     'ownerlink636_send': 'Send me my link',
     'ownerlink636_sent':
-        'If an owner account exists with this e-mail, the link is on its way. Open the e-mail on this phone.',
+        'If an owner account exists with this email, the link is on its way. Open the email on this phone.',
     'ownerlink636_too_many': 'Too many requests. Try again in 15 minutes.',
-    'ownerlink636_email_invalid': 'Invalid e-mail address.',
+    'ownerlink636_email_invalid': 'Invalid email address.',
   },
   'fr': <String, String>{
     'ownerlink636_title': 'Pas de mot de passe ? Reçois ton lien par e-mail',

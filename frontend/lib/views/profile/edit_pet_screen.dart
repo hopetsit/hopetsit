@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/units657.dart';
 import 'package:hopetsit/widgets/paw_icons.dart';
 import 'package:hopetsit/controllers/edit_pet_controller.dart';
 import 'package:hopetsit/controllers/enriched_pet_form_state.dart';
@@ -257,6 +258,7 @@ class EditPetScreen extends StatelessWidget {
 
                       // ── IDENTITÉ ──
                       ProfileFormCard(
+                        flat667: true,
                         title: 'edit_pet_section_identity'.tr,
                         icon: Icons.badge_outlined,
                         accent: accent,
@@ -358,8 +360,8 @@ class EditPetScreen extends StatelessWidget {
                             children: [
                               Expanded(
                                 child: ProfileInput(
-                                  label: 'edit_pet_weight_label'.tr,
-                                  hint: 'edit_pet_weight_hint'.tr,
+                                  label: Units657.petLabel('edit_pet_weight_label'.tr),
+                                  hint: Units657.petLabel('edit_pet_weight_hint'.tr),
                                   controller: controller.weightController,
                                   accent: accent,
                                   keyboardType: const TextInputType.numberWithOptions(
@@ -370,8 +372,8 @@ class EditPetScreen extends StatelessWidget {
                               SizedBox(width: 12.w),
                               Expanded(
                                 child: ProfileInput(
-                                  label: 'edit_pet_height_label'.tr,
-                                  hint: 'edit_pet_height_hint'.tr,
+                                  label: Units657.petLabel('edit_pet_height_label'.tr),
+                                  hint: Units657.petLabel('edit_pet_height_hint'.tr),
                                   controller: controller.heightController,
                                   accent: accent,
                                   keyboardType: const TextInputType.numberWithOptions(
@@ -405,6 +407,7 @@ class EditPetScreen extends StatelessWidget {
 
                       // ── SANTÉ ──
                       ProfileFormCard(
+                        flat667: true,
                         title: 'edit_pet_section_health'.tr,
                         icon: Icons.favorite_border_rounded,
                         accent: accent,
@@ -554,6 +557,7 @@ class EditPetScreen extends StatelessWidget {
 
                       // ── CARACTÈRE & HABITUDES ──
                       ProfileFormCard(
+                        flat667: true,
                         title: 'edit_pet_section_character'.tr,
                         icon: Icons.auto_awesome_rounded,
                         accent: accent,
@@ -629,6 +633,7 @@ class EditPetScreen extends StatelessWidget {
 
                       // ── DÉTAILS DU QUOTIDIEN (textes libres des habitudes) ──
                       ProfileFormCard(
+                        flat667: true,
                         title: 'edit_pet_section_details'.tr,
                         icon: Icons.notes_rounded,
                         accent: accent,
@@ -653,6 +658,7 @@ class EditPetScreen extends StatelessWidget {
 
                       // ── BIO ──
                       ProfileFormCard(
+                        flat667: true,
                         title: 'edit_pet_section_bio'.tr,
                         icon: Icons.edit_note_rounded,
                         accent: accent,
@@ -675,6 +681,7 @@ class EditPetScreen extends StatelessWidget {
 
                       // ── DOCUMENTS (v443) ──
                       ProfileFormCard(
+                        flat667: true,
                         title: 'pet_documents'.tr,
                         icon: Icons.folder_outlined,
                         accent: accent,

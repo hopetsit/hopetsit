@@ -127,9 +127,8 @@ class EditSitterProfileController extends GetxController {
 
   final ImagePicker _picker = ImagePicker();
 
-  final List<String> currencyOptions = CurrencyHelper.supportedCurrencies
-      .map((c) => CurrencyHelper.label(c))
-      .toList();
+  List<String> get currencyOptions =>
+      CurrencyHelper.supportedCurrencies.map(CurrencyHelper.label).toList();
 
   void updateCurrency(String? value) {
     if (value == null || value.isEmpty) return;

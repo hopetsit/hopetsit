@@ -1,3 +1,4 @@
+import 'package:hopetsit/utils/extra_pets667.dart';
 import 'package:hopetsit/utils/pet_names656.dart';
 import 'package:hopetsit/models/application_model.dart' show PayLater2211View;
 import 'package:hopetsit/utils/service_day650.dart';
@@ -412,7 +413,10 @@ class BookingModel {
       // v23.1 part 252 — crash audit : is Map au lieu de cast brut.
       payLater: PayLater2211View.tryParse(json['payLater2211View']),
       pricing: json['pricing'] is Map<String, dynamic>
-          ? BookingPricing.fromJson(json['pricing'] as Map<String, dynamic>)
+          ? BookingPricing.fromJson(<String, dynamic>{
+              if (json['extraPets'] is Map) 'extraPets': json['extraPets'], // 667 — à la racine ou dans `pricing`
+              ...json['pricing'] as Map<String, dynamic>,
+            })
           : null,
       cancelledAt:
           json['cancelledAt'] as String? ?? json['cancelled_at'] as String?,
@@ -818,6 +822,9 @@ class BookingPricing {
   /// 624 — le tarif semaine du prestataire a été appliqué (≥ 7 jours).
   final bool weeklyApplied;
 
+  /// 667 — supplément « animal en plus » facturé par le serveur (null = aucun).
+  final ExtraPets667? extraPets;
+
   BookingPricing({
     this.platformFeePercentage,
     this.basePrice,
@@ -836,6 +843,7 @@ class BookingPricing {
     this.stale = false,
     this.ownerUnitRate,
     this.weeklyApplied = false,
+    this.extraPets,
   });
 
   /// 620 — tarif unitaire affichable (indicatif ou non).
@@ -900,6 +908,7 @@ class BookingPricing {
       stale: json['stale'] == true,
       ownerUnitRate: (json['ownerUnitRate'] as num?)?.toDouble(),
       weeklyApplied: json['weeklyApplied'] == true,
+      extraPets: ExtraPets667.tryParse(json['extraPets']),
     );
   }
 

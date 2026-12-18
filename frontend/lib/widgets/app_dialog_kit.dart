@@ -19,6 +19,8 @@
 //   · [AppChoiceRow] — rangée de choix maison (style du kit Profil) avec une
 //     pastille radio DESSINÉE à l'accent du rôle, en remplacement des
 //     `RadioListTile` / `ListTile` Material.
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/widgets/ui661.dart' show Secondary661;
 import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter/services.dart';
@@ -214,16 +216,12 @@ class AppDialogSecondaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return CustomButton(
-      width: double.infinity,
-      height: 50.h,
-      radius: 14.r,
-      title: label,
-      fontSize: 15.sp,
-      fontWeight: FontWeight.w600,
-      bgColor: Colors.transparent,
-      borderColor: AppColors.divider(context),
-      textColor: AppColors.textSecondaryStrong(context),
+    // 667 (BOB, point 5) — « Annuler » : pilule pâle de la couleur du profil,
+    // à plat (plus de contour qui tirait au gris).
+    return Secondary661(
+      label: label,
+      accent: AppColors.activeRoleAccent(),
+      height: 50,
       onTap: onTap,
     );
   }
@@ -251,6 +249,7 @@ Future<bool?> showAppConfirmDialog(
 }) {
   return showDialog<bool>(
     context: context,
+    barrierColor: D667.veilOf(context), // 667 — voile brun
     barrierDismissible: barrierDismissible,
     builder: (BuildContext ctx) => _AppConfirmDialog(
       title: title,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -76,6 +77,7 @@ class PaymentManagementScreen extends StatelessWidget {
                                 strokeWidth: 2.2, color: Color(0xFF2B6AFD)),
                           )
                         : _statusChip(
+                            context,
                             ibanCtrl.ibanConfigured.value
                                 ? 'payment_manage'.tr
                                 : 'payment_configure'.tr,
@@ -95,6 +97,7 @@ class PaymentManagementScreen extends StatelessWidget {
                     title: 'payment_add_card_title'.tr,
                     subtitle: 'payment_add_card_subtitle'.tr,
                     trailing: _statusChip(
+                      context,
                       'payment_add_card_button'.tr,
                       false,
                       const Color(0xFFE02F68),
@@ -163,13 +166,16 @@ class PaymentManagementScreen extends StatelessWidget {
     );
   }
 
-  Widget _statusChip(String label, bool active, Color color) {
-    final c = active ? const Color(0xFF078A3C) : color;
+  Widget _statusChip(BuildContext context, String label, bool active, Color color) {
+    final base = active ? const Color(0xFF078A3C) : color;
+    // 18/12 (contrôle 667) — pastille du kit : teinte pâle + texte foncé de la
+    // même couleur (« Configurer » 3,91, « Ajouter » 3,70 en couleur brute).
+    final c = D667.onTint(context, base);
     return Container(
       constraints: BoxConstraints(maxWidth: 110.w),
       padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
       decoration: BoxDecoration(
-        color: AppColors.softTint(c, 0.12),
+        color: D667.tint(context, base),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(

@@ -8,7 +8,9 @@ import 'package:in_app_purchase_storekit/in_app_purchase_storekit.dart';
 import 'package:hopetsit/controllers/promo_controller.dart';
 import 'package:hopetsit/repositories/promo_repository.dart';
 import 'package:hopetsit/services/apple_iap_service.dart';
-import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/auth/widgets/entry667.dart';
+import 'package:hopetsit/widgets/rex667.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/widgets/rounded_text_button.dart';
@@ -137,7 +139,7 @@ class _PromoCodeScreenState extends State<PromoCodeScreen> {
         if (houseCodesAllowed())
         IconButton(
           tooltip: 'promo_popup_cta'.tr,
-          icon: Icon(Icons.bolt_rounded, color: widget.accent),
+          icon: Icon(Icons.bolt_rounded, color: D667.accent(context, widget.accent)),
           onPressed: () => showPromoCodeSheet(context, accent: widget.accent),
         ),
       ],
@@ -145,56 +147,20 @@ class _PromoCodeScreenState extends State<PromoCodeScreen> {
       body: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header illustration chip.
-            Center(
-              child: Container(
-                width: 72.w,
-                height: 72.w,
-                decoration: BoxDecoration(
-                  color: AppColors.softTint(widget.accent, 0.12),
-                  borderRadius: BorderRadius.circular(20.r),
-                ),
-                child: Icon(
-                  Icons.confirmation_number_rounded,
-                  size: 36.sp,
-                  color: widget.accent,
-                ),
-              ),
+            // 667 (V4) : bandeau teinté avec Rex, comme la maquette « promo ».
+            EntryHero667(
+              title: 'promo_screen_heading'.tr,
+              sub: 'promo_screen_subtitle'.tr,
+              accent: widget.accent,
+              pose: RexPose667.happy,
             ),
-            SizedBox(height: 16.h),
-            Center(
-              child: PoppinsText(
-                text: 'promo_screen_heading'.tr,
-                fontSize: 18.sp,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary(context),
-                textAlign: TextAlign.center,
-              ),
-            ),
-            SizedBox(height: 6.h),
-            Center(
-              child: InterText(
-                text: 'promo_screen_subtitle'.tr,
-                fontSize: 13.sp,
-                color: AppColors.textSecondary(context),
-                textAlign: TextAlign.center,
-                maxLines: 3,
-              ),
-            ),
-            SizedBox(height: 24.h),
+            SizedBox(height: 10.h),
 
             // v506 — refus Apple 3.1.1 : sur iOS le formulaire de code serveur
             // est remplacé par la feuille de code OFFICIELLE App Store (offer
             // codes App Store Connect). Android/web gardent les codes maison.
             if (houseCodesAllowed()) ...[
-            // Code input.
-            InterText(
-              text: 'promo_field_label'.tr,
-              fontSize: 12.sp,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textSecondary(context),
-            ),
-            SizedBox(height: 8.h),
+            // Code input (667 : libellé dans la tuile du champ).
             Obx(() {
               final hasError = _controller.status.value == PromoStatus.error;
               return TextField(
@@ -217,31 +183,18 @@ class _PromoCodeScreenState extends State<PromoCodeScreen> {
                   fontSize: 16.sp,
                   fontWeight: FontWeight.w600,
                   letterSpacing: 1.2,
-                  color: AppColors.textPrimary(context),
+                  color: D667.ink(context),
                 ),
-                decoration: InputDecoration(
-                  hintText: 'promo_field_hint'.tr,
-                  hintStyle: TextStyle(
-                    color: AppColors.textSecondary(context),
-                    letterSpacing: 0.5,
-                  ),
-                  filled: true,
-                  fillColor: AppColors.card(context),
-                  contentPadding:
-                      EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14.r),
-                    borderSide: BorderSide(
-                      color: hasError ? AppColors.errorColor : AppColors.divider(context),
-                    ),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14.r),
-                    borderSide: BorderSide(color: widget.accent, width: 1.6),
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14.r),
-                  ),
+                decoration: tileInput667(context,
+                        label: 'promo_field_label'.tr,
+                        hint: 'promo_field_hint'.tr,
+                        accent: widget.accent)
+                    .copyWith(
+                  enabledBorder: hasError
+                      ? TileBorder667(
+                          borderRadius: BorderRadius.circular(18),
+                          borderSide: BorderSide(color: entryDanger667(context), width: 1.6))
+                      : null,
                 ),
               );
             }),
@@ -255,13 +208,13 @@ class _PromoCodeScreenState extends State<PromoCodeScreen> {
                 child: Row(
                   children: [
                     Icon(Icons.error_outline_rounded,
-                        size: 16.sp, color: AppColors.errorColor),
+                        size: 16.sp, color: entryDanger667(context)),
                     SizedBox(width: 6.w),
                     Expanded(
                       child: InterText(
                         text: msg,
                         fontSize: 12.sp,
-                        color: AppColors.errorColor,
+                        color: entryDanger667(context),
                         maxLines: 3,
                       ),
                     ),
@@ -315,7 +268,7 @@ class _PromoCodeScreenState extends State<PromoCodeScreen> {
               InterText(
                 text: 'promo_ios_info'.tr,
                 fontSize: 13.sp,
-                color: AppColors.textSecondary(context),
+                color: D667.soft(context),
                 maxLines: 5,
               ),
               SizedBox(height: 20.h),
@@ -354,13 +307,12 @@ class _PromoCodeScreenState extends State<PromoCodeScreen> {
     return Container(
       padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
-        color: AppColors.softTint(widget.accent, 0.08),
+        color: D667.tint(context, widget.accent),
         borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: widget.accent.withValues(alpha: 0.4)),
       ),
       child: Row(
         children: [
-          Icon(Icons.celebration_rounded, size: 28.sp, color: widget.accent),
+          Icon(Icons.celebration_rounded, size: 28.sp, color: D667.onTint(context, widget.accent)),
           SizedBox(width: 12.w),
           Expanded(
             child: Column(
@@ -370,13 +322,13 @@ class _PromoCodeScreenState extends State<PromoCodeScreen> {
                   text: 'promo_success_title'.tr,
                   fontSize: 14.sp,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary(context),
+                  color: D667.ink(context),
                 ),
                 SizedBox(height: 4.h),
                 InterText(
                   text: detail,
                   fontSize: 12.sp,
-                  color: AppColors.textSecondary(context),
+                  color: D667.soft(context),
                   maxLines: 3,
                 ),
                 if (res.isPercentDiscount) ...[
@@ -384,7 +336,7 @@ class _PromoCodeScreenState extends State<PromoCodeScreen> {
                   InterText(
                     text: 'promo_success_discount_hint'.tr,
                     fontSize: 11.sp,
-                    color: AppColors.textSecondary(context),
+                    color: D667.soft(context),
                     maxLines: 3,
                   ),
                 ],

@@ -1,7 +1,7 @@
 name: hopetsit
 description: "A new Flutter project."
 publish_to: 'none'
-version: 23.1.627+666
+version: 23.1.628+667
 
 environment:
   sdk: ^3.9.2
@@ -128,8 +128,11 @@ dependencies:
   app_tracking_transparency: ^2.0.6
   firebase_analytics: ^12.4.6
   record: ^6.2.1
+  # 667 — heure du LIEU d'une rencontre (déjà présent par flutter_local_notifications).
+  timezone: ^0.10.1
   audioplayers: ^6.7.1
   http_parser: ^4.1.2
+  pay: ^3.3.0
   # v591 — material_symbols_icons retiré : police figée assets/pawsymbols (PawSymbols).
 
 dev_dependencies:
@@ -196,6 +199,9 @@ flutter:
     - assets/brand/png/
     - assets/sounds/
     - assets/fonts/
+    # 667 — Rex (pack de Daniel, 16/12) : 48 en 1x à 4x, `grand/` pour 80 et 120.
+    - assets/rex/
+    - assets/rex/grand/
     - .env
 
   # v591 — icônes de la PawMap : police figée (voir PawSymbols dans

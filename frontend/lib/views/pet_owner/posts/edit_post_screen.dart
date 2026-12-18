@@ -7,6 +7,10 @@
 // `endDate`, `houseSittingVenue`), même `PostRepository.updatePost`, même
 // rafraîchissement de `PostsController`, mêmes messages, même `pop(true)`.
 import 'package:flutter/material.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/utils/server_error_message.dart';
+import 'package:hopetsit/utils/pay_state667.dart';
+import 'package:hopetsit/utils/dates_notice667.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -15,14 +19,13 @@ import 'package:hopetsit/data/network/api_client.dart';
 import 'package:hopetsit/models/post_model.dart';
 import 'package:hopetsit/repositories/post_repository.dart';
 import 'package:hopetsit/utils/app_colors.dart';
-import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/views/pet_sitter/widgets/post_card_kit.dart';
-import 'package:hopetsit/widgets/action_banner_kit.dart';
-import 'package:hopetsit/widgets/app_text.dart';
+import 'package:hopetsit/views/auth/widgets/entry667.dart';
+import 'package:hopetsit/views/chat_shared/chat667_kit.dart' show pop667, inter667;
+import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/widgets/custom_text_field.dart';
 import 'package:intl/intl.dart';
-import 'package:hopetsit/widgets/paw_pattern_background.dart';
 
 /// Edit post screen for the post owner.
 ///
@@ -74,6 +77,7 @@ class _EditPostScreenState extends State<EditPostScreen> {
   Future<void> _pickStartDate() async {
     final picked = await showDatePicker(
       context: context,
+      barrierColor: D667.veilOf(context), // 667 — voile brun
       initialDate: _startDate ?? DateTime.now(),
       firstDate: DateTime.now().subtract(const Duration(days: 30)),
       lastDate: DateTime.now().add(const Duration(days: 730)),
@@ -84,6 +88,7 @@ class _EditPostScreenState extends State<EditPostScreen> {
   Future<void> _pickEndDate() async {
     final picked = await showDatePicker(
       context: context,
+      barrierColor: D667.veilOf(context), // 667 — voile brun
       initialDate: _endDate ?? _startDate ?? DateTime.now(),
       firstDate: _startDate ?? DateTime.now(),
       lastDate: DateTime.now().add(const Duration(days: 730)),
@@ -102,7 +107,7 @@ class _EditPostScreenState extends State<EditPostScreen> {
     setState(() => _isSaving = true);
     try {
       final repo = PostRepository(Get.find<ApiClient>());
-      await repo.updatePost(
+      final Map<String, dynamic> res667 = await repo.updatePost(
         widget.post.id,
         body: _bodyCtrl.text.trim(),
         startDate: _startDate,
@@ -113,15 +118,18 @@ class _EditPostScreenState extends State<EditPostScreen> {
       if (Get.isRegistered<PostsController>()) {
         await Get.find<PostsController>().refreshPosts();
       }
+      await acknowledgeDates667(res667); // 667 — lu avant de continuer
       CustomSnackbar.showSuccess(
         title: 'common_success'.tr,
-        message: 'edit_post_saved'.tr,
+        message: <String>['edit_post_saved'.tr, datesNotice667(res667)].where((String x) => x.isNotEmpty).join(' '),
       );
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
       CustomSnackbar.showError(
         title: 'common_error'.tr,
-        message: 'edit_post_failed'.tr,
+        message: postLockedText667(e).isNotEmpty
+            ? postLockedText667(e)
+            : (payRefusalOf667(e) == PayRefusal667.other ? 'edit_post_failed'.tr : errorKeyFor(e).tr),
       );
     } finally {
       if (mounted) setState(() => _isSaving = false);
@@ -135,255 +143,206 @@ class _EditPostScreenState extends State<EditPostScreen> {
     return DateFormat.yMMMd(Get.locale?.toLanguageTag()).format(d);
   }
 
+  // 667 (lot A) — tuile de date du nouveau design : carte crème, filet de la
+  // couleur du profil, icône et libellé sur teinte ; même `onTap`.
   Widget _dateTile({
     required String label,
     required DateTime? value,
     required String placeholderKey,
     required VoidCallback onTap,
   }) {
-    final empty = value == null;
-    return Material(
-      color: AppColors.inputFill(context),
-      borderRadius: BorderRadius.circular(PostCardKit.blockRadius.r),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(PostCardKit.blockRadius.r),
-        child: Container(
-          constraints: BoxConstraints(minHeight: 56.h),
-          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(PostCardKit.blockRadius.r),
-            border: Border.all(color: AppColors.divider(context)),
-          ),
-          child: Row(
-            children: [
-              Icon(
-                Icons.calendar_today_rounded,
-                size: 16.sp,
-                color: AppColors.primaryColor,
-              ),
-              SizedBox(width: 10.w),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    OneLine657(child: InterText(
-                      text: label,
-                      fontSize: 10.5.sp,
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.textSecondary(context),
-                      maxLines: 1,
-                    )),
-                    SizedBox(height: 2.h),
-                    OneLine657(child: InterText(
-                      text: _dateLabel(value, placeholderKey),
-                      fontSize: 13.sp,
-                      fontWeight: FontWeight.w700,
-                      color: empty
-                          ? AppColors.textSecondary(context)
-                          : AppColors.textPrimary(context),
-                      maxLines: 1,
-                    )),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// Option de lieu en PILULE sélectionnable (les `RadioListTile` empilés
-  /// débordaient en allemand et en polonais).
-  Widget _venueOption(String value, String labelKey, IconData icon) {
-    final selected = _houseSittingVenue == value;
-    return Material(
-      color: selected
-          ? AppColors.softTint(AppColors.primaryColor, 0.10)
-          : Colors.transparent,
-      borderRadius: BorderRadius.circular(PostCardKit.pillRadius.r),
-      child: InkWell(
-        onTap: () => setState(() => _houseSittingVenue = value),
-        borderRadius: BorderRadius.circular(PostCardKit.pillRadius.r),
-        child: Container(
-          constraints: BoxConstraints(minHeight: PostCardKit.tapTarget.w),
-          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(PostCardKit.pillRadius.r),
-            border: Border.all(
-              color: selected
-                  ? AppColors.primaryColor.withValues(alpha: 0.45)
-                  : AppColors.divider(context),
-              width: selected ? 1.4 : 1,
+    final bool empty = value == null;
+    final Color a = _accent;
+    return Semantics(
+      button: true,
+      label: label,
+      child: Material(
+        color: D667.card(context),
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(18),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 60),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: D667.line(context, a)),
             ),
-          ),
-          child: Row(
-            children: [
-              Icon(
-                selected ? Icons.check_circle_rounded : icon,
-                size: 18.sp,
-                color: selected
-                    ? AppColors.primaryColor
-                    : AppColors.textSecondary(context),
-              ),
-              SizedBox(width: 8.w),
-              Expanded(
-                child: InterText(
-                  text: labelKey.tr,
-                  fontSize: 12.5.sp,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                  color: selected
-                      ? AppColors.ownerText
-                      : AppColors.textPrimary(context),
-                  maxLines: 2,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.scaffold(context),
-      appBar: AppBar(
-        backgroundColor: AppColors.appBar(context),
-        elevation: 0,
-        scrolledUnderElevation: 0.5,
-        surfaceTintColor: Colors.transparent,
-        iconTheme: IconThemeData(color: AppColors.primaryColor),
-        title: InterText(
-          text: 'edit_post_title'.tr,
-          fontSize: 18.sp,
-          fontWeight: FontWeight.w700,
-          color: AppColors.textPrimary(context),
-        ),
-      ),
-      body: PawPatternBackground(
-          color: AppColors.activeRoleAccent(),
-          child: Column(
-        children: [
-          Expanded(
-            child: ListView(
-              padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 24.h),
+            child: Row(
               children: [
-                // ── Bloc Service ────────────────────────────────────────
-                PostBlock(
-                  accent: AppColors.primaryColor,
-                  title: 'lists569_section_service'.tr,
-                  titleIcon: Icons.home_work_rounded,
-                  background: AppColors.card(context),
-                  borderColor: AppColors.divider(context),
+                Container(
+                  width: 34,
+                  height: 34,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: D667.tint(context, a), borderRadius: BorderRadius.circular(11)),
+                  child: Icon(Icons.calendar_month_rounded, size: 18, color: D667.onTint(context, a)),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      InterText(
-                        text: 'house_sitting_venue_title'.tr,
-                        fontSize: 12.sp,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.textSecondary(context),
+                      OneLine657(
+                        child: Text(label,
+                            maxLines: 1, style: inter667(size: 12, weight: FontWeight.w600, color: D667.soft(context))),
                       ),
-                      SizedBox(height: 10.h),
-                      _venueOption(
-                        'owners_home',
-                        'house_sitting_venue_owner_home',
-                        Icons.house_rounded,
-                      ),
-                      SizedBox(height: 8.h),
-                      _venueOption(
-                        'sitters_home',
-                        'house_sitting_venue_sitter_home',
-                        Icons.cottage_rounded,
+                      const SizedBox(height: 2),
+                      OneLine657(
+                        child: Text(_dateLabel(value, placeholderKey),
+                            maxLines: 1,
+                            style: inter667(
+                                size: 14.5,
+                                weight: FontWeight.w700,
+                                color: empty ? D667.soft(context) : D667.ink(context))),
                       ),
                     ],
-                  ),
-                ),
-                SizedBox(height: 14.h),
-
-                // ── Bloc Dates ──────────────────────────────────────────
-                PostBlock(
-                  accent: AppColors.primaryColor,
-                  title: 'lists569_section_dates'.tr,
-                  titleIcon: Icons.event_rounded,
-                  background: AppColors.card(context),
-                  borderColor: AppColors.divider(context),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: _dateTile(
-                          label: 'edit_post_start_date'.tr,
-                          value: _startDate,
-                          placeholderKey: 'edit_post_start_date',
-                          onTap: _pickStartDate,
-                        ),
-                      ),
-                      SizedBox(width: 10.w),
-                      Expanded(
-                        child: _dateTile(
-                          label: 'edit_post_end_date'.tr,
-                          value: _endDate,
-                          placeholderKey: 'edit_post_end_date',
-                          onTap: _pickEndDate,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                SizedBox(height: 14.h),
-
-                // ── Bloc Description ────────────────────────────────────
-                PostBlock(
-                  accent: AppColors.primaryColor,
-                  title: 'lists569_section_description'.tr,
-                  titleIcon: Icons.notes_rounded,
-                  background: AppColors.card(context),
-                  borderColor: AppColors.divider(context),
-                  child: CustomTextField(
-                    controller: _bodyCtrl,
-                    labelText: 'edit_post_body_label'.tr,
-                    hintText: 'edit_post_body_hint'.tr,
-                    maxLines: 6,
-                    minLines: 4,
-                    maxLength: 2000,
-                    radius: 16,
                   ),
                 ),
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
 
-          // ── « Enregistrer » collé en bas, au-dessus de la barre système.
-          Container(
-            width: double.infinity,
-            padding: EdgeInsets.fromLTRB(
-              16.w,
-              10.h,
-              16.w,
-              10.h + appBottomInset(context),
-            ),
+  Color get _accent => AppColors.primaryColor;
+
+  /// Option de lieu en tuile sélectionnable (les `RadioListTile` empilés
+  /// débordaient en allemand et en polonais). 667 : tuile du nouveau design.
+  Widget _venueOption(String value, String labelKey, IconData icon) {
+    final bool selected = _houseSittingVenue == value;
+    final Color a = _accent;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: selected ? D667.tint(context, a) : D667.card(context),
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+          onTap: () => setState(() => _houseSittingVenue = value),
+          borderRadius: BorderRadius.circular(18),
+          child: Container(
+            constraints: BoxConstraints(minHeight: PostCardKit.tapTarget.w),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
-              color: AppColors.card(context),
-              border: Border(
-                top: BorderSide(color: AppColors.divider(context)),
-              ),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: selected ? D667.accent(context, a) : D667.line(context, a), width: selected ? 1.6 : 1),
             ),
-            child: ActionPillButton(
-              label: 'edit_post_save_button'.tr,
-              icon: Icons.check_rounded,
-              tone: AppColors.primaryColor,
-              expand: true,
-              busy: _isSaving,
-              onPressed: _isSaving ? null : _save,
+            child: Row(
+              children: [
+                Icon(selected ? Icons.check_circle_rounded : icon, size: 20, color: D667.onTint(context, a)),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(labelKey.tr,
+                      maxLines: 3,
+                      style: inter667(
+                          size: 14.5,
+                          weight: selected ? FontWeight.w700 : FontWeight.w500,
+                          color: selected ? D667.onTint(context, a) : D667.ink(context))),
+                ),
+              ],
             ),
           ),
-        ],
-      ),
         ),
+      ),
+    );
+  }
+
+  Widget _section(String title, IconData icon, Widget child) => Padding(
+        padding: const EdgeInsets.only(bottom: 18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+              child: Row(
+                children: [
+                  Icon(icon, size: 20, color: D667.onTint(context, _accent)),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(title, style: pop667(size: 17, color: D667.ink(context)))),
+                ],
+              ),
+            ),
+            child,
+          ],
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    // 667 (lot A) — page du nouveau design : barre centrée, fond crème à
+    // pattes, sections titrées, « Enregistrer » sous le contenu (jamais
+    // posé dessus). Mêmes champs, même `_save`.
+    return EntryPage667(
+      accent: _accent,
+      title: 'edit_post_title'.tr,
+      onBack: () => Navigator.of(context).maybePop(),
+      bottom: Primary661(
+        label: 'edit_post_save_button'.tr,
+        icon: Icons.check_rounded,
+        accent: _accent,
+        loading: _isSaving,
+        onTap: _isSaving ? null : _save,
+      ),
+      children: [
+        _section(
+          'lists569_section_service'.tr,
+          Icons.home_work_rounded,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+                child: Text('house_sitting_venue_title'.tr,
+                    style: inter667(size: 13.5, weight: FontWeight.w500, color: D667.soft(context))),
+              ),
+              _venueOption('owners_home', 'house_sitting_venue_owner_home', Icons.house_rounded),
+              const SizedBox(height: 8),
+              _venueOption('sitters_home', 'house_sitting_venue_sitter_home', Icons.cottage_rounded),
+            ],
+          ),
+        ),
+        _section(
+          'lists569_section_dates'.tr,
+          Icons.event_rounded,
+          // Les deux dates côte à côte, l'une sous l'autre sur un petit écran
+          // ou en texte agrandi (jamais coupées).
+          LayoutBuilder(builder: (context, c) {
+            final Widget start = _dateTile(
+              label: 'edit_post_start_date'.tr,
+              value: _startDate,
+              placeholderKey: 'edit_post_start_date',
+              onTap: _pickStartDate,
+            );
+            final Widget end = _dateTile(
+              label: 'edit_post_end_date'.tr,
+              value: _endDate,
+              placeholderKey: 'edit_post_end_date',
+              onTap: _pickEndDate,
+            );
+            if (c.maxWidth < 330 || MediaQuery.textScalerOf(context).scale(10) > 11.5) {
+              return Column(children: [start, const SizedBox(height: 8), end]);
+            }
+            return Row(children: [Expanded(child: start), const SizedBox(width: 10), Expanded(child: end)]);
+          }),
+        ),
+        _section(
+          'lists569_section_description'.tr,
+          Icons.notes_rounded,
+          CustomTextField(
+            controller: _bodyCtrl,
+            labelText: 'edit_post_body_label'.tr,
+            hintText: 'edit_post_body_hint'.tr,
+            maxLines: 6,
+            minLines: 4,
+            maxLength: 2000,
+            radius: 16,
+          ),
+        ),
+      ],
     );
   }
 }

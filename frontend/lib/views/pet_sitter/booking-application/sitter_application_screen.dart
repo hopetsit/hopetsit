@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/widgets/net_image620.dart';
 import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
@@ -105,6 +106,7 @@ class _SitterApplicationScreenState extends State<SitterApplicationScreen> {
     final avatarUrl = owner.avatar.url;
     showModalBottomSheet<void>(
       context: ctx,
+      barrierColor: D667.veilOf(ctx), // 667 — voile brun
       isScrollControlled: true,
       backgroundColor: AppColors.scaffold(ctx),
       shape: RoundedRectangleBorder(
@@ -649,6 +651,7 @@ class _SitterApplicationScreenState extends State<SitterApplicationScreen> {
       // Show loading dialog
       showDialog(
         context: context,
+        barrierColor: D667.veilOf(context), // 667 — voile brun
         barrierDismissible: false,
         builder: (context) => const Center(
           child: CircularProgressIndicator(

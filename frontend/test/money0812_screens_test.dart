@@ -220,15 +220,15 @@ void main() {
     expect(find.byKey(const Key('m0912_add_bank')), findsOneWidget);
     expect(tester.getRect(find.byKey(const Key('m0812_action_iban'))).top,
         lessThan(tester.getRect(find.byKey(const Key('m0812_open_wallet'))).top));
-    expect(find.text('Voir mon wallet'), findsOneWidget);
+    expect(find.text('Voir mon portefeuille'), findsOneWidget);
     expect(find.textContaining('Un retrait les envoie sur ton compte bancaire'), findsOneWidget);
     expect(find.text('En attente de fin de service'), findsOneWidget);
     expect(find.textContaining('15,00'), findsWidgets);
     await home640Shot(tester, k, 'm0812_earnings_light');
-    await tester.scrollUntilVisible(find.text('Crédité sur le wallet'), 300, scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(find.text('Crédité sur le portefeuille'), 300, scrollable: find.byType(Scrollable).first);
     await lotdSettle(tester);
-    expect(find.text('Crédité sur le wallet'), findsOneWidget); // 09/12 (lot F)
-    expect(find.textContaining('Crédité sur ton wallet le 3 déc.'), findsOneWidget);
+    expect(find.text('Crédité sur le portefeuille'), findsOneWidget); // 09/12 (lot F)
+    expect(find.textContaining('Crédité sur ton portefeuille le 3 déc.'), findsOneWidget);
     expect(find.text('Gain estimé'), findsWidgets);
     await tester.scrollUntilVisible(find.byKey(const Key('m0812_withdrawal_t1')), 300, scrollable: find.byType(Scrollable).first);
     await lotdSettle(tester);

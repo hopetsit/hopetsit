@@ -258,7 +258,9 @@ class PawPatternBackground extends StatelessWidget {
 
   Widget _build(BuildContext context, Set<PawMotif> set) {
     final bool dark = Theme.of(context).brightness == Brightness.dark;
-    final double alpha = (opacity ?? (dark ? 0.10 : 0.09)).clamp(0.0, 1.0);
+    // 667 — même motif que les accueils (`HomeBackdrop667`) : pêche sur la
+    // crème (un motif bleu ou vert translucide y virerait au gris), très pâle.
+    final double alpha = (opacity ?? (dark ? 0.07 : 0.05)).clamp(0.0, 1.0);
     // Fond pâle du rôle (clair) / brun de la marque teinté du rôle (sombre).
     final Color? base = !paintBase
         ? null
@@ -268,7 +270,7 @@ class PawPatternBackground extends StatelessWidget {
             ? AppColors.nightPageFor(color)
             : AppColors.pageFor(color); // 666 (couleurs de page officielles) ; 662 — écart des canaux ≥ 14 (3 profils)
     // Motifs : teinte plus soutenue du rôle (clair) / plus claire (sombre).
-    final Color ink = dark ? Color.lerp(color, Colors.white, 0.35)! : color;
+    final Color ink = dark ? Color.lerp(color, Colors.white, 0.35)! : AppColors.motifOnCream(color);
     return Stack(
       children: <Widget>[
         Positioned.fill(

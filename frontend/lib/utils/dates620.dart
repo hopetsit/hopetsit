@@ -14,6 +14,7 @@ import 'dart:async';
 import '../data/network/api_client.dart';
 import 'services620.dart';
 import 'service_day650.dart';
+import 'package:hopetsit/utils/extra_pets667.dart';
 import 'package:hopetsit/services/app_log655.dart';
 import 'package:hopetsit/utils/owner_price655.dart';
 
@@ -79,7 +80,20 @@ class PricingEstimate620 {
     this.market = false,
     this.commissionRate,
     this.median,
+    this.extraPets,
+    this.direct = false,
+    this.providerTotal,
   });
+
+  /// 667 — part du prestataire, supplément compris (réservation directe).
+  final double? providerTotal;
+
+  /// 667 — supplément « animal en plus » d'une réservation directe, compté par
+  /// le serveur ; null = rien à écrire ni à facturer.
+  final ExtraPets667? extraPets;
+
+  /// 667 — le serveur a répondu comme pour une réservation directe.
+  final bool direct;
 
   /// 661 — tarif MÉDIAN des prestataires du rayon (réponse « market » du
   /// serveur 2410b), par unité, hors frais ; null si le serveur ne le dit pas.
@@ -165,6 +179,9 @@ class PricingEstimate620 {
       unit: unitRaw == 'night' ? ServiceUnit620.day : serviceUnit620Parse(unitRaw),
       night: unitRaw == 'night',
       commissionRate: d(m['commissionRate']),
+      extraPets: ExtraPets667.tryParse(m['extraPets']),
+      direct: m['direct'] == true || m['rateSource'] == 'direct',
+      providerTotal: d(m['providerTotal']),
     );
   }
 }
@@ -189,6 +206,10 @@ Map<String, dynamic> estimateBody620({
   double? lat,
   double? lng,
   String? city,
+
+  /// 667 — « dans la journée » : sans heure, le serveur compte jour de fin −
+  /// jour de début ; avec des heures, par tranches de 24 h.
+  bool? dayOnly,
 }) {
   final key = ServiceCatalog620.catalogKeyFor(serviceType);
   final unit = ServiceCatalog620.unitFor(serviceType);
@@ -212,6 +233,7 @@ Map<String, dynamic> estimateBody620({
     // finit le soir était comptée un jour de trop (108 $ au lieu de 72 $).
     if (withDates && startDate != null) 'startDay': ServiceDay650.dayOfPicked(startDate),
     if (withDates && endDate != null) 'endDay': ServiceDay650.dayOfPicked(endDate),
+    if (withDates && dayOnly != null) 'dayOnly': dayOnly,
     if (unit == ServiceUnit620.visit) 'visitsPerDay': clampVisitsPerDay620(visitsPerDay),
     if (unit == ServiceUnit620.visit && visitDurationMinutes != null)
       'visitDurationMinutes': visitDurationMinutes,

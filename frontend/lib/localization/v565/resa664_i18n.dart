@@ -95,7 +95,7 @@ const Map<String, Map<String, String>> resa664I18n = <String, Map<String, String
     'resa664_empty_requests_o': "Your candidates, price talks and payments to make show up here.",
     'resa664_empty_requests_p': "Requests you receive and your pending applications show up here.",
     'resa664_empty_history_t': "No history yet",
-    'resa664_empty_history_s': "Finished, cancelled, declined or expired bookings are kept here.",
+    'resa664_empty_history_s': "Finished, canceled, declined or expired bookings are kept here.",
     'resa664_see_requests': "See my requests",
     'resa664_my_requests': "My published requests",
     'resa664_more_sent': "{n} applications awaiting a reply",

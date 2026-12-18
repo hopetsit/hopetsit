@@ -422,10 +422,22 @@ void main() {
 
         testWidgets('Profil : carte relue sur l\'onglet, au retour, à l\'arrivée',
             (tester) async {
+          // 667 (maquette « profil ») — la carte n'est plus sur la page Profil
+          // mais sur SA page (« Paiements et fidélité » / « Mon activité ») :
+          // on l'ouvre, puis les mêmes règles s'appliquent.
+          Future<void> openCard() async {
+            final Finder row = find.byKey(ValueKey<String>(
+                role == 'owner' ? 'profile667_p_pay_owner' : 'profile667_p_activity'));
+            await tester.ensureVisible(row);
+            await tester.tap(row);
+            await _run(tester, const Duration(seconds: 2));
+          }
+
           await _mount(tester, role);
           await _run(tester, const Duration(seconds: 25));
           requestedTab.value = 4;
           await _run(tester, const Duration(seconds: 2));
+          await openCard();
           _sent.clear();
           await _run(tester, const Duration(seconds: 125));
           expect(cardReads(), greaterThanOrEqualTo(2),
@@ -443,6 +455,7 @@ void main() {
           if (on) {
             // Retour au premier plan sur l'Accueil : rien tant que le Profil
             // n'est pas affiché, puis rattrapage à l'arrivée sur l'onglet.
+            Get.back<void>();
             requestedTab.value = 0;
             await _run(tester, const Duration(seconds: 2));
             _toBackground(tester);
@@ -453,6 +466,7 @@ void main() {
             expect(cardReads(), 0, reason: 'Profil caché : $_sent');
             requestedTab.value = 4;
             await _run(tester, const Duration(seconds: 2));
+            await openCard();
             expect(cardReads(), 1, reason: 'rattrapage à l\'arrivée : $_sent');
           }
           await _unmount(tester);

@@ -365,7 +365,8 @@ void main() {
         expect(find.byKey(const ValueKey<String>('rdv661_home_follow')), findsNothing);
         expect(find.textContaining('gains en route'), findsNothing);
         expect(find.text('Suivre mon versement'), findsNothing);
-        expect(find.text('Mon wallet'), findsOneWidget);
+        // 667 — « portefeuille » en français (décision de Daniel du 15/12).
+        expect(find.text('Mon portefeuille'), findsOneWidget);
         await _shot(t, '10_promeneur_accueil');
       });
 

@@ -6,9 +6,9 @@ const Map<String, Map<String, String>> pawmap586bI18n =
     <String, Map<String, String>>{
   'en': <String, String>{
     'pawmap586b_book_as_owner_title': 'Book with your pet owner profile',
-    'pawmap586b_book_as_owner_body': 'You are booking @name with your pet owner profile: your request will include your pets. You can switch back to your other profile anytime in "My profiles".',
+    'pawmap586b_book_as_owner_body': 'You are booking @name with your pet owner profile: your request will include your pets. You can switch back to your other profile anytime in “My profiles”.',
     'pawmap586b_message_as_owner_title': 'Message with your pet owner profile',
-    'pawmap586b_message_as_owner_body': 'You are writing to @name with your pet owner profile. You can switch back to your other profile anytime in "My profiles".',
+    'pawmap586b_message_as_owner_body': 'You are writing to @name with your pet owner profile. You can switch back to your other profile anytime in “My profiles”.',
     'pawmap586b_continue': 'Continue',
     'pawmap586b_switching': 'Switching to your pet owner profile…',
     'pawmap586b_requests_title': 'Open requests',

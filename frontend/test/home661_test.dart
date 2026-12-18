@@ -596,7 +596,8 @@ void main() {
       expect(find.byKey(const ValueKey<String>('home661_myposts_empty'), skipOffstage: false), findsNothing);
       // La bande d'action reste montée (elle rafraîchit les données) mais
       // n'affiche plus rien : pas de deuxième carte prioritaire.
-      expect(find.byType(HomeQuickActionBar), findsNothing);
+      // 667 — la bande ne montre plus ici que les demandes d'ami et de Famille : sans elles, aucune place.
+      expect(tester.getSize(find.byType(HomeQuickActionBar)).height, 0);
       expect(find.byType(HomeQuickActionBar, skipOffstage: false), findsOneWidget);
     });
 

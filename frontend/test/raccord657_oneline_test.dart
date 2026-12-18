@@ -31,6 +31,8 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:hopetsit/localization/app_translations.dart';
 import 'package:hopetsit/utils/storage_keys.dart';
 import 'package:hopetsit/views/boost/coin_shop_screen.dart';
+import 'package:hopetsit/views/boost/shop_home667.dart';
+import 'package:hopetsit/views/boost/widgets/offer667.dart';
 import 'package:hopetsit/views/pet_owner/booking/owner_bookings_screen.dart';
 import 'package:hopetsit/views/pet_owner/home/home_screen.dart';
 import 'package:hopetsit/views/pet_owner/home/widgets/owner_main_card661.dart';
@@ -46,10 +48,8 @@ import 'package:hopetsit/views/profile/profile_screen.dart';
 import 'package:hopetsit/views/shared/widgets/home640_kit.dart';
 import 'package:hopetsit/views/wallet/wallet_screen.dart';
 import 'package:hopetsit/widgets/app_text.dart';
-import 'package:hopetsit/widgets/boost_profile_card.dart';
 import 'package:hopetsit/widgets/fit_text657.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
-import 'package:hopetsit/widgets/paw_count_badge.dart';
 import 'package:hopetsit/widgets/paw_tab_bar.dart';
 
 import 'lotd_harness.dart';
@@ -1007,7 +1007,8 @@ void main() {
             _expectClean(where, _audit(t, where));
             if (role != 'owner' && data) {
               // Les cartes d'annonce sont bien montées (et donc contrôlées).
-              expect(find.textContaining('Rex · Labrador'), findsWidgets,
+              // 667 — « · » collé au mot qui le précède (espace insécable).
+              expect(find.textContaining(RegExp('Rex[ \u00A0]· Labrador')), findsWidgets,
                   reason: '$where : aucune carte d\'annonce affichée');
             }
             if (role == 'owner' && data) {
@@ -1015,8 +1016,12 @@ void main() {
               for (final String tab in <String>['home_segment_sitters', 'home_segment_walkers']) {
                 // 662 — l'onglet est cherché DANS la rangée d'onglets (plus
                 // bas qu'avant sur l'accueil) : on l'amène d'abord à l'écran.
-                await t.ensureVisible(find.byType(FilterChips3110, skipOffstage: false));
-                await lotdSettle(t, frames: 2);
+                // 667 — accueil plus long (maquettes v2) : la page se construit
+                // en défilant, on répète jusqu'à ce que la rangée soit à l'écran.
+                for (int i = 0; i < 4 && find.byType(FilterChips3110).evaluate().isEmpty; i++) {
+                  await t.ensureVisible(find.byType(FilterChips3110, skipOffstage: false));
+                  await lotdSettle(t, frames: 2);
+                }
                 final Finder label =
                     find.descendant(of: find.byType(FilterChips3110), matching: find.text(tab.tr));
                 if (label.evaluate().isEmpty) {
@@ -1069,34 +1074,16 @@ void main() {
           await lotdSettle(t, frames: 8);
           final String where = 'Profil $role $lang';
           _expectClean(where, _audit(t, where));
-          // Les 4 cartes (ratio fixe 1/1,75) : description entière, ≥ 78 %.
-          expect(find.byType(BoostProfileCard), findsOneWidget, reason: where);
-          final List<PawShopCard> cards =
-              t.widgetList<PawShopCard>(find.byType(PawShopCard)).toList();
-          expect(cards, hasLength(4), reason: where);
-          for (final PawShopCard c in cards) {
-            final Finder sub = find.byKey(ValueKey<String>('paw_shop_card_sub_${c.title}'));
-            expect(sub, findsOneWidget, reason: '$where : ${c.title}');
-            final RenderParagraph p = t.renderObject<RenderParagraph>(
-                find.descendant(of: sub, matching: find.byType(RichText)));
-            final double fs = (p.text.style?.fontSize ??
-                (p.text as TextSpan).style?.fontSize ??
-                9);
-            if (const bool.fromEnvironment('R657_DUMP')) {
-              // ignore: avoid_print
-              print('DUMPCARD $where ${c.title} fs=$fs case=${p.size} '
-                  'texte=${p.textSize} carte=${t.getSize(find.byWidget(c))} '
-                  'lignes>max=${p.didExceedMaxLines} maxLines=${p.maxLines}');
-            }
-            expect(p.didExceedMaxLines, isFalse,
-                reason: '$where : « ${c.subtitle} » arrêté (${fs.toStringAsFixed(2)} pt)');
-            expect(fs, greaterThanOrEqualTo(9 * _floor - 0.01),
-                reason: '$where : « ${c.subtitle} » à ${fs.toStringAsFixed(2)} pt, '
-                    'case ${p.size}, carte ${t.getSize(find.byWidget(c))}');
-            expect(p.textSize.height, lessThanOrEqualTo(p.size.height + 1), reason: where);
-            // ignore: avoid_print
-            print('R657 $where carte ${c.title} : « ${c.subtitle} » à '
-                '${(fs / 9 * 100).round()} %, ${t.getSize(find.byWidget(c)).height.toStringAsFixed(0)} px');
+          // 667 (Boutique V4) — les 4 offres ont quitté le Profil : elles sont
+          // sur l'accueil de la boutique, phrase entière, jamais réduite.
+          await t.pumpWidget(_app(const ShopHome667(), loc));
+          await lotdSettle(t, frames: 8);
+          _expectClean('Boutique $role $lang', _audit(t, 'Boutique $role $lang'));
+          for (final Offer667 o in Offer667.values) {
+            expect(find.byKey(ValueKey<String>('shop667_${o.name}')), findsOneWidget, reason: '$where ${o.name}');
+            final RenderParagraph p = t.renderObject<RenderParagraph>(find.descendant(
+                of: find.text('dz667_b_d_${OfferLook667.of(o).key}'.tr), matching: find.byType(RichText)));
+            expect(p.didExceedMaxLines, isFalse, reason: '$where : ${o.name}');
           }
           await _close(t);
         });
@@ -1154,7 +1141,7 @@ void main() {
               for (int i = 0; i < 4; i++)
                 ...find
                     .descendant(
-                        of: find.byKey(ValueKey<String>('shop657_tab_sub_$i')),
+                        of: find.byKey(ValueKey<String>('shop667_tab_$i')),
                         matching: find.byType(RichText))
                     .evaluate()
                     .map((Element e) => (e.renderObject! as RenderParagraph).text.toPlainText()),
@@ -1191,7 +1178,7 @@ void main() {
             expect(splitTiles(s, tileCuts), isEmpty);
             // Les 4 tuiles du haut ouvrent chacune leur page.
             for (int i = 0; i < 4; i++) {
-              final Finder tile = find.byKey(ValueKey<String>('shop657_tab_sub_$i'));
+              final Finder tile = find.byKey(ValueKey<String>('shop667_tab_$i'));
               if (tile.evaluate().isEmpty) continue;
               await t.tap(tile, warnIfMissed: false);
               await lotdSettle(t, frames: 6);

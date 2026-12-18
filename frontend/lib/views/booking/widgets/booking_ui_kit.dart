@@ -20,6 +20,7 @@
 //   · [BookingPriceRow] — bloc prix bien lisible.
 // Mode sombre : aucune couleur en dur pour les textes et les fonds ; les
 // pastilles de statut sont éclaircies en sombre pour rester lisibles.
+import 'package:hopetsit/utils/server_error_message.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'dart:math' as math;
 
@@ -30,6 +31,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
 import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/widgets/action_banner_kit.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/ui661.dart';
@@ -754,7 +756,13 @@ class BookingCardDivider extends StatelessWidget {
   }
 }
 
-/// Conteneur de carte : coins 20, fond carte, liseré discret, ombre légère.
+/// Conteneur de carte des pages Réservations et des fiches.
+///
+/// 667 (Daniel 15/12 : « dans le même design » que les accueils v2) — carte
+/// crème, coins 26, SANS contour, ombre douce teintée du rôle (aucune en
+/// sombre). Seules les pages Réservations et les fiches s'en servent ; le
+/// squelette `BookingLoadingList` (portefeuille, factures, accueils…) garde
+/// son ancien rendu ([_LegacyBookingCard]).
 class BookingCard extends StatelessWidget {
   final Widget child;
   final Color accent;
@@ -774,11 +782,47 @@ class BookingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final card = Container(
-      margin: margin ?? EdgeInsets.only(bottom: 14.h),
+    final BorderRadius r = BorderRadius.circular(D667.rCard);
+    final Widget box = Padding(
       padding: padding ?? EdgeInsets.all(16.w),
-      // 661 (PAM, 2e passe) — carte du kit `ui661` : surface claire, filet
-      // 1 px chaud, coins 20, aucune ombre ni liseré teinté.
+      child: child,
+    );
+    return Padding(
+      padding: margin ?? EdgeInsets.only(bottom: 14.h),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: r,
+          boxShadow: D667.cardShadow(context, accent),
+        ),
+        child: Material(
+          color: Scope667.on(context) ? D667.card(context) : G662.surface(context),
+          borderRadius: r,
+          clipBehavior: Clip.antiAlias,
+          child: onTap == null
+              ? box
+              : InkWell(
+                  onTap: onTap,
+                  splashColor: D667.tint(context, accent).withValues(alpha: 0.5),
+                  highlightColor: D667.tint(context, accent).withValues(alpha: 0.35),
+                  child: box,
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Carte du squelette `BookingLoadingList` : rendu d'avant 667, inchangé
+/// (ce squelette sert aussi au portefeuille, aux factures et aux accueils).
+class _LegacyBookingCard extends StatelessWidget {
+  final Widget child;
+  const _LegacyBookingCard({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: EdgeInsets.only(bottom: 14.h),
+      padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
         color: G662.surface(context),
         borderRadius: BorderRadius.circular(U661.rCard),
@@ -787,8 +831,6 @@ class BookingCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: child,
     );
-    if (onTap == null) return card;
-    return GestureDetector(onTap: onTap, child: card);
   }
 }
 
@@ -810,25 +852,40 @@ class BookingInfoRow extends StatelessWidget {
   Widget build(BuildContext context) {
     // 661 (PAM, 2e passe) — ligne du kit : petite icône discrète (plus de
     // pastille teintée), libellé gris chaud, valeur anthracite.
+    // 667 — petite case d'icône teintée du rôle (comme les cartes des
+    // accueils v2), libellé brun, valeur foncée.
+    final Color a = accent ?? AppColors.activeRoleAccent();
     return Padding(
       padding: EdgeInsets.only(bottom: 10.h),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: EdgeInsets.only(top: 1.h),
-            child: Icon(icon, size: 17.sp, color: G662.muted(context)),
+          Container(
+            width: 28,
+            height: 28,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: D667.tint(context, a),
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: Icon(icon, size: 16, color: D667.onTint(context, a)),
           ),
           SizedBox(width: 12.w),
           SizedBox(
             width: 92.w,
-            child: Text(label, style: G662.caption(context)),
+            child: Padding(
+              padding: const EdgeInsets.only(top: 5),
+              child: Text(label, style: G662.caption(context)),
+            ),
           ),
           SizedBox(width: 6.w),
           Expanded(
-            child: Text(
-              value.trim().isNotEmpty ? value : '—',
-              style: T661.bodyStrong(context).copyWith(fontSize: 14),
+            child: Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                value.trim().isNotEmpty ? value : '—',
+                style: T661.bodyStrong(context).copyWith(fontSize: 14),
+              ),
             ),
           ),
         ],
@@ -966,7 +1023,8 @@ class BookingErrorState extends StatelessWidget {
         ),
         SizedBox(height: 6.h),
         InterText(
-          text: message,
+          // 667 — jamais un texte technique (« Request failed (500) »).
+          text: displayError667(message),
           fontSize: 13.sp,
           color: G662.soft(context),
           textAlign: TextAlign.center,
@@ -1045,8 +1103,7 @@ class _BookingLoadingListState extends State<BookingLoadingList>
             physics: const NeverScrollableScrollPhysics(),
             padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 20.h),
             itemCount: 3,
-            itemBuilder: (context, i) => BookingCard(
-              accent: widget.accent,
+            itemBuilder: (context, i) => _LegacyBookingCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

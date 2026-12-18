@@ -392,9 +392,9 @@ void main() {
               ringColor: pawAlertColor613(PawAlertLevel.danger), fresh: fresh);
           final raw = await img.toByteData(format: ImageByteFormat.rawRgba);
           expect(pawPinHasInk613(raw!, img.width, img.height), isTrue);
-          // un pixel de l'anneau, à gauche du centre, est rouge
+          // 667 — disque plein : un pixel juste après le liseré blanc est rouge
           final rDisk = fresh ? 22 : 26;
-          final x = 28 - rDisk + 1, y = 28;
+          final x = 28 - rDisk + 5, y = 28;
           final i = (y * img.width + x) * 4;
           expect(raw.getUint8(i), greaterThan(150), reason: 'rouge (fresh=$fresh)');
           expect(raw.getUint8(i + 1), lessThan(120));

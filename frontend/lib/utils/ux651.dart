@@ -432,6 +432,11 @@ String? ownerPayTitle651({
 
 // ───────────── 5. « Traduire » sous un message déjà dans ma langue ─────────────
 
+// 667 (ZOE, vu par PAM : « Translate » sous un message déjà en anglais) —
+// listes élargies aux mots d'une conversation (« Perfect, see you soon! »
+// n'avait AUCUN mot reconnu : le bouton restait). Seuls les mots PROPRES à une
+// langue comptent (« de », « no », « i », « to »… sont dans plusieurs listes et
+// ne départagent rien), plus les lettres propres à une langue (ñ ¿ ¡, ß, ą ł…).
 const Map<String, List<String>> _stop651 = <String, List<String>>{
   'fr': [
     'le', 'la', 'les', 'de', 'des', 'du', 'et', 'est', 'un', 'une', 'je',
@@ -439,44 +444,117 @@ const Map<String, List<String>> _stop651 = <String, List<String>>{
     'ton', 'ma', 'ta', 'mes', 'tes', 'bonjour', 'merci', 'oui', 'chien',
     'chat', 'demain', 'ce', 'sur', 'dans', 'au', 'aux', 'suis', 'es', 'sont',
     "c'est", "j'ai", 'ne', 'peux', 'veux', 'salut', 'disponible', 'garde',
+    'parfait', 'génial', "d'accord", 'ça', 'bien', 'très', 'bientôt',
+    "aujourd'hui", 'soir', 'matin', 'balade', 'balades', 'promenade',
+    'croquettes', "j'habite", 'adore', 'aime', 'aussi', 'mais', 'où', 'fait',
+    'faire', 'être', 'avoir', 'ai', 'vais', 'peut', 'quand', 'plus', 'tout',
+    'tous', 'chez', 'notre', 'votre', 'cette', 'ces', 'déjà', 'encore',
+    'beaucoup', 'noté', 'jour', 'jours', 'semaine', 'heure', 'deux', 'lui',
+    'elle', 'moi', 'toi', 'ici', 'là', 'après', 'avant', 'voilà', 'coucou',
+    'rassure', "t'envoie", 'laisse', 'souci', 'habitude', 'gamelle', 'eau',
+    'libre',
   ],
   'en': [
-    'the', 'and', 'is', 'are', 'you', 'your', 'i', 'my', 'to', 'of', 'for',
-    'with', 'not', 'it', 'this', 'that', 'hello', 'hi', 'thanks', 'thank',
-    'yes', 'dog', 'cat', 'tomorrow', 'can', 'will', 'be', 'have', "i'm",
-    'what', 'when', 'available', 'walk', 'please', 'on', 'in', 'at',
+    'the', 'and', 'is', 'are', 'you', 'your', "i'm", 'my', 'of', 'for',
+    'with', 'not', 'it', "it's", 'this', 'that', 'hello', 'hi', 'hey',
+    'thanks', 'thank', 'yes', 'dog', 'cat', 'tomorrow', 'today', 'tonight',
+    'can', 'would', 'could', 'should', 'be', 'have', 'has', 'had', 'what',
+    'when', 'where', 'how', 'available', 'walk', 'walks', 'please', 'at',
+    'see', 'soon', 'great', 'perfect', 'awesome', 'good', 'sure', 'okay',
+    'sounds', 'love', 'he', 'she', "he's", "she's", 'we', 'they', 'just',
+    'really', 'right', 'got', 'get', "let's", "i'll", "i've", "don't",
+    "can't", 'worries', 'from', 'about', 'time', 'day', 'week', 'morning',
+    'evening', 'food', 'there', 'here', 'very', 'much', 'free', 'need',
+    'needs', 'going', 'him', 'her', 'our', 'us', 'were', 'did', 'does',
+    'if', 'but', 'or', 'back', 'leash', 'bring', 'every', 'nice', 'sorry',
+    'welcome', 'bye', 'work', 'works', 'live', 'by', 'meet', 'which',
+    // Mots partagés avec une autre langue : listés pour ne départager rien.
+    'i', 'to', 'no', 'am',
   ],
   'es': [
     'el', 'la', 'los', 'las', 'de', 'y', 'es', 'un', 'una', 'yo', 'tu', 'que',
     'con', 'por', 'para', 'no', 'mi', 'hola', 'gracias', 'sí', 'si', 'perro',
-    'gato', 'mañana', 'estoy', 'puedo', 'del', 'en', 'muy', 'está',
+    'gato', 'mañana', 'estoy', 'puedo', 'del', 'en', 'muy', 'está', 'estás',
+    'pero', 'también', 'bien', 'vale', 'genial', 'perfecto', 'claro',
+    'hasta', 'luego', 'vemos', 'paseo', 'paseos', 'al', 'lo', 'cuando',
+    'dónde', 'cómo', 'qué', 'día', 'días', 'semana', 'hoy', 'noche', 'aquí',
+    'gusta', 'encanta', 'tiene', 'tengo', 'necesita', 'voy', 'vamos', 'nada',
+    'mucho', 'muchas', 'pienso', 'quedamos', 'estupendo', 'anotado', 'mando',
+    'correa', 'cuenco', 'llevaré', 'acostumbrado', 'pasa', 'libre',
+    'problema', 'ha',
   ],
   'de': [
     'der', 'die', 'das', 'und', 'ist', 'ich', 'du', 'nicht', 'mit', 'für',
     'ein', 'eine', 'mein', 'dein', 'hallo', 'danke', 'ja', 'hund', 'katze',
-    'morgen', 'bin', 'kann', 'auf', 'zu', 'es', 'wir', 'sie', 'gerne',
+    'morgen', 'bin', 'kann', 'auf', 'zu', 'es', 'wir', 'sie', 'gerne', 'gern',
+    'perfekt', 'toll', 'prima', 'klar', 'bis', 'dann', 'heute', 'abend',
+    'uhr', 'gassi', 'spaziergang', 'hat', 'haben', 'habe', 'wird', 'sind',
+    'auch', 'aber', 'oder', 'wenn', 'wie', 'wo', 'schon', 'noch', 'sehr',
+    'viel', 'vielen', 'dank', 'gut', 'kein', 'keine', 'mir', 'dir', 'uns',
+    'im', 'am', 'zum', 'zur', 'einen', 'nach', 'bei', 'freue', 'freuen',
+    'tschüss', 'passt', 'schicke', 'jeden', 'tag', 'zeit', 'wasser', 'napf',
   ],
   'it': [
     'il', 'lo', 'la', 'gli', 'le', 'di', 'e', 'è', 'un', 'una', 'io', 'tu',
     'che', 'con', 'per', 'non', 'mio', 'ciao', 'grazie', 'sì', 'cane',
-    'gatto', 'domani', 'sono', 'posso', 'del', 'della', 'molto',
+    'gatto', 'domani', 'sono', 'posso', 'del', 'della', 'molto', 'perfetto',
+    'ottimo', 'bene', 'anche', 'ma', 'quando', 'dove', 'come', 'oggi', 'sera',
+    'mattina', 'passeggiata', 'passeggiate', 'ci', 'vediamo', 'ti', 'ho',
+    'hai', 'ha', 'abbiamo', 'sei', 'nel', 'nella', 'alle', 'dal', 'tutto',
+    'tutti', 'giorno', 'giorni', 'lui', 'lei', 'noi', 'voi', 'cosa', 'bello',
+    'crocchette', 'guinzaglio', 'mille', 'presto', 'prego', 'mando',
+    'libera', 'tranquilla', 'tranquillo', 'ciotola', 'acqua', 'problema',
+    'si', 'da', 'mi', 'al', 'no',
   ],
   'pt': [
-    'o', 'a', 'os', 'as', 'de', 'e', 'é', 'um', 'uma', 'eu', 'tu', 'você',
+    'os', 'as', 'de', 'e', 'é', 'um', 'uma', 'eu', 'tu', 'você',
     'que', 'com', 'por', 'para', 'não', 'meu', 'olá', 'obrigado', 'obrigada',
     'sim', 'cão', 'gato', 'amanhã', 'estou', 'posso', 'do', 'da', 'muito',
+    'também', 'bem', 'ótimo', 'perfeito', 'até', 'logo', 'passeio',
+    'passeios', 'hoje', 'noite', 'manhã', 'aqui', 'ele', 'ela', 'nós', 'tem',
+    'tenho', 'precisa', 'vou', 'em', 'na', 'pelo', 'pela', 'mas', 'onde',
+    'ração', 'trela', 'dá', 'jeito', 'combinado', 'fixe', 'adorar', 'moro',
+    'dois', 'passos', 'fico', 'descansada', 'descansado', 'faz', 'mal',
+    'no', 'problema', 'sei', 'sem', 'às', 'segunda', 'anotado', 'envio',
+    'dias', 'deixo',
   ],
   'pl': [
     'i', 'w', 'na', 'z', 'jest', 'nie', 'to', 'się', 'że', 'ja', 'ty', 'mój',
-    'dzień', 'dobry', 'cześć', 'dziękuję', 'tak', 'pies', 'kot', 'jutro',
-    'jestem', 'mogę', 'do', 'od', 'bardzo',
+    'dzień', 'dobry', 'cześć', 'dziękuję', 'dzięki', 'tak', 'pies', 'kot',
+    'jutro', 'jestem', 'mogę', 'do', 'od', 'bardzo', 'świetnie', 'dobrze',
+    'będzie', 'będę', 'mam', 'masz', 'jak', 'kiedy', 'gdzie', 'co', 'czy',
+    'ale', 'też', 'już', 'jeszcze', 'dziś', 'dzisiaj', 'wieczorem', 'rano',
+    'spacer', 'spaceru', 'zdjęcia', 'zdjęcie', 'wyślę', 'smycz', 'karma',
+    'pozdrawiam', 'proszę', 'pewno', 'potem', 'mnie', 'ciebie', 'wolny',
   ],
 };
 
+/// 667 — lettres propres à une langue (chacune compte une fois).
+const Map<String, String> _letters667 = <String, String>{
+  'es': 'ñ¿¡',
+  'pt': 'ãõ',
+  'de': 'ßäöü',
+  'pl': 'ąćęłńśźż',
+  'fr': 'çœêûëïîâ',
+  'it': 'ìò',
+};
+
+/// Mot → langues qui le contiennent (calculé une fois).
+final Map<String, Set<String>> _owners667 = () {
+  final Map<String, Set<String>> m = <String, Set<String>>{};
+  _stop651.forEach((String lang, List<String> words) {
+    for (final String w in words) {
+      (m[w] ??= <String>{}).add(lang);
+    }
+  });
+  return m;
+}();
+
 /// `true` seulement quand on est SÛR que [text] est déjà dans la langue
 /// [lang] de l'app : même écriture (coréen, japonais), ou, pour les langues à
-/// alphabet latin, des mots courants de [lang] nettement plus nombreux que
-/// ceux de toute autre langue. Dans le doute : `false` (le bouton reste).
+/// alphabet latin, des mots et des lettres PROPRES à [lang] nettement plus
+/// nombreux que ceux de toute autre langue. Dans le doute : `false` (le bouton
+/// reste).
 bool sameLanguage651(String text, String lang) {
   final t = text.trim();
   final l = lang.toLowerCase().split(RegExp('[-_]')).first;
@@ -488,16 +566,24 @@ bool sameLanguage651(String text, String lang) {
   if (l == 'ja') return kana || (cjk && !hangul);
   if (hangul || kana || cjk) return false;
   if (!_stop651.containsKey(l)) return false;
-  final words = t
-      .toLowerCase()
-      .replaceAll('’', "'")
+  final String lower = t.toLowerCase().replaceAll('’', "'");
+  final words = lower
       .split(RegExp(r"[^a-zà-ÿąćęłńóśźżß']+"))
+      .map((String w) => w.replaceAll(RegExp(r"^'+|'+$"), ''))
       .where((w) => w.isNotEmpty)
       .toList();
   if (words.isEmpty) return false;
   int score(String code) {
-    final set = _stop651[code]!.toSet();
-    return words.where(set.contains).length;
+    var n = 0;
+    for (final String w in words) {
+      final Set<String>? owners = _owners667[w];
+      if (owners != null && owners.length == 1 && owners.first == code) n++;
+    }
+    final String letters = _letters667[code] ?? '';
+    for (final int r in letters.runes) {
+      if (lower.contains(String.fromCharCode(r))) n++;
+    }
+    return n;
   }
 
   final mine = score(l);

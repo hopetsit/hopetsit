@@ -6,6 +6,7 @@
 // qu'avant (fusée → boutique, cloche → notifications, champ → publier,
 // « Changer » → feuille de ville).
 import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'dart:math' as math;
 
 import 'package:hopetsit/utils/units657.dart';
@@ -40,7 +41,7 @@ class HomeTokens3110 {
 
   static const HomeTokens3110 owner = HomeTokens3110._(
     primary: AppColors.primaryColor,
-    heroStart: AppColors.brandMid,
+    heroStart: AppColors.brandLight, // 667 — dégradé 135° des maquettes
     heroEnd: AppColors.brandDeep,
     pageBg: AppColors.cream,
     tint: Color(0xFFFFE8D9),
@@ -49,8 +50,8 @@ class HomeTokens3110 {
   );
   static const HomeTokens3110 sitter = HomeTokens3110._(
     primary: AppColors.sitterAccent,
-    heroStart: AppColors.sitterAccent,
-    heroEnd: AppColors.sitterText,
+    heroStart: Color(0xFF4D86FF),
+    heroEnd: Color(0xFF1F55E0),
     pageBg: AppColors.scaffoldSitterLight,
     tint: Color(0xFFDBE6FF),
     tintDeco: Color(0xFFE1EAFF),
@@ -58,8 +59,8 @@ class HomeTokens3110 {
   );
   static const HomeTokens3110 walker = HomeTokens3110._(
     primary: AppColors.walkerAccent,
-    heroStart: Color(0xFF0A9A45),
-    heroEnd: AppColors.walkerAccent,
+    heroStart: Color(0xFF14A44E),
+    heroEnd: Color(0xFF066F31),
     pageBg: AppColors.scaffoldWalkerLight,
     tint: Color(0xFFCCF4DD),
     tintDeco: Color(0xFFCAF4DB),
@@ -85,7 +86,7 @@ class HomeTokens3110 {
   static const Color tertiary = Color(0xFFB2806A);
   static const Color chevron = Color(0xFFC69883);
   static const Color chipInk = Color(0xFF663421);
-  static const Color notifDot = Color(0xFFFFC664);
+  static const Color notifDot = D667.notifDot;
   static const Color availableDot = Color(0xFF75DDA1);
 
   static bool isDark(BuildContext c) =>
@@ -94,17 +95,25 @@ class HomeTokens3110 {
   // rôle, la même que le kit (le motif de pattes est posé par l'écran).
   Color pageBackground(BuildContext c) => U661.bg(c, accent: primary);
   // 662 — jamais de blanc à plat : la surface crème du kit.
-  static Color card(BuildContext c) => isDark(c) ? AppColors.card(c) : U661.surface(c);
+  static Color card(BuildContext c) => Scope667.on(c)
+      ? D667.card(c)
+      : isDark(c)
+          ? AppColors.card(c)
+          : U661.surface(c);
   static Color text(BuildContext c) =>
       isDark(c) ? U661.inkDark : ink;
-  static Color text2(BuildContext c) =>
-      isDark(c) ? U661.softDark : AppColors.textSecondaryLightForRole();
-  static Color text3(BuildContext c) =>
-      isDark(c) ? U661.mutedDark : AppColors.textTertiaryLightForRole();
+  static Color text2(BuildContext c) => Scope667.on(c)
+      ? D667.soft(c)
+      : isDark(c) ? U661.softDark : AppColors.textSecondaryLightForRole();
+  static Color text3(BuildContext c) => Scope667.on(c)
+      ? D667.soft(c)
+      : isDark(c) ? U661.mutedDark : AppColors.textTertiaryLightForRole();
 
   /// Teinte claire : en sombre, la couleur primaire très transparente lirait
   /// gris → on garde une teinte PLEINE sombre dérivée du primaire.
-  Color tintOn(BuildContext c) => isDark(c)
+  Color tintOn(BuildContext c) => Scope667.on(c)
+      ? D667.tint(c, primary)
+      : isDark(c)
       ? Color.alphaBlend(AppColors.paleTint(primary).withValues(alpha: 0.22), AppColors.card(c))
       : tint;
   Color tintDecoOn(BuildContext c) => isDark(c)
@@ -112,7 +121,9 @@ class HomeTokens3110 {
       : tintDeco;
 
   /// Ombre de carte : `0 2px 12px rgba(…,0.05), 0 0 0 1px rgba(28,25,23,0.04)`.
-  List<BoxShadow> cardShadow(BuildContext c) => isDark(c)
+  List<BoxShadow> cardShadow(BuildContext c) => Scope667.on(c)
+      ? D667.cardShadow(c, primary)
+      : isDark(c)
       ? const <BoxShadow>[]
       : <BoxShadow>[
           BoxShadow(
@@ -167,9 +178,8 @@ class HomeHero3110 extends StatelessWidget {
     final t = HomeTokens3110.forRole(role);
     // Maquette : padding haut 60 « status bar comprise » → encoche réelle + 4.
     final double top = math.max(MediaQuery.paddingOf(context).top, 44);
-    // 661 (PAM, 2e passe) — en-tête allégé : la couleur de marque reste, mais
-    // à PLAT (plus de dégradé), sans le grand cercle décoratif, coins 24,
-    // marges réduites ; hiérarchie nette (bonjour discret, nom, rôle).
+    // 667 — maquettes « accueils v2 » : dégradé 135° du rôle, coins bas 30,
+    // portrait de 54 cerclé de blanc, nom puis pastille du rôle dessous.
     return Container(
       key: const ValueKey<String>('home_hero_3110'),
       width: double.infinity,
@@ -181,10 +191,10 @@ class HomeHero3110 extends StatelessWidget {
           end: Alignment.bottomRight,
           colors: <Color>[t.heroStart, t.heroEnd],
         ),
-        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(D667.rHero)),
       ),
       child: Padding(
-        padding: EdgeInsets.fromLTRB(20, top, 20, math.min(bottomPadding, 18)),
+        padding: EdgeInsets.fromLTRB(18, top, 18, math.min(bottomPadding, 18)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
@@ -197,7 +207,7 @@ class HomeHero3110 extends StatelessWidget {
   Widget _header(BuildContext context, HomeTokens3110 t) {
     return Row(
       children: <Widget>[
-        HeroAvatar3110(url: avatarUrl, name: name),
+        HeroAvatar3110(url: avatarUrl, name: name, accent: t.primary),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
@@ -215,62 +225,27 @@ class HomeHero3110 extends StatelessWidget {
                 ),
               )),
               const SizedBox(height: 1),
-              // 631 (ZOE) : le badge passe sous le nom quand les deux ne
-              // tiennent pas sur la ligne (« Camill… » coupé sur iPhone 16).
-              // 665 (Daniel, 14/12) — la pastille reste À CÔTÉ du nom chez les
-              // trois profils : quand il manque quelques points (« Promeneur »
-              // est plus long que « Gardien »), la ligne se resserre un peu
-              // (jamais sous 80 %) au lieu de passer dessous.
-              LayoutBuilder(builder: (BuildContext context, BoxConstraints box) {
-                final TextStyle nameStyle = pop3110(
-                  fontSize: 20,
+              // 662 — le nom passe sur 2 lignes plutôt que d'être coupé
+              // (« Camille Du… » à 320 dp).
+              Text(
+                name,
+                key: const ValueKey<String>('home_hero_name'),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: pop3110(
+                  fontSize: 21,
                   fontWeight: FontWeight.w700,
                   letterSpacing: -0.3,
                   color: Colors.white,
-                  height: 1.15,
-                );
-                final double need = _textWidth(context, name, nameStyle) +
-                    8 +
-                    _textWidth(context, roleLabelKey(role).tr, _roleLabelStyle) +
-                    (onRoleTap == null ? 34 : 51);
-                final double k = box.maxWidth / need;
-                if (k < 1 && k >= 0.8) {
-                  return FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        Text(name,
-                            key: const ValueKey<String>('home_hero_name'),
-                            maxLines: 1,
-                            softWrap: false,
-                            style: nameStyle),
-                        const SizedBox(width: 8),
-                        // Cible tactile : toujours 44 points à l'écran.
-                        if (onRoleTap == null) _roleBadge() else _roleButton661(minHeight: 44.5 / k),
-                      ],
-                    ),
-                  );
-                }
-                return Wrap(
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 8,
-                  runSpacing: 3,
-                  children: <Widget>[
-                    Text(
-                      name,
-                      key: const ValueKey<String>('home_hero_name'),
-                      // 662 — le nom passe sur 2 lignes plutôt que d'être coupé
-                      // (« Camille Du… » à 320 dp).
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: nameStyle,
-                    ),
-                    if (onRoleTap == null) _roleBadge() else _roleButton661(),
-                  ],
-                );
-              }),
+                  height: 1.2,
+                ),
+              ),
+              // 667 — la pastille du rôle sous le nom (maquettes validées le
+              // 15/12 ; avant : à côté du nom, 14/12).
+              if (onRoleTap == null)
+                Padding(padding: const EdgeInsets.only(top: 4), child: _roleBadge())
+              else
+                _roleButton661(),
             ],
           ),
         ),
@@ -295,26 +270,14 @@ class HomeHero3110 extends StatelessWidget {
   }
 
   static TextStyle get _roleLabelStyle => pop3110(
-        fontSize: 11,
+        fontSize: 12,
         fontWeight: FontWeight.w600,
         color: Colors.white,
         height: 1.2,
       );
 
-  static double _textWidth(BuildContext context, String text, TextStyle style) {
-    final TextPainter p = TextPainter(
-      text: TextSpan(text: text, style: DefaultTextStyle.of(context).style.merge(style)),
-      textDirection: Directionality.of(context),
-      textScaler: MediaQuery.textScalerOf(context),
-      maxLines: 1,
-    )..layout();
-    final double w = p.width;
-    p.dispose();
-    return w;
-  }
-
   /// 661 — pastille du rôle + chevron, cible tactile de 44 px de haut.
-  Widget _roleButton661({double minHeight = 44}) {
+  Widget _roleButton661() {
     return Semantics(
       button: true,
       label: '${roleLabelKey(role).tr} · ${'h0812_switch_a11y'.tr}',
@@ -326,10 +289,12 @@ class HomeHero3110 extends StatelessWidget {
           borderRadius: BorderRadius.circular(999),
           onTap: onRoleTap,
           child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: minHeight),
+            // La pastille est haute de 26 ; la zone d'appui reste de 44 (elle
+            // descend dans la marge du bas de l'en-tête).
+            constraints: const BoxConstraints(minHeight: 44),
             child: Align(
               widthFactor: 1,
-              alignment: Alignment.centerLeft,
+              alignment: const Alignment(-1, -0.55),
               child: _roleBadge(chevron: true),
             ),
           ),
@@ -339,17 +304,29 @@ class HomeHero3110 extends StatelessWidget {
   }
 
   Widget _roleBadge({bool chevron = false}) {
+    // 667 — petit écran (320 pt) et libellé long (« Wyprowadzacz psów ») :
+    // l'icône du rôle s'efface pour laisser le libellé lisible (chevron gardé).
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints c) =>
+          _roleBadgeBody(chevron: chevron, icon: !c.hasBoundedWidth || c.maxWidth >= 150),
+    );
+  }
+
+  Widget _roleBadgeBody({required bool chevron, required bool icon}) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(9, 3, 9, 3),
+      constraints: const BoxConstraints(minHeight: 26),
+      padding: EdgeInsets.fromLTRB(icon ? 10 : 9, 3, chevron ? 6 : 9, 3),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.18),
+        color: Colors.white.withValues(alpha: 0.22),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Icon(roleIconData(role), size: 11, color: Colors.white),
-          const SizedBox(width: 4),
+          if (icon) ...<Widget>[
+            Icon(roleIconData(role), size: 13, color: Colors.white),
+            const SizedBox(width: 5),
+          ],
           // 642 (ZOE) — libellés longs (polonais « Wyprowadzacz psów ») ou
           // gros caractères : la pastille débordait de la rangée. Le libellé
           // reste ENTIER et rétrécit juste ce qu'il faut pour tenir.
@@ -375,9 +352,17 @@ class HomeHero3110 extends StatelessWidget {
   }
 }
 
-/// Avatar rond 44 px, anneau 2,5 px blanc 70 %.
+/// Portrait rond de 54, anneau blanc de 3 (667).
 class HeroAvatar3110 extends StatelessWidget {
-  const HeroAvatar3110({super.key, required this.url, required this.name});
+  const HeroAvatar3110({
+    super.key,
+    required this.url,
+    required this.name,
+    this.accent = AppColors.primaryColor,
+  });
+
+  /// 667 — couleur du profil (fond et initiale sans photo).
+  final Color accent;
   final String url;
   final String name;
 
@@ -388,28 +373,24 @@ class HeroAvatar3110 extends StatelessWidget {
         : name.trim().characters.first.toUpperCase();
     // 661 (PAM, 2e passe) — initiale sur un voile blanc (plus de bleu-gris
     // froid sur l'en-tête rouge / vert / bleu).
+    final Role667 tone = D667.of(accent);
     final Widget fallback = Container(
-      color: Colors.white.withValues(alpha: 0.20),
+      color: tone.slot,
       alignment: Alignment.center,
       child: Text(
         initial,
         style: pop3110(
-          color: Colors.white,
+          color: tone.main,
           fontWeight: FontWeight.w700,
-          fontSize: 18,
+          fontSize: 20,
         ),
       ),
     );
     return Container(
-      width: 44,
-      height: 44,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.55),
-          width: 1.5,
-        ),
-      ),
+      width: 54,
+      height: 54,
+      padding: const EdgeInsets.all(3),
+      decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
       child: ClipOval(
         child: url.isEmpty
             ? fallback
@@ -423,7 +404,7 @@ class HeroAvatar3110 extends StatelessWidget {
   }
 }
 
-/// Bouton rond 40 px, fond blanc 16 %, icône blanche 18 px, point optionnel.
+/// Bouton rond de 44, fond blanc 20 %, icône blanche 20, point optionnel.
 class HeroRoundButton3110 extends StatelessWidget {
   const HeroRoundButton3110({
     super.key,
@@ -445,25 +426,25 @@ class HeroRoundButton3110 extends StatelessWidget {
       button: true,
       label: semanticLabel,
       child: Material(
-        color: Colors.white.withValues(alpha: 0.14),
+        color: Colors.white.withValues(alpha: 0.20),
         shape: const CircleBorder(),
         child: InkWell(
           customBorder: const CircleBorder(),
           onTap: onTap,
           child: SizedBox(
-            width: 40,
-            height: 40,
+            width: 44,
+            height: 44,
             child: Stack(
               clipBehavior: Clip.none,
               children: <Widget>[
-                Center(child: Icon(icon, size: 18, color: Colors.white)),
+                Center(child: Icon(icon, size: 21, color: Colors.white)),
                 if (dot)
                   Positioned(
                     top: 9,
-                    right: 9,
+                    right: 10,
                     child: Container(
-                      width: 8,
-                      height: 8,
+                      width: 12,
+                      height: 12,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: HomeTokens3110.notifDot,
@@ -701,7 +682,11 @@ class HeroLocationLine3110 extends StatelessWidget {
     required this.city,
     required this.radiusKm,
     required this.onChange,
+    this.accent = AppColors.sitterAccent,
   });
+
+  /// 667 — couleur du profil (texte de « Changer »).
+  final Color accent;
   final String city;
   final int radiusKm;
   final VoidCallback onChange;
@@ -709,51 +694,46 @@ class HeroLocationLine3110 extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.only(top: 9),
       child: Row(
         children: <Widget>[
-          const Icon(Icons.location_on_outlined, size: 14, color: Colors.white),
+          const Icon(Icons.location_on_outlined, size: 19, color: Colors.white),
           const SizedBox(width: 6),
           Expanded(
             child: RichText(
               // 642 (ZOE) — gros caractères : « ville · rayon » était coupé.
               textScaler: MediaQuery.textScalerOf(context),
               text: TextSpan(
-                style: pop3110(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.white,
-                  height: 1.3,
-                ),
+                style: T661.bodyStrong(context, color: Colors.white).copyWith(height: 1.3),
                 children: <InlineSpan>[
                   TextSpan(text: city),
-                  TextSpan(
-                    text: Units657.text(' · $radiusKm km'),
-                    style: pop3110(
-                      fontWeight: FontWeight.w500,
-                      color: Colors.white.withValues(alpha: 0.75),
-                    ),
-                  ),
+                  TextSpan(text: Units657.text(' · $radiusKm km')),
                 ],
               ),
             ),
           ),
           const SizedBox(width: 8),
+          // 667 — « Changer » : pilule blanche de 34 dans une zone d'appui de 44.
           InkWell(
             key: const ValueKey<String>('home_hero_change_city'),
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(22),
             onTap: onChange,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-              child: Text(
-                'home571_change'.tr,
-                style: pop3110(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.white,
-                  height: 1.3,
-                  decoration: TextDecoration.underline,
-                  decorationColor: Colors.white,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44),
+              child: Center(
+                widthFactor: 1,
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 34),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(17),
+                  ),
+                  child: Text(
+                    'home571_change'.tr,
+                    style: T661.bodyStrong(context, color: D667.of(accent).onTint)
+                        .copyWith(fontSize: 13.5, fontWeight: FontWeight.w700, height: 1.3),
+                  ),
                 ),
               ),
             ),

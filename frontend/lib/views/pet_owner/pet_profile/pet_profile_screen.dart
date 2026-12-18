@@ -12,6 +12,7 @@ import 'package:hopetsit/controllers/my_pets_controller.dart';
 import 'package:hopetsit/data/network/api_exception.dart';
 import 'package:hopetsit/models/pet_model.dart';
 import 'package:hopetsit/repositories/pet_repository.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/pet_age_format.dart';
 import 'package:hopetsit/utils/pet_species_color.dart';
@@ -27,6 +28,7 @@ import 'package:hopetsit/widgets/photo_viewer_screen.dart';
 import 'package:hopetsit/widgets/rounded_text_button.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/services/app_log655.dart';
+import 'package:hopetsit/utils/de_nom667.dart';
 
 /// Règle « la bannière n'est JAMAIS la photo de l'avatar » (Daniel, v573 :
 /// « dans Modifier l'animal, la photo du chien et la bannière c'est la MÊME
@@ -385,7 +387,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
               )
             : null,
         title: PoppinsText(
-          text: 'pet_profile_title'.trParams({'name': _pet.petName}),
+          text: 'pet_profile_title'.trParamsNom667({'name': _pet.petName}),
           fontSize: 17.sp,
           fontWeight: FontWeight.w700,
           color: AppColors.textPrimary(context),
@@ -439,7 +441,8 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
             BookingSegmentedTabs(
               values: _tabs,
               selected: _tab,
-              accent: _accent,
+              // 667 (lot B) : plein lisible sous le libellé blanc (4,30 → 4,5).
+              accent: AppColors.textFor(_accent),
               margin: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 6.h),
               label: _tabLabel,
               icon: _tabIcon,
@@ -502,7 +505,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
       decoration: BoxDecoration(
         color: AppColors.card(context),
         border: Border(
-          top: BorderSide(color: AppColors.divider(context), width: 1),
+          top: BorderSide(color: D667.line(context, _accent), width: 1),
         ),
       ),
       child: Row(
@@ -514,13 +517,13 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
               radius: 16.r,
               bgColor: AppColors.card(context),
               borderColor: _accent,
-              textColor: AppColors.accentOn(context, _accent),
+              textColor: D667.onTint(context, _accent),
               onTap: _uploadingAvatar ? null : _changeProfilePhoto,
               child: _buttonLabel(
                 context,
                 Icons.photo_camera_rounded,
                 'pet_change_photo'.tr,
-                AppColors.accentOn(context, _accent),
+                D667.onTint(context, _accent),
               ),
             ),
           ),
@@ -840,10 +843,10 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
   }
 
   Widget _avatarPlaceholder(BuildContext context, double size) => ColoredBox(
-        color: AppColors.softTint(_accent, _dark(context) ? 0.26 : 0.14),
+        color: D667.tint(context, _accent),
         child: Center(
           child: Icon(Icons.pets_rounded,
-              size: size * 0.42, color: AppColors.accentOn(context, _accent)),
+              size: size * 0.42, color: D667.onTint(context, _accent)),
         ),
       );
 
@@ -869,7 +872,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
             icon: Icons.monitor_weight_rounded, label: Units657.weight(_pet.weight)),
       if (_pet.height.trim().isNotEmpty)
         _pill(context,
-            icon: Icons.straighten_rounded, label: '${_pet.height} cm'),
+            icon: Icons.straighten_rounded, label: Units657.height(_pet.height)),
     ];
     if (pills.isEmpty) return const SizedBox.shrink();
     return Wrap(spacing: 6.w, runSpacing: 6.h, children: pills);
@@ -877,11 +880,11 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
 
   Widget _pill(BuildContext context,
       {IconData? icon, String? emoji, PawIcon? pawIcon, required String label}) {
-    final Color fg = AppColors.accentOn(context, _accent);
+    final Color fg = D667.onTint(context, _accent);
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 4.h),
       decoration: BoxDecoration(
-        color: AppColors.softTint(_accent, _dark(context) ? 0.22 : 0.10),
+        color: D667.tint(context, _accent),
         borderRadius: BorderRadius.circular(14.r),
       ),
       child: Row(
@@ -909,11 +912,11 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
   /// Badge vaccination — vert LISIBLE en sombre (`accentOn`).
   Widget _vaccinationBadge(BuildContext context) {
     const Color green = Color(0xFF078A3C);
-    final Color fg = AppColors.accentOn(context, green);
+    final Color fg = D667.onTint(context, green);
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
       decoration: BoxDecoration(
-        color: AppColors.softTint(green, _dark(context) ? 0.26 : 0.12),
+        color: D667.tint(context, green),
         borderRadius: BorderRadius.circular(12.r),
       ),
       child: Row(
@@ -955,7 +958,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
         if (_pet.weight.isNotEmpty)
           _kv(context, 'pet_weight'.tr, Units657.weight(_pet.weight)),
         if (_pet.height.isNotEmpty)
-          _kv(context, 'pet_height'.tr, '${_pet.height} cm'),
+          _kv(context, 'pet_height'.tr, Units657.height(_pet.height)),
         if (_pet.colour.isNotEmpty) _kv(context, 'pet_color'.tr, _pet.colour),
       ]),
       if (hasChar)
@@ -1075,10 +1078,10 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
               radius: 14.r,
               bgColor: AppColors.card(context),
               borderColor: _accent,
-              textColor: AppColors.accentOn(context, _accent),
+              textColor: D667.onTint(context, _accent),
               onTap: _openGallery,
               child: _buttonLabel(context, Icons.upload_file_rounded,
-                  'pet_doc_upload'.tr, AppColors.accentOn(context, _accent)),
+                  'pet_doc_upload'.tr, D667.onTint(context, _accent)),
             ),
           SizedBox(height: 6.h),
           InterText(
@@ -1235,10 +1238,10 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
             radius: 16.r,
             bgColor: AppColors.card(context),
             borderColor: _accent,
-            textColor: AppColors.accentOn(context, _accent),
+            textColor: D667.onTint(context, _accent),
             onTap: _openGallery,
             child: _buttonLabel(context, Icons.add_photo_alternate_rounded,
-                'pet_add_photos'.tr, AppColors.accentOn(context, _accent)),
+                'pet_add_photos'.tr, D667.onTint(context, _accent)),
           ),
         ],
       ],
@@ -1280,7 +1283,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
       decoration: BoxDecoration(
         color: AppColors.card(context),
         borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(color: AppColors.divider(context), width: 1),
+        border: Border.all(color: D667.line(context, _accent), width: 1),
         boxShadow: AppColors.cardShadow(context),
       ),
       child: Column(
@@ -1295,11 +1298,11 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color:
-                        AppColors.softTint(_accent, _dark(context) ? 0.24 : 0.12),
+                        D667.tint(context, _accent),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(icon,
-                      size: 17.sp, color: AppColors.accentOn(context, _accent)),
+                      size: 17.sp, color: D667.onTint(context, _accent)),
                 ),
                 SizedBox(width: 10.w),
               ],
@@ -1327,11 +1330,11 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
 
   Widget _miniUpToDate(BuildContext context) {
     const Color green = Color(0xFF078A3C);
-    final Color fg = AppColors.accentOn(context, green);
+    final Color fg = D667.onTint(context, green);
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
       decoration: BoxDecoration(
-        color: AppColors.softTint(green, _dark(context) ? 0.26 : 0.12),
+        color: D667.tint(context, green),
         borderRadius: BorderRadius.circular(12.r),
       ),
       child: OneLine657(child: InterText(
@@ -1350,7 +1353,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
           children: <Widget>[
             Icon(Icons.check_circle_rounded,
                 size: 17.sp,
-                color: AppColors.accentOn(context, const Color(0xFF078A3C))),
+                color: D667.onTint(context, const Color(0xFF078A3C))),
             SizedBox(width: 8.w),
             Expanded(
               child: InterText(
@@ -1371,7 +1374,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             Icon(icon,
-                size: 17.sp, color: AppColors.accentOn(context, _accent)),
+                size: 17.sp, color: D667.onTint(context, _accent)),
             SizedBox(width: 10.w),
             SizedBox(
               width: 100.w,
@@ -1400,8 +1403,8 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
         ? const Color(0xFF078A3C)
         : value == 'supervised'
             ? const Color(0xFFF09300)
-            : const Color(0xFFE63131);
-    final Color fg = AppColors.accentOn(context, base);
+            : AppColors.primaryColor; // 667 : E63131 donnait une teinte grise
+    final Color fg = D667.onTint(context, base);
     return Padding(
       padding: EdgeInsets.symmetric(vertical: 5.h),
       child: Row(
@@ -1418,7 +1421,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
           Container(
             padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
             decoration: BoxDecoration(
-              color: AppColors.softTint(base, _dark(context) ? 0.26 : 0.12),
+              color: D667.tint(context, base),
               borderRadius: BorderRadius.circular(12.r),
             ),
             child: OneLine657(child: InterText(
@@ -1437,8 +1440,9 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
   /// Ligne « Label : Oui/Non » avec pastille colorée (pucé, stérilisé…).
   Widget _yesNoRow(BuildContext context, String label, bool value) {
     final Color base =
-        value ? const Color(0xFF078A3C) : const Color(0xFFC2937E);
-    final Color fg = AppColors.accentOn(context, base);
+        // 667 (lot B) : « Non » au ton du profil (le beige C2937E lavé = gris).
+        value ? const Color(0xFF078A3C) : AppColors.activeRoleAccent();
+    final Color fg = D667.onTint(context, base);
     return Padding(
       padding: EdgeInsets.symmetric(vertical: 5.h),
       child: Row(
@@ -1455,7 +1459,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
           Container(
             padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
             decoration: BoxDecoration(
-              color: AppColors.softTint(base, _dark(context) ? 0.26 : 0.12),
+              color: D667.tint(context, base),
               borderRadius: BorderRadius.circular(12.r),
             ),
             child: OneLine657(child: InterText(
@@ -1478,7 +1482,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
           children: <Widget>[
             Icon(Icons.check_circle_rounded,
                 size: 17.sp,
-                color: AppColors.accentOn(context, const Color(0xFF078A3C))),
+                color: D667.onTint(context, const Color(0xFF078A3C))),
             SizedBox(width: 8.w),
             Expanded(
               child: InterText(
@@ -1520,14 +1524,16 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
       );
 
   Widget _paragraph(BuildContext context, String text, {bool danger = false}) {
-    final bool dark = _dark(context);
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(10.w),
       decoration: BoxDecoration(
+        // 667 (ZOE, mesuré par PAM : #F0F0F2) — la couleur de l'espèce posée en
+        // TRANSPARENCE sur la carte d'un autre profil virait au gris (bleu du
+        // chat à 7 % sur la carte crème du propriétaire). Ton du PROFIL, opaque.
         color: danger
-            ? AppColors.softTint(AppColors.errorColor, dark ? 0.18 : 0.08)
-            : AppColors.paleTint(_accent).withValues(alpha: dark ? 0.14 : 0.07),
+            ? D667.tint(context, AppColors.primaryColor)
+            : D667.tint(context, AppColors.activeRoleAccent()),
         borderRadius: BorderRadius.circular(12.r),
       ),
       child: InterText(
@@ -1535,7 +1541,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
         fontSize: 12.sp,
         height: 1.4,
         color: danger
-            ? AppColors.accentOn(context, AppColors.errorColor)
+            ? D667.onTint(context, AppColors.primaryColor)
             : AppColors.textPrimary(context),
       ),
     );
@@ -1548,18 +1554,20 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
             .map((String t) => Container(
                   padding:
                       EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
+                  // 667 — aplat et trait OPAQUES (une teinte transparente
+                  // posée sur la carte d'un autre profil vire au gris).
                   decoration: BoxDecoration(
-                    color: _accent.withValues(
-                        alpha: _dark(context) ? 0.20 : 0.10),
+                    color: D667.tint(context, _accent),
                     borderRadius: BorderRadius.circular(14.r),
                     border: Border.all(
-                        color: _accent.withValues(alpha: 0.30), width: 1),
+                        color: D667.tint(context, _accent),
+                        width: 1),
                   ),
                   child: InterText(
                     text: t,
                     fontSize: 11.sp,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.accentOn(context, _accent),
+                    color: D667.onTint(context, _accent),
                   ),
                 ))
             .toList(),

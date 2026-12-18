@@ -5,8 +5,13 @@
 // formulaire complet l'exigeait (publish_reservation_request_controller).
 // PATCH /posts/:id { dateMode, startDate, endDate } : le serveur recalcule les
 // candidatures en attente (totaux frais compris) et prévient les candidats.
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/utils/server_error_message.dart';
+import 'package:hopetsit/utils/pay_state667.dart';
+import 'package:hopetsit/utils/dates_notice667.dart';
 import 'package:hopetsit/utils/service_day650.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/time_sheet667.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -20,6 +25,7 @@ import '../../../../utils/bottom_inset.dart';
 import '../../../../utils/post_date_label.dart';
 import '../../../../widgets/action_banner_kit.dart';
 import '../../../../widgets/app_text.dart';
+import 'pets_count667.dart';
 
 /// Vrai si la demande est une balade seule (une date + une heure).
 bool postIsWalkOnly2610(PostModel p) =>
@@ -53,10 +59,12 @@ bool postIsWalkOnly2610(PostModel p) =>
 class PostDatesSheet2610 {
   PostDatesSheet2610._();
 
-  /// Ouvre la feuille ; renvoie vrai si les dates ont été enregistrées.
+  /// Ouvre la feuille ; renvoie vrai si les dates (ou le nombre d'animaux,
+  /// 667) ont été enregistrés.
   static Future<bool> show(BuildContext context, PostModel post) async {
     final r = await showModalBottomSheet<bool>(
       context: context,
+      barrierColor: D667.veilOf(context), // 667 — voile brun
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
@@ -81,8 +89,28 @@ class _DatesSheetState extends State<_DatesSheet> {
   TimeOfDay _time = const TimeOfDay(hour: 10, minute: 0);
   bool _busy = false;
   String _err = '';
+  // 667 (18/12/2026) — nombre d'animaux, et l'état de départ des dates : on
+  // n'envoie que ce qui a changé ; rien n'a changé = « Enregistrer » inactif.
+  late final int _pets0 = startPets667(widget.post);
+  late int _pets = _pets0;
+  late final String _mode0;
+  DateTime? _start0;
+  DateTime? _end0;
+  late final TimeOfDay _time0;
 
   bool get _walk => postIsWalkOnly2610(widget.post);
+
+  static bool _sameDay(DateTime? a, DateTime? b) =>
+      (a == null && b == null) ||
+      (a != null && b != null && a.year == b.year && a.month == b.month && a.day == b.day);
+
+  bool get _datesChanged {
+    if (!_sameDay(_start, _start0)) return true;
+    if (_walk) return _time != _time0;
+    return !_sameDay(_end, _end0) || _mode != _mode0;
+  }
+
+  bool get _petsChanged => _pets != _pets0;
 
   @override
   void initState() {
@@ -99,6 +127,10 @@ class _DatesSheetState extends State<_DatesSheet> {
         _time = TimeOfDay(hour: s.hour, minute: s.minute);
       }
     }
+    _start0 = _start;
+    _end0 = _end;
+    _time0 = _time;
+    _mode0 = _mode;
   }
 
   String _fmt(DateTime? d) => d == null
@@ -112,6 +144,7 @@ class _DatesSheetState extends State<_DatesSheet> {
     final init = (start ? _start : _end) ?? first;
     final d = await showDatePicker(
       context: context,
+      barrierColor: D667.veilOf(context), // 667 — voile brun
       initialDate: init.isBefore(first) ? first : init,
       firstDate: first,
       lastDate: today.add(const Duration(days: 730)),
@@ -130,11 +163,21 @@ class _DatesSheetState extends State<_DatesSheet> {
   }
 
   Future<void> _pickTime() async {
-    final t = await showTimePicker(context: context, initialTime: _time);
+    final t = await showTimeSheet667(context, initial: _time); // 667 — choix de l'heure commun
     if (t != null && mounted) setState(() => _time = t);
   }
 
   Future<void> _save() async {
+    // 667 — double appui : un seul envoi.
+    if (_busy) return;
+    final bool dates = _datesChanged;
+    final int? pets = _petsChanged ? _pets : null;
+    if (!dates && pets == null) {
+      // Demande « à prévoir » sans date choisie : on dit ce qui manque.
+      if (_start == null) setState(() => _err = 'cand2610_dates_period_required'.tr);
+      return;
+    }
+    if (!dates) return _savePetsOnly(pets!);
     final pl = postDatesPayload2610(
       walk: _walk,
       mode: _mode,
@@ -154,7 +197,7 @@ class _DatesSheetState extends State<_DatesSheet> {
       _err = '';
     });
     try {
-      await Get.find<PostRepository>().updatePost(
+      final Map<String, dynamic> res667 = await Get.find<PostRepository>().updatePost(
         widget.post.id,
         dateMode: pl.dateMode,
         // Balade : instant précis (heure locale → UTC) ; garde : le jour à
@@ -170,20 +213,48 @@ class _DatesSheetState extends State<_DatesSheet> {
         startDay: ServiceDay650.format(pl.start),
         endDay: ServiceDay650.format(pl.end),
         dayOnly: !_walk,
+        // 667 — même envoi que les dates, seulement s'il a changé.
+        animalCount: pets,
       );
       // Les totaux recalculés par le serveur s'affichent tout de suite.
       if (Get.isRegistered<ApplicationsController>()) {
         await Get.find<ApplicationsController>().loadApplications();
       }
+      // 667 — nouveau compte de jours ou nouveau prix : lu avant de continuer.
+      await acknowledgeDates667(res667);
+      if (mounted) Navigator.of(context).pop(true);
+      showDatesNotice667(res667); // accord de prix tombé, candidat à rechoisir
+    } catch (e) {
+      _fail(e);
+    }
+  }
+
+  /// 667 — seul le nombre d'animaux change : les dates ne sont pas renvoyées.
+  Future<void> _savePetsOnly(int pets) async {
+    setState(() {
+      _busy = true;
+      _err = '';
+    });
+    try {
+      await Get.find<PostRepository>().updatePost(widget.post.id, animalCount: pets);
+      if (Get.isRegistered<ApplicationsController>()) {
+        await Get.find<ApplicationsController>().loadApplications();
+      }
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
-      if (mounted) {
-        setState(() {
-          _busy = false;
-          _err = 'cand2610_editor_error'.tr;
-        });
-      }
+      _fail(e);
     }
+  }
+
+  /// Erreur : la feuille reste ouverte, rien n'est perdu (409 payée : dit).
+  void _fail(Object e) {
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _err = postLockedText667(e).isNotEmpty
+          ? postLockedText667(e)
+          : (payRefusalOf667(e) == PayRefusal667.other ? 'cand2610_editor_error'.tr : errorKeyFor(e).tr);
+    });
   }
 
   Widget _field(String label, String value, VoidCallback onTap, Key key) {
@@ -226,7 +297,9 @@ class _DatesSheetState extends State<_DatesSheet> {
   @override
   Widget build(BuildContext context) {
     final tone = AppColors.primaryColor;
-    final on = AppColors.accentOn(context, tone);
+    // 667 — texte sur teinte pâle : D667.onTint (l'ancien accentOn faisait
+    // 3,8 de contraste sur « Dates précises »).
+    final on = D667.onTint(context, tone);
     Widget modeChip(String m) {
       final sel = _mode == m;
       return GestureDetector(
@@ -235,7 +308,7 @@ class _DatesSheetState extends State<_DatesSheet> {
         child: Container(
           padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
           decoration: BoxDecoration(
-            color: sel ? AppColors.softTint(tone, 0.12) : AppColors.card(context),
+            color: sel ? D667.tint(context, tone) : AppColors.card(context),
             borderRadius: BorderRadius.circular(999),
             border: Border.all(color: sel ? tone : AppColors.divider(context), width: 1.5),
           ),
@@ -278,7 +351,9 @@ class _DatesSheetState extends State<_DatesSheet> {
               SizedBox(width: 8.w),
               Expanded(
                 child: PoppinsText(
-                  text: 'cand2610_editor_title'.tr,
+                  // 667 — « Changer mes dates ou mes animaux » (mots du site),
+                  // sur deux lignes si besoin, jamais coupé.
+                  text: 'pets667_title'.tr,
                   fontSize: 16.sp,
                   fontWeight: FontWeight.w800,
                   color: AppColors.textPrimary(context),
@@ -312,13 +387,26 @@ class _DatesSheetState extends State<_DatesSheet> {
                       const Key('dates2610_end')),
             ],
           ),
+          // 667 — nombre d'animaux, sous les dates.
+          SizedBox(height: 12.h),
+          PetsCounter667(
+            value: _pets,
+            start: _pets0,
+            accent: tone,
+            enabled: !_busy,
+            told: petsWillBeTold667(widget.post),
+            onChanged: (int n) => setState(() {
+              _err = '';
+              _pets = n.clamp(kPetsMin667, kPetsMax667);
+            }),
+          ),
           if (_err.isNotEmpty) ...[
             SizedBox(height: 10.h),
             Container(
               width: double.infinity,
               padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
               decoration: BoxDecoration(
-                color: AppColors.softTint(tone, 0.10),
+                color: D667.tint(context, tone),
                 borderRadius: BorderRadius.circular(12.r),
               ),
               child: InterText(
@@ -332,12 +420,16 @@ class _DatesSheetState extends State<_DatesSheet> {
           SizedBox(height: 16.h),
           ActionPillButton(
             key: const Key('dates2610_save'),
-            label: _busy ? 'cand2610_editor_saving'.tr : 'cand2610_editor_save'.tr,
+            label: _busy
+                ? 'cand2610_editor_saving'.tr
+                : (_datesChanged || !_petsChanged ? 'cand2610_editor_save'.tr : 'pets667_save'.tr),
             icon: Icons.check_rounded,
             tone: tone,
             expand: true,
             busy: _busy,
-            onPressed: _save,
+            // 667 — rien n'a changé : inactif. Demande « à prévoir » : actif,
+            // pour dire qu'il manque la date.
+            onPressed: (_datesChanged || _petsChanged || widget.post.dateMode == 'tbd') ? _save : null,
           ),
           SizedBox(height: 6.h),
           ActionPillButton(

@@ -9,6 +9,9 @@ import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/views/shared/widgets/home_hero3110.dart';
 import 'package:hopetsit/views/shared/widgets/home640_kit.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/shared/widgets/home667_kit.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 
 /// Carte « Rayon de recherche » : label + valeur, curseur, bornes.
 class RadiusCard3110 extends StatefulWidget {
@@ -43,14 +46,10 @@ class _RadiusCard3110State extends State<RadiusCard3110> {
   Widget build(BuildContext context) {
     final HomeTokens3110 t = widget.tokens;
     final double current = _snap(_dragKm ?? widget.radiusKm);
-    return Container(
+    return Card661u(
       key: const ValueKey<String>('provider_radius_card'),
+      accent: t.primary,
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-      decoration: BoxDecoration(
-        color: HomeTokens3110.card(context),
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: t.cardShadow(context),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -122,7 +121,10 @@ class _RadiusCard3110State extends State<RadiusCard3110> {
               ),
             ),
           ),
-          Row(
+          // 667 (BOB, point 4) — bornes sous les extrémités de la piste.
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: <Widget>[
               Text(
@@ -134,6 +136,7 @@ class _RadiusCard3110State extends State<RadiusCard3110> {
                 style: pop3110(fontSize: 11, height: 1.2, color: HomeTokens3110.text3(context)),
               ),
             ],
+          ),
           ),
         ],
       ),
@@ -205,82 +208,43 @@ class BringClientsCard3110 extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final HomeTokens3110 t = tokens;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-      decoration: BoxDecoration(
-        color: HomeTokens3110.card(context),
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: t.cardShadow(context),
-      ),
+    // 667 — carte crème des maquettes : titre, phrase, « Partager » plein et
+    // « Affiche QR » en pilule pâle (mêmes clés, mêmes gestes).
+    return Card661u(
+      accent: t.primary,
+      padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          if (badge != null) ...<Widget>[badge!, const SizedBox(height: 10)],
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: t.tintOn(context),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Icon(Icons.person_add_alt_1_outlined, size: 20, color: t.primary),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Text(
-                      title,
-                      style: pop3110(
-                        fontSize: 15.5,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.2,
-                        color: HomeTokens3110.text(context),
-                        height: 1.2,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      body,
-                      style: pop3110(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w400,
-                        color: HomeTokens3110.text2(context),
-                        height: 1.3,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
+          if (badge != null) ...<Widget>[
+            Align(alignment: AlignmentDirectional.centerStart, child: badge!),
+            const SizedBox(height: 10),
+          ],
+          Text(title, style: T661.title(context, 18)),
+          const SizedBox(height: 4),
+          Text(body, style: T661.secondary(context)),
+          const SizedBox(height: 14),
           Row(
             children: <Widget>[
               Expanded(
-                child: PillButton3110(
+                child: Primary661(
                   key: const ValueKey<String>('neo607_home_share'),
                   label: shareLabel,
                   icon: Icons.ios_share_rounded,
-                  filled: true,
-                  tokens: t,
+                  accent: t.primary,
+                  height: 46,
                   onTap: onShare,
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: PillButton3110(
+                child: Secondary661(
                   key: const ValueKey<String>('neo607_home_more'),
                   label: qrLabel,
                   icon: Icons.qr_code_2_rounded,
-                  filled: false,
-                  tokens: t,
+                  accent: t.primary,
+                  height: 46,
                   onTap: onQr,
                 ),
               ),
@@ -396,90 +360,45 @@ class QuietCard3110 extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final HomeTokens3110 t = tokens;
-    return Container(
+    // 667 — carte crème : titre, phrase, rafraîchir rond, puis les 3 idées en
+    // lignes à case d'icône (mêmes clés, mêmes gestes).
+    return Card661u(
       key: const ValueKey<String>('provider_quiet_card'),
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: HomeTokens3110.card(context),
-        borderRadius: BorderRadius.circular(26),
-        boxShadow: t.cardShadow(context),
-      ),
-      child: Stack(
+      accent: t.primary,
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Positioned(
-            top: -90,
-            right: -60,
-            child: Container(
-              width: 160,
-              height: 160,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: t.tintDecoOn(context),
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Row(
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Expanded(
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          Text(
-                            title,
-                            style: pop3110(
-                              fontSize: 15.5,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -0.2,
-                              color: HomeTokens3110.text(context),
-                              height: 1.2,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            subtitle,
-                            style: pop3110(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w400,
-                              color: HomeTokens3110.text2(context),
-                              height: 1.3,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Material(
-                      color: t.tintOn(context),
-                      shape: const CircleBorder(),
-                      child: InkWell(
-                        key: const ValueKey<String>('home_empty_refresh'),
-                        customBorder: const CircleBorder(),
-                        onTap: onRefresh,
-                        child: SizedBox(
-                          width: 36,
-                          height: 36,
-                          child: Icon(Icons.refresh_rounded, size: 18, color: t.primary),
-                        ),
-                      ),
-                    ),
+                    Text(title, style: T661.title(context, 18)),
+                    const SizedBox(height: 4),
+                    Text(subtitle, style: T661.secondary(context)),
                   ],
                 ),
-                const SizedBox(height: 12),
-                for (int i = 0; i < rows.length; i++) ...<Widget>[
-                  if (i > 0) const SizedBox(height: 6),
-                  _QuietRowTile(tokens: t, row: rows[i]),
-                ],
-              ],
-            ),
+              ),
+              const SizedBox(width: 6),
+              RoundButton667(
+                key: const ValueKey<String>('home_empty_refresh'),
+                icon: Icons.refresh_rounded,
+                accent: t.primary,
+                label: 'common_refresh'.tr,
+                onTap: onRefresh,
+              ),
+            ],
           ),
+          const SizedBox(height: 12),
+          for (int i = 0; i < rows.length; i++) ...<Widget>[
+            if (i > 0) const SizedBox(height: 8),
+            _QuietRowTile(tokens: t, row: rows[i]),
+          ],
         ],
       ),
     );
@@ -508,59 +427,35 @@ class _QuietRowTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool dark = HomeTokens3110.isDark(context);
     return Material(
       key: row.key,
-      color: dark ? tokens.tintDecoOn(context) : tokens.pageBg,
-      borderRadius: BorderRadius.circular(16),
+      color: D667.quiet(context),
+      borderRadius: BorderRadius.circular(18),
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         onTap: row.onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 7, 12, 7),
-          child: Row(
-            children: <Widget>[
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: HomeTokens3110.card(context),
-                  borderRadius: BorderRadius.circular(12),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 60),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 9, 10, 9),
+            child: Row(
+              children: <Widget>[
+                IconTile667(icon: row.icon, accent: tokens.primary, size: 40),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      OneLine657(child: Text(row.title, maxLines: 1, style: T661.bodyStrong(context))),
+                      const SizedBox(height: 1),
+                      Text(row.subtitle, style: T661.caption(context, color: D667.soft(context))),
+                    ],
+                  ),
                 ),
-                child: Icon(row.icon, size: 17, color: tokens.primary),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    OneLine657(child: Text(
-                      row.title,
-                      maxLines: 1,
-                      style: pop3110(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w600,
-                        color: HomeTokens3110.text(context),
-                        height: 1.2,
-                      ),
-                    )),
-                    const SizedBox(height: 1),
-                    Text(
-                      row.subtitle,
-                      style: pop3110(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w400,
-                        color: HomeTokens3110.text2(context),
-                        height: 1.25,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 6),
-              Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.textTertiary(context)),
-            ],
+                Icon(Icons.chevron_right_rounded, size: 22, color: D667.accent(context, tokens.primary)),
+              ],
+            ),
           ),
         ),
       ),

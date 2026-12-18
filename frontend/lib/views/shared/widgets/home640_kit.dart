@@ -14,6 +14,9 @@ import 'package:flutter/material.dart';
 import 'package:hopetsit/utils/search_radius.dart';
 import 'package:hopetsit/views/shared/widgets/home_hero3110.dart';
 import 'package:hopetsit/widgets/paw_icons.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/shared/widgets/home667_kit.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 
 // ─────────────────────────── Coupe-circuits ───────────────────────────────
 
@@ -401,11 +404,10 @@ class PawWatermark640 extends StatelessWidget {
 
 // ───────────── Lot 2 — en-tête des accueils gardien / promeneur ────────────
 
-/// Bandeau d'état du hero, dessin 640. MÊME clé (`home_hero_status`), mêmes
-/// titre et sous-texte que `HeroStatusBlock3110` : seul l'habillage change
-/// (liseré clair, rond blanc ombré, et — pour le promeneur — une silhouette de
-/// chien en laisse à droite). La silhouette n'apparaît que si le bandeau est
-/// assez large (≥ 320 dp) : sur un petit écran le texte garde toute sa place.
+/// Bandeau d'état du hero (667, maquettes « accueils v2 ») : titre, phrase et,
+/// à droite, le dessin du rôle dans une case crème (chien et chat / chien en
+/// laisse). MÊME clé (`home_hero_status`), mêmes textes qu'avant. Petit écran :
+/// la case rétrécit, le texte garde sa place.
 class HeroStatusBlock640 extends StatelessWidget {
   const HeroStatusBlock640({
     super.key,
@@ -420,105 +422,85 @@ class HeroStatusBlock640 extends StatelessWidget {
   final String title;
   final String subtitle;
 
-  /// 651 — icône du rond blanc (coche par défaut ; « à traiter » quand des
-  /// demandes attendent dans le fil).
+  /// 651 — rond (coche / « à traiter ») : affiché quand il n'y a pas de dessin.
   final IconData icon;
 
   /// Décor de droite (null = aucun).
   final HomeDeco640? deco;
 
-  /// Largeur à partir de laquelle le décor est dessiné.
+  /// Largeur à partir de laquelle la case du dessin prend sa pleine taille.
   static const double decoMinWidth = 320;
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints c) {
-        final bool showDeco = deco != null && c.maxWidth >= decoMinWidth;
+        final bool wide = c.maxWidth >= decoMinWidth;
+        final double artW = wide ? 112 : 84;
         return Container(
           key: const ValueKey<String>('home_hero_status'),
-          margin: const EdgeInsets.only(top: 14),
-          clipBehavior: Clip.antiAlias,
+          margin: const EdgeInsets.only(top: 10),
+          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: Colors.white.withValues(alpha: 0.16),
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
+            borderRadius: BorderRadius.circular(24),
           ),
-          child: Stack(
+          child: Row(
             children: <Widget>[
-              if (showDeco)
-                Positioned(
-                  right: 10,
-                  bottom: 4,
-                  child: HomeSilhouette640(
-                    key: const ValueKey<String>('home640_status_deco'),
-                    deco: deco!,
-                    height: 46,
-                    opacity: 0.30,
-                  ),
-                ),
-              Padding(
-                padding: EdgeInsets.fromLTRB(14, 12, showDeco ? 84 : 14, 12),
-                child: Row(
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: const BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Colors.white,
-                        boxShadow: <BoxShadow>[
-                          BoxShadow(
-                            color: Color(0x1F210702),
-                            blurRadius: 10,
-                            offset: Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: Icon(
-                        icon,
-                        size: 21,
-                        color: primary,
-                      ),
+                    Text(
+                      title,
+                      // 642 (ZOE) — gros caractères : hauteur naturelle, on
+                      // laisse les lignes nécessaires.
+                      maxLines: 5,
+                      overflow: TextOverflow.ellipsis,
+                      style: T661.title(context, wide ? 19 : 17, color: Colors.white),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          Text(
-                            title,
-                            // 642 (ZOE) — gros caractères : titre et
-                            // sous-titre coupés ; le bloc a une hauteur
-                            // naturelle, on laisse les lignes nécessaires.
-                            maxLines: 4,
-                            overflow: TextOverflow.ellipsis,
-                            style: pop3110(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white,
-                              height: 1.2,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            subtitle,
-                            maxLines: 8, // 641 ZOE : 2 lignes coupaient le texte à côté du dessin (écran 360 dp) ; 642 : gros caractères
-                            overflow: TextOverflow.ellipsis,
-                            style: pop3110(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w400,
-                              color: Colors.white.withValues(alpha: 0.86),
-                              height: 1.3,
-                            ),
-                          ),
-                        ],
-                      ),
+                    const SizedBox(height: 6),
+                    Text(
+                      subtitle,
+                      maxLines: 8,
+                      overflow: TextOverflow.ellipsis,
+                      style: T661.caption(context, color: Colors.white)
+                          .copyWith(fontSize: 13.5, height: 1.4),
                     ),
                   ],
                 ),
               ),
+              if (deco != null) ...<Widget>[
+                const SizedBox(width: 12),
+                Container(
+                  key: const ValueKey<String>('home640_status_deco'),
+                  width: artW,
+                  height: artW * 92 / 112,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: D667.cream,
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                  child: HomeArt667(
+                    deco == HomeDeco640.dogOnLeash ? Art667.promeneur : Art667.chienChat,
+                    // Dessins presque carrés : c'est la hauteur de la case qui commande.
+                    width: artW * 0.84,
+                    height: artW * 92 / 112 * 0.86,
+                  ),
+                ),
+              ] else ...<Widget>[
+                // Sans dessin : l'icône d'avant (coche par défaut), dans une
+                // pastille crème à la couleur du rôle.
+                const SizedBox(width: 12),
+                Container(
+                  key: const ValueKey<String>('home640_status_icon'),
+                  width: 44,
+                  height: 44,
+                  decoration: const BoxDecoration(color: D667.cream, shape: BoxShape.circle),
+                  child: Icon(icon, size: 22, color: D667.of(primary).end),
+                ),
+              ],
             ],
           ),
         );

@@ -10,7 +10,7 @@ const Map<String, Map<String, String>> pawmap640I18n =
     "pawmap640_legend_friend":
         "A friend (their photo, pink halo and little heart; green dot = online)",
     "help640_friend_b":
-        "Their photo, with a pink halo and a little heart; the border keeps their role colours. Green dot when online or live.",
+        "Their photo, with a pink halo and a little heart; the border keeps their role colors. Green dot when online or live.",
   },
   'fr': <String, String>{
     "pawmap640_legend_friend":

@@ -230,12 +230,15 @@ void main() {
       expect(find.text('Trois étapes, c’est tout.'), findsOneWidget);
       expect(find.text('Publier mon annonce'), findsOneWidget);
 
-      // Tient sur un écran : rien à défiler.
-      expect(_scroll(tester).position.maxScrollExtent, 0);
-      // La carte « première annonce » descend jusqu'à la zone de la tab bar.
+      // 667 (maquettes v2 validées par Daniel) — l'accueil est une page qui
+      // défile (sections espacées) : plus de « tient sur un écran ». On vérifie
+      // que la carte « première annonce » est atteinte, entière, en défilant.
+      await tester.ensureVisible(find.byKey(const ValueKey<String>('owner_first_post_card')));
+      await tester.pump();
       final Rect card = tester.getRect(find.byKey(const ValueKey<String>('owner_first_post_card')));
-      expect(card.bottom, greaterThan(874 - 110 - 34 - 40));
-      expect(card.bottom, lessThanOrEqualTo(874 - 110 - 34));
+      expect(card.top, greaterThanOrEqualTo(0));
+      expect(card.bottom, lessThanOrEqualTo(874));
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('chaque bouton appelle le même callback qu’avant',
@@ -331,10 +334,12 @@ void main() {
         expect(find.text('Complète ton profil'), findsOneWidget);
         expect(find.text('Invite un propriétaire'), findsOneWidget);
         expect(find.text('Mets-toi en avant'), findsOneWidget);
-        // Police de test (pas Poppins) : lignes un peu plus hautes qu'à
-        // l'écran ; on tolère 24 pt, le « sans défiler » réel est vérifié sur
-        // la capture simulateur (captures_pamb_3110/).
-        expect(_scroll(tester).position.maxScrollExtent, lessThanOrEqualTo(24));
+        // 667 (maquettes v2) — page qui défile : le bas (« Mets-toi en avant »)
+        // est atteint entier, sans débordement.
+        await tester.ensureVisible(find.byKey(const ValueKey<String>('home_empty_boost')));
+        await tester.pump();
+        expect(tester.getRect(find.byKey(const ValueKey<String>('home_empty_boost'))).bottom, lessThanOrEqualTo(874));
+        expect(tester.takeException(), isNull);
       });
 
       testWidgets('chaque bouton appelle le même callback qu’avant',
@@ -349,10 +354,12 @@ void main() {
         await tester.tap(find.byKey(const ValueKey<String>('home_hero_change_city')));
         await tester.tap(find.byKey(const ValueKey<String>('neo607_home_share')));
         await tester.tap(find.byKey(const ValueKey<String>('neo607_home_more')));
-        await tester.tap(find.byKey(const ValueKey<String>('home_empty_refresh')));
-        await tester.tap(find.byKey(const ValueKey<String>('home_empty_profile')));
-        await tester.tap(find.byKey(const ValueKey<String>('home_empty_invite')));
-        await tester.tap(find.byKey(const ValueKey<String>('home_empty_boost')));
+        // 667 — page qui défile : chaque bouton est amené à l'écran avant l'appui.
+        for (final String k in <String>['home_empty_refresh', 'home_empty_profile', 'home_empty_invite', 'home_empty_boost']) {
+          await tester.ensureVisible(find.byKey(ValueKey<String>(k)));
+          await tester.pump();
+          await tester.tap(find.byKey(ValueKey<String>(k)));
+        }
         await tester.pump();
         expect(c.log, <String>[
           'rocket', 'bell', 'change_city', 'share', 'qr', 'refresh',

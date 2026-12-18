@@ -9,6 +9,7 @@ import 'package:hopetsit/localization/v565/live667_i18n.dart';
 import 'package:hopetsit/services/live_map_service.dart';
 import 'package:hopetsit/services/open_on_prefs_3110.dart';
 import 'package:hopetsit/utils/map_ui_state.dart';
+import 'package:hopetsit/views/map/widgets/pawmap_friends610.dart';
 import 'package:hopetsit/views/profile/widgets/prefs_open_on_3110.dart';
 import 'package:hopetsit/widgets/app_switch.dart';
 import 'package:hopetsit/widgets/paw_tab_bar.dart';
@@ -92,18 +93,110 @@ void main() {
     await close(t);
   });
 
-  for (final fly in <bool>[true, false]) {
-    testWidgets('toucher PawMap, « aller droit vers lui » = $fly', (t) async {
+  for (final (bool list, String? following) in <(bool, String?)>[(true, null), (false, null), (true, 'lea')]) {
+    testWidgets('toucher PawMap : jamais de suivi d\'office (liste = $list, déjà suivi = $following)', (t) async {
       final svc = await menu(t);
-      await OpenOnPrefs3110.setFriendFly(fly);
+      await OpenOnPrefs3110.setFriendList(list);
       friends = <Object>[_live('lea')];
       await svc.refreshFriendPositions();
+      svc.followingUserId.value = following;
       await lotdSettle(t, frames: 4);
+      final before = pawMapLiveListRequest610.value;
       await t.tapAt(t.getCenter(find.byType(PawTabBar)));
       await lotdSettle(t, frames: 4);
       expect(currentMainTab.value, 2);
-      expect(pawMapPendingFriend.value?.userId, fly ? 'lea' : isNull);
+      expect(pawMapPendingFriend.value, isNull);
+      final first = list && following == null ? 1 : 0;
+      expect(pawMapLiveListRequest610.value, before + first);
+      // Deuxième appui, déjà sur la carte : la liste s'ouvre toujours.
+      await t.tapAt(t.getCenter(find.byType(PawTabBar)));
+      await lotdSettle(t, frames: 4);
+      expect(pawMapLiveListRequest610.value, before + first + 1);
+      expect(pawMapPendingFriend.value, isNull);
       await close(t);
+    });
+  }
+
+  testWidgets('la personne suivie n\'est plus en direct : la liste est proposée de nouveau', (t) async {
+    final svc = await menu(t);
+    friends = <Object>[_live('lea')];
+    await svc.refreshFriendPositions();
+    svc.followingUserId.value = 'paul';
+    expect(svc.isFollowingSomeoneLive, isFalse);
+    svc.followingUserId.value = 'lea';
+    expect(svc.isFollowingSomeoneLive, isTrue);
+    await close(t);
+  });
+
+  testWidgets('« Ma position » : je reviens sur moi, le partage de l\'ami n\'est pas coupé', (t) async {
+    final svc = await menu(t);
+    friends = <Object>[_live('lea')];
+    await svc.refreshFriendPositions();
+    svc.markFollowing('lea', name: 'Léa');
+    final posts = <String>[];
+    final previous = lotdResponder;
+    lotdResponder = (req) {
+      posts.add(req.url.path);
+      return previous!(req);
+    };
+    await svc.stopFollowing('lea');
+    expect(svc.followingUserId.value, isNull);
+    expect(posts.where((p) => p.endsWith('/friends/follow-stop')), isEmpty);
+    expect(svc.liveFriendList.map((p) => p.userId), <String>['lea']);
+    await close(t);
+  });
+
+  testWidgets('ondes : blanches pour un ami, vertes pour moi, les deux ensemble', (t) async {
+    final svc = await menu(t);
+    PawWaveTones tones() => t.widget<PawLiveWaves>(waves()).tones;
+    friends = <Object>[_live('lea')];
+    await svc.refreshFriendPositions();
+    await lotdSettle(t, frames: 4);
+    expect((tones().inner, tones().outer), (PawNavTokens.friend, PawNavTokens.friend));
+    svc.meLive.value = true;
+    await lotdSettle(t, frames: 4);
+    expect((tones().inner, tones().outer), (PawNavTokens.live, PawNavTokens.friend));
+    friends = <Object>[];
+    svc.friendPositions['lea'] = svc.friendPositions['lea']!.copyWith(sharing: false, stale: true);
+    await lotdSettle(t, frames: 4);
+    expect((tones().inner, tones().outer), (PawNavTokens.live, PawNavTokens.live));
+    await close(t);
+  });
+
+  for (final (String name, Locale loc, double w, bool dark, String? following) in <(String, Locale, double, bool, String?)>[
+    ('liste_fr', const Locale('fr', 'FR'), 375, false, null),
+    ('liste_fr_sombre_suivi', const Locale('fr', 'FR'), 375, true, 'a'),
+    ('liste_de_320', const Locale('de', 'DE'), 320, false, null),
+  ]) {
+    testWidgets('feuille « En direct maintenant » — $name', (t) async {
+      lotdPhone(t, width: w, height: 420);
+      const k = Key('liste667');
+      var me = 0;
+      final picked = <String>[];
+      await t.pumpWidget(lotdApp(
+        RepaintBoundary(key: k, child: Scaffold(body: Padding(
+          padding: const EdgeInsets.all(12),
+          child: PawLiveNowSheet610(
+            now: DateTime(2026, 12, 14, 15),
+            entries: <PawLiveNowEntry610>[
+              PawLiveNowEntry610(id: 'a', name: 'Kathy', role: 'owner', since: DateTime(2026, 12, 14, 14, 48)),
+              const PawLiveNowEntry610(id: 'b', name: 'Paul', role: 'walker', lost: true),
+            ],
+            followingId: following,
+            onPick: (e) => picked.add(e.id),
+            onMe: () => me++,
+          ),
+        ))),
+        locale: loc,
+        brightness: dark ? Brightness.dark : Brightness.light,
+      ));
+      await lotdSettle(t);
+      expect(t.takeException(), isNull);
+      await expectLater(find.byKey(k), matchesGoldenFile('goldens/live667/$name.png'));
+      await t.tap(find.byKey(const ValueKey<String>('pm610_live_a')));
+      await t.tap(find.byKey(const ValueKey<String>('live667_me')));
+      expect(picked, <String>['a']);
+      expect(me, 1);
     });
   }
 

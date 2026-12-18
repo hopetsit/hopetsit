@@ -38,6 +38,7 @@
 //
 // ⚠️ Règle PawMap : `markerKey` entre dans la clé de `_getMarkersFromCache()` et
 // `rev` est lu par l'Obx de la carte (paw_map_screen.dart).
+import 'package:hopetsit/utils/units657.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -1080,7 +1081,8 @@ class _CandCard extends StatelessWidget {
           SizedBox(height: 6.h),
           Text(
             c.hasPos
-                ? 'ps0912_cand_approx'.tr.replaceAll('{km}', approxKm % 1 == 0 ? '${approxKm.toInt()}' : approxKm.toStringAsFixed(1))
+                // 667 — miles pour un compte US (Units657).
+                ? Units657.text('ps0912_cand_approx'.tr.replaceAll('{km}', approxKm % 1 == 0 ? '${approxKm.toInt()}' : approxKm.toStringAsFixed(1)))
                 : 'ps0912_cand_nopos'.tr,
             style: PawMapTheme.fontOn(context,
                 size: 11.sp, weight: FontWeight.w600, color: PawMapTheme.subOn(context)),

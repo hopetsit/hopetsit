@@ -27,6 +27,9 @@ class ApiConfig {
   /// (jamais utilisé par les versions publiées, qui ne le définissent pas).
   static const String _rigRoot = String.fromEnvironment('HPS_API_ROOT');
 
+  /// 667 — vrai sur le banc d'essai local.
+  static bool get isRig667 => _rigRoot.isNotEmpty;
+
   /// Lot 8 (contrôle ZOE P3 n°15) — tests : une adresse qui n'existe pas
   /// (`.invalid`), posée par `test/flutter_test_config.dart`. Jamais la
   /// vraie API depuis un test. Toujours null dans l'app.

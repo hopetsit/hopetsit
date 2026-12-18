@@ -253,7 +253,7 @@ String candBannerHelp655(List<ApplicationModel> pending, Map<String, OwnerReach6
       // Lot 8 (ZOE P2 n°9) — un seul candidat : SON prix exact, pas « dès ».
       pending.length == 1
           ? CurrencyHelper.formatCompact(cur, best)
-          : 'cand655_bn_from'.tr.replaceAll('{price}', CurrencyHelper.format(cur, best.ceilToDouble(), decimals: 0)),
+          : 'cand655_bn_from'.tr.replaceAll('{price}', CurrencyHelper.formatCompact(cur, best)), // 667 — « dès » = le vrai prix le plus bas (100,80 €, jamais 101 €)
     if (km != null)
       Units657.text((pending.length == 1 ? 'cand655_bn_at' : 'cand655_bn_nearest').tr.replaceAll('{km}', '~${km < 1 ? 1 : km}')), // lot 9 : position floutée → « ~ »
   ];
@@ -332,19 +332,23 @@ class CandFaces655 extends StatelessWidget {
   final Color ring;
   final Color tone;
   final Animation<double>? pulse;
-  const CandFaces655({super.key, required this.apps, required this.ring, required this.tone, this.pulse});
+
+  /// 667 — carte « À faire » : visages de 40, anneau de la couleur du rôle.
+  final bool big667;
+  const CandFaces655(
+      {super.key, required this.apps, required this.ring, required this.tone, this.pulse, this.big667 = false});
 
   @override
   Widget build(BuildContext context) {
     final shown = apps.take(3).toList();
     final extra = apps.length - shown.length;
-    final double d = 34.w;
-    final double step = 22.w;
+    final double d = big667 ? 40 : 34.w;
+    final double step = big667 ? 28 : 22.w;
     final count = shown.length + (extra > 0 ? 1 : 0);
     final double width = d + step * (count - 1);
     final children = <Widget>[];
     for (var i = 0; i < shown.length; i++) {
-      children.add(Positioned(left: step * i, child: _Face655(app: shown[i], size: d, ring: ring)));
+      children.add(Positioned(left: step * i, child: _Face655(app: shown[i], size: d, ring: ring, big667: big667)));
     }
     if (extra > 0) {
       children.add(Positioned(
@@ -388,7 +392,8 @@ class _Face655 extends StatelessWidget {
   final ApplicationModel app;
   final double size;
   final Color ring;
-  const _Face655({required this.app, required this.size, required this.ring});
+  final bool big667;
+  const _Face655({required this.app, required this.size, required this.ring, this.big667 = false});
 
   @override
   Widget build(BuildContext context) {
@@ -415,8 +420,10 @@ class _Face655 extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        border: Border.all(color: ring, width: 2),
-        boxShadow: [BoxShadow(color: AppColors.shadow(0.10), blurRadius: 4, offset: const Offset(0, 1))],
+        border: Border.all(color: big667 ? role : ring, width: big667 ? 3 : 2),
+        boxShadow: big667
+            ? null
+            : [BoxShadow(color: AppColors.shadow(0.10), blurRadius: 4, offset: const Offset(0, 1))],
       ),
       child: ClipOval(
         child: url.startsWith('http')

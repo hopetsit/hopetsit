@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:hopetsit/data/network/api_client.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/views/profile/widgets/profile_ui_kit.dart';
 import 'package:hopetsit/widgets/app_text.dart';
@@ -108,7 +109,7 @@ class _MyReferralsScreenState extends State<MyReferralsScreen> {
                       Container(
                         padding: EdgeInsets.all(18.w),
                         decoration: BoxDecoration(
-                          color: AppColors.card(context),
+                          color: D667.card(context),
                           borderRadius: BorderRadius.circular(20.r),
                           boxShadow: AppColors.cardShadow(context),
                         ),
@@ -119,7 +120,7 @@ class _MyReferralsScreenState extends State<MyReferralsScreen> {
                               text: 'referrals_my_code'.tr,
                               fontSize: 12.5.sp,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.textSecondary(context),
+                              color: D667.soft(context),
                             ),
                             SizedBox(height: 8.h),
                             Row(
@@ -133,14 +134,14 @@ class _MyReferralsScreenState extends State<MyReferralsScreen> {
                                       fontSize: 28.sp,
                                       fontWeight: FontWeight.w800,
                                       letterSpacing: 3,
-                                      color: accent,
+                                      color: D667.accent(context, accent),
                                       maxLines: 1,
                                     ),
                                   ),
                                 ),
                                 IconButton(
                                   tooltip: 'referrals_copy'.tr,
-                                  icon: Icon(Icons.copy_rounded, color: accent),
+                                  icon: Icon(Icons.copy_rounded, color: D667.accent(context, accent)),
                                   onPressed: _code.isEmpty
                                       ? null
                                       : () {
@@ -175,7 +176,7 @@ class _MyReferralsScreenState extends State<MyReferralsScreen> {
                       SizedBox(height: 12.h),
                       ProfileInfoBanner(
                         icon: Icons.local_offer_rounded,
-                        accent: const Color(0xFFF09300),
+                        accent: D667.amber.main,
                         text: 'referrals_how_it_works'.tr,
                       ),
                       if (_availableDiscounts > 0) ...[
@@ -204,7 +205,7 @@ class _MyReferralsScreenState extends State<MyReferralsScreen> {
                                     : Icons.hourglass_bottom_rounded,
                                 color: r['status'] == 'completed'
                                     ? const Color(0xFF078A3C)
-                                    : const Color(0xFFF09300),
+                                    : D667.amber.main,
                                 title: '#${(r['referredUserId'] ?? '').toString().padRight(8).substring(0, 8)}',
                                 subtitle: _statusLabel(r['status']),
                                 showChevron: false,
@@ -216,7 +217,7 @@ class _MyReferralsScreenState extends State<MyReferralsScreen> {
                                                 .substring(0, 10) ??
                                             '',
                                         fontSize: 12.sp,
-                                        color: AppColors.textSecondary(context),
+                                        color: D667.soft(context),
                                       )
                                     : null,
                               ),

@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:hopetsit/utils/app_colors.dart';
-import 'package:hopetsit/widgets/app_text.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/chat_shared/chat667_kit.dart' show inter667;
 
 /// Champ de saisie commun à toute l'app (100+ écrans).
 ///
@@ -107,145 +106,117 @@ class _CustomTextFieldState extends State<CustomTextField> {
     });
   }
 
-  /// Bordure d'un état donné — même rayon partout (celui demandé par l'appelant).
-  OutlineInputBorder _border(Color color, double width) => OutlineInputBorder(
-        borderRadius: BorderRadius.circular(widget.radius.r),
-        borderSide: BorderSide(color: color, width: width),
-      );
+  void _touch() {
+    if (!widget.enabled) return;
+    if (widget.readOnly && widget.onTap != null) {
+      widget.onTap!();
+      return;
+    }
+    _focusNode.requestFocus();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    // 667 (PAM, 17/12) — le même champ que `ProfileInput` : une tuile, petit
+    // libellé DEDANS, liseré de la marque quand on écrit. Câblage inchangé.
+    const InputBorder none = InputBorder.none;
+    const Color accent = AppColors.primaryColor;
+    final bool label = (widget.labelText ?? '').isNotEmpty;
     final bool hasError = widget.errorText != null;
-
-    // Surface : blanche en clair (façon Apple, lisible sur les fonds pâles
-    // teintés par rôle), gris foncé en sombre. Désactivé = un cran plus terne
-    // mais toujours lisible.
-    final Color fill = !widget.enabled
-        ? (isDark ? AppColors.inputFillDarkForRole() : AppColors.paleForRole())
-        : (isDark ? AppColors.inputFill(context) : Colors.white);
-    final Color line = isDark ? AppColors.dividerDarkForRole() : AppColors.lineLightForRole();
-    final Color textColor = widget.enabled
-        ? AppColors.textPrimary(context)
-        : AppColors.textSecondary(context);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (widget.labelText != null) ...[
-          InterText(
-            text: widget.labelText!,
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: AppColors.textSecondary(context),
-            letterSpacing: 0.1,
-          ),
-          SizedBox(height: 7.h),
-        ],
-        AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          curve: Curves.easeOut,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(widget.radius.r),
-            boxShadow: _isFocused && widget.enabled && !hasError
-                ? [
-                    BoxShadow(
-                      color: AppColors.primaryColor.withValues(alpha: 0.12),
-                      blurRadius: 12,
-                      spreadRadius: -1,
-                      offset: const Offset(0, 3),
-                    ),
-                  ]
-                : const <BoxShadow>[],
-          ),
-          child: TextFormField(
-            controller: widget.controller,
-            focusNode: _focusNode,
-            keyboardType: widget.keyboardType,
-            obscureText: _obscureText,
-            validator: widget.validator,
-            onChanged: widget.onChanged,
-            onSaved: widget.onSaved,
-            onTap: widget.onTap,
-            readOnly: widget.readOnly,
-            maxLines: widget.obscureText ? 1 : widget.maxLines,
-            minLines: widget.minLines,
-            maxLength: widget.maxLength,
-            enabled: widget.enabled,
-            textInputAction: widget.textInputAction,
-            inputFormatters: widget.inputFormatters,
-            cursorColor: AppColors.primaryColor,
-            cursorWidth: 1.6,
-            cursorRadius: const Radius.circular(2),
-            style: GoogleFonts.inter(
-              fontSize: 14.5.sp,
-              fontWeight: FontWeight.w500,
-              color: textColor,
-            ),
-            decoration: InputDecoration(
-              isDense: true,
-              constraints: BoxConstraints(minHeight: 52.h),
-              hintText: widget.hintText,
-              hintStyle: GoogleFonts.inter(
-                fontSize: 14.sp,
-                fontWeight: FontWeight.w400,
-                color: isDark
-                    ? AppColors.textSecondaryDark.withValues(alpha: 0.7)
-                    : AppColors.grey500Color.withValues(alpha: 0.75),
-              ),
-              prefixIcon: widget.prefixIcon,
-              prefixIconColor: _isFocused
-                  ? AppColors.primaryColor
-                  : AppColors.textSecondary(context),
-              suffixIcon: widget.showPasswordToggle
-                  ? IconButton(
-                      splashRadius: 20.r,
-                      tooltip: _obscureText
-                          ? 'auth569_password_show'.tr
-                          : 'auth569_password_hide'.tr,
-                      icon: Icon(
-                        _obscureText
-                            ? Icons.visibility_off_outlined
-                            : Icons.visibility_outlined,
-                        color: _isFocused
-                            ? AppColors.primaryColor
-                            : AppColors.textSecondary(context),
-                        size: 21.sp,
-                      ),
-                      onPressed: () {
-                        setState(() {
-                          _obscureText = !_obscureText;
-                        });
-                      },
-                    )
-                  : widget.suffixIcon,
-              errorText: widget.errorText,
-              errorMaxLines: 2,
-              errorStyle: GoogleFonts.inter(
-                fontSize: 12.sp,
-                fontWeight: FontWeight.w500,
-                color: AppColors.errorColor,
-                height: 1.35,
-              ),
-              contentPadding:
-                  widget.contentPadding ??
-                  EdgeInsets.symmetric(horizontal: 16.w, vertical: 15.h),
-              filled: true,
-              fillColor: fill,
-              border: _border(line, 1),
-              enabledBorder: _border(line, 1),
-              focusedBorder: _border(AppColors.primaryColor, 1.6),
-              errorBorder: _border(AppColors.errorColor, 1.2),
-              focusedErrorBorder: _border(AppColors.errorColor, 1.6),
-              disabledBorder: _border(
-                line.withValues(alpha: 0.6),
-                1,
-              ),
-              counterText: '',
-            ),
+    final Color danger = D667.dark(context) ? const Color(0xFFFFB4A8) : const Color(0xFFB42318);
+    final Color soft = D667.soft(context);
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onTap: _touch,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 56),
+        padding: EdgeInsets.fromLTRB(widget.prefixIcon == null ? 16 : 6, 9, 6, 9),
+        decoration: BoxDecoration(
+          color: widget.enabled ? D667.card(context) : D667.quiet(context),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: hasError
+                ? danger
+                : _isFocused
+                    ? D667.accent(context, accent)
+                    : D667.line(context, accent),
+            width: _isFocused || hasError ? 1.6 : 1,
           ),
         ),
-      ],
+        child: Row(
+          children: <Widget>[
+            if (widget.prefixIcon != null)
+              SizedBox(width: 38, child: Center(child: widget.prefixIcon)),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  if (label)
+                    Text(widget.labelText!,
+                        style: inter667(size: 12.5, weight: FontWeight.w600, color: soft, height: 1.25)),
+                  TextFormField(
+                    controller: widget.controller,
+                    focusNode: _focusNode,
+                    keyboardType: widget.keyboardType,
+                    obscureText: _obscureText,
+                    validator: widget.validator,
+                    onChanged: widget.onChanged,
+                    onSaved: widget.onSaved,
+                    onTap: widget.onTap,
+                    readOnly: widget.readOnly,
+                    maxLines: widget.obscureText ? 1 : widget.maxLines,
+                    minLines: widget.minLines,
+                    maxLength: widget.maxLength,
+                    enabled: widget.enabled,
+                    textInputAction: widget.textInputAction,
+                    inputFormatters: widget.inputFormatters,
+                    cursorColor: accent,
+                    cursorWidth: 1.6,
+                    cursorRadius: const Radius.circular(2),
+                    style: inter667(
+                        size: 15.5, weight: FontWeight.w600, color: widget.enabled ? D667.ink(context) : soft),
+                    decoration: InputDecoration(
+                      isDense: true,
+                      filled: false,
+                      hintText: widget.hintText,
+                      hintMaxLines: 3,
+                      hintStyle: inter667(size: 14.5, weight: FontWeight.w500, color: soft),
+                      errorText: widget.errorText,
+                      errorMaxLines: 4,
+                      errorStyle: inter667(size: 12.5, weight: FontWeight.w600, color: danger, height: 1.3),
+                      contentPadding: widget.contentPadding ?? EdgeInsets.symmetric(vertical: label ? 4 : 9),
+                      border: none,
+                      enabledBorder: none,
+                      focusedBorder: none,
+                      errorBorder: none,
+                      focusedErrorBorder: none,
+                      disabledBorder: none,
+                      counterText: '',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (widget.showPasswordToggle)
+              IconButton(
+                splashRadius: 20,
+                constraints: const BoxConstraints(minWidth: 44, minHeight: 40),
+                tooltip: _obscureText ? 'auth569_password_show'.tr : 'auth569_password_hide'.tr,
+                icon: Icon(
+                  _obscureText ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                  color: _isFocused ? D667.accent(context, accent) : soft,
+                  size: 21,
+                ),
+                onPressed: () => setState(() => _obscureText = !_obscureText),
+              )
+            else if (widget.suffixIcon != null)
+              widget.suffixIcon!
+            else
+              const SizedBox(width: 8),
+          ],
+        ),
+      ),
     );
   }
 }

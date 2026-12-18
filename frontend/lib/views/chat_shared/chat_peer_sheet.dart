@@ -8,12 +8,14 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/controllers/friend_controller.dart';
 import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/chat_shared/chat667_kit.dart';
+import 'package:hopetsit/widgets/ui661.dart' show Primary661, Secondary661;
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/views/chat_shared/chat_avatar.dart';
 import 'package:hopetsit/views/chat_shared/chat_session.dart';
 import 'package:hopetsit/views/chat_shared/chat_theme.dart';
 import 'package:hopetsit/widgets/app_dialog_kit.dart';
-import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 
 FriendController _friendController() => Get.isRegistered<FriendController>()
@@ -29,6 +31,9 @@ Future<void> showChatPeerSheet(
   required String contactName,
   required String contactImage,
   required ChatRoleTheme theme,
+
+  /// 667 — « Signaler » (motif « Propose de payer en dehors de l'app »).
+  VoidCallback? onReport,
 }) async {
   String peerId = '';
   String peerRole = '';
@@ -50,6 +55,7 @@ Future<void> showChatPeerSheet(
 
   final blocked = await showModalBottomSheet<bool>(
     context: context,
+    barrierColor: D667.veilOf(context), // 667 — voile brun
     useSafeArea: true,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
@@ -60,6 +66,7 @@ Future<void> showChatPeerSheet(
       name: contactName,
       image: contactImage,
       theme: theme,
+      onReport: onReport,
     ),
   );
   // Bloqué → on quitte la discussion (elle n'a plus lieu d'être ouverte).
@@ -76,8 +83,10 @@ class _ChatPeerSheet extends StatefulWidget {
     required this.name,
     required this.image,
     required this.theme,
+    this.onReport,
   });
 
+  final VoidCallback? onReport;
   final FriendController friends;
   final String peerId;
   final String peerRole;
@@ -167,36 +176,36 @@ class _ChatPeerSheetState extends State<_ChatPeerSheet> {
     // sombre avec le rouge propriétaire ou le bleu gardien.
     final accent = widget.theme.accent;
     final accentText = widget.theme.accentOn(context);
+    // 667 — feuille crème des maquettes (coins 32, poignée pâle du rôle),
+    // portrait cerclé de la couleur du rôle, nom en Poppins, boutons pilule.
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.card(context),
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        color: sheetColor667(context),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(D667.rSheet)),
       ),
       padding: EdgeInsets.fromLTRB(
-          20.w, 10.h, 20.w, 18.h + _bottomInset(context)),
+          20.w, 12, 20.w, 18.h + _bottomInset(context)),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: 38,
-            height: 4,
-            decoration: BoxDecoration(
-              color: AppColors.divider(context),
-              borderRadius: BorderRadius.circular(4),
-            ),
+          SheetHandle667(accent: accent),
+          const SizedBox(height: 18),
+          ChatAvatar(
+            imageUrl: widget.image,
+            size: 80,
+            online: false,
+            borderColor: accent,
+            borderWidth: 3,
           ),
-          SizedBox(height: 18.h),
-          ChatAvatar(imageUrl: widget.image, size: 76, online: false),
-          SizedBox(height: 10.h),
-          PoppinsText(
-            text: widget.name,
-            fontSize: 18.sp,
-            fontWeight: FontWeight.w800,
-            color: AppColors.textPrimary(context),
+          const SizedBox(height: 12),
+          Text(
+            widget.name,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: pop667(size: 23, color: D667.ink(context)),
           ),
-          SizedBox(height: 18.h),
+          const SizedBox(height: 20),
           Obx(() {
             // Lectures directes des listes observables (règle GetX du projet).
             final isFriend = widget.friends.friends.any((f) =>
@@ -227,6 +236,20 @@ class _ChatPeerSheetState extends State<_ChatPeerSheet> {
               onTap: _addFriend,
             );
           }),
+          if (widget.onReport != null) ...[
+            SizedBox(height: 10.h),
+            Secondary661(
+              key: const ValueKey<String>('chat667_report'),
+              label: 'report667_title'.tr,
+              icon: Icons.flag_outlined,
+              accent: widget.theme.accent,
+              height: D667.hSecondary,
+              onTap: () {
+                Navigator.of(context).pop();
+                widget.onReport!();
+              },
+            ),
+          ],
           SizedBox(height: 10.h),
           _ActionButton(
             icon: Icons.block_rounded,
@@ -259,50 +282,30 @@ class _ActionButton extends StatelessWidget {
   final bool busy;
   final VoidCallback onTap;
 
+  /// 667 — plein = pilule en dégradé du rôle (Primary661) ; sinon pilule
+  /// pâle (rouge doux pour « Bloquer »). Même appui, même état « en cours ».
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    // Bouton non rempli : la couleur devient du TEXTE sur la feuille. Le rouge
-    // « Bloquer » y est illisible en mode sombre → éclairci (clair inchangé).
-    final onSurface = AppColors.accentOn(context, color);
-    final fg = filled ? Colors.white : onSurface;
-    return Material(
-      color: filled
-          ? color
-          : AppColors.softTint(color, isDark ? 0.18 : 0.08),
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+    if (filled) {
+      return Primary661(
+        label: label,
+        icon: icon,
+        accent: color,
+        loading: busy,
         onTap: busy ? null : onTap,
-        child: SizedBox(
-          height: 52,
-          width: double.infinity,
-          child: Center(
-            child: busy
-                ? SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: fg),
-                  )
-                : Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(icon, color: fg, size: 20),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: OneLine657(child: InterText(
-                          text: label,
-                          fontSize: 15.sp,
-                          fontWeight: FontWeight.w700,
-                          color: fg,
-                          maxLines: 1,
-                        )),
-                      ),
-                    ],
-                  ),
-          ),
-        ),
-      ),
+      );
+    }
+    final bool d = D667.dark(context);
+    final bool red = color == AppColors.errorColor;
+    return Secondary661(
+      label: label,
+      icon: icon,
+      accent: color,
+      loading: busy,
+      background: red ? (d ? const Color(0xFF4A1A14) : const Color(0xFFFFE6E1)) : null,
+      color: red ? (d ? const Color(0xFFFFB4A8) : const Color(0xFFB42318)) : null,
+      height: D667.hSecondary,
+      onTap: busy ? null : onTap,
     );
   }
 }
@@ -314,30 +317,30 @@ class _StatePill extends StatelessWidget {
   final String label;
   final Color color;
 
+  /// 667 — état (« déjà ami », « demande envoyée ») : pilule pâle du rôle,
+  /// sans contour, texte dans le foncé du rôle.
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color fg = D667.onTint(context, color);
     return Container(
-      height: 52,
+      constraints: const BoxConstraints(minHeight: D667.hSecondary),
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.softTint(color, isDark ? 0.16 : 0.08),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withValues(alpha: 0.35)),
+        color: D667.tint(context, color),
+        borderRadius: BorderRadius.circular(D667.hSecondary / 2),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, color: color, size: 18),
+          Icon(icon, color: fg, size: 18),
           const SizedBox(width: 8),
           Flexible(
-            child: OneLine657(child: InterText(
-              text: label,
-              fontSize: 14.sp,
-              fontWeight: FontWeight.w700,
-              color: color,
+            child: OneLine657(child: Text(
+              label,
               maxLines: 1,
+              softWrap: false,
+              style: inter667(size: 15, weight: FontWeight.w700, color: fg, height: 1.2),
             )),
           ),
         ],

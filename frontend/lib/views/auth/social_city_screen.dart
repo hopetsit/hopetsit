@@ -1,16 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:hopetsit/widgets/one_line657.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/controllers/auth_controller.dart';
 import 'package:hopetsit/services/location_service.dart';
 import 'package:hopetsit/utils/app_colors.dart';
-import 'package:hopetsit/widgets/app_text.dart';
+import 'package:hopetsit/views/auth/widgets/entry667.dart';
 import 'package:hopetsit/widgets/city_location_picker.dart';
+import 'package:hopetsit/widgets/rex667.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
-import 'package:hopetsit/widgets/rounded_text_button.dart';
-import 'package:hopetsit/utils/bottom_inset.dart';
-import 'package:hopetsit/widgets/paw_pattern_background.dart';
 
 /// v565 audit-inscription — dernière étape d'une inscription Google / Apple.
 ///
@@ -163,150 +160,39 @@ class _SocialCityScreenState extends State<SocialCityScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final Color accent = AppColors.accentOn(context, _accent);
-    return Scaffold(
-      backgroundColor: AppColors.scaffold(context),
-      body: PawPatternBackground(
-          color: AppColors.activeRoleAccent(),
-          child: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 12.w),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: BackButton(color: AppColors.textPrimary(context)),
-              ),
-            ),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: EdgeInsets.symmetric(horizontal: 24.w),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(height: 8.h),
-                    // v573 — icône de section dans un rond teinté, comme
-                    // partout ailleurs dans l'app depuis la v569.
-                    Container(
-                      width: 64.w,
-                      height: 64.w,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: AppColors.softTint(accent, 0.12),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(Icons.location_on_rounded,
-                          color: accent, size: 32.sp),
-                    ),
-                    SizedBox(height: 18.h),
-                    PoppinsText(
-                      text: 'social_city_title'.tr,
-                      fontSize: 22.sp,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary(context),
-                      maxLines: 3,
-                    ),
-                    SizedBox(height: 6.h),
-                    InterText(
-                      text: 'social_city_sub'.tr,
-                      fontSize: 13.5.sp,
-                      color: AppColors.textSecondary(context),
-                      maxLines: 4,
-                    ),
-                    SizedBox(height: 20.h),
-                    // Carte du nouveau design : coins 20, surface du thème,
-                    // bord `divider`, ombre douce (nulle en sombre).
-                    Container(
-                      width: double.infinity,
-                      padding:
-                          EdgeInsets.symmetric(horizontal: 14.w, vertical: 14.h),
-                      decoration: BoxDecoration(
-                        color: AppColors.card(context),
-                        borderRadius: BorderRadius.circular(20.r),
-                        border: Border.all(
-                          color: AppColors.divider(context)
-                              .withValues(alpha: 0.8),
-                          width: 1,
-                        ),
-                        boxShadow: AppColors.cardShadow(context),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          CityLocationPicker(
-                            cityController: _cityController,
-                            onGetLocation: _detectLocation,
-                            isGettingLocation: _gettingLocation,
-                            detectedCity: _detectedCity,
-                            onLocationSelected: (city, latitude, longitude) {
-                              setState(() {
-                                _lat = latitude;
-                                _lng = longitude;
-                                _detectedCity = city;
-                              });
-                            },
-                          ),
-                          SizedBox(height: 12.h),
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Icon(Icons.info_outline_rounded,
-                                  size: 14.sp,
-                                  color: AppColors.textSecondary(context)),
-                              SizedBox(width: 6.w),
-                              Expanded(
-                                child: InterText(
-                                  text: 'social_city_optional_hint'.tr,
-                                  fontSize: 12.sp,
-                                  color: AppColors.textSecondary(context),
-                                  maxLines: 4,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                    SizedBox(height: 24.h),
-                  ],
-                ),
-              ),
-            ),
-            Padding(
-              // v569 — complément du SafeArea (0 sur le Samsung de Daniel).
-              padding: EdgeInsets.fromLTRB(24.w, 0, 24.w,
-                  24.h + appBottomInsetInsideSafeArea(context)),
-              child: CustomButton(
-                // Fond plein : la couleur BRUTE du rôle (le texte est blanc
-                // dessus). `accentOn` ne sert qu'au texte et aux icônes.
-                bgColor: _accent,
-                radius: 16.r,
-                height: 52.h,
-                onTap: _submitting ? null : _continue,
-                child: _submitting
-                    ? SizedBox(
-                        width: 20.w,
-                        height: 20.w,
-                        child: const CircularProgressIndicator(
-                          strokeWidth: 2,
-                          valueColor:
-                              AlwaysStoppedAnimation<Color>(Colors.white),
-                        ),
-                      )
-                    : OneLine657(child: InterText(
-                        text: 'social_city_continue'.tr,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
-                        maxLines: 1,
-                      )),
-              ),
-            ),
-          ],
-        ),
+    return EntryPage667(
+      accent: _accent,
+      title: dz667('r_title'),
+      onBack: () => Navigator.of(context).maybePop(),
+      bottom: Primary661(
+        label: 'social_city_continue'.tr,
+        accent: _accent,
+        loading: _submitting,
+        onTap: _submitting ? null : _continue,
       ),
+      children: <Widget>[
+        EntryHero667(
+          accent: _accent,
+          title: 'social_city_title'.tr,
+          sub: 'social_city_sub'.tr,
+          pose: RexPose667.gps,
         ),
+        CityLocationPicker(
+          cityController: _cityController,
+          onGetLocation: _detectLocation,
+          isGettingLocation: _gettingLocation,
+          detectedCity: _detectedCity,
+          accent: _accent,
+          onLocationSelected: (city, latitude, longitude) {
+            setState(() {
+              _lat = latitude;
+              _lng = longitude;
+              _detectedCity = city;
+            });
+          },
+        ),
+        EntryNote667('social_city_optional_hint'.tr, align: TextAlign.start),
+      ],
     );
   }
 }

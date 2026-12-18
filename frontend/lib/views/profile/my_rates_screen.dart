@@ -8,12 +8,15 @@
 // « Enregistrer » collant, états chargement / erreur « Réessayer »).
 
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/ui661.dart' show T661;
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/controllers/edit_sitter_profile_controller.dart';
 import 'package:hopetsit/controllers/edit_walker_profile_controller.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/auth/widgets/entry667.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:hopetsit/utils/rate646.dart';
@@ -190,6 +193,7 @@ class _WalkerRatesState extends State<_WalkerRates> with _RatesFocus646<_WalkerR
         // v23.1.153 / v445 — 30 min / 1 h / 2 h (le 90 min est retiré ; le
         // contrôleur garde le champ pour compat données).
         ProfileFormCard(
+          flat667: true,
           title: 'dates620_rates_walk_title'.tr, // 620 — par balade
           icon: Icons.directions_walk_rounded,
           accent: accent,
@@ -223,6 +227,7 @@ class _WalkerRatesState extends State<_WalkerRates> with _RatesFocus646<_WalkerR
           ],
         ),
         ProfileFormCard(
+          flat667: true,
           title: 'my_rates_section_extras'.tr,
           icon: Icons.tune_rounded,
           accent: accent,
@@ -232,6 +237,7 @@ class _WalkerRatesState extends State<_WalkerRates> with _RatesFocus646<_WalkerR
                   label: 'rates_extra_pet_label'.tr.replaceAll('(€)', '(${CurrencyHelper.symbol(controller.selectedCurrency.value).trim()})'),
                   hint: '0',
                   controller: controller.extraPetRateController,
+                  helper: 'xpet667_once'.tr, // 667 — l'unité, enfin dite
                   accent: accent,
                   suffix: CurrencyHelper.symbol(controller.selectedCurrency.value),
                   errorText: 'walker_rate_invalid'.tr,
@@ -309,6 +315,7 @@ class _SitterRatesState extends State<_SitterRates> with _RatesFocus646<_SitterR
           onChanged: controller.updateCurrency,
         ),
         ProfileFormCard(
+          flat667: true,
           key: const Key('dates620_rates_visit_card'),
           title: 'dates620_rates_visit_title'.tr,
           icon: Icons.meeting_room_rounded,
@@ -317,7 +324,7 @@ class _SitterRatesState extends State<_SitterRates> with _RatesFocus646<_SitterR
             if (focus646 == 'visit') _FocusBox646(key: focusCardKey646, accent: accent, focus: 'visit'),
             Obx(() => _RateField(
                   label: 'dates620_rates_visit_label'.tr,
-                  hint: '0.00',
+                  hint: CurrencyHelper.number(0), // 18/12 : « 0,00 » en français, séparateur de la langue (indice seulement)
                   controller: controller.visitRateController,
                   focusNode: focus646 == 'visit' ? focusNode646 : null,
                   accent: accent,
@@ -337,6 +344,7 @@ class _SitterRatesState extends State<_SitterRates> with _RatesFocus646<_SitterR
           ],
         ),
         ProfileFormCard(
+          flat667: true,
           key: const Key('rate646_sitting_card'),
           title: 'dates620_rates_sitting_title'.tr,
           icon: Icons.home_rounded,
@@ -354,7 +362,7 @@ class _SitterRatesState extends State<_SitterRates> with _RatesFocus646<_SitterR
               ),
             Obx(() => _RateField(
                   label: 'sitter_detail_daily_rate_label'.tr,
-                  hint: '0.00',
+                  hint: CurrencyHelper.number(0), // 18/12 : « 0,00 » en français, séparateur de la langue (indice seulement)
                   controller: controller.dailyRateController,
                   focusNode: focus646 == 'day' ? focusNode646 : null,
                   accent: accent,
@@ -363,7 +371,7 @@ class _SitterRatesState extends State<_SitterRates> with _RatesFocus646<_SitterR
                 )),
             Obx(() => _RateField(
                   label: 'sitter_detail_weekly_rate_label'.tr,
-                  hint: '0.00',
+                  hint: CurrencyHelper.number(0), // 18/12 : « 0,00 » en français, séparateur de la langue (indice seulement)
                   controller: controller.weeklyRateController,
                   accent: accent,
                   suffix: CurrencyHelper.symbol(controller.selectedCurrency.value),
@@ -371,7 +379,7 @@ class _SitterRatesState extends State<_SitterRates> with _RatesFocus646<_SitterR
                 )),
             Obx(() => _RateField(
                   label: 'sitter_detail_monthly_rate_label'.tr,
-                  hint: '0.00',
+                  hint: CurrencyHelper.number(0), // 18/12 : « 0,00 » en français, séparateur de la langue (indice seulement)
                   controller: controller.monthlyRateController,
                   accent: accent,
                   suffix: CurrencyHelper.symbol(controller.selectedCurrency.value),
@@ -380,6 +388,7 @@ class _SitterRatesState extends State<_SitterRates> with _RatesFocus646<_SitterR
           ],
         ),
         ProfileFormCard(
+          flat667: true,
           title: 'my_rates_section_extras'.tr,
           icon: Icons.tune_rounded,
           accent: accent,
@@ -387,8 +396,9 @@ class _SitterRatesState extends State<_SitterRates> with _RatesFocus646<_SitterR
             Obx(() => _RateField(
                   // Lot D — « (€) » du libellé remplacé par la devise choisie.
                   label: 'rates_extra_pet_label'.tr.replaceAll('(€)', '(${CurrencyHelper.symbol(controller.selectedCurrency.value).trim()})'),
-                  hint: '0.00',
+                  hint: CurrencyHelper.number(0), // 18/12 : « 0,00 » en français, séparateur de la langue (indice seulement)
                   controller: controller.extraPetRateController,
+                  helper: 'xpet667_once'.tr, // 667 — l'unité, enfin dite
                   accent: accent,
                   suffix: CurrencyHelper.symbol(controller.selectedCurrency.value),
                   errorText: 'walker_rate_invalid'.tr,
@@ -517,6 +527,7 @@ class _CurrencyCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ProfileFormCard(
+      flat667: true,
       title: 'my_rates_section_currency'.tr,
       icon: Icons.currency_exchange_rounded,
       accent: accent,
@@ -564,6 +575,9 @@ class _RateField extends StatelessWidget {
   final String suffix;
   final FocusNode? focusNode; // 646 — curseur posé en venant de la notification
 
+  /// 667 — précision sous le champ ('' = aucune).
+  final String helper;
+
   const _RateField({
     required this.label,
     required this.hint,
@@ -572,11 +586,12 @@ class _RateField extends StatelessWidget {
     required this.errorText,
     required this.suffix,
     this.focusNode,
+    this.helper = '',
   });
 
   @override
   Widget build(BuildContext context) {
-    return ProfileInput(
+    final Widget field = ProfileInput(
       label: label,
       hint: hint,
       controller: controller,
@@ -594,7 +609,7 @@ class _RateField extends StatelessWidget {
           style: TextStyle(
             fontSize: 15.sp,
             fontWeight: FontWeight.w700,
-            color: accent,
+            color: D667.onTint(context, accent), // 667 : 4,5 sur la carte
           ),
         ),
       ),
@@ -605,6 +620,22 @@ class _RateField extends StatelessWidget {
         if (parsed == null || parsed < 0) return errorText;
         return null;
       },
+    );
+    if (helper.isEmpty) return field;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        field,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
+          child: Text(
+            helper,
+            key: const ValueKey<String>('xpet667_helper'),
+            style: T661.caption(context),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -636,7 +667,7 @@ class _ResponseTimeField extends StatelessWidget {
           style: TextStyle(
             fontSize: 14.sp,
             fontWeight: FontWeight.w700,
-            color: accent,
+            color: D667.onTint(context, accent),
           ),
         ),
       ),
@@ -666,16 +697,15 @@ class _VisitDurationRow extends StatelessWidget {
             child: Container(
               padding: EdgeInsets.symmetric(horizontal: 18.w, vertical: 9.h),
               decoration: BoxDecoration(
-                color: selected ? accent : AppColors.softTint(accent, 0.08),
+                // 667 : pleine du rôle ou pâle, sans contour.
+                color: selected ? chipFill667(accent) : D667.tint(context, accent),
                 borderRadius: BorderRadius.circular(20.r),
-                border: Border.all(
-                    color: selected ? accent : accent.withValues(alpha: 0.3)),
               ),
               child: InterText(
                 text: label,
                 fontSize: 12.5.sp,
                 fontWeight: FontWeight.w700,
-                color: selected ? Colors.white : AppColors.accentOn(context, accent),
+                color: selected ? Colors.white : D667.onTint(context, accent),
               ),
             ),
           );

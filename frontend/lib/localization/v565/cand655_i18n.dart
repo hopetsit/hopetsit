@@ -174,7 +174,7 @@ const Map<String, Map<String, String>> cand655I18n = <String, Map<String, String
     'cand655_pf_back': "My candidates",
     'cand655_pay_sitter': "Sitter {name}",
     'cand655_pay_walker': "Walker {name}",
-    'cand655_pay_free72': "free cancellation 72 h",
+    'cand655_pay_free72': "free cancellation 72 hours",
     'cand655_pay_nothing': "Nothing was charged. Your booking with {name} is waiting: you can pay from the home screen.",
     'cand655_pay_nothing_noname': "Nothing was charged. You can pay from the home screen.",
     'cand655_pay_nothing_title': "Payment not finished",
@@ -182,7 +182,7 @@ const Map<String, Map<String, String>> cand655I18n = <String, Map<String, String
     'post655_next': "You're in! {name} is comparing profiles: we'll let you know as soon as your application is accepted.",
     'post655_withdraw': "Withdraw my application",
     'post655_km': "{km} km away",
-    'post655_dist': "{d} away", // 655 lot 8 — même chiffre que la PawMap (« 500 m », « 3.8 km »)
+    'post655_dist': "{d} away", // 655 lot 8 — même chiffre que la PawMap (“500 m”, “3.8 km”)
     'cand655_hero_multi': "{c} across your {k} requests",
     'home655_requests_one': "1 request",
     'home655_requests_n': "{n} requests",
@@ -291,7 +291,7 @@ const Map<String, Map<String, String>> cand655I18n = <String, Map<String, String
     'post655_next': "¡En marcha! {name} compara los perfiles: te avisaremos en cuanto acepten tu candidatura.",
     'post655_withdraw': "Retirar mi candidatura",
     'post655_km': "a {km} km",
-    'post655_dist': "a {d}", // 655 lot 8 — même chiffre que la PawMap (« 500 m », « 3.8 km »)
+    'post655_dist': "a {d}", // 655 lot 8 — même chiffre que la PawMap («500 m», «3.8 km»)
     'cand655_hero_multi': "{c} en tus {k} solicitudes",
     'home655_requests_one': "1 solicitud",
     'home655_requests_n': "{n} solicitudes",
@@ -400,7 +400,7 @@ const Map<String, Map<String, String>> cand655I18n = <String, Map<String, String
     'post655_next': "Los geht's! {name} vergleicht die Profile: Wir sagen dir Bescheid, sobald deine Bewerbung angenommen wird.",
     'post655_withdraw': "Bewerbung zurückziehen",
     'post655_km': "{km} km entfernt",
-    'post655_dist': "{d} entfernt", // 655 lot 8 — même chiffre que la PawMap (« 500 m », « 3.8 km »)
+    'post655_dist': "{d} entfernt", // 655 lot 8 — même chiffre que la PawMap („500 m“, „3.8 km“)
     'cand655_hero_multi': "{c} für deine {k} Anfragen",
     'home655_requests_one': "1 Anfrage",
     'home655_requests_n': "{n} Anfragen",
@@ -509,7 +509,7 @@ const Map<String, Map<String, String>> cand655I18n = <String, Map<String, String
     'post655_next': "Ci siamo! {name} confronta i profili: ti avviseremo appena la tua candidatura sarà accettata.",
     'post655_withdraw': "Ritira la mia candidatura",
     'post655_km': "a {km} km",
-    'post655_dist': "a {d}", // 655 lot 8 — même chiffre que la PawMap (« 500 m », « 3.8 km »)
+    'post655_dist': "a {d}", // 655 lot 8 — même chiffre que la PawMap («500 m», «3.8 km»)
     'cand655_hero_multi': "{c} sulle tue {k} richieste",
     'home655_requests_one': "1 richiesta",
     'home655_requests_n': "{n} richieste",
@@ -618,7 +618,7 @@ const Map<String, Map<String, String>> cand655I18n = <String, Map<String, String
     'post655_next': "Já está! {name} está a comparar os perfis: avisamos-te assim que a tua candidatura for aceite.",
     'post655_withdraw': "Retirar a minha candidatura",
     'post655_km': "a {km} km",
-    'post655_dist': "a {d}", // 655 lot 8 — même chiffre que la PawMap (« 500 m », « 3.8 km »)
+    'post655_dist': "a {d}", // 655 lot 8 — même chiffre que la PawMap («500 m», «3.8 km»)
     'cand655_hero_multi': "{c} nos teus {k} pedidos",
     'home655_requests_one': "1 pedido",
     'home655_requests_n': "{n} pedidos",
@@ -727,7 +727,7 @@ const Map<String, Map<String, String>> cand655I18n = <String, Map<String, String
     'post655_next': "Gotowe! {name} porównuje profile: damy Ci znać, gdy Twoje zgłoszenie zostanie wybrane.",
     'post655_withdraw': "Wycofaj zgłoszenie",
     'post655_km': "{km} km stąd",
-    'post655_dist': "{d} stąd", // 655 lot 8 — même chiffre que la PawMap (« 500 m », « 3.8 km »)
+    'post655_dist': "{d} stąd", // 655 lot 8 — même chiffre que la PawMap („500 m”, „3.8 km”)
     'cand655_hero_multi': "{c} · Twoje zlecenia: {k}",
     'home655_requests_one': "Zlecenia: 1",
     'home655_requests_n': "Zlecenia: {n}",
@@ -836,7 +836,7 @@ const Map<String, Map<String, String>> cand655I18n = <String, Map<String, String
     'post655_next': "지원 완료! {name}님이 프로필을 비교하고 있어요. 선택되면 바로 알려드릴게요.",
     'post655_withdraw': "지원 취소하기",
     'post655_km': "{km}km 거리",
-    'post655_dist': "{d} 거리", // 655 lot 8 — même chiffre que la PawMap (« 500 m », « 3.8 km »)
+    'post655_dist': "{d} 거리", // 655 lot 8 — même chiffre que la PawMap (“500 m”, “3.8 km”)
     'cand655_hero_multi': "{c} · 내 요청 {k}건",
     'home655_requests_one': "요청 1건",
     'home655_requests_n': "요청 {n}건",
@@ -945,7 +945,7 @@ const Map<String, Map<String, String>> cand655I18n = <String, Map<String, String
     'post655_next': "応募しました！{name}さんがプロフィールを比べています。選ばれたらすぐにお知らせします。",
     'post655_withdraw': "応募を取り下げる",
     'post655_km': "{km}km先",
-    'post655_dist': "{d}先", // 655 lot 8 — même chiffre que la PawMap (« 500 m », « 3.8 km »)
+    'post655_dist': "{d}先", // 655 lot 8 — même chiffre que la PawMap (「500 m」, 「3.8 km」)
     'cand655_hero_multi': "{c}（{k}件の依頼）",
     'home655_requests_one': "依頼1件",
     'home655_requests_n': "依頼{n}件",

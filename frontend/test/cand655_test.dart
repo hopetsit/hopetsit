@@ -137,14 +137,14 @@ void main() {
       expect(t('OFFER_NOT_LOWER'), contains('inférieur'));
       expect(t('OFFER_INVALID'), startsWith('Écris un montant, par exemple 84'));
       expect(t('OFFER_LIMIT', 'pending', 134, dl),
-          "Ta proposition attend déjà la réponse de Inès, jusqu'au ${heldDate644(dl)}.");
-      expect(t('OFFER_LIMIT', 'pending'), 'Ta proposition attend déjà la réponse de Inès.');
+          "Ta proposition attend déjà la réponse d'Inès, jusqu'au ${heldDate644(dl)}.");
+      expect(t('OFFER_LIMIT', 'pending'), "Ta proposition attend déjà la réponse d'Inès.");
       expect(t('OFFER_LIMIT', 'max'), allOf(startsWith('Tu as déjà fait 2 propositions à Inès. Tu peux retenir sa candidature à 134'), endsWith('ou lui écrire.')));
       expect(t('OFFER_LIMIT', 'max', null), contains('au prix actuel'));
       expect(t('OFFER_LIMIT', 'negotiated'), startsWith('Inès a déjà accepté ton prix : 134'));
       expect(t('DATES_REQUIRED'), "Ajoute d'abord les dates de ta demande : le prix en dépend.");
-      expect(t('OFFER_NO_PRICE', 'none'), "Le prix de Inès n'est pas encore fixé. Écris-lui pour le connaître.");
-      expect(t('OFFER_NO_PRICE', 'price_outdated'), 'Le prix de Inès vient de changer. Regarde le nouveau total.');
+      expect(t('OFFER_NO_PRICE', 'none'), "Le prix d'Inès n'est pas encore fixé. Écris-lui pour le connaître.");
+      expect(t('OFFER_NO_PRICE', 'price_outdated'), "Le prix d'Inès vient de changer. Regarde le nouveau total.");
       expect(t('OFFER_REQUEST_CLOSED'), startsWith("Ta demande n'est plus ouverte"));
       expect(t('OFFER_NOT_PENDING'), "Inès n'est plus disponible pour cette demande.");
       expect(t('BLOCKED'), 'Tu ne peux plus échanger avec Inès.');
@@ -658,7 +658,7 @@ void main() {
         await lotdSettle(tester, frames: 8);
       }
       await send();
-      expect(find.text("Ta proposition attend déjà la réponse de Inès, jusqu'au ${heldDate644(DateTime.parse('2026-12-07T13:00:00.000Z'))}."),
+      expect(find.text("Ta proposition attend déjà la réponse d'Inès, jusqu'au ${heldDate644(DateTime.parse('2026-12-07T13:00:00.000Z'))}."),
           findsOneWidget);
       expect(k('cand644_offer_box_a1', off: true), findsNothing, reason: 'zone refermée');
       expect(k('cand644_offer_btn_a1', off: true), findsNothing, reason: 'lien retiré');

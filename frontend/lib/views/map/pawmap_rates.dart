@@ -115,6 +115,8 @@ class PawProviderRates {
       if ((halfHour ?? 0) > 0) out.add(PawMapRateLine(label: 'pawmap_rate_30'.tr, value: f(halfHour!)));
       if ((hourly ?? 0) > 0) out.add(PawMapRateLine(label: 'pawmap_rate_60'.tr, value: f(hourly!)));
       if ((twoHours ?? 0) > 0) out.add(PawMapRateLine(label: 'pawmap_rate_120'.tr, value: f(twoHours!)));
+      // 667 — chez un promeneur aussi : facturé, donc affiché.
+      if ((extraPet ?? 0) > 0) out.add(PawMapRateLine(label: 'pawmap_rate_extra_pet'.tr, value: '+ ${f(extraPet!)}'));
       return out;
     }
     if ((hourly ?? 0) > 0) out.add(PawMapRateLine(label: 'price_per_hour'.tr, value: f(hourly!)));
@@ -128,7 +130,7 @@ class PawProviderRates {
           label: '${'dates620_service_home_visit'.tr} (${d >= 60 ? '1 h' : '$d min'})',
           value: f(visit!)));
     }
-    if ((extraPet ?? 0) > 0) out.add(PawMapRateLine(label: 'pawmap_rate_extra_pet'.tr, value: f(extraPet!)));
+    if ((extraPet ?? 0) > 0) out.add(PawMapRateLine(label: 'pawmap_rate_extra_pet'.tr, value: '+ ${f(extraPet!)}')); // 667 — s'ajoute au prix
     return out;
   }
 }

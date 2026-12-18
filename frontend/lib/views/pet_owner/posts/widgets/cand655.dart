@@ -42,6 +42,7 @@ import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/net_image620.dart';
 import 'package:hopetsit/widgets/ret655_widgets.dart';
 import 'package:hopetsit/widgets/video655_owner.dart';
+import 'package:hopetsit/utils/de_nom667.dart';
 
 // ───────────────────────────── mesure ─────────────────────────────
 // Même famille que les `app_cand_*` de `funnel654.dart` (Firebase + /site-events).
@@ -816,7 +817,7 @@ String candOfferLine0812(ApplicationModel a, String first, {DateTime? now}) {
   // frais compris) » ; serveur plus ancien : le total seul, comme avant.
   final price = offerPriceLabel663(a);
   String t(String key) =>
-      key.tr.replaceAll('{name}', first).replaceAll('{price}', price);
+      key.tr.nom667('{name}', first).replaceAll('{price}', price);
   var status = o.status;
   final until = o.expiresAt;
   if (status == 'pending' &&
@@ -895,7 +896,7 @@ class CandRow655 extends StatelessWidget {
               : null);
     return Semantics(
       button: true,
-      label: 'cand655_open'.tr.replaceAll('{name}', first),
+      label: 'cand655_open'.tr.nom667('{name}', first),
       excludeSemantics: false,
       // 661 (PAM, 2e passe) — ligne du kit : carte blanche à filet chaud ;
       // touchée = filet de la couleur du rôle, nouvelle = filet plus marqué

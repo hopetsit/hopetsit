@@ -18,6 +18,8 @@ import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/chat_shared/chat667_kit.dart' show inter667, pop667;
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -96,191 +98,10 @@ String shopShortDate(DateTime d) {
   return '${two(d.day)}/${two(d.month)}/${d.year}';
 }
 
-/// v569 — MOTIF du bandeau produit : cercles et empreintes très transparents,
-/// peints au [CustomPainter] (aucune image, aucun asset, aucune dépendance).
-class _ShopHeroPattern extends CustomPainter {
-  const _ShopHeroPattern();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final ring = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2
-      ..color = Colors.white.withValues(alpha: 0.10);
-    final fill = Paint()..color = Colors.white.withValues(alpha: 0.055);
-    canvas.drawCircle(Offset(size.width - 24, -18), 74, ring);
-    canvas.drawCircle(Offset(size.width + 6, size.height + 2), 56, ring);
-    canvas.drawCircle(Offset(size.width - 62, size.height * 0.34), 26, fill);
-    _paw(canvas, Offset(size.width - 34, size.height * 0.62), 9, fill);
-    _paw(canvas, Offset(size.width - 96, size.height * 0.86), 7, fill);
-  }
-
-  /// Empreinte : un coussinet + 4 orteils.
-  void _paw(Canvas canvas, Offset c, double r, Paint p) {
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: c.translate(0, r * 0.55),
-        width: r * 1.7,
-        height: r * 1.4,
-      ),
-      p,
-    );
-    for (var i = 0; i < 4; i++) {
-      final a = -2.55 + i * 0.5;
-      canvas.drawOval(
-        Rect.fromCenter(
-          center: c.translate(math.cos(a) * r * 1.05, math.sin(a) * r * 1.05),
-          width: r * 0.72,
-          height: r * 0.92,
-        ),
-        p,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _ShopHeroPattern oldDelegate) => false;
-}
-
-/// v567 — BANDEAU PRODUIT commun aux 4 onglets (PawBoost, PawFollow, PawSpot,
-/// Paw Premium) : disque blanc + icône du produit, nom, phrase courte, dégradé
-/// du produit. Avant, seuls PawSpot et Paw Premium en avaient un vrai ; les
-/// quatre onglets se lisent désormais pareil.
-///
-/// v569 — enrichi : motif discret au [CustomPainter], titre 22/800, et la
-/// pastille d'état ([status]) intégrée DANS le hero, en bas à gauche.
-class ShopHero extends StatelessWidget {
-  const ShopHero({
-    super.key,
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.colors,
-    this.titleColor,
-    this.trailing,
-    this.status,
-  });
-
-  /// Icône posée sur le disque blanc (SVG « Paw Buttons », pièce dorée…).
-  final Widget icon;
-  final String title;
-  final String subtitle;
-
-  /// Dégradé du produit (Boost, Follow, Spot, Premium).
-  final List<Color> colors;
-  final Color? titleColor;
-
-  /// Ligne posée sous la phrase (dans la colonne de droite).
-  final Widget? trailing;
-
-  /// Pastille d'état du produit, posée en bas à gauche du bandeau.
-  final Widget? status;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: colors,
-          begin: const Alignment(-0.6, -1),
-          end: const Alignment(0.6, 1),
-        ),
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: colors.last.withValues(alpha: 0.35),
-            blurRadius: 22,
-            spreadRadius: -10,
-            offset: const Offset(0, 12),
-          ),
-        ],
-      ),
-      child: Stack(
-        children: [
-          // Motif décoratif (cercles + pattes), sous le contenu.
-          const Positioned.fill(
-            child: CustomPaint(painter: _ShopHeroPattern()),
-          ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(16.w, 18.h, 16.w, 16.h),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 58,
-                      height: 58,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.shadow(0.30),
-                            blurRadius: 14,
-                            spreadRadius: -6,
-                            offset: const Offset(0, 6),
-                          ),
-                        ],
-                      ),
-                      child: icon,
-                    ),
-                    SizedBox(width: 14.w),
-                    Expanded(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              title,
-                              maxLines: 1,
-                              style: pop3110(
-                                fontSize: 22.sp,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -0.5,
-                                color: titleColor ?? AppColors.onFill(colors.first),
-                                height: 1.1,
-                              ),
-                            ),
-                          ),
-                          SizedBox(height: 6.h),
-                          Text(
-                            subtitle,
-                            style: TextStyle(
-                              fontSize: 12.sp,
-                              fontWeight: FontWeight.w500,
-                              height: 1.35,
-                              color: AppColors.onFill(colors.first),
-                            ),
-                          ),
-                          if (trailing != null) ...[
-                            SizedBox(height: 10.h),
-                            trailing!,
-                          ],
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                if (status != null) ...[
-                  SizedBox(height: 14.h),
-                  Align(alignment: Alignment.centerLeft, child: status!),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
+/// 667 — couleur des boutons, choix et icônes de la boutique : celle du profil
+/// actif (maquette V4). Les couleurs des produits vivent dans les bandeaux
+/// (`offer667.dart`).
+Color shopAccent667() => AppColors.activeRoleAccent();
 
 /// v567 — PASTILLE D'ÉTAT unique pour les 4 onglets (« PawSpot · Actif ·
 /// 30 j restants », « PawBoost · Inactif »). Remplace les 4 cartes d'état
@@ -313,43 +134,27 @@ class ShopStatusPill extends StatelessWidget {
         active ? 'shop567_state_active'.tr : 'shop567_state_inactive'.tr;
     final left = (active && days != null) ? shopDaysLabel(days!) : '';
     final text = left.isEmpty ? '$label · $state' : '$label · $state · $left';
-    final Color fg = active
-        ? accent
-        : (onDark ? accent : AppColors.textSecondary(context));
-    final Color bg = active
-        ? accent.withValues(alpha: onDark ? 0.30 : 0.12)
-        : (onDark
-            ? accent.withValues(alpha: 0.18)
-            : AppColors.divider(context).withValues(alpha: 0.45));
+    // Posée sur un bandeau pastel ou brun : fond crème, encre, dans les deux
+    // thèmes (les bandeaux ne changent pas de couleur la nuit).
     return Container(
-      constraints: BoxConstraints(minHeight: 34.h),
-      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 7.h),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(
-          color: active ? fg.withValues(alpha: 0.45) : Colors.transparent,
-        ),
-      ),
+      padding: const EdgeInsets.fromLTRB(11, 6, 13, 6),
+      decoration: BoxDecoration(color: D667.cardLight, borderRadius: BorderRadius.circular(16)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
             width: 8,
             height: 8,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: fg),
+            decoration: BoxDecoration(
+                shape: BoxShape.circle, color: active ? const Color(0xFF078A3C) : const Color(0xFFD79B7E)),
           ),
-          SizedBox(width: 8.w),
+          const SizedBox(width: 8),
           Flexible(
-            child: OneLine657(child: Text(
-              text,
-              maxLines: 1,
-              style: pop3110(
-                fontSize: 12.5.sp,
-                fontWeight: FontWeight.w700,
-                color: fg,
-              ),
-            )),
+            child: OneLine657(
+              child: Text(text,
+                  maxLines: 1,
+                  style: inter667(size: 12.5, weight: FontWeight.w800, color: AppColors.ink)),
+            ),
           ),
         ],
       ),
@@ -384,12 +189,7 @@ class ShopSectionTitle extends StatelessWidget {
               child: OneLine657(child: Text(
                 title,
                 maxLines: 1,
-                style: pop3110(
-                  fontSize: 17.sp,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.3,
-                  color: color ?? AppColors.textPrimary(context),
-                ),
+                style: pop667(size: 17, color: color ?? D667.ink(context)),
               )),
             ),
           ],
@@ -551,26 +351,11 @@ class ShopBenefitList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final titleColor =
-        onDark ? Colors.white : AppColors.textPrimary(context);
-    final bodyColor = onDark
-        ? Colors.white.withValues(alpha: 0.70)
-        : AppColors.textSecondary(context);
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.fromLTRB(14.w, 14.h, 14.w, 6.h),
-      decoration: BoxDecoration(
-        color: onDark
-            ? Colors.white.withValues(alpha: 0.06)
-            : AppColors.card(context),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: onDark
-              ? Colors.white.withValues(alpha: 0.12)
-              : AppColors.divider(context),
-        ),
-        boxShadow: onDark ? const <BoxShadow>[] : AppColors.cardShadow(context),
-      ),
+    final titleColor = D667.ink(context);
+    final bodyColor = D667.soft(context);
+    final Color accent = shopAccent667();
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 2),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -580,7 +365,6 @@ class ShopBenefitList extends StatelessWidget {
               accent: accent,
               titleColor: titleColor,
               bodyColor: bodyColor,
-              onDark: onDark,
             ),
         ],
       ),
@@ -594,14 +378,12 @@ class _ShopBenefitRow extends StatelessWidget {
     required this.accent,
     required this.titleColor,
     required this.bodyColor,
-    required this.onDark,
   });
 
   final ShopBenefit benefit;
   final Color accent;
   final Color titleColor;
   final Color bodyColor;
-  final bool onDark;
 
   @override
   Widget build(BuildContext context) {
@@ -611,18 +393,18 @@ class _ShopBenefitRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 36,
-            height: 36,
+            width: 40,
+            height: 40,
             child: benefit.iconWidget == null
                 ? DecoratedBox(
                     decoration: BoxDecoration(
-                      color: onDark ? accent.withValues(alpha: 0.24) : AppColors.softTint(accent, 0.12),
-                      shape: BoxShape.circle,
+                      color: D667.tint(context, accent),
+                      borderRadius: BorderRadius.circular(14),
                     ),
                     child: Icon(
                       benefit.icon ?? Icons.check_rounded,
-                      size: 18.sp,
-                      color: onDark ? Colors.white : accent,
+                      size: 21,
+                      color: D667.onTint(context, accent),
                     ),
                   )
                 : Center(child: benefit.iconWidget),
@@ -634,24 +416,13 @@ class _ShopBenefitRow extends StatelessWidget {
               children: [
                 Text(
                   benefit.title,
-                  style: pop3110(
-                    fontSize: 13.5.sp,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.2,
-                    height: 1.2,
-                    color: titleColor,
-                  ),
+                  style: pop667(size: 14.5, color: titleColor, height: 1.25),
                 ),
                 if (benefit.body != null && benefit.body!.isNotEmpty) ...[
                   SizedBox(height: 2.h),
                   Text(
                     benefit.body!,
-                    style: TextStyle(
-                      fontSize: 11.5.sp,
-                      fontWeight: FontWeight.w500,
-                      height: 1.35,
-                      color: bodyColor,
-                    ),
+                    style: inter667(size: 13, color: bodyColor, height: 1.35),
                   ),
                 ],
               ],
@@ -695,6 +466,7 @@ class ShopTrustRow extends StatelessWidget {
     // Sur iOS un ABONNEMENT se résilie dans les réglages App Store ; un achat
     // ponctuel (ou un paiement carte unique) n'a rien à résilier.
     final renewable = Platform.isIOS && !oneTime;
+    final Color accent = shopAccent667();
     final items = <List<Object>>[
       [Icons.lock_outline_rounded, 'shop569_trust_secure'.tr],
       [
@@ -708,33 +480,25 @@ class ShopTrustRow extends StatelessWidget {
             constraints: BoxConstraints(minHeight: 64.h),
             padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 10.h),
             decoration: BoxDecoration(
-              color: onDark
-                  ? Colors.white.withValues(alpha: 0.06)
-                  : AppColors.paleTint(accent).withValues(alpha: 0.07),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: onDark
-                    ? Colors.white.withValues(alpha: 0.12)
-                    : AppColors.paleTint(accent).withValues(alpha: 0.18),
-              ),
+              color: D667.card(context),
+              borderRadius: BorderRadius.circular(18),
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(ic,
-                    size: 17.sp, color: onDark ? Colors.white : accent),
+                Icon(ic, size: 19, color: D667.onTint(context, accent)),
                 SizedBox(height: 5.h),
-                Text(
-                  label,
-                  textAlign: TextAlign.center,
-                  style: pop3110(
-                    fontSize: 9.5.sp,
-                    fontWeight: FontWeight.w700,
-                    height: 1.2,
-                    color: onDark
-                        ? Colors.white.withValues(alpha: 0.85)
-                        : AppColors.textSecondary(context),
+                // 18/12 (contrôle 667) — gros texte, 320 px : « Sans enga-gement »
+                // était coupé au milieu du mot. OneLine657 réduit d'abord, puis
+                // passe à la ligne entre deux mots, jamais dans un mot.
+                OneLine657(
+                  alignment: Alignment.center,
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: inter667(
+                        size: 11.5, weight: FontWeight.w600, color: D667.soft(context), height: 1.25),
                   ),
                 ),
               ],
@@ -779,7 +543,7 @@ class ShopInfoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tint = accent ?? AppColors.textPrimary(context);
+    final Color tint = D667.accent(context, shopAccent667());
     return InkWell(
       onTap: loading ? null : onTap,
       borderRadius: BorderRadius.circular(14),
@@ -849,8 +613,7 @@ class ShopHelpCard extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(4.w, 12.h, 4.w, 8.h),
       decoration: BoxDecoration(
         color: AppColors.card(context),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.divider(context)),
+        borderRadius: BorderRadius.circular(D667.rCard),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -945,21 +708,11 @@ class ShopPlanTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color titleColor =
-        onDark ? Colors.white : AppColors.textPrimary(context);
-    final Color subColor = onDark
-        ? Colors.white.withValues(alpha: 0.65)
-        : AppColors.textSecondary(context);
-    final Color bg = onDark
-        ? Colors.white.withValues(alpha: selected ? 0.12 : 0.05)
-        : (selected
-            ? AppColors.softTint(accent, 0.07)
-            : AppColors.card(context));
-    final Color borderColor = selected
-        ? accent
-        : (onDark
-            ? Colors.white.withValues(alpha: 0.16)
-            : AppColors.divider(context));
+    final Color accent = shopAccent667();
+    final Color titleColor = D667.ink(context);
+    final Color subColor = D667.soft(context);
+    final Color strong = D667.accent(context, accent);
+    final Color bg = selected ? D667.tint(context, accent) : D667.card(context);
 
     return Padding(
       padding: EdgeInsets.only(bottom: 12.h),
@@ -975,25 +728,14 @@ class ShopPlanTile extends StatelessWidget {
           decoration: BoxDecoration(
             color: bg,
             borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: borderColor, width: selected ? 2 : 1),
-            boxShadow: onDark
-                ? const <BoxShadow>[]
-                : [
-                    BoxShadow(
-                      color: selected
-                          ? accent.withValues(alpha: 0.18)
-                          : AppColors.shadow(0.04),
-                      blurRadius: selected ? 18 : 10,
-                      spreadRadius: -6,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
+            border: Border.all(
+                color: selected ? strong : D667.line(context, accent), width: selected ? 1.8 : 1),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (ribbon != null && ribbon!.isNotEmpty) ...[
-                ShopPill(label: ribbon!, background: accent),
+                ShopPill(label: ribbon!, background: AppColors.textFor(accent)),
                 SizedBox(height: 10.h),
               ],
               Row(
@@ -1004,7 +746,7 @@ class ShopPlanTile extends StatelessWidget {
                       height: 40,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: onDark ? accent.withValues(alpha: 0.24) : AppColors.softTint(accent, 0.12),
+                        color: selected ? D667.card(context) : D667.tint(context, accent),
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: leading,
@@ -1079,7 +821,7 @@ class ShopPlanTile extends StatelessWidget {
                                     label: 'v566_shop_save_pct'
                                         .tr
                                         .replaceAll('{pct}', '$savePct'),
-                                    background: const Color(0xFF078A3C),
+                                    background: const Color(0xFF05662F),
                                   ),
                                 ),
                               ],
@@ -1098,7 +840,7 @@ class ShopPlanTile extends StatelessWidget {
                               fontWeight: FontWeight.w800,
                               letterSpacing: -0.5,
                               height: 1.1,
-                              color: accent,
+                              color: D667.ink(context),
                             ),
                           ),
                         ),
@@ -1129,11 +871,8 @@ class ShopPlanTile extends StatelessWidget {
                         )
                       : ShopSelectDot(
                           selected: selected,
-                          color: accent,
-                          checkColor: checkColor,
-                          idleColor: onDark
-                              ? Colors.white.withValues(alpha: 0.35)
-                              : null,
+                          color: AppColors.textFor(accent),
+                          idleColor: D667.soft(context),
                         ),
                 ],
               ),
@@ -1276,11 +1015,10 @@ class ShopStickyBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = dark ? const Color(0xFF210702) : AppColors.card(context);
-    final titleColor =
-        dark ? Colors.white.withValues(alpha: 0.75) : AppColors.textSecondary(context);
-    final priceColor =
-        dark ? const Color(0xFFFFB83F) : AppColors.textPrimary(context);
+    final Color accent = shopAccent667();
+    final Color bg = D667.card(context);
+    final Color titleColor = D667.soft(context);
+    final Color priceColor = D667.ink(context);
     final enabled = onPressed != null && !loading;
     final scaffold = AppColors.scaffold(context);
     // v567 — carte FLOTTANTE arrondie posée sur un fondu vers le fond de la
@@ -1310,19 +1048,7 @@ class ShopStickyBar extends StatelessWidget {
         decoration: BoxDecoration(
           color: bg,
           borderRadius: BorderRadius.circular(24),
-          border: Border.all(
-            color: dark
-                ? Colors.white.withValues(alpha: 0.10)
-                : AppColors.divider(context),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.shadow(0.14),
-              blurRadius: 24,
-              spreadRadius: -8,
-              offset: const Offset(0, 10),
-            ),
-          ],
+          border: Border.all(color: D667.line(context, accent)),
         ),
         padding: EdgeInsets.fromLTRB(16.w, 12.h, 12.w, 12.h),
         child: Row(
@@ -1413,22 +1139,8 @@ class ShopStickyBar extends StatelessWidget {
                       alignment: Alignment.center,
                       padding: EdgeInsets.symmetric(horizontal: 12.w),
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: colors,
-                          begin: const Alignment(-0.6, -1),
-                          end: const Alignment(0.6, 1),
-                        ),
-                        borderRadius: BorderRadius.circular(18),
-                        boxShadow: enabled
-                            ? [
-                                BoxShadow(
-                                  color: colors.last.withValues(alpha: 0.45),
-                                  blurRadius: 18,
-                                  spreadRadius: -8,
-                                  offset: const Offset(0, 10),
-                                ),
-                              ]
-                            : const <BoxShadow>[],
+                        gradient: D667.of(accent).gradient,
+                        borderRadius: BorderRadius.circular(27),
                       ),
                       child: loading
                           ? SizedBox(
@@ -1436,7 +1148,7 @@ class ShopStickyBar extends StatelessWidget {
                               height: 20,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2.2,
-                                color: buttonTextColor ?? AppColors.onFill(colors.first),
+                                color: Colors.white,
                               ),
                             )
                           : FittedBox(
@@ -1449,7 +1161,7 @@ class ShopStickyBar extends StatelessWidget {
                                   Icon(
                                     Icons.lock_rounded,
                                     size: 13.sp,
-                                    color: (buttonTextColor ?? AppColors.onFill(colors.first)).withValues(
+                                    color: (Colors.white).withValues(
                                         alpha: 0.75),
                                   ),
                                   SizedBox(width: 6.w),
@@ -1460,7 +1172,7 @@ class ShopStickyBar extends StatelessWidget {
                                       fontSize: 15.sp,
                                       fontWeight: FontWeight.w800,
                                       letterSpacing: -0.2,
-                                      color: buttonTextColor ?? AppColors.onFill(colors.first),
+                                      color: Colors.white,
                                     ),
                                   )),
                                 ],
@@ -2063,7 +1775,7 @@ Future<bool> showShopConfirmSheet(
                     style: pop3110(
                       fontSize: 15.5.sp,
                       fontWeight: FontWeight.w800,
-                      color: buttonTextColor ?? AppColors.onFill(colors.first),
+                      color: Colors.white,
                     ),
                   ),
                 ),

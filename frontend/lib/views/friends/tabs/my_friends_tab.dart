@@ -2,6 +2,7 @@
 // pastille de rôle, actions claires (Message / Suivre / Profil), partage de
 // position, retirer / bloquer dans le menu. Tri : en ligne d'abord.
 import 'package:flutter/material.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -353,8 +354,7 @@ class _FriendCardState extends State<FriendCard> {
                             fontSize: 15.sp,
                             fontWeight: FontWeight.w700,
                             color: AppColors.textPrimary(context),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                            maxLines: 2, // 667 — jamais coupé
                           ),
                         ),
                         if (other.isPremium) ...[
@@ -391,10 +391,9 @@ class _FriendCardState extends State<FriendCard> {
                       fontWeight:
                           widget.online ? FontWeight.w600 : FontWeight.w400,
                       color: widget.online
-                          ? kFriendsGreen
+                          ? D667.onTint(context, kFriendsGreen)
                           : AppColors.textSecondary(context),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      maxLines: 2, // 667 — jamais coupé
                     ),
                   ],
                 ),

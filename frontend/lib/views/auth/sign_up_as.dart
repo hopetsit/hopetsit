@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/controllers/auth_controller.dart';
@@ -7,9 +6,11 @@ import 'package:hopetsit/views/auth/email_first1711.dart' show openLoginScreen17
 import 'package:hopetsit/views/auth/signup_wizard_screen.dart';
 import 'package:hopetsit/views/auth/social_city_screen.dart';
 import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/auth/widgets/entry667.dart';
 import 'package:hopetsit/views/guest/guest_landing_screen.dart';
 import 'package:hopetsit/widgets/app_text.dart';
-import 'package:hopetsit/widgets/paw_pattern_background.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 
 /// Sign-up role selector.
 ///
@@ -46,158 +47,65 @@ class SignUpAsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.scaffold(context),
-      body: PawPatternBackground(
-          color: AppColors.activeRoleAccent(),
-          child: SafeArea(
-        child: SingleChildScrollView(
-          child: Padding(
-            // v585 (lot D) — Samsung : SafeArea ne protège pas le bas → complément.
-            padding: EdgeInsets.fromLTRB(24.w, 0, 24.w, appBottomInsetInsideSafeArea(context)),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(height: 8.h),
-                BackButton(
-                  color: AppColors.textPrimary(context),
-                  // v502 — arrivée via Get.offAll (nouvel utilisateur
-                  // Apple/Google) = pile vide → le retour par défaut ne faisait
-                  // rien. On revient si possible, sinon on ouvre la connexion.
-                  onPressed: () {
-                    if (Navigator.of(context).canPop()) {
-                      Navigator.of(context).pop();
-                    } else {
-                      // v537 — Daniel : « je suis bloqué sur cette page ».
-                      // Pile vide → on revient à la DÉCOUVERTE invité (avant :
-                      // LoginScreen, qui repartait ici = ping-pong sans sortie).
-                      Get.offAll(() => const GuestLandingScreen());
-                    }
-                  },
-                ),
-                SizedBox(height: 16.h),
-                // v23.1 part 138 — badge "Inscription" pour matcher le
-                // badge "Connexion" du LoginScreen et bien distinguer
-                // les 2 flows.
-                Center(
-                  child: Container(
-                    padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 4.h),
-                    decoration: BoxDecoration(
-                      color: AppColors.softTint(AppColors.primaryColor, 0.12),
-                      borderRadius: BorderRadius.circular(12.r),
-                    ),
-                    child: PoppinsText(
-                      text: 'sign_up'.tr.toUpperCase(),
-                      fontSize: 11.sp,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.ownerText,
-                      letterSpacing: 1.2,
-                    ),
-                  ),
-                ),
-                SizedBox(height: 16.h),
-                Center(
-                  child: PoppinsText(
-                    text: 'sign_up_as_subtitle'.tr,
-                    fontSize: 24.sp,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary(context),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-                SizedBox(height: 8.h),
-                Center(
-                  child: InterText(
-                    text: 'signup_as_subtitle'.tr,
-                    fontSize: 14.sp,
-                    fontWeight: FontWeight.w400,
-                    color: AppColors.textSecondary(context),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-                SizedBox(height: 28.h),
-                SignUpRoleCard(
-                  titleKey: 'role_pet_owner',
-                  subtitleKey: 'role_pet_owner_desc',
-                  icon: Icons.pets_rounded,
-                  badgeIcon: Icons.home_rounded,
-                  gradient: kSignUpOwnerGradient,
-                  onTap: () => _openRole('pet_owner'),
-                ),
-                SizedBox(height: 16.h),
-                SignUpRoleCard(
-                  titleKey: 'role_pet_sitter',
-                  subtitleKey: 'role_pet_sitter_desc',
-                  icon: Icons.night_shelter_rounded,
-                  badgeIcon: Icons.verified_rounded,
-                  gradient: kSignUpSitterGradient,
-                  onTap: () => _openRole('pet_sitter'),
-                ),
-                SizedBox(height: 16.h),
-                SignUpRoleCard(
-                  titleKey: 'role_pet_walker',
-                  subtitleKey: 'role_pet_walker_desc',
-                  icon: Icons.directions_walk_rounded,
-                  badgeIcon: Icons.near_me_rounded,
-                  gradient: kSignUpWalkerGradient,
-                  onTap: () => _openRole('pet_walker'),
-                ),
-                SizedBox(height: 24.h),
-                // v23.1 part 138 — lien vers login si l'utilisateur arrive
-                // ici par erreur (avait déjà un compte).
-                Center(
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      InterText(
-                        text: 'guest_already'.tr,
-                        fontSize: 13.sp,
-                        color: AppColors.textSecondary(context),
-                      ),
-                      SizedBox(width: 6.w),
-                      GestureDetector(
-                        // v502 — "Se connecter" : on arrive souvent ici via
-                        // Get.offAll (ex : nouvel utilisateur Apple/Google) donc
-                        // la pile de navigation est VIDE → Get.back() ne faisait
-                        // rien (bouton mort). On ouvre explicitement l'écran de
-                        // connexion.
-                        // 643 (contrôle ZOE) — même ouverture que le reste du tunnel : jamais deux
-                        // écrans de connexion montés (champ mot de passe mort sinon).
-                        onTap: openLoginScreen1711,
-                        behavior: HitTestBehavior.opaque,
-                        child: PoppinsText(
-                          text: 'title_login'.tr,
-                          fontSize: 13.sp,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.ownerText,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                SizedBox(height: 10.h),
-                // v537 — Daniel : « je ne vois plus le mode invité ». Une
-                // sortie claire vers la découverte sans compte.
-                Center(
-                  child: GestureDetector(
-                    onTap: () => Get.offAll(() => const GuestLandingScreen()),
-                    behavior: HitTestBehavior.opaque,
-                    child: InterText(
-                      text: 'guest_continue_without'.tr,
-                      fontSize: 13.sp,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textSecondary(context),
-                    ),
-                  ),
-                ),
-                SizedBox(height: 24.h),
-              ],
-            ),
+    return EntryPage667(
+      title: dz667('r_title'),
+      // v502 / v537 — arrivée via Get.offAll (nouvel utilisateur Apple /
+      // Google) = pile vide : on revient à la DÉCOUVERTE, jamais à la
+      // connexion (elle repartait ici = ping-pong sans sortie).
+      onBack: () {
+        if (Navigator.of(context).canPop()) {
+          Navigator.of(context).pop();
+        } else {
+          Get.offAll(() => const GuestLandingScreen());
+        }
+      },
+      children: <Widget>[
+        EntryHero667(title: dz667('r_h'), sub: dz667('r_sub')),
+        EntryRoleCard667(
+          key: const Key('signup667_owner'),
+          tone: EntryTone667.orange,
+          asset: EntryRex667.heart,
+          title: 'pm667_role_owner'.tr,
+          body: dz667('r_owner'),
+          onTap: () => _openRole('pet_owner'),
+        ),
+        EntryRoleCard667(
+          key: const Key('signup667_sitter'),
+          tone: EntryTone667.blue,
+          asset: EntryRex667.cat,
+          title: 'pm667_role_sitter'.tr,
+          body: dz667('r_sitter'),
+          onTap: () => _openRole('pet_sitter'),
+        ),
+        EntryRoleCard667(
+          key: const Key('signup667_walker'),
+          tone: EntryTone667.green,
+          asset: EntryRex667.leash,
+          title: 'pm667_role_walker'.tr,
+          body: dz667('r_walker'),
+          onTap: () => _openRole('pet_walker'),
+        ),
+        const SizedBox(height: 8),
+        Center(
+          child: Link661(
+            key: const Key('signup667_login'),
+            label: 'need649_login_link'.tr,
+            color: D667.accent(context, AppColors.primaryColor),
+            // 643 (contrôle ZOE) — même ouverture que le reste du tunnel :
+            // jamais deux écrans de connexion montés.
+            onTap: openLoginScreen1711,
           ),
         ),
-      ),
+        // v537 — Daniel : « je ne vois plus le mode invité ».
+        Center(
+          child: Link661(
+            key: const Key('signup667_explore'),
+            label: 'need649_explore_link'.tr,
+            color: D667.soft(context),
+            onTap: () => Get.offAll(() => const GuestLandingScreen()),
+          ),
         ),
+      ],
     );
   }
 }

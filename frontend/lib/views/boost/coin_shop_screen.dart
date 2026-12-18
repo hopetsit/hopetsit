@@ -1,5 +1,4 @@
 import 'package:hopetsit/views/shared/widgets/home_hero3110.dart' show pop3110;
-import 'dart:math' as math;
 import 'dart:convert';
 import 'dart:io' show Platform;
 
@@ -28,24 +27,23 @@ import 'package:hopetsit/utils/logger.dart';
 import 'package:hopetsit/utils/post_purchase_refresh.dart';
 import 'package:hopetsit/utils/storage_keys.dart';
 import 'package:hopetsit/views/boost/pawspot_leaderboard_screen.dart';
+import 'package:hopetsit/views/boost/widgets/offer667.dart';
 import 'package:hopetsit/views/boost/widgets/shop_ui_kit.dart';
+import 'package:hopetsit/views/shared/widgets/bar667.dart';
 // v488 — légende des types de spots déplacée de la PawMap vers cet onglet.
 import 'package:hopetsit/controllers/pawspot_controller.dart' show PawSpotTypes;
 import 'package:hopetsit/widgets/active_benefits_row.dart';
 import 'package:hopetsit/widgets/app_text.dart';
-import 'package:hopetsit/widgets/fit_text657.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/widgets/golden_paw_coin.dart';
 // v504 — refus 3.1.2(c) : liens CGU (EULA) + confidentialité dans la boutique.
 import 'package:url_launcher/url_launcher.dart';
-import 'package:hopetsit/widgets/paw_pattern_background.dart';
 import 'package:hopetsit/widgets/paw_rank611.dart';
 import 'package:hopetsit/services/app_log655.dart';
+import 'package:hopetsit/views/shared/widgets/home667_kit.dart';
+import 'package:hopetsit/views/chat_shared/chat667_kit.dart';
+import 'package:hopetsit/utils/design667.dart';
 
-/// 657 (raccord 8) — hauteur des 4 tuiles du haut : 150.h, jamais moins de 150 px.
-double get _shopTabH657 => math.max(150.0, 150.h);
-
-/// v491 — VRAI logo « membre Paw Map proche » : cercle rose dégradé + patte
 /// blanche (réplique du badge de la carte). Fonction TOP-LEVEL → partagée par
 /// l'onglet PawSpot et l'onglet Paw Premium (classes State distinctes).
 Widget _pawBadgeMini() {
@@ -277,128 +275,6 @@ class _CoinShopScreenState extends State<CoinShopScreen> {
     );
   }
 
-  /// v561 — cartes d'onglet de la boutique (handoff « Paw Buttons » de
-  /// Daniel, 12/09) : verre dépoli, dégradé 165°, bord blanc translucide,
-  /// reflet haut, ombre colorée, disque blanc 56 px avec icône 26 px pleine
-  /// dans la teinte de la carte, titre 13/800, description 9,5/700 sur 2
-  /// lignes. Design uniquement : les onglets gardent leurs actions.
-  Widget _shopCardTab({
-    required int index,
-    required List<Color> colors,
-    required Color shadow,
-    required String svg,
-    required String title,
-    required String subtitle,
-    Color? titleColor,
-  }) {
-    return Tab(
-      // 657 (raccord 8) — 150.h = 100 px sur un écran de 568 pt : les
-      // descriptions des tuiles s'arrêtaient. Jamais moins de 150 px.
-      height: _shopTabH657,
-      child: Builder(builder: (context) {
-        final ctl = DefaultTabController.of(context);
-        return AnimatedBuilder(
-          animation: ctl.animation ?? ctl,
-          builder: (context, _) {
-            final active = ctl.index == index;
-            return AnimatedScale(
-              duration: const Duration(milliseconds: 180),
-              curve: Curves.easeOutCubic,
-              scale: active ? 1.0 : 0.96,
-              child: AnimatedOpacity(
-                duration: const Duration(milliseconds: 180),
-                opacity: 1.0,
-                child: Container(
-                  width: double.infinity,
-                  clipBehavior: Clip.antiAlias,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: colors,
-                      begin: const Alignment(-0.6, -1),
-                      end: const Alignment(0.6, 1),
-                    ),
-                    borderRadius: BorderRadius.circular(22),
-                            boxShadow: [
-                      BoxShadow(
-                        color: shadow.withValues(alpha: active ? 0.6 : 0.35),
-                        blurRadius: active ? 26 : 18,
-                        spreadRadius: -12,
-                        offset: Offset(0, active ? 14 : 10),
-                      ),
-                    ],
-                  ),
-                  child: Stack(
-                    children: [
-                      Padding(
-                        padding: EdgeInsets.fromLTRB(4.w, 14.h, 4.w, 12.h),
-                        child: Column(
-                          children: [
-                            Container(
-                              width: 56,
-                              height: 56,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                shape: BoxShape.circle,
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: AppColors.shadow(0.35),
-                                    blurRadius: 14,
-                                    spreadRadius: -6,
-                                    offset: const Offset(0, 6),
-                                  ),
-                                ],
-                              ),
-                              child: SvgPicture.string(svg, width: 26, height: 26),
-                            ),
-                            SizedBox(height: 10.h),
-                            // 657 — aucun « … » : le nom se réduit s'il le
-                            // faut, le sous-titre passe à la ligne puis se
-                            // réduit pour tenir dans la tuile (allemand :
-                            // « Deine Anzeige UND dein Profil kommen nach vo… »).
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                title,
-                                maxLines: 1,
-                                textAlign: TextAlign.center,
-                                style: pop3110(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: -0.26,
-                                  color: titleColor ?? AppColors.onFill(colors.first),
-                                  height: 1.1,
-                                ),
-                              ),
-                            ),
-                            SizedBox(height: 4.h),
-                            Flexible(
-                              child: FitText657(
-                                subtitle,
-                                key: ValueKey<String>('shop657_tab_sub_$index'),
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontSize: 9,
-                                  fontWeight: FontWeight.w700,
-                                  height: 1.25,
-                                  color: AppColors.onFill(colors.first),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          },
-        );
-      }),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     // Ensure SubscriptionController is available.
@@ -411,90 +287,14 @@ class _CoinShopScreenState extends State<CoinShopScreen> {
       initialIndex: widget.initialTab.clamp(0, 3),
       child: Scaffold(
         backgroundColor: AppColors.scaffold(context),
-        appBar: AppBar(
-          backgroundColor: AppColors.appBar(context),
-          elevation: 0,
-          scrolledUnderElevation: 0.5,
-          surfaceTintColor: Colors.transparent,
-          title: Row(
-            children: [
-              PawIconWidget(PawIcon.bag, size: 24.sp, color: AppColors.primaryColor),
-              SizedBox(width: 8.w),
-              Flexible(
-                child: OneLine657(child: PoppinsText(
-                  text: 'boost_shop_title'.tr,
-                  fontSize: 18.sp,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary(context),
-                  maxLines: 1,
-                )),
-              ),
-            ],
-          ),
-          // v569 — la barre du haut ne porte plus que le titre : « J'ai un
-          // code » a rejoint le bloc « Aide & infos » en bas de chaque onglet
-          // (avec « Gérer mon abonnement », la devise, « Restaurer mes
-          // achats » et les liens légaux), au lieu d'être dispersé.
-          // v561 — Daniel (maquette 12/09) : onglets = 4 CARTES colorées
-          // (PawBoost orange, PawFollow violet, PawSpot or, PawPremium noir)
-          // avec logo, nom et sous-titre ; la carte active est plus vive.
-          bottom: PreferredSize(
-            preferredSize: Size.fromHeight(_shopTabH657 + 18.h),
-            child: Container(
-              margin: EdgeInsets.fromLTRB(10.w, 4.h, 10.w, 10.h),
-              padding: EdgeInsets.all(6.w),
-              decoration: BoxDecoration(
-                // Le beige clair entoure les 4 cartes (6 px de marge) : en mode
-                // sombre il formait un cadre éblouissant sur le fond #121212.
-                color: Theme.of(context).brightness == Brightness.dark
-                    ? AppColors.cardDarkForRole()
-                    : AppColors.softForRole(), // 662 — plateau au pâle du profil (plus de beige)
-                borderRadius: BorderRadius.circular(30),
-              ),
-              child: TabBar(
-                indicator: const BoxDecoration(),
-                indicatorColor: Colors.transparent,
-                dividerColor: Colors.transparent,
-                labelPadding: EdgeInsets.symmetric(horizontal: 4.w),
-                padding: EdgeInsets.zero,
-                overlayColor: WidgetStateProperty.all(Colors.transparent),
-                tabs: [
-                  _shopCardTab(
-                    index: 0,
-                    colors: const [AppColors.brandMid, AppColors.brandDeep],
-                    shadow: AppColors.brandDeep,
-                    svg: PawCardIcons.boost,
-                    title: 'shop_tab_boost'.tr,
-                    subtitle: 'pawmap584_boost_card_sub'.tr,
-                  ),
-                  _shopCardTab(
-                    index: 1,
-                    colors: const [AppColors.raspberry, Color(0xFFE02F68)],
-                    shadow: const Color(0xFFE02F68),
-                    svg: PawCardIcons.follow,
-                    title: 'shop_tab_pawpass'.tr,
-                    subtitle: 'shop_card_follow_sub'.tr,
-                  ),
-                  _shopCardTab(
-                    index: 2,
-                    colors: const [Color(0xFFFFB83F), Color(0xFFF09300)],
-                    shadow: const Color(0xFFF09300),
-                    svg: PawCardIcons.spot,
-                    title: 'shop_tab_pawspot'.tr,
-                    subtitle: 'shop_card_spot_sub'.tr,
-                  ),
-                  _shopCardTab(
-                    index: 3,
-                    colors: const [Color(0xFF5A2310), Color(0xFF210702)],
-                    shadow: AppColors.ink,
-                    svg: PawCardIcons.premium,
-                    title: 'shop_tab_premium'.tr,
-                    subtitle: 'shop_card_premium_sub'.tr,
-                    titleColor: const Color(0xFFFFB83F),
-                  ),
-                ],
-              ),
-            ),
+        appBar: bar667(
+          context,
+          'boost_shop_title'.tr,
+          // 667 (maquette V4) — les quatre offres en pastilles basses : le
+          // bandeau de couleur est en tête de chaque offre.
+          bottom: const PreferredSize(
+            preferredSize: Size.fromHeight(56),
+            child: OfferTabs667(),
           ),
         ),
         // v567 — sur iOS, la rangée « Restaurer · CGU · Confidentialité »
@@ -504,8 +304,8 @@ class _CoinShopScreenState extends State<CoinShopScreen> {
         // une bande vide. Sur Android il n'y a pas de bottomNavigationBar : le
         // corps garde son inset, que shopBottomInset() corrige à 48 px quand le
         // système ment à 0 (Samsung edge-to-edge).
-        body: PawPatternBackground(
-          color: AppColors.activeRoleAccent(),
+        body: HomeBackdrop667(
+          accent: AppColors.activeRoleAccent(),
           child: Builder(
           builder: (ctx) {
             final body = TabBarView(
@@ -1024,20 +824,16 @@ class _BoostTabState extends State<_BoostTab> with AutomaticKeepAliveClientMixin
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // ── 1. Hero produit (état intégré en bas à gauche) ────────
-                  ShopHero(
-                    icon: SvgPicture.string(PawCardIcons.boost,
-                        width: 28, height: 28),
-                    title: 'shop_tab_boost'.tr,
-                    subtitle: 'pawmap584_boost_card_sub'.tr,
-                    colors: _boostGradient,
-                    status: ShopStatusPill(
+                  OfferBanner667(
+ offer: Offer667.boost,
+ status: ShopStatusPill(
                       label: 'shop_tab_boost'.tr,
                       active: _boostActive,
                       accent: Colors.white,
                       days: _remainingDays,
                       onDark: true,
                     ),
-                  ),
+),
                   if (_boostActive && _currentTier != null) ...[
                     SizedBox(height: 12.h),
                     Align(
@@ -1407,14 +1203,10 @@ class _PremiumTabState extends State<_PremiumTab> with AutomaticKeepAliveClientM
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // ── 1. Hero produit (état intégré en bas à gauche) ──────
-                    ShopHero(
-                      icon: SvgPicture.string(PawCardIcons.follow,
-                          width: 28, height: 28),
-                      title: 'shop_tab_pawpass'.tr,
-                      subtitle: 'shop_card_follow_sub'.tr,
-                      colors: _violetGradient,
-                      status: _buildStatusCard(context, controller),
-                    ),
+                    OfferBanner667(
+ offer: Offer667.follow,
+ status: _buildStatusCard(context, controller),
+),
                     ..._buildStatusExtras(context, controller),
                     SizedBox(height: 24.h),
                     // ── 2. Avantages ────────────────────────────────────────
@@ -1596,7 +1388,9 @@ class _PremiumTabState extends State<_PremiumTab> with AutomaticKeepAliveClientM
                           style: pop3110(
                             fontSize: 13.sp,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.ownerText,
+                            // 18/12 (contrôle 667) — orange lisible en clair ET en
+                            // sombre (l'orange fixe faisait 3,31 sur le brun).
+                            color: D667.accent(context, AppColors.ownerText),
                           ),
                         ),
                         SizedBox(width: 4.w),
@@ -1710,11 +1504,13 @@ class _PremiumTabState extends State<_PremiumTab> with AutomaticKeepAliveClientM
     required String subtitle,
     required Color color,
   }) {
+    // 667 (lot A) — titre à la nuance lisible de la couleur (4,5).
+    final Color c = D667.onTint(context, color);
     return ShopSectionTitle(
       title: title,
       subtitle: subtitle,
-      color: color,
-      leading: PawIconWidget(emoji, size: 20.sp, color: color),
+      color: c,
+      leading: PawIconWidget(emoji, size: 20.sp, color: c),
     );
   }
 
@@ -1798,7 +1594,7 @@ class _PremiumTabState extends State<_PremiumTab> with AutomaticKeepAliveClientM
       ),
       badges: [
         if (isYearly)
-          ShopPill(label: 'v565_shop_best_price'.tr, background: _violet),
+          ShopPill(label: 'v565_shop_best_price'.tr, background: D667.pawfollow.onTint), // 667 — blanc lisible
         if (isCurrent)
           ShopPill(
             label: 'premium_active'.tr,
@@ -2540,22 +2336,16 @@ class _PawSpotTabState extends State<_PawSpotTab>
   /// a. Bandeau produit doré — v567 : même gabarit que les 3 autres onglets
   /// ([ShopHero]). L'icône reste la pièce dorée validée par Daniel.
   Widget _buildHeader(BuildContext context) {
-    return ShopHero(
-      // v23.1.362 — Daniel : l'emoji PawSpot DORÉ officiel (pièce or +
-      // patte + pointe-pin) dans la description de la page PawSpot.
-      icon: GoldenPawCoin(size: 40.w),
-      title: 'PawSpot',
-      subtitle: 'pawspot_shop_subtitle'.tr,
-      colors: _spotGradient,
-      // v569 — la pastille d'état vit DANS le hero, en bas à gauche.
-      status: ShopStatusPill(
+    return OfferBanner667(
+ offer: Offer667.spot,
+ status: ShopStatusPill(
         label: 'PawSpot',
         active: _subscribed,
         accent: AppColors.ink,
         days: _remainingDays,
         onDark: true,
       ),
-    );
+);
   }
 
   /// b. Sous le hero : rappel d'expiration (abonné) ou essai gratuit.
@@ -2922,7 +2712,9 @@ class _PawSpotTabState extends State<_PawSpotTab>
         label: Text(
           'pawspot_leaderboard_title'.tr,
           style: pop3110(
-            color: _gold,
+            // 18/12 (contrôle 667) — l'or en texte faisait 2,53 sur la crème :
+            // or foncé du kit pour le libellé, filet et coupe restent or.
+            color: D667.onTint(context, _gold),
             fontSize: 14.sp,
             fontWeight: FontWeight.w700,
           ),
@@ -3321,15 +3113,10 @@ class _PawPremiumTabState extends State<_PawPremiumTab>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // ── 1. Hero produit (état intégré en bas à gauche) ────────
-                  ShopHero(
-                    icon: Image.asset('assets/images/pawpremium_logo.png',
-                        width: 36, height: 36, cacheWidth: 160),
-                    title: 'Paw Premium',
-                    subtitle: 'premium_bundle_subtitle'.tr,
-                    colors: const [Color(0xFF5A2310), Color(0xFF210702)],
-                    titleColor: const Color(0xFFFFB83F),
-                    status: _buildActiveCard(context),
-                  ),
+                  OfferBanner667(
+ offer: Offer667.premium,
+ status: _buildActiveCard(context),
+),
                   if (_active &&
                       ShopExpiryNotice.shouldShow(_remainingDays)) ...[
                     SizedBox(height: 12.h),
@@ -3378,7 +3165,9 @@ class _PawPremiumTabState extends State<_PawPremiumTab>
                       text: 'premium_bundle_savings'.tr,
                       fontSize: 11.5.sp,
                       fontWeight: FontWeight.w600,
-                      color: const Color(0xFFBA3408),
+                      // 18/12 (contrôle 667) — orange du kit lisible sur la page
+                      // (l'orange fixe faisait 3,27 sur le brun du mode sombre).
+                      color: D667.accent(context, const Color(0xFFBA3408)),
                       maxLines: 3,
                     ),
                   ],
@@ -3445,96 +3234,18 @@ class _PawPremiumTabState extends State<_PawPremiumTab>
   /// « INCLUT PAWFOLLOW + PAWSPOT » sont conservés ; les forfaits et les
   /// mentions légales sont remontés au niveau de la page, comme ailleurs.
   Widget _buildShowcaseCard(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF5A2310), _black],
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-        ),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: _gold, width: 2),
-        boxShadow: [
-          BoxShadow(
-            color: _gold.withValues(alpha: 0.25),
-            blurRadius: 18,
-            spreadRadius: -6,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      padding: EdgeInsets.fromLTRB(16.w, 20.h, 16.w, 18.h),
-      child: Column(
-        children: [
-          // Ruban « LE PLUS COMPLET 👑 »
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 5.h),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [_gold, _goldLight]),
-              borderRadius: BorderRadius.circular(20.r),
-            ),
-            child: InterText(
-              text: 'premium_bundle_ribbon'.tr,
-              fontSize: 11.sp,
-              fontWeight: FontWeight.w800,
-              color: _black,
-            ),
-          ),
-          SizedBox(height: 14.h),
-          // v567 — le nom et la phrase sont portés par le bandeau produit
-          // ([ShopHero]) en haut de l'onglet : la carte garde le ruban, le
-          // logo, la pastille « inclut » et les avantages.
-          Image.asset('assets/images/pawpremium_logo.png',
-              width: 56.w, height: 56.w, cacheWidth: 224),
-          SizedBox(height: 12.h),
-          // Pill « INCLUT PAWFOLLOW + PAWSPOT »
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(20.r),
-              border: Border.all(color: _gold.withValues(alpha: 0.5)),
-            ),
-            // v566 — FittedBox : « ENTHÄLT / INCLUI … » débordait en de / pt.
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  InterText(
-                    text: '${'premium_bundle_includes'.tr} ',
-                    fontSize: 11.sp,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white.withValues(alpha: 0.9),
-                  ),
-                  InterText(
-                    text: 'PAWFOLLOW',
-                    fontSize: 11.sp,
-                    fontWeight: FontWeight.w800,
-                    color: const Color(0xFFFE98B4),
-                  ),
-                  InterText(
-                    text: ' + ',
-                    fontSize: 11.sp,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white.withValues(alpha: 0.9),
-                  ),
-                  InterText(
-                    text: 'PAWSPOT',
-                    fontSize: 11.sp,
-                    fontWeight: FontWeight.w800,
-                    color: _goldLight,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          SizedBox(height: 16.h),
-          // Les avantages, en lignes « icône + titre court + sous-texte ».
-          _features(context),
-        ],
-      ),
+    // 667 (maquette V4) — la carte noir et or est devenue le bandeau du haut :
+    // ici, le ruban, ce qui est inclus et les mêmes avantages.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ShopPill(label: 'premium_bundle_ribbon'.tr, background: OfferLook667.of(Offer667.premium).fill),
+        const SizedBox(height: 7),
+        Text('${'premium_bundle_includes'.tr} PAWFOLLOW + PAWSPOT',
+            style: inter667(size: 13, weight: FontWeight.w800, color: D667.ink(context))),
+        const SizedBox(height: 14),
+        _features(context),
+      ],
     );
   }
 
@@ -3750,6 +3461,10 @@ Widget shopValueCard(
     required String body,
     required bool filled,
   }) {
+    // 667 (lot A) — plein assez foncé pour le blanc (4,5), teintes opaques
+    // (plus d'alpha qui grisait la case de l'icône).
+    final Color full = AppColors.textFor(color);
+    final Color fill = full.computeLuminance() > 0.18 ? D667.of(color).onTint : full;
     return Expanded(
       child: Container(
         // Hauteur plancher COMMUNE aux deux colonnes, exprimée en `.sp` :
@@ -3758,12 +3473,12 @@ Widget shopValueCard(
         constraints: BoxConstraints(minHeight: 216.sp),
         padding: EdgeInsets.all(14.w),
         decoration: BoxDecoration(
-          color: filled ? color : AppColors.softTint(color, 0.07),
+          color: filled ? fill : D667.card(context),
           borderRadius: BorderRadius.circular(20),
           // v569 — la colonne payante porte un liseré 2 px de la couleur du
           // produit : elle se distingue même en mode sombre.
           border: Border.all(
-            color: filled ? color : color.withValues(alpha: 0.25),
+            color: filled ? fill : D667.line(context, color),
             width: filled ? 2 : 1,
           ),
           boxShadow: filled
@@ -3788,12 +3503,12 @@ Widget shopValueCard(
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: filled
-                        ? Colors.white.withValues(alpha: 0.18)
-                        : AppColors.paleTint(tone).withValues(alpha: 0.12),
+                        ? Color.lerp(fill, Colors.white, 0.18)
+                        : D667.tint(context, tone),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Icon(icon,
-                      size: 18.sp, color: filled ? Colors.white : tone),
+                      size: 18.sp, color: filled ? Colors.white : D667.onTint(context, tone)),
                 ),
                 // v569 — petit ruban « Recommandé » sur la colonne payante.
                 if (filled) ...[
@@ -3803,7 +3518,7 @@ Widget shopValueCard(
                       padding: EdgeInsets.symmetric(
                           horizontal: 7.w, vertical: 3.h),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.22),
+                        color: Colors.white,
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: FittedBox(
@@ -3815,7 +3530,7 @@ Widget shopValueCard(
                             fontSize: 9.sp,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 0.2,
-                            color: Colors.white,
+                            color: fill, // 667 — ruban blanc, texte foncé (« Recommandé » était à 3,28)
                             height: 1.1,
                           ),
                         ),
@@ -3838,7 +3553,7 @@ Widget shopValueCard(
               fontSize: 11.sp,
               fontWeight: FontWeight.w500,
               color: filled
-                  ? Colors.white.withValues(alpha: 0.92)
+                  ? Colors.white
                   : AppColors.textSecondary(context),
               // 6 lignes max : le texte le plus long (allemand, Paw Premium)
               // reste sous la hauteur plancher commune → colonnes à égalité.

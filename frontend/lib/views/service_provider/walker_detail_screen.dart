@@ -312,6 +312,8 @@ class _WalkerDetailScreenState extends State<WalkerDetailScreen> {
       halfHour: half,
       hourly: hour,
       twoHours: two,
+      // 667 — facturé en réservation directe : montré sur la fiche aussi.
+      extraPet: w.extraPetRate > 0 ? w.extraPetRate : null,
     );
   }
 
@@ -478,6 +480,7 @@ class _WalkerDetailScreenState extends State<WalkerDetailScreen> {
       rating: rating,
       comment: asStr(reviewMap['comment']),
       date: _reviewDate(context, reviewMap['createdAt']),
+      raw667: reviewMap,
       accent: _palette.accent,
     );
   }

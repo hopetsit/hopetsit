@@ -38,7 +38,7 @@ class ApiClient {
   // depuis package_info_plus, sinon constante) et `X-App-Platform` : le
   // serveur s'en sert pour exiger la ville à l'inscription (build ≥ 565)
   // sans casser les anciennes apps.
-  static const String _fallbackAppVersion = '23.1.627+666';
+  static const String _fallbackAppVersion = '23.1.628+667';
   static String _appVersion = _fallbackAppVersion;
   static bool _versionLoading = false;
   static String get appVersion => _appVersion;
@@ -744,9 +744,14 @@ class ApiClient {
       url: uri.toString(),
       responseBody: response.body.isEmpty
           ? null
-          : _tryDecodeJson(response.body),
+          : _tryDecodeJson(hideHandoverCode667(response.body)),
     );
   }
+
+  /// 667 — le code de remise reçu par le propriétaire ne s'écrit jamais dans
+  /// le journal. Pure.
+  static String hideHandoverCode667(String body) =>
+      body.replaceAll(RegExp(r'"handoverCode"\s*:\s*"[^"]*"'), '"handoverCode":"***"');
 
   Map<String, String> _sanitizeHeaders(Map<String, String> headers) {
     final sanitized = <String, String>{};
@@ -775,6 +780,9 @@ class ApiClient {
             lowerKey.contains('secret') ||
             // 661 — jamais un numéro de compte complet dans le journal.
             lowerKey == 'iban' ||
+            // 667 — jamais un code (remise, e-mail) dans le journal.
+            lowerKey == 'code' ||
+            lowerKey == 'handovercode' ||
             lowerKey == 'ibannumber' ||
             lowerKey == 'accountnumber') {
           return MapEntry(key, '***');

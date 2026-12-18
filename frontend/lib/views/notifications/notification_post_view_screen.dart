@@ -1,5 +1,9 @@
+import 'package:hopetsit/utils/km655.dart';
+import 'package:hopetsit/utils/units657.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/views/shared/widgets/bar667.dart';
+import 'package:hopetsit/views/shared/widgets/home667_kit.dart';
 import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/views/pet_sitter/widgets/short_post_card655.dart'
     show myApplicationPrices655, Apply661, ApplyBar661, ApplyBarState661, applyDuration661, showApplySheet661, priceCurrency665;
@@ -42,6 +46,7 @@ import 'package:hopetsit/widgets/post_comment_sheet.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:hopetsit/utils/dates620.dart';
 import 'package:hopetsit/utils/from_rate620.dart';
+import 'package:hopetsit/utils/de_nom667.dart';
 import 'package:hopetsit/views/chat_shared/chat_open0812.dart'; // 08/12 lot C
 
 /// Shows a single post as the same [PetPostCard] used on the home feed (e.g. from a like notification).
@@ -366,11 +371,13 @@ class _NotificationPostViewScreenState
         walkMinutes: _walkDurationMinutes(post),
         start: post.startDate,
         end: post.endDate,
+        post: post,
       );
 
   String _where661(PostModel post) => <String>[
         (post.location?.city ?? '').trim(),
-        (post.distanceKm655 != null) ? '${post.distanceKm655!.round()} km' : '',
+        // 667 — même écriture que partout (miles pour un compte US) : km655.
+        (post.distanceKm655 != null) ? pawKm655(post.distanceKm655!) : '',
       ].where((x) => x.isNotEmpty).join(' · ');
 
   /// 667 — « Tu gardes son chien chez Corinne ».
@@ -561,10 +568,10 @@ class _NotificationPostViewScreenState
       final age = pet.age.isNotEmpty ? pet.age : 'label_not_available'.tr;
       final gender = 'pet_detail_gender_unknown'.tr;
       final weight = pet.weight.isNotEmpty
-          ? '${pet.weight} kg'
+          ? Units657.weight(pet.weight) // 667 — livres pour un compte US
           : 'label_not_available'.tr;
       final height = pet.height.isNotEmpty
-          ? '${pet.height} cm'
+          ? Units657.height(pet.height) // 667 — pouces pour un compte US
           : 'label_not_available'.tr;
       final description =
           pet.bio.isNotEmpty ? pet.bio : 'pet_detail_no_description'.tr;
@@ -664,7 +671,7 @@ class _NotificationPostViewScreenState
     final first = post.owner.name.trim().split(RegExp(r'\s+')).first;
     return first.isEmpty
         ? 'notifications_post_view_title'.tr
-        : 'post655_request_of'.tr.replaceAll('{name}', first);
+        : 'post655_request_of'.tr.nom667('{name}', first);
   }
 
   @override
@@ -677,23 +684,13 @@ class _NotificationPostViewScreenState
     // en-tête de la teinte du fond (jamais blanc).
     return Scaffold(
       backgroundColor: U661.bg(context),
-      appBar: AppBar(
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        backgroundColor: U661.bg(context),
-        surfaceTintColor: Colors.transparent,
-        iconTheme: IconThemeData(color: AppColors.activeRoleAccent()), // 655 — couleur du rôle
-        title: InterText(
-          // 655 (audit P3-21) — « Demande de Camille », plus « Publication ».
-          text: _title655(widget.post),
-          fontSize: 18.sp,
-          fontWeight: FontWeight.w700,
-          color: AppColors.textPrimary(context),
-        ),
-      ),
+      // 667 (lot A) — barre du nouveau design : titre Poppins centré, flèche
+      // à l'encre (même titre « Demande de Camille »).
+      appBar: bar667(context, _title655(widget.post)),
       // 661 — « Postuler » toujours visible, hors défilement.
       bottomNavigationBar: _applyBar661(postsController),
-      body: Backdrop661(
+      body: HomeBackdrop667(
+          accent: AppColors.activeRoleAccent(),
           child: SafeArea(
         child: SingleChildScrollView(
           // v585 (lot D) — Samsung : SafeArea ne protège pas le bas → complément.

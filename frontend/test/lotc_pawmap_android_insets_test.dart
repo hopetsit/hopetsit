@@ -91,11 +91,11 @@ void main() {
           const PawMapSheetShell(child: SizedBox(height: 120, child: Text('x'))),
           viewPaddingBottom: 0,
         ));
-        final pad = tester.widget<Padding>(find.ancestor(
-          of: find.byType(Container).first,
-          matching: find.byType(Padding),
-        ).first);
-        expect(pad.padding.resolve(TextDirection.ltr).bottom, greaterThanOrEqualTo(48));
+        // 667 — la feuille touche le bas de l'écran ; son CONTENU s'arrête 48 plus haut.
+        expect(
+            tester.getRect(find.byType(PawMapSheetShell)).bottom -
+                tester.getRect(find.byWidgetPredicate((w) => w is SizedBox && w.height == 120)).bottom,
+            greaterThanOrEqualTo(48));
       });
     });
   });

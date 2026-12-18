@@ -15,6 +15,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/data/network/api_exception.dart';
 import 'package:hopetsit/repositories/owner_repository.dart';
 import 'package:hopetsit/repositories/sitter_repository.dart';
@@ -30,6 +31,7 @@ import 'package:hopetsit/views/service_provider/widgets/book_as_owner.dart';
 import 'package:hopetsit/widgets/action_banner_kit.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
+import 'package:hopetsit/utils/de_nom667.dart';
 
 /// Ouvre la fiche d'une réservation pour le rôle connecté (propriétaire :
 /// détail + paiement ; gardien / promeneur : fiche prestataire). Passe par le
@@ -143,7 +145,7 @@ class ChatOpen0812 {
 
   /// Libellé du bouton « Écrire à [prénom] ». Pure.
   static String writeLabel(String? name) =>
-      'c0812_write_to'.tr.replaceAll('{name}', firstNameOf(name));
+      'c0812_write_to'.tr.nom667('{name}', firstNameOf(name));
 
   // ── Appels en vol (double appui) ─────────────────────────────────────────
 
@@ -276,7 +278,7 @@ class ChatOpen0812 {
     if (route == ChatRoute0812.notAllowed) {
       CustomSnackbar.showError(
         title: 'common_error'.tr,
-        message: 'c0812_not_allowed'.tr.replaceAll('{name}', first),
+        message: 'c0812_not_allowed'.tr.nom667('{name}', first),
       );
       return null;
     }
@@ -349,18 +351,19 @@ Future<void> showChatGateSheet0812(
   final String? actionLabel;
   switch (step) {
     case ChatGateStep0812.sendRequest:
-      body = 'c0812_gate_send_request'.tr.replaceAll('{name}', peerName);
+      body = 'c0812_gate_send_request'.tr.nom667('{name}', peerName);
       actionLabel =
-          'c0812_gate_send_request_btn'.tr.replaceAll('{name}', peerName);
+          'c0812_gate_send_request_btn'.tr.nom667('{name}', peerName);
     case ChatGateStep0812.apply:
-      body = 'c0812_gate_apply'.tr.replaceAll('{name}', peerName);
-      actionLabel = 'c0812_gate_apply_btn'.tr.replaceAll('{name}', peerName);
+      body = 'c0812_gate_apply'.tr.nom667('{name}', peerName);
+      actionLabel = 'c0812_gate_apply_btn'.tr.nom667('{name}', peerName);
     case ChatGateStep0812.unknown:
-      body = 'c0812_gate_send_request'.tr.replaceAll('{name}', peerName);
+      body = 'c0812_gate_send_request'.tr.nom667('{name}', peerName);
       actionLabel = null;
   }
   return showModalBottomSheet<void>(
     context: context,
+    barrierColor: D667.veilOf(context), // 667 — voile brun
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
@@ -407,7 +410,7 @@ Future<void> showChatGateSheet0812(
                   Expanded(
                     child: PoppinsText(
                       key: const Key('chat0812_gate_title'),
-                      text: 'c0812_gate_title'.tr.replaceAll('{name}', peerName),
+                      text: 'c0812_gate_title'.tr.nom667('{name}', peerName),
                       fontSize: 16.sp,
                       fontWeight: FontWeight.w800,
                       color: AppColors.textPrimary(sheetCtx),

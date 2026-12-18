@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/chat_shared/chat667_kit.dart';
 import 'package:hopetsit/views/chat_shared/chat_bubble.dart';
 import 'package:hopetsit/views/chat_shared/chat_models.dart';
 import 'package:hopetsit/views/chat_shared/chat_open0812.dart';
@@ -29,7 +31,16 @@ class ChatConversationBody extends StatefulWidget {
     required this.contactName,
     required this.specialCardBuilder,
     required this.bottomBuilder,
+    this.footerBuilder,
+    this.actionsBuilder,
   });
+
+  /// 667 — au bout du fil (carte de Rex) ; `keyboard` = clavier ouvert, elle
+  /// se réduit alors à une ligne.
+  final Widget Function({required bool keyboard})? footerBuilder;
+
+  /// 667 — raccourcis au-dessus de la saisie (cachés clavier ouvert).
+  final Widget Function()? actionsBuilder;
 
   final ChatSession session;
   final ChatRoleTheme theme;
@@ -135,24 +146,11 @@ class _ChatConversationBodyState extends State<ChatConversationBody>
   }
 
   Widget _daySeparator(BuildContext context, DateTime d) {
+    // 667 — pastille pâle du rôle (maquettes : pastilles coins 13).
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: 10.h),
+      padding: const EdgeInsets.symmetric(vertical: 12),
       child: Center(
-        child: Container(
-          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 4.h),
-          decoration: BoxDecoration(
-            color: AppColors.card(context).withValues(alpha: 0.9),
-            borderRadius: BorderRadius.circular(12.r),
-          ),
-          child: Text(
-            chatDayLabel(context, d),
-            style: TextStyle(
-              fontSize: 11.sp,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textSecondary(context),
-            ),
-          ),
-        ),
+        child: DayPill667(label: chatDayLabel(context, d), accent: widget.theme.accent),
       ),
     );
   }
@@ -160,49 +158,91 @@ class _ChatConversationBodyState extends State<ChatConversationBody>
   Widget _systemBubble(BuildContext context, ChatMessageBase m) {
     final slot = m.systemSlotLabel;
     final bookingId = m.systemBookingId;
-    final bubble = Padding(
-      padding: EdgeInsets.symmetric(vertical: 6.h, horizontal: 24.w),
-      child: Center(
-        child: Container(
-          padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
-          decoration: BoxDecoration(
-            // v583 (lot A) — pastille système à la teinte PLEINE du rôle
-            // (jamais un gris translucide, règle « zéro gris »).
-            color: widget.theme.softTintStrong(context),
-            borderRadius: BorderRadius.circular(14.r),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                m.systemDisplayText,
-                style: TextStyle(
-                  fontSize: 12.sp,
-                  fontStyle: FontStyle.italic,
-                  color: AppColors.textSecondary(context),
-                ),
-                textAlign: TextAlign.center,
+    final Color accent = widget.theme.accent;
+    // 667 — bulle de réservation (paiement confirmé, rendez-vous) : petite
+    // carte crème à ombre douce, case d'icône teintée, créneau en Poppins à
+    // la couleur du rôle, flèche quand elle ouvre la réservation. Un message
+    // système sans réservation reste une pastille pâle centrée.
+    if (bookingId.isEmpty) {
+      return Padding(
+        padding: EdgeInsets.symmetric(vertical: 6.h, horizontal: 24.w),
+        child: Center(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            decoration: BoxDecoration(
+              color: widget.theme.softTintStrong(context),
+              borderRadius: BorderRadius.circular(D667.rInfo),
+            ),
+            child: Text(
+              m.systemDisplayText,
+              textAlign: TextAlign.center,
+              style: inter667(
+                size: 13,
+                style: FontStyle.italic,
+                color: D667.onTint(context, accent),
               ),
-              // 663 — créneau de CETTE réservation (deux réservations entre les mêmes comptes se distinguent).
-              if (slot.isNotEmpty) ...[
-                SizedBox(height: 3.h),
-                Text(
-                  slot,
-                  style: TextStyle(
-                    fontSize: 11.5.sp,
-                    fontWeight: FontWeight.w700,
-                    color: widget.theme.accentOn(context),
-                  ),
-                  textAlign: TextAlign.center,
+            ),
+          ),
+        ),
+      );
+    }
+    final BorderRadius radius = BorderRadius.circular(D667.rTile - 6);
+    final bubble = Padding(
+      padding: EdgeInsets.symmetric(vertical: 6.h, horizontal: 12.w),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          boxShadow: D667.cardShadow(context, accent),
+        ),
+        child: Container(
+          key: ValueKey<String>('chat667_booking_${m.id}'),
+          padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+          decoration: BoxDecoration(
+            color: D667.card(context),
+            borderRadius: radius,
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: D667.tint(context, accent),
+                  borderRadius: BorderRadius.circular(D667.rIcon),
                 ),
-              ],
+                child: Icon(Icons.event_available_rounded,
+                    size: 21, color: D667.accent(context, accent)),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      m.systemDisplayText,
+                      style: inter667(size: 13.5, weight: FontWeight.w500, color: D667.ink(context)),
+                    ),
+                    // 663 — créneau de CETTE réservation (deux réservations entre les mêmes comptes se distinguent).
+                    if (slot.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        slot,
+                        style: pop667(size: 14, weight: FontWeight.w600, color: D667.accent(context, accent), height: 1.2, letterSpacing: 0),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              Icon(Icons.chevron_right_rounded, size: 22, color: D667.accent(context, accent)),
             ],
           ),
         ),
       ),
     );
     // 663 — un appui ouvre la bonne réservation (même routeur que le reste de l'app).
-    if (bookingId.isEmpty) return bubble;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => openBookingDetail0812(bookingId),
@@ -268,6 +308,25 @@ class _ChatConversationBodyState extends State<ChatConversationBody>
     );
   }
 
+  /// Fil encore vide : le mot d'accueil, et la carte de Rex dessous.
+  Widget _empty(Widget welcome, Widget? footer) => footer == null
+      ? welcome
+      : Column(
+          children: [
+            Expanded(child: welcome),
+            Flexible(
+              flex: 0,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.5),
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.symmetric(horizontal: 12.w),
+                  child: footer,
+                ),
+              ),
+            ),
+          ],
+        );
+
   /// Clavier visible ? `MediaQuery.viewInsets` est remis à 0 par le Scaffold
   /// (`resizeToAvoidBottomInset`), on interroge donc la fenêtre elle-même.
   bool _keyboardOpen(BuildContext context) {
@@ -283,10 +342,16 @@ class _ChatConversationBodyState extends State<ChatConversationBody>
     // conversation ») — ce conteneur OPAQUE recouvrait le motif posé par
     // l'écran parent. Le semis de pattes est désormais posé DANS le
     // conteneur, sur la teinte du rôle, sous les bulles.
+    // 667 — crème des accueils v2 (brun foncé en sombre) et motif très pâle :
+    // sur la crème, un motif bleu ou vert translucide virerait au gris → motif
+    // pêche pour les trois profils en clair (même règle que HomeBackdrop667).
+    final bool dark = D667.dark(context);
     return Container(
       color: t.background(context),
       child: PawPatternBackground(
-        color: t.accent,
+        color: dark ? t.accent : AppColors.brandLight,
+        paintBase: false,
+        opacity: dark ? 0.07 : 0.05,
         child: Obx(() {
         final msgs = s.messagesRx;
         final loading = s.isMessagesLoading.value;
@@ -327,28 +392,45 @@ class _ChatConversationBodyState extends State<ChatConversationBody>
             break;
           }
         }
+        // 667 — la barre du bas (saisie, paiement requis, verrou) est une
+        // carte crème aux coins hauts 26 qui descend JUSQU'AU BORD de l'écran :
+        // la marge système (et le complément Samsung de la v569) est posée
+        // DANS la carte au lieu de laisser une bande de fond dessous. Même
+        // dégagement qu'avant : padding bas du SafeArea + complément.
+        final double safeBottom = MediaQuery.paddingOf(context).bottom;
+        final bool dark = D667.dark(context);
+        final bool keyboard = _keyboardOpen(context);
+        final Widget? footer = widget.footerBuilder?.call(keyboard: keyboard);
+        final int extra = footer == null ? 0 : 1;
         return SafeArea(
           top: false,
+          bottom: false,
           child: Column(
             children: [
               Expanded(
                 child: msgs.isEmpty
-                    ? ChatEmptyState(
-                        theme: t,
-                        icon: locked || paymentRequired
-                            ? Icons.lock_outline_rounded
-                            : Icons.waving_hand_rounded,
-                        title: 'cs_empty_title'.tr,
-                        body: 'cs_empty_body'.tr,
+                    ? _empty(
+                        ChatEmptyState(
+                          theme: t,
+                          icon: locked || paymentRequired
+                              ? Icons.lock_outline_rounded
+                              : Icons.waving_hand_rounded,
+                          title: 'cs_empty_title'.tr,
+                          body: 'cs_empty_body'.tr,
+                        ),
+                        footer,
                       )
                     : ListView.builder(
                         controller: _scroll,
                         reverse: true,
                         keyboardDismissBehavior:
                             ScrollViewKeyboardDismissBehavior.onDrag,
-                        padding: EdgeInsets.fromLTRB(12.w, 12.h, 12.w, 10.h),
-                        itemCount: msgs.length,
-                        itemBuilder: (context, index) {
+                        padding: EdgeInsets.fromLTRB(12.w, 14, 12.w, 12),
+                        itemCount: msgs.length + extra,
+                        itemBuilder: (context, position) {
+                          // 667 — liste inversée : 0 = le bout du fil.
+                          if (footer != null && position == 0) return footer;
+                          final index = position - extra;
                           final i = msgs.length - 1 - index;
                           final m = msgs[i];
                           final older = i > 0 ? msgs[i - 1] : null;
@@ -358,16 +440,37 @@ class _ChatConversationBodyState extends State<ChatConversationBody>
                         },
                       ),
               ),
+              if (widget.actionsBuilder != null && !keyboard && !locked && !paymentRequired) widget.actionsBuilder!(),
               // v569 — le SafeArea ne protège pas le bas sur le Samsung de
               // Daniel (inset annoncé à 0) : la zone de saisie (micro, « + »,
               // envoyer) finissait sous la barre système. Clavier ouvert, le
               // Scaffold a déjà consommé `viewInsets` : on lit la fenêtre
               // brute pour ne pas laisser un trou au-dessus du clavier.
-              Padding(
+              Container(
+                key: const ValueKey<String>('chat667_bottom_bar'),
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: D667.card(context),
+                  borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(D667.rCard)),
+                  border: dark
+                      ? const Border(top: BorderSide(color: D667.lineDark))
+                      : null,
+                  boxShadow: dark
+                      ? const <BoxShadow>[]
+                      : <BoxShadow>[
+                          BoxShadow(
+                            color: t.accent.withValues(alpha: 0.10),
+                            blurRadius: 22,
+                            offset: const Offset(0, -6),
+                          ),
+                        ],
+                ),
                 padding: EdgeInsets.only(
-                  bottom: _keyboardOpen(context)
-                      ? 0
-                      : appBottomInsetInsideSafeArea(context),
+                  bottom: safeBottom +
+                      (_keyboardOpen(context)
+                          ? 0
+                          : appBottomInsetInsideSafeArea(context)),
                 ),
                 child: widget.bottomBuilder(),
               ),

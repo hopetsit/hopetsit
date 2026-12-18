@@ -37,6 +37,9 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'package:hopetsit/models/booking_model.dart' show BookingModel;
 import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/utils/status_bar667.dart';
+import 'package:hopetsit/views/chat_shared/chat667_kit.dart' show pop667;
 import 'package:hopetsit/utils/address_route.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/widgets/action_banner_kit.dart';
@@ -74,11 +77,12 @@ class TrackingRequestSheet extends StatelessWidget {
       _orange, Theme.of(context).brightness == Brightness.dark ? 0.22 : 0.08);
 
   /// Décoration commune des 3 cartes — surface du thème, jamais du blanc dur.
+  /// 667 — cartes crème des maquettes : coins 22, sans contour, ombre douce
+  /// teintée du rôle.
   static BoxDecoration _cardDecoration(BuildContext context) => BoxDecoration(
-        color: AppColors.card(context),
-        borderRadius: BorderRadius.circular(18.r),
-        border: Border.all(color: AppColors.divider(context)),
-        boxShadow: AppColors.cardShadow(context),
+        color: D667.card(context),
+        borderRadius: BorderRadius.circular(D667.rTile - 6),
+        boxShadow: D667.cardShadow(context, _orange),
       );
 
   /// Ouvre une URL externe ; prévient l'utilisateur si le téléphone ne sait
@@ -117,27 +121,45 @@ class TrackingRequestSheet extends StatelessWidget {
             .join(' • ')
         : '';
 
+    // 667 (PAM, 15/12) — page crème des maquettes : barre crème, bouton rond
+    // teinté pour revenir, titre Poppins ; motif très pâle.
     return Scaffold(
-      backgroundColor: AppColors.scaffold(context),
+      backgroundColor: D667.page(context),
       appBar: AppBar(
-        backgroundColor: AppColors.appBar(context),
+        backgroundColor: D667.page(context),
         elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, color: _orange, size: 24.sp),
-          onPressed: () => Navigator.of(context).pop(),
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
+        systemOverlayStyle: StatusBar667.page(context),
+        leadingWidth: 64,
+        leading: Center(
+          child: Material(
+            color: D667.tint(context, _orange),
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: () => Navigator.of(context).pop(),
+              child: SizedBox(
+                width: 44,
+                height: 44,
+                child: Icon(Icons.arrow_back_ios_new_rounded,
+                    color: D667.onTint(context, _orange), size: 19),
+              ),
+            ),
+          ),
         ),
-        title: InterText(
+        title: Text(
           // v23.1.194 — Daniel mockup : "Detail de la garde" (pas
           // "Suivre mon animal" qui est le label du bouton).
-          text: 'tracking_sheet_title_v2'.tr,
-          fontSize: 17.sp,
-          fontWeight: FontWeight.w800,
-          color: AppColors.textPrimary(context),
+          'tracking_sheet_title_v2'.tr,
+          style: pop667(size: 18, color: D667.ink(context)),
         ),
         centerTitle: true,
       ),
       body: PawPatternBackground(
-          color: AppColors.activeRoleAccent(),
+          color: D667.dark(context) ? _orange : AppColors.brandLight,
+          paintBase: false,
+          opacity: D667.dark(context) ? 0.07 : 0.05,
           child: SafeArea(
         child: ListView(
           // Le SafeArea ne suffit pas sur les Samsung edge-to-edge (inset
@@ -236,7 +258,7 @@ class TrackingRequestSheet extends StatelessWidget {
                       InterText(
                         text: breed,
                         fontSize: 12.sp,
-                        color: AppColors.textSecondary(context),
+                        color: D667.soft(context),
                       ),
                     ],
                   ],
@@ -308,7 +330,7 @@ class TrackingRequestSheet extends StatelessWidget {
           InterText(
             text: 'tracking_sheet_panel_desc_v2'.tr,
             fontSize: 12.sp,
-            color: AppColors.textSecondary(context),
+            color: D667.soft(context),
           ),
           SizedBox(height: 14.h),
           // v23.1.194 — mockup owner side : GROS bouton seul, PAS de
@@ -387,7 +409,7 @@ class TrackingRequestSheet extends StatelessWidget {
           _infoRow(
             context,
             leading: Icon(Icons.phone_outlined,
-                color: AppColors.textSecondary(context), size: 22.sp),
+                color: D667.soft(context), size: 22.sp),
             labelKey: 'tracking_sheet_phone',
             value: phone.isEmpty ? '—' : phone,
             trailingIcon: Icons.call_rounded,
@@ -410,7 +432,7 @@ class TrackingRequestSheet extends StatelessWidget {
           _infoRow(
             context,
             leading: Icon(Icons.location_on_outlined,
-                color: AppColors.textSecondary(context), size: 22.sp),
+                color: D667.soft(context), size: 22.sp),
             labelKey: 'tracking_sheet_address',
             value: address.isEmpty ? '—' : address,
             trailingIcon: Icons.map_rounded,
@@ -451,7 +473,7 @@ class TrackingRequestSheet extends StatelessWidget {
               OneLine657(child: InterText(
                 text: labelKey.tr,
                 fontSize: 11.sp,
-                color: AppColors.textSecondary(context),
+                color: D667.soft(context),
                 maxLines: 1,
               )),
               SizedBox(height: 2.h),
@@ -469,7 +491,7 @@ class TrackingRequestSheet extends StatelessWidget {
         Tooltip(
           message: trailingTooltip ?? '',
           child: Material(
-            color: enabled ? trailingBg : AppColors.divider(context),
+            color: enabled ? trailingBg : D667.tint(context, _orange),
             shape: const CircleBorder(),
             child: InkWell(
               customBorder: const CircleBorder(),
@@ -479,7 +501,7 @@ class TrackingRequestSheet extends StatelessWidget {
                 height: 44.w,
                 child: Icon(
                   trailingIcon,
-                  color: enabled ? trailingColor : AppColors.grey500Color,
+                  color: enabled ? trailingColor : D667.onTint(context, _orange),
                   size: 19.sp,
                 ),
               ),
@@ -515,7 +537,7 @@ class TrackingRequestSheet extends StatelessWidget {
                 InterText(
                   text: 'tracking_sheet_trust_msg'.tr,
                   fontSize: 11.sp,
-                  color: AppColors.textSecondary(context),
+                  color: D667.soft(context),
                   maxLines: 3,
                 ),
               ],

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/widgets/app_text.dart';
@@ -34,6 +35,8 @@ Future<bool> showCancel72hSheet({
     ),
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
+    // 667 — voile brun (GetX met du noir translucide, donc du gris).
+    barrierColor: Get.isDarkMode ? D667.veilDark : D667.veil,
   );
   return res == true;
 }

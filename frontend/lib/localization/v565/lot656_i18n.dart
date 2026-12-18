@@ -21,7 +21,7 @@ const Map<String, Map<String, String>> lot656I18n =
   'fr': <String, String>{
     "pet656_create_failed": "Ajout impossible",
     "petvid656_too_big": "Cette vidéo est trop lourde : {mb} Mo au plus (environ {n} secondes). Choisis-en une plus courte.",
-    "wallet656_see": "Voir mon wallet",
+    "wallet656_see": "Voir mon portefeuille",
     "prov656_rate_later_sit": "Tu pourras noter après la garde.",
     "prov656_rate_later_walk": "Tu pourras noter après la promenade.",
     "prov656_open": "Recontacter {name}",
@@ -45,7 +45,7 @@ const Map<String, Map<String, String>> lot656I18n =
   'de': <String, String>{
     "pet656_create_failed": "Hinzufügen nicht möglich",
     "petvid656_too_big": "Dieses Video ist zu groß: höchstens {mb} MB (etwa {n} Sekunden). Wähle ein kürzeres.",
-    "wallet656_see": "Mein Wallet ansehen",
+    "wallet656_see": 'Meine Geldbörse ansehen',
     "prov656_rate_later_sit": "Du kannst nach der Betreuung bewerten.",
     "prov656_rate_later_walk": "Du kannst nach dem Spaziergang bewerten.",
     "prov656_open": "{name} wieder kontaktieren",

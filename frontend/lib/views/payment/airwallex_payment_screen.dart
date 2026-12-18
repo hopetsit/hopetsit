@@ -32,6 +32,8 @@ import 'dart:async';
 import 'package:hopetsit/controllers/applications_controller.dart';
 import 'package:hopetsit/repositories/post_repository.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/pay661.dart' show Pay661Flags;
+import 'package:hopetsit/services/google_pay_tab665.dart';
+import 'package:hopetsit/views/payment/widgets/pay667_kit.dart';
 
 /// v23.1 part 64 — Écran de paiement de réservation, pure Airwallex.
 ///
@@ -62,6 +64,10 @@ class AirwallexPaymentScreen extends StatefulWidget {
   /// 661 — demande au prix fixé par le propriétaire (null = à relire).
   final bool? fixedPrice661;
 
+  /// 667 — moyen choisi sur le récapitulatif (« Choisir ») : 'wallet' ou
+  /// 'card' ; null = l'écran « Comment veux-tu payer ? » d'avant.
+  final String? payMethod667;
+
   const AirwallexPaymentScreen({
     super.key,
     required this.booking,
@@ -70,6 +76,7 @@ class AirwallexPaymentScreen extends StatefulWidget {
     this.providerType,
     this.autoPayTotal661,
     this.fixedPrice661,
+    this.payMethod667,
   });
 
   @override
@@ -129,6 +136,11 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
     // indiqué, prix convenu, frais, total) relu sur le serveur, puis appuie
     // lui-même sur « Payer [total] ».
     final Future<void> cards = _loadSavedCards();
+    // 667 — le moyen du téléphone, proposé directement sur ce récapitulatif
+    // (mêmes conditions que l'écran de choix ; au moindre doute : la carte seule).
+    GooglePayTab665.phoneWallet667().then((String w) {
+      if (mounted && w != _wallet667) setState(() => _wallet667 = w);
+    });
     _loadSummary0812();
     // 661 — après un paiement réussi : la fiche de la réservation, plus
     // l'écran « Continuer ».
@@ -148,12 +160,15 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
   /// Vrai pendant le lancement automatique : l'écran ne montre qu'un
   /// chargement (aucun récapitulatif, aucun bouton « Payer »).
   bool _auto661 = false;
+
+  /// 667 — 'google' | 'apple' | '' (aucun moyen du téléphone).
+  String _wallet667 = '';
   bool _fixed661 = false;
   String _agreedWith661 = '';
 
   Future<void> _autoPay661() async {
     if (!mounted) return;
-    await _onPayTap(agreed661: widget.autoPayTotal661);
+    await _onPayTap(agreed661: widget.autoPayTotal661, method667: widget.payMethod667);
     if (!mounted) return;
     if (_controller.gatewaySucceeded654 || _controller.resultShown654) return;
     if (_controller.emailNeeded.value) {
@@ -419,9 +434,13 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
   // Le flag local est SYNCHRONE → bloque immédiatement.
   bool _payTapInFlight = false;
 
-  Future<void> _onPayTap({double? agreed661}) async {
+  /// [method667] : 'wallet' (Apple Pay / Google Pay, jamais la carte
+  /// enregistrée), 'card' (la carte enregistrée si elle existe, sinon la page
+  /// carte) ou null (écran de choix d'avant). Tout le reste est inchangé.
+  Future<void> _onPayTap({double? agreed661, String? method667}) async {
     if (_payTapInFlight) return;
     _payTapInFlight = true;
+    _controller.payMethod667 = method667;
     try {
       // v21.1.1 — Airwallex HPP collecte la carte directement dans son webview.
       // Plus besoin de billingDetails côté Flutter.
@@ -433,7 +452,9 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
       _controller.agreedTotal0812 = agreed661 ?? _shownTotal0812;
       await _controller.initiateAndConfirmPayment(
         saveCard: _saveCard.value,
-        selectedConsentId: _selectedCardId.value,
+        // 667 — « Payer avec Apple Pay / Google Pay » n'utilise jamais la carte
+        // enregistrée (sinon le serveur la débiterait directement).
+        selectedConsentId: method667 == 'wallet' ? null : _selectedCardId.value,
       );
     } finally {
       _payTapInFlight = false;
@@ -672,7 +693,8 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
                         return _EmailNeededCard654(
                           accent: accent,
                           busy: busy,
-                          onConfirm: _onPayTap,
+                          // 667 — même moyen qu'au premier appui.
+                          onConfirm: () => _onPayTap(method667: _controller.payMethod667),
                         );
                       }
                       if (!busy) return const SizedBox.shrink();
@@ -733,12 +755,28 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
                         style: T661.caption(context),
                       ),
                       const SizedBox(height: 10),
+                      // 667 (maquettes 08 et 09) — le moyen du téléphone en
+                      // premier, la carte juste dessous : un appui de moins.
+                      if (_wallet667.isNotEmpty) ...[
+                        PayWalletButton667(
+                          key: const Key('m0812_wallet_button'),
+                          wallet: _wallet667,
+                          busy: busy,
+                          onTap: canPay ? () => _onPayTap(method667: 'wallet') : null,
+                        ),
+                        const SizedBox(height: 8),
+                      ],
                       Primary661(
                         key: const Key('m0812_pay_button'),
-                        label: 'm0812_pay_cta'.tr.replaceAll('{amount}', CurrencyHelper.format(currency, total)),
+                        label: (_wallet667.isNotEmpty ? 'pay667_card' : 'm0812_pay_cta')
+                            .tr
+                            .replaceAll('{amount}', CurrencyHelper.format(currency, total)),
+                        icon: Icons.lock_rounded,
                         accent: accent,
-                        loading: busy,
-                        onTap: canPay ? _onPayTap : null,
+                        loading: busy && _wallet667.isEmpty,
+                        onTap: canPay
+                            ? () => _onPayTap(method667: _wallet667.isNotEmpty ? 'card' : null)
+                            : null,
                       ),
                     ],
                     Link661(

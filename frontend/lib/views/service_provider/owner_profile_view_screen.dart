@@ -8,6 +8,7 @@
 // ⚠️ L'avatar n'utilise PLUS `AppImages.placeholderImage` en repli (l'image de
 // catalogue grise) : sans photo on affiche l'initiale du prénom sur un aplat à
 // la couleur du rôle.
+import 'package:hopetsit/utils/units657.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:hopetsit/views/shared/my_price665.dart';
 import 'package:hopetsit/widgets/net_image620.dart';
@@ -582,10 +583,10 @@ class _OwnerProfileViewScreenState extends State<OwnerProfileViewScreen> {
       final age = pet.age.isNotEmpty ? pet.age : 'label_not_available'.tr;
       final gender = 'pet_detail_gender_unknown'.tr;
       final weight = pet.weight.isNotEmpty
-          ? '${pet.weight} kg'
+          ? Units657.weight(pet.weight) // 667 — livres pour un compte US
           : 'label_not_available'.tr;
       final height = pet.height.isNotEmpty
-          ? '${pet.height} cm'
+          ? Units657.height(pet.height) // 667 — pouces pour un compte US
           : 'label_not_available'.tr;
       final description = pet.bio.isNotEmpty
           ? pet.bio

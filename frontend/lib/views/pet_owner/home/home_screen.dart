@@ -1,9 +1,13 @@
 import 'package:hopetsit/utils/units657.dart';
+import 'package:hopetsit/services/pre_meet667.dart' show PreMeetStore667, pickHomeMeet667;
+import 'package:hopetsit/views/meet667/meet_home667.dart';
 import 'package:hopetsit/views/pet_owner/pet_profile/open_pet_gallery655.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/ui661.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/shared/widgets/home667_kit.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
@@ -84,6 +88,7 @@ import 'package:hopetsit/views/pet_owner/chat/individual_chat_screen.dart';
 import 'package:hopetsit/views/pet_owner/chat/chat_screen.dart';
 import 'package:hopetsit/views/pet_owner/booking/owner_bookings_screen.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/post_candidates_sheet.dart';
+import 'package:hopetsit/utils/de_nom667.dart';
 
 enum HomeMyPostsSortOrder { newestFirst, oldestFirst }
 
@@ -307,7 +312,9 @@ class _HomeScreenState extends State<HomeScreen> {
       // prévenus · N candidats » faisaient doublon avec la carte principale
       // juste dessous (même destination, même chiffre) : l'en-tête ne garde
       // que nom, rôle, fusée et cloche.
-      bottomPadding: 18,
+      // 667 — la zone d'appui de 44 de la pastille du rôle descend déjà sous
+      // elle : 8 suffisent pour que l'en-tête garde l'air des maquettes.
+      bottomPadding: 8,
       // 661 (§1 du prompt) — le changement de profil reste sur l'accueil :
       // « Propriétaire ⌄ » ouvre « Mes profils » (même feuille, même
       // `AuthController.switchRole` que l'ancien bouton « Changer » 0812).
@@ -417,7 +424,11 @@ class _HomeScreenState extends State<HomeScreen> {
   /// (« Laisser un avis » et le reçu sont dans Réservations).
   /// À appeler DANS l'Obx de [build] : tous les observables sont lus ici,
   /// directement (règle d'or GetX).
-  Widget _buildMain661(BuildContext context) {
+  ///
+  /// 667 — mêmes blocs, mêmes conditions ; ils sont rendus SÉPARÉMENT pour
+  /// suivre l'ordre des maquettes : ce qui attend, « De quoi as-tu besoin ? »,
+  /// « Près de chez toi », puis « Ta demande » (demande en ligne et suivi).
+  ({Widget? top, Widget needs, List<Widget> requests}) _buildMain661(BuildContext context) {
     final List<BookingModel> bookings = Get.isRegistered<BookingsController>()
         ? Get.find<BookingsController>().bookings.toList()
         : const <BookingModel>[];
@@ -457,7 +468,12 @@ class _HomeScreenState extends State<HomeScreen> {
       petsCount: petsCount,
     );
     // 662 — à venir / en cours / réponse attendue SEULEMENT (jamais terminée).
-    final BookingModel? follow = ownerFollowBooking661(bookings);
+    // 667 (BOB, point 1) — jamais le dossier qui attend déjà une action (carte
+    // « À faire » ou ligne « Aussi en attente ») : une seule carte par geste.
+    final BookingModel? follow = ownerFollowExcept667(bookings, <String>{
+      for (final OwnerWaitItem663 w in waits663)
+        if (w.booking != null) w.booking!.id,
+    });
     // 661 (ZOE, phase 4) — le résumé du serveur fait foi pour « en ligne ».
     final bool openRequest = ownerHasOpenRequest661(
       summaryRequests: summary?.requests,
@@ -503,51 +519,44 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           )
         : (todo != null ? card(OwnerMain661.todo) : null);
-    final List<Widget> blocks = <Widget>[
-      // 1. ce qui attend (ou le profil à terminer).
-      if (mainCard663 != null)
-        Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            mainCard663,
-            // 663 — « Aussi en attente » : les autres choses à faire, une ligne chacune.
-            if (waits663.length > 1) ...<Widget>[
-              const SizedBox(height: 16),
-              MoreLines663(
-                lines: _moreLines663(context, waits663.sublist(1)),
-                accent: AppColors.ownerAccent,
-                onSeeAll: () => openMainTabOr(3, () => const OwnerBookingsScreen()),
-              ),
+    // 1. ce qui attend (ou le profil à terminer).
+    final Widget? top = mainCard663 != null
+        ? Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              mainCard663,
+              // 663 — « Aussi en attente » : les autres choses à faire, une ligne chacune.
+              if (waits663.length > 1) ...<Widget>[
+                const SizedBox(height: D667.beforeTitle),
+                MoreLines663(
+                  lines: _moreLines663(context, waits663.sublist(1)),
+                  accent: AppColors.ownerAccent,
+                  onSeeAll: () => openMainTabOr(3, () => const OwnerBookingsScreen()),
+                ),
+              ],
             ],
-          ],
-        )
-      else if (step != null)
-        card(OwnerMain661.setup),
+          )
+        : (step != null ? card(OwnerMain661.setup) : null);
+    return (
+      top: top,
       // 2. toujours : « De quoi as-tu besoin ? ».
-      KeyedSubtree(
+      needs: KeyedSubtree(
         key: ValueKey<String>(
             kind == OwnerMain661.publish ? 'home661_main_publish' : 'home662_needs'),
         child: OwnerNeeds662(
           anchorKey: kind == OwnerMain661.publish ? _firstCtaAnchor642 : null,
+          fit: kind == OwnerMain661.publish ? _needFit667 : NeedFit667.full,
           onSitting: () => _openPublishRequest(serviceType: kServiceSitting),
           onWalking: () => _openPublishRequest(serviceType: kServiceWalking),
         ),
       ),
-      // 3. la demande en ligne (sauf si la carte « À faire » parle déjà de
-      //    ses candidats).
-      if (openRequest && !todoIsCandidates) card(OwnerMain661.openRequest),
-      // 4. la réservation à venir ou en cours.
-      if (follow != null) card(OwnerMain661.follow),
-    ];
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        for (int i = 0; i < blocks.length; i++) ...<Widget>[
-          if (i > 0) SizedBox(height: i == 1 && (mainCard663 != null || step != null) ? 26 : 22),
-          blocks[i],
-        ],
+      requests: <Widget>[
+        // 3. la demande en ligne (sauf si la carte « À faire » parle déjà de
+        //    ses candidats).
+        if (openRequest && !todoIsCandidates) card(OwnerMain661.openRequest),
+        // 4. la réservation à venir ou en cours.
+        if (follow != null) card(OwnerMain661.follow),
       ],
     );
   }
@@ -619,13 +628,13 @@ class _HomeScreenState extends State<HomeScreen> {
         final String first = list.isEmpty ? '' : _firstName663(list.first);
         String title;
         if (w.kind == OwnerWait663.offerWait) {
-          title = 'suivi661_owner_wait'.tr.replaceAll('{name}', first);
+          title = 'suivi661_owner_wait'.tr.nom667('{name}', first);
         } else if (w.kind == OwnerWait663.priceAnswer) {
           final ApplicationModel who = list.firstWhere(priceAnswered663, orElse: () => list.first);
-          title = 'acc663_line_price_answer'.tr.replaceAll('{name}', _firstName663(who));
+          title = 'acc663_line_price_answer'.tr.nom667('{name}', _firstName663(who));
         } else {
           title = n <= 1 && first.isNotEmpty
-              ? 'home661_cand_one'.tr.replaceAll('{name}', first)
+              ? 'home661_cand_one'.tr.nom667('{name}', first)
               : 'home661_cand_many'.tr.replaceAll('{n}', '${n < 1 ? 1 : n}');
         }
         out.add(MoreLine663(
@@ -643,12 +652,39 @@ class _HomeScreenState extends State<HomeScreen> {
           icon: Icons.mark_chat_unread_outlined,
           title: t.title,
           sub: t.sub,
+          // 667 — couleur de la personne qui a écrit (gardien bleu, promeneur vert).
+          accent: w.unread.isEmpty ? null : roleColor663(w.unread.first.otherRole),
           onTap: () => _openUnread663(w.unread),
           keep: true,
         ));
       }
     }
     return out;
+  }
+
+  /// 667 (BOB, point 9) — « tirer pour rafraîchir » : les chargements que
+  /// l'accueil fait déjà (annonces, portée, réservations et candidatures,
+  /// prestataires proches, animaux, notifications, alertes). Aucune route
+  /// nouvelle ; une panne d'un chargement n'empêche pas les autres.
+  Future<void> _pullRefresh667() async {
+    Future<void> safe(Future<void> Function() f) async {
+      try {
+        await f();
+      } catch (e) {
+        AppLogger.logError('HomeScreen: pull refresh', error: e);
+      }
+    }
+
+    HomeAlerts663.ping('pull');
+    _loadSupply3110();
+    await Future.wait(<Future<void>>[
+      safe(() => _postsController.refreshPosts()),
+      safe(() => refreshTodo661('owner')),
+      safe(PreMeetStore667.loadMine),
+      safe(() => _homeController.reloadNearby664()),
+      safe(() => _petsController.refreshPets()),
+      safe(() async => _notificationsController.refreshUnreadCount()),
+    ]);
   }
 
   /// v571 — une fois les annonces chargées : si le propriétaire n'en a AUCUNE,
@@ -756,8 +792,37 @@ class _HomeScreenState extends State<HomeScreen> {
   /// est visible au-dessus du menu, sinon il épingle son double. Seulement
   /// au repos : après 260 px de défilement, la bande 655 (« Publier pour tous
   /// les gardiens / promeneurs ») prend le relais, comme avant.
+  /// 667 — une rencontre affichée passe en premier : sur un petit téléphone le
+  /// double cachait « Voir l'itinéraire » ou « Annuler ». On publie alors par
+  /// les tuiles, juste en dessous.
   bool get _firstPostCardShown642 =>
-      _mainKind661 == OwnerMain661.publish && !_showFab;
+      _mainKind661 == OwnerMain661.publish && !_showFab && !_meetOnTop667;
+
+  bool get _meetOnTop667 =>
+      PreMeetStore667.enabled.value &&
+      pickHomeMeet667(
+              meetsForRole667(PreMeetStore667.mine.toList(), 'owner')) !=
+          null;
+
+  /// 667 (Daniel, 17/12 : « fais gaffe que ce soit pas gêné ») — avec la carte
+  /// de rencontre au-dessus, le double épinglé se posait SUR les tuiles et
+  /// coupait « Faire garder » / « Faire promener ».
+  ///   · téléphone normal : les tuiles gardent TOUJOURS leur grande taille
+  ///     (« elles se réduisent que sur les petits, sinon laisse la bonne
+  ///     taille ») ; le double ne sort que si elles sont hors de vue ;
+  ///   · petit téléphone : la plus grande taille qui tient entière au-dessus du
+  ///     menu ; le double seulement si même la plus petite ne tient pas.
+  NeedFit667 _needFit667 = NeedFit667.full;
+
+  /// iPhone SE (667), 360 × 640, 320 × 568 = petits ; 740 et plus = normaux.
+  static const double _kSmallPhone667 = 700;
+
+  /// Place que prendrait le double : dégradé, bouton, marge.
+  static const double _kPinnedBand667 = 18 + 56 + _kPinnedGap642;
+
+  /// Place libre (page en haut) entre le début des tuiles et le menu ; quand
+  /// elle change (carte ajoutée, retirée, rotation), on repart de la grande.
+  double? _needRoom667;
 
   /// 642 — haut du menu flottant, PATTE centrale comprise (elle dépasse de la
   /// pilule et recouvrirait le milieu du bouton), en coordonnées de la fenêtre.
@@ -781,11 +846,36 @@ class _HomeScreenState extends State<HomeScreen> {
             _firstCtaAnchor642.currentContext?.findRenderObject();
         if (box is RenderBox && box.attached && box.hasSize) {
           final double top = box.localToGlobal(Offset.zero).dy;
-          final double bottom = top + box.size.height;
           final double statusBar =
               MediaQueryData.fromView(View.of(context)).viewPadding.top;
-          pin = top < statusBar ||
-              bottom > _menuTop642(context) - _kPinnedGap642;
+          final double limit = _menuTop642(context) - _kPinnedGap642;
+          final double room = limit - (top + _scroll650.value);
+          final bool small =
+              MediaQueryData.fromView(View.of(context)).size.height <
+                  _kSmallPhone667;
+          if (!small) {
+            if (_needFit667 != NeedFit667.full) {
+              setState(() => _needFit667 = NeedFit667.full);
+              return;
+            }
+            // Rien ne se pose jamais SUR une tuile visible.
+            pin = top < statusBar || limit - top < _kPinnedBand667;
+            if (pin != _pinPublish642) setState(() => _pinPublish642 = pin);
+            return;
+          }
+          final double? before = _needRoom667;
+          if (before == null || (room - before).abs() > 1) {
+            _needRoom667 = room;
+            if (_needFit667 != NeedFit667.full) {
+              setState(() => _needFit667 = NeedFit667.full);
+              return; // la page se redessine, puis on mesure de nouveau
+            }
+          }
+          if (box.size.height > room && _needFit667 != NeedFit667.mini) {
+            setState(() => _needFit667 = NeedFit667.values[_needFit667.index + 1]);
+            return;
+          }
+          pin = top < statusBar || box.size.height > room;
         }
       }
       if (pin != _pinPublish642) setState(() => _pinPublish642 = pin);
@@ -798,7 +888,7 @@ class _HomeScreenState extends State<HomeScreen> {
       {String? label,
       String keyName = 'owner_first_post_cta_pinned',
       bool docked = false}) {
-    final Color bg = HomeTokens3110.owner.pageBackground(context);
+    final Color bg = D667.page(context);
     return Positioned(
       left: 0,
       right: 0,
@@ -827,14 +917,13 @@ class _HomeScreenState extends State<HomeScreen> {
             // fin au lieu d'une ombre grise.
             decoration: BoxDecoration(
               color: bg,
-              border: docked ? Border(top: BorderSide(color: U661.line(context))) : null,
+              border: docked ? Border(top: BorderSide(color: D667.line(context, AppColors.ownerAccent))) : null,
             ),
             child: Padding(
-              // Même marge que le bouton de la carte (20 + 18).
               padding: EdgeInsets.fromLTRB(
-                38,
-                docked ? 12 : 0,
-                38,
+                D667.gutter,
+                docked ? 10 : 0,
+                D667.gutter,
                 pawTabBarTotalHeight(windowBottomViewPadding(context)) +
                     _kPinnedGap642,
               ),
@@ -865,7 +954,7 @@ class _HomeScreenState extends State<HomeScreen> {
         return const SizedBox.shrink();
       }
       return Padding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+        padding: const EdgeInsets.fromLTRB(D667.gutter, D667.gap, D667.gutter, 0),
         child: OwnerAddPetCard(
           accent: AppColors.primaryColor,
           title: 'ownerhome571_addpet_title'.tr,
@@ -1043,7 +1132,7 @@ class _HomeScreenState extends State<HomeScreen> {
         // v571 — état vide accueillant : illustration, explication, CTA
         // « Publier mon annonce », « Élargir le rayon » et invitation.
         return SliverPadding(
-          padding: EdgeInsets.fromLTRB(20.w, 4.h, 20.w, 8.h),
+          padding: EdgeInsets.fromLTRB(D667.gutter, 4.h, D667.gutter, 8.h),
           sliver: SliverToBoxAdapter(
             child: _buildProvidersEmpty(context, walkers: true),
           ),
@@ -1055,7 +1144,7 @@ class _HomeScreenState extends State<HomeScreen> {
       // body Scaffold) ou est gere via gesture sur la page entiere — on le
       // retire ici car SliverList n'accepte pas de wrapper non-sliver.
       return SliverPadding(
-        padding: EdgeInsets.symmetric(horizontal: 20.w),
+        padding: const EdgeInsets.symmetric(horizontal: D667.gutter),
         sliver: SliverList.builder(
           itemCount: _homeController.walkers.length,
           itemBuilder: (context, index) {
@@ -1275,51 +1364,56 @@ class _HomeScreenState extends State<HomeScreen> {
     required VoidCallback onTap,
     Color? accent,
   }) {
-    final fg = accent ?? AppColors.textPrimary(context);
-    return Material(
-      color: accent != null
-          ? AppColors.softTint(accent, 0.08)
-          : AppColors.inputFill(context),
-      borderRadius: BorderRadius.circular(12.r),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12.r),
-        onTap: onTap,
-        child: Container(
-          padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 10.h),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12.r),
-            border: Border.all(
-              color: accent != null
-                  ? accent.withValues(alpha: 0.4)
-                  : AppColors.divider(context),
-              width: 1,
-            ),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 15.sp, color: fg),
-              SizedBox(width: 5.w),
-              Flexible(
-                // Lot 9 (BOB A2) — rétréci plutôt que coupé.
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: InterText(
-                    text: label,
-                    fontSize: 11.sp,
-                    fontWeight: FontWeight.w600,
-                    color: fg,
-                    maxLines: 1,
+    // 667 — pilule : crème au repos, teinte de l'onglet quand un filtre est actif.
+    final bool on = accent != null;
+    final Color tab = accent ?? _accent;
+    final Color fg = on ? D667.onTint(context, tab) : D667.ink(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: on ? null : D667.cardShadow(context, tab),
+      ),
+      child: Material(
+        color: on ? D667.tint(context, tab) : D667.card(context),
+        borderRadius: BorderRadius.circular(22),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            // 667 — petit écran : l'icône s'efface d'abord, le libellé reste lisible.
+            child: LayoutBuilder(
+              builder: (BuildContext context, BoxConstraints c) {
+                final bool withIcon = !c.hasBoundedWidth || c.maxWidth >= 112;
+                return Padding(
+                  padding: EdgeInsets.symmetric(horizontal: withIcon ? 10 : 8),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (withIcon) ...[
+                        Icon(icon, size: 16, color: D667.accent(context, tab)),
+                        const SizedBox(width: 5),
+                      ],
+                      Flexible(
+                        // Lot 9 (BOB A2) — rétréci plutôt que coupé.
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: InterText(
+                            text: label,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: fg,
+                            maxLines: 1,
+                          ),
+                        ),
+                      ),
+                      if (showChevron)
+                        Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: D667.soft(context)),
+                    ],
                   ),
-                ),
-              ),
-              if (showChevron)
-                Icon(
-                  Icons.keyboard_arrow_down_rounded,
-                  size: 16.sp,
-                  color: AppColors.textSecondary(context),
-                ),
-            ],
+                );
+              },
+            ),
           ),
         ),
       ),
@@ -1346,20 +1440,12 @@ class _HomeScreenState extends State<HomeScreen> {
         key: const ValueKey<String>('owner_results_header'),
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Icon(Icons.my_location_rounded, size: 15.sp, color: _accent),
-          SizedBox(width: 6.w),
+          const SizedBox(width: 4),
+          Icon(Icons.my_location_rounded, size: 18, color: D667.accent(context, _accent)),
+          const SizedBox(width: 8),
+          // 667 — libellé long (polonais) : deux lignes plutôt que rétréci.
           Expanded(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: AlignmentDirectional.centerStart,
-              child: PoppinsText(
-                text: leftText,
-                fontSize: 13.sp,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary(context),
-                maxLines: 1,
-              ),
-            ),
+            child: Text(leftText, maxLines: 2, overflow: TextOverflow.ellipsis, style: T661.title(context, 18)),
           ),
         ],
       );
@@ -1791,18 +1877,17 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Padding(
             key: const ValueKey<String>('home661_myposts_empty'),
             padding: const EdgeInsets.fromLTRB(28, 6, 28, 12),
-            child: InterText(
-              text: 'ownerhome571_first_title'.tr,
-              fontSize: 13.5,
+            child: Text(
+              'ownerhome571_first_title'.tr,
               textAlign: TextAlign.center,
-              color: AppColors.textSecondary(context),
+              style: T661.secondary(context),
             ),
           ),
         );
       }
 
       return SliverPadding(
-        padding: EdgeInsets.symmetric(horizontal: 20.w),
+        padding: const EdgeInsets.symmetric(horizontal: D667.gutter),
         sliver: SliverList.builder(
           itemCount: sortedMine.length,
           itemBuilder: (context, idx) {
@@ -1965,7 +2050,7 @@ class _HomeScreenState extends State<HomeScreen> {
       if (_homeController.sitters.isEmpty) {
         // v571 — même état vide accueillant que l'onglet Promeneurs.
         return SliverPadding(
-          padding: EdgeInsets.fromLTRB(20.w, 4.h, 20.w, 8.h),
+          padding: EdgeInsets.fromLTRB(D667.gutter, 4.h, D667.gutter, 8.h),
           sliver: SliverToBoxAdapter(
             child: _buildProvidersEmpty(context, walkers: false),
           ),
@@ -2000,7 +2085,7 @@ class _HomeScreenState extends State<HomeScreen> {
       }
 
       return SliverPadding(
-        padding: EdgeInsets.symmetric(horizontal: 20.w),
+        padding: const EdgeInsets.symmetric(horizontal: D667.gutter),
         sliver: SliverList.builder(
           itemCount: _homeController.sitters.length,
           itemBuilder: (context, index) {
@@ -2106,14 +2191,17 @@ class _HomeScreenState extends State<HomeScreen> {
       final bool docked655 = !pinPublish && _fabVisible635();
       if (docked655) _measureBand655();
       _schedulePinnedSync642();
+      // Tout est lu ICI, dans l'Obx (règle d'or GetX).
+      final main667 = _buildMain661(context);
+      const EdgeInsets side = EdgeInsets.symmetric(horizontal: D667.gutter);
       return Scaffold(
         // PAM-B 3110 — maquettes du 31/10 : fond uni de la page, plus
         // d'AppBar (le hero porte nom, rôle, fusée et cloche), plus de motif
         // à pattes. Même CustomScrollView, mêmes slivers de contenu.
-        backgroundColor: HomeTokens3110.owner.pageBackground(context),
+        backgroundColor: D667.page(context),
         extendBody: false,
         extendBodyBehindAppBar: false,
-        body: Backdrop661(accent: HomeTokens3110.owner.primary, child: Stack(
+        body: HomeBackdrop667(accent: HomeTokens3110.owner.primary, child: Stack(
           // Lot 9 — tous les enfants sont positionnés : la pile prend tout
           // le corps (sinon elle mesurait 0 et la liste disparaissait).
           fit: StackFit.expand,
@@ -2134,7 +2222,15 @@ class _HomeScreenState extends State<HomeScreen> {
               }
               return false;
             },
+            // 667 (BOB, point 9) — tirer vers le bas pour rafraîchir, comme chez
+            // le gardien et le promeneur : mêmes chargements que l'ouverture.
+            child: RefreshIndicator(
+            key: const ValueKey<String>('owner667_refresh'),
+            onRefresh: _pullRefresh667,
+            color: AppColors.ownerAccent,
+            backgroundColor: D667.card(context),
             child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
             // Hint Flutter de garder seulement 80px hors viewport en cache
             // pour scroller fluide sur low-end (Oppo / petits ecrans).
             cacheExtent: 80,
@@ -2142,35 +2238,56 @@ class _HomeScreenState extends State<HomeScreen> {
               // ── Hero (statut + champ de demande fusionnés) ──
               SliverToBoxAdapter(child: _buildHero3110(context)),
 
-              // ── 661 : moteur des bandeaux, SANS rendu ──
-              // La bande d'action (payer, candidats, amis…) empilait ses
-              // bandeaux au-dessus de la carte « profil actif » et des cartes
-              // Garde / Promenade. Son contenu est désormais dit par UNE carte
-              // principale (`_buildMain661`). On la garde montée hors écran
-              // (Offstage : ni place, ni peinture, ni animation) parce qu'elle
-              // enregistre et rafraîchit les contrôleurs que la carte lit
-              // (réservations, candidatures, portée des demandes, amis) —
-              // aucun nouvel appel serveur.
-              const SliverToBoxAdapter(
-                child: Offstage(
-                  child: HomeQuickActionBar(role: 'owner', hideNeutral: true),
-                ),
-              ),
-
               // ── 661 (point 4 d / e, règle b) : UNE carte principale ──
               // Action à faire > terminer le profil > dossier en cours >
               // demande en ligne > « Publier une demande ».
+              //
+              // Et, sous elle, le moteur des bandeaux : il enregistre et
+              // rafraîchit les contrôleurs que la carte lit (réservations,
+              // candidatures, portée des demandes, amis) ; il doit donc être
+              // MONTÉ AVANT elle, d'où la colonne de bas en haut (1er enfant =
+              // en bas). 667 (accord de Daniel, 14/12) — il montre de nouveau
+              // les demandes d'ami et les invitations Famille, rien d'autre :
+              // depuis la 661 elles ne se voyaient plus que dans la cloche.
               SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
-                  child: _buildMain661(context),
+                child: Column(
+                  verticalDirection: VerticalDirection.up,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    // ── « De quoi as-tu besoin ? » (toujours) — dans la même
+                    // colonne (1er enfant = en bas) : la bande sociale, même
+                    // vide, reste dans une tranche visible de l'écran.
+                    Padding(
+                      padding: side.copyWith(top: main667.top == null ? 22 : D667.beforeTitle),
+                      child: main667.needs,
+                    ),
+                    const HomeQuickActionBar(
+                      role: 'owner',
+                      hideNeutral: true,
+                      socialOnly: true,
+                    ),
+                    // 667 — la rencontre gratuite prévue (ou à répondre).
+                    const MeetHome667(
+                      role: 'owner',
+                      accent: AppColors.ownerAccent,
+                      padding: EdgeInsets.fromLTRB(D667.gutter, 14, D667.gutter, 0),
+                    ),
+                    if (main667.top != null)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(D667.gutter, 14, D667.gutter, 0),
+                        child: main667.top,
+                      )
+                    else
+                      const SizedBox.shrink(),
+                  ],
                 ),
               ),
 
               // ── 661 : prestataires proches + accès PawMap ──
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
+                  padding: side.copyWith(top: D667.beforeTitle - 8),
                   child: OwnerNearby661(
                     count: _supplyTotal3110,
                     city: _city3110,
@@ -2185,6 +2302,25 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
 
+              // ── 667 : « Ta demande » — en ligne, puis le rendez-vous ──
+              if (main667.requests.isNotEmpty)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: side.copyWith(top: D667.beforeTitle - 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        SectionTitle667('home667_your_request'.tr),
+                        for (int i = 0; i < main667.requests.length; i++) ...<Widget>[
+                          if (i > 0) const SizedBox(height: D667.gap),
+                          main667.requests[i],
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+
               // ── Sous la ligne de flottaison : le secondaire ──
               // 654 : rappel doux « Active les notifications » (demande en
               // cours, sans autorisation, une fois par 24 h ; sinon rien).
@@ -2195,7 +2331,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   // suite (ownerReach655 est mis à jour à la publication).
                   hasOpenRequest: _myPostsCount() > 0 ||
                       ownerReach655.values.any((OwnerReach655 r) => r.open),
-                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                  padding: side.copyWith(top: D667.beforeTitle),
                 ),
               ),
               // 650 — compte né du parcours court : « Crée ton mot de passe ».
@@ -2209,7 +2345,7 @@ class _HomeScreenState extends State<HomeScreen> {
               // gestes que l'ancien bloc blanc « Tes profils »).
               const SliverToBoxAdapter(
                 child: OwnerFavorites662(
-                  padding: EdgeInsets.fromLTRB(20, 16, 20, 0),
+                  padding: EdgeInsets.fromLTRB(D667.gutter, D667.beforeTitle, D667.gutter, 0),
                 ),
               ),
               // 661 — retirés de l'accueil : la carte « Profil actif · mon
@@ -2218,12 +2354,12 @@ class _HomeScreenState extends State<HomeScreen> {
               // grandes cartes Garde / Promenade (même geste que « Publier une
               // demande ») ; « Ajoute ton animal » descend ici, sous la ligne
               // de flottaison.
-              const SliverToBoxAdapter(child: SizedBox(height: 22)),
+              const SliverToBoxAdapter(child: SizedBox(height: 26)),
 
               // ── Chips (Mes annonces / Pet-sitters / Promeneurs) ──
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  padding: side,
                   child: _buildTabBar(context),
                 ),
               ),
@@ -2233,7 +2369,7 @@ class _HomeScreenState extends State<HomeScreen> {
               if (_selectedTabIndex != 0) ...[
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 16.w),
+                    padding: side,
                     child: _buildSearchBlock(context),
                   ),
                 ),
@@ -2241,21 +2377,21 @@ class _HomeScreenState extends State<HomeScreen> {
                 SliverToBoxAdapter(child: SizedBox(height: 10.h)),
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 16.w),
+                    padding: side,
                     child: _buildTrustRow(context),
                   ),
                 ),
                 SliverToBoxAdapter(child: SizedBox(height: 10.h)),
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 16.w),
+                    padding: side,
                     child: _buildFilterRow(context),
                   ),
                 ),
                 SliverToBoxAdapter(child: SizedBox(height: 12.h)),
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 20.w),
+                    padding: side,
                     child: _buildResultsHeader(context),
                   ),
                 ),
@@ -2285,13 +2421,14 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ],
           ),
+          ),
         ),
             ),
             // 650f (30/11/2026, vu à l'écran à Dallas) — comme l'accueil
             // gardien : le contenu ne défile plus sous l'heure du téléphone.
             StatusBarVeil650(
               scroll: _scroll650,
-              color: HomeTokens3110.owner.pageBackground(context),
+              color: D667.page(context),
             ),
             if (pinPublish) _buildPinnedPublish642(context),
             // 655 (lot 8, BOB) — l'ancien « + » rond flottait SUR les cartes

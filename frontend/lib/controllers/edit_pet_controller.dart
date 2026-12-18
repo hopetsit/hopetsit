@@ -11,6 +11,7 @@ import 'package:hopetsit/controllers/enriched_pet_form_state.dart';
 import 'package:hopetsit/models/pet_model.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/services/app_log655.dart';
+import 'package:hopetsit/utils/units657.dart';
 
 class EditPetController extends GetxController {
   final String petId;
@@ -32,6 +33,8 @@ class EditPetController extends GetxController {
   final petNameController = TextEditingController();
   final breedController = TextEditingController();
   final dateOfBirthController = TextEditingController();
+  String _storedWeight667 = '';
+  String _storedHeight667 = '';
   final weightController = TextEditingController();
   final heightController = TextEditingController();
   final passportNumberController = TextEditingController();
@@ -149,8 +152,12 @@ class EditPetController extends GetxController {
     breedController.text = pet.breed;
     // v527 — retour Jose (R3-7) : affichage local JJ/MM/AAAA.
     dateOfBirthController.text = _dobForDisplay(pet.dob);
-    weightController.text = pet.weight;
-    heightController.text = pet.height;
+    // 667 — livres et pouces à l'écran pour un compte américain ; le serveur
+    // garde des kg et des cm (voir `Units657.petStore` à l'envoi).
+    _storedWeight667 = pet.weight;
+    _storedHeight667 = pet.height;
+    weightController.text = Units657.petField(pet.weight, isWeight: true);
+    heightController.text = Units657.petField(pet.height, isWeight: false);
     passportNumberController.text = pet.passportNumber;
     chipNumberController.text = pet.chipNumber;
     medicationAllergiesController.text = pet.medicationAllergies;
@@ -383,8 +390,10 @@ class EditPetController extends GetxController {
         'breed': breedController.text.trim(),
         // v527 — retour Jose (R3-7) : renvoi au format canonique YYYY-MM-DD.
         'dob': _dobForPayload(dateOfBirthController.text),
-        'weight': weightController.text.trim(),
-        'height': heightCleaned,
+        'weight': Units657.petStore(weightController.text,
+            stored: _storedWeight667, isWeight: true),
+        'height': Units657.petStore(heightCleaned,
+            stored: _storedHeight667, isWeight: false),
         'passportNumber': passportNumberController.text.trim(),
         'chipNumber': chipNumberController.text.trim(),
         'medicationAllergies': medicationAllergiesController.text.trim(),

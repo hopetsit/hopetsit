@@ -11,6 +11,7 @@ import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/views/chat_shared/chat_models.dart';
 import 'package:hopetsit/views/chat_shared/chat_time.dart';
 
@@ -109,10 +110,11 @@ class ChatReadLabel extends StatelessWidget {
             child: OneLine657(child: Text(
               'cs_read_at'.trParams({'time': chatClock(context, readAt)}),
               maxLines: 1,
+              // 667 — brun discret des maquettes (jamais gris).
               style: TextStyle(
-                fontSize: 10.sp,
+                fontSize: 11,
                 fontWeight: FontWeight.w600,
-                color: AppColors.textSecondary(context),
+                color: D667.soft(context),
               ),
             )),
           ),

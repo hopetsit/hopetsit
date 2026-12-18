@@ -32,7 +32,6 @@ import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:hopetsit/utils/ux651.dart';
-import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:intl/intl.dart';
 import 'package:hopetsit/services/app_log655.dart';
@@ -855,74 +854,59 @@ class _MyApplicationsEntry651State extends State<MyApplicationsEntry651>
   @override
   Widget build(BuildContext context) {
     final accent = AppColors.roleAccent(widget.role);
-    final on = AppColors.accentOn(context, accent);
+    // 667 — maquettes « accueils v2 » : « Mes candidatures (3) » en titre de
+    // section, la carte crème dessous (case d'icône, phrase, chevron) ; « Un
+    // prix t'attend » garde son contour de la couleur du profil.
     return Padding(
       padding: EdgeInsets.only(top: 10.h),
-      child: Material(
-        color: G662.surface(context),
-        borderRadius: BorderRadius.circular(20.r),
-        child: InkWell(
-          key: const ValueKey<String>('ux651_entry'),
-          borderRadius: BorderRadius.circular(20.r),
-          onTap: () async {
-            await Get.to(() => MyApplications651Screen(role: widget.role));
-            if (mounted) await _refresh();
-          },
-          child: Container(
-            padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20.r),
-              border: Border.all(
-                color: _offers > 0 ? accent : AppColors.paleTint(accent).withValues(alpha: 0.22),
-                width: _offers > 0 ? 1.6 : 1,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 8, 4, 12),
+            child: OneLine657(
+              child: Text(
+                _count > 0 ? '${'ux651_my_apps_title'.tr} ($_count)' : 'ux651_my_apps_title'.tr,
+                maxLines: 1,
+                style: T661.title(context, 21),
               ),
             ),
+          ),
+          Card662(
+            key: const ValueKey<String>('ux651_entry'),
+            accent: accent,
+            borderColor: _offers > 0 ? accent : null,
+            padding: const EdgeInsets.all(16),
+            onTap: () async {
+              await Get.to(() => MyApplications651Screen(role: widget.role));
+              if (mounted) await _refresh();
+            },
             child: Row(
               children: <Widget>[
                 Container(
-                  width: 40.w,
-                  height: 40.w,
+                  width: 44,
+                  height: 44,
                   decoration: BoxDecoration(
-                    color: AppColors.softTint(accent, 0.12),
-                    shape: BoxShape.circle,
+                    color: G662.quiet(context, accent: accent),
+                    borderRadius: BorderRadius.circular(15),
                   ),
                   child: Icon(Icons.assignment_turned_in_rounded,
-                      color: on, size: 21.sp),
+                      color: AppColors.accentOn(context, accent), size: 22),
                 ),
-                SizedBox(width: 12.w),
+                const SizedBox(width: 12),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      OneLine657(child: InterText(
-                        text: _count > 0
-                            ? '${'ux651_my_apps_title'.tr} ($_count)'
-                            : 'ux651_my_apps_title'.tr,
-                        fontSize: 15.sp,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimary(context),
-                        maxLines: 1,
-                      )),
-                      SizedBox(height: 2.h),
-                      InterText(
-                        text: _offers > 0
-                            ? 'ux651_entry_offer'.tr
-                            : 'ux651_entry_sub'.tr,
-                        fontSize: 12.5.sp,
-                        fontWeight:
-                            _offers > 0 ? FontWeight.w700 : FontWeight.w400,
-                        color: _offers > 0
-                            ? on
-                            : G662.soft(context),
-                      ),
-                    ],
+                  child: Text(
+                    _offers > 0 ? 'ux651_entry_offer'.tr : 'ux651_entry_sub'.tr,
+                    style: T661.body(context, color: _offers > 0 ? AppColors.accentOn(context, accent) : G662.soft(context))
+                        .copyWith(fontSize: 14.5, fontWeight: _offers > 0 ? FontWeight.w700 : FontWeight.w400),
                   ),
                 ),
-                Icon(Icons.chevron_right_rounded, color: on),
+                Icon(Icons.chevron_right_rounded, color: AppColors.accentOn(context, accent)),
               ],
             ),
           ),
-        ),
+        ],
       ),
     );
   }

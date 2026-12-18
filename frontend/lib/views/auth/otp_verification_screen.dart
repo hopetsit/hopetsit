@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:hopetsit/utils/bottom_inset.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import 'package:pinput/pinput.dart';
 import 'package:hopetsit/controllers/otp_verification_controller.dart';
 import 'package:hopetsit/utils/app_colors.dart';
-import 'package:hopetsit/widgets/app_text.dart';
-import 'package:hopetsit/widgets/paw_pattern_background.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/auth/widgets/entry667.dart';
+import 'package:hopetsit/widgets/rex667.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 
+/// Code reçu par e-mail. 667 — nouveau design, parcours inchangé.
 class OtpVerificationScreen extends StatelessWidget {
   final String email;
   final VerificationType verificationType;
@@ -69,36 +69,6 @@ class OtpVerificationScreen extends StatelessWidget {
             ? AppColors.greenColor
             : AppColors.primaryColor;
 
-    final defaultPinTheme = PinTheme(
-      width: 48.w,
-      height: 52.h,
-      margin: EdgeInsets.symmetric(horizontal: 3.w),
-      padding: EdgeInsets.zero,
-      textStyle: TextStyle(
-        fontSize: 22.sp,
-        color: AppColors.textPrimary(context),
-        fontWeight: FontWeight.w600,
-      ),
-      decoration: BoxDecoration(
-        border: Border.all(color: AppColors.divider(context)),
-        borderRadius: BorderRadius.circular(12.r),
-        color: AppColors.inputFill(context),
-      ),
-    );
-
-    final focusedPinTheme = defaultPinTheme.copyWith(
-      decoration: defaultPinTheme.decoration!.copyWith(
-        border: Border.all(color: accent, width: 1.8),
-      ),
-    );
-
-    final submittedPinTheme = defaultPinTheme.copyWith(
-      decoration: defaultPinTheme.decoration!.copyWith(
-        border: Border.all(color: accent),
-        color: accent.withValues(alpha: 0.06),
-      ),
-    );
-
     return PopScope(
       canPop: true,
       onPopInvokedWithResult: (didPop, result) {
@@ -106,172 +76,68 @@ class OtpVerificationScreen extends StatelessWidget {
           controller.resetVerificationState();
         }
       },
-      child: Scaffold(
-        backgroundColor: AppColors.scaffold(context),
-        body: PawPatternBackground(
-          color: AppColors.activeRoleAccent(),
-          child: SafeArea(
-          child: Padding(
-            // v585 (lot D) — Samsung : SafeArea ne protège pas le bas → complément.
-            padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, appBottomInsetInsideSafeArea(context)),
-            child: Column(
-              children: [
-                SizedBox(height: 6.h),
-                Align(alignment: Alignment.centerLeft, child: BackButton()),
-                // Contenu centré verticalement + horizontalement.
-                Expanded(
-                  child: Center(
-                    child: SingleChildScrollView(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          // Icône e-mail dans un cercle à la couleur du rôle.
-                          Container(
-                            width: 76.w,
-                            height: 76.w,
-                            decoration: BoxDecoration(
-                              color: AppColors.softTint(accent, 0.12),
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(Icons.mark_email_unread_rounded,
-                                color: accent, size: 38.sp),
-                          ),
-                          SizedBox(height: 18.h),
-                          PoppinsText(
-                            text: 'otp_title'.tr,
-                            fontSize: 22.sp,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimary(context),
-                            textAlign: TextAlign.center,
-                          ),
-                          SizedBox(height: 6.h),
-                          InterText(
-                            text: 'otp_subtitle'.tr,
-                            fontSize: 14.sp,
-                            color: AppColors.textSecondary(context),
-                            textAlign: TextAlign.center,
-                          ),
-                          SizedBox(height: 2.h),
-                          InterText(
-                            text: controller.getMaskedEmail(),
-                            fontSize: 14.sp,
-                            fontWeight: FontWeight.w700,
-                            color: accent,
-                            textAlign: TextAlign.center,
-                          ),
-                          SizedBox(height: 30.h),
-                          Pinput(
-                            controller: controller.pinController,
-                            length: 6,
-                            defaultPinTheme: defaultPinTheme,
-                            focusedPinTheme: focusedPinTheme,
-                            submittedPinTheme: submittedPinTheme,
-                            showCursor: true,
-                            onCompleted: (pin) =>
-                                controller.handleVerificationWithNavigation(),
-                            keyboardType: TextInputType.number,
-                          ),
-                          SizedBox(height: 22.h),
-                          // v565 — validation faite depuis le bouton de
-                          // l'e-mail : l'utilisateur entre sans ressaisir.
-                          Obx(
-                            () => TextButton(
-                              onPressed: controller.isLoading.value
-                                  ? null
-                                  : () => controller.checkAlreadyVerified(),
-                              child: InterText(
-                                text: 'otp_already_verified_btn'.tr,
-                                fontSize: 14.sp,
-                                fontWeight: FontWeight.w700,
-                                color: accent,
-                                textAlign: TextAlign.center,
-                              ),
-                            ),
-                          ),
-                          SizedBox(height: 6.h),
-                          Obx(
-                            () => Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                if (!controller.isResendEnabled.value)
-                                  InterText(
-                                    text: 'otp_resend_in'.tr,
-                                    fontSize: 14.sp,
-                                    color: AppColors.textSecondary(context),
-                                  ),
-                                GestureDetector(
-                                  onTap: (controller.isResendEnabled.value &&
-                                          !controller.isResending.value)
-                                      ? controller.resendCode
-                                      : null,
-                                  child: controller.isResending.value
-                                      ? SizedBox(
-                                          width: 16.w,
-                                          height: 16.h,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2,
-                                            valueColor:
-                                                AlwaysStoppedAnimation<Color>(
-                                                    accent),
-                                          ),
-                                        )
-                                      : InterText(
-                                          text: controller.isResendEnabled.value
-                                              ? 'otp_resend'.tr
-                                              : controller.formatTime(controller
-                                                  .countdownSeconds.value),
-                                          fontSize: 14.sp,
-                                          fontWeight: FontWeight.w700,
-                                          color: (controller
-                                                      .isResendEnabled.value &&
-                                                  !controller.isResending.value)
-                                              ? accent
-                                              : AppColors.greyColor,
-                                        ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                // Bouton Continuer à la couleur du rôle.
-                Obx(
-                  () => SizedBox(
-                    width: double.infinity,
-                    height: 52.h,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: accent,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14.r),
-                        ),
-                      ),
-                      onPressed: controller.isLoading.value
-                          ? null
-                          : () =>
-                              controller.handleVerificationWithNavigation(),
-                      child: InterText(
-                        text: controller.isLoading.value
-                            ? 'otp_verifying'.tr
-                            : 'otp_continue'.tr,
-                        fontSize: 15.sp,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ),
-                SizedBox(height: 30.h),
-              ],
-            ),
+      child: EntryPage667(
+        accent: accent,
+        title: 'otp_title'.tr,
+        onBack: Navigator.of(context).canPop() ? () => Navigator.of(context).maybePop() : null,
+        // Bouton Continuer à la couleur du rôle, sous le contenu.
+        bottom: Obx(
+          () => Primary661(
+            label: controller.isLoading.value ? 'otp_verifying'.tr : 'otp_continue'.tr,
+            accent: accent,
+            loading: controller.isLoading.value,
+            onTap: controller.isLoading.value
+                ? null
+                : () => controller.handleVerificationWithNavigation(),
           ),
         ),
-        ),
+        children: <Widget>[
+          EntryHero667(
+            accent: accent,
+            title: 'otp_subtitle'.tr,
+            sub: controller.getMaskedEmail(),
+            pose: RexPose667.gps,
+          ),
+          EntryPin667(
+            accent: accent,
+            controller: controller.pinController,
+            onCompleted: (_) => controller.handleVerificationWithNavigation(),
+          ),
+          const SizedBox(height: 10),
+          // v565 — validation faite depuis le bouton de l'e-mail :
+          // l'utilisateur entre sans ressaisir.
+          Obx(
+            () => Center(
+              child: Link661(
+                label: 'otp_already_verified_btn'.tr,
+                color: D667.accent(context, accent),
+                onTap: controller.isLoading.value ? null : () => controller.checkAlreadyVerified(),
+              ),
+            ),
+          ),
+          Obx(() {
+            final bool ready = controller.isResendEnabled.value;
+            final bool sending = controller.isResending.value;
+            final int left = controller.countdownSeconds.value;
+            if (sending) {
+              return Padding(
+                padding: const EdgeInsets.all(12),
+                child: Center(
+                  child: SizedBox(
+                      width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.2, color: accent)),
+                ),
+              );
+            }
+            if (!ready) return EntryNote667('${'otp_resend_in'.tr.trim()} ${controller.formatTime(left)}');
+            return Center(
+              child: Link661(
+                label: 'otp_resend'.tr,
+                color: D667.accent(context, accent),
+                onTap: controller.resendCode,
+              ),
+            );
+          }),
+        ],
       ),
     );
   }

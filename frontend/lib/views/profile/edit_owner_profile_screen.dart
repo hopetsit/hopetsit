@@ -112,6 +112,7 @@ class _EditOwnerProfileScreenState extends State<EditOwnerProfileScreen> {
 
                       // ── Identité ──
                       ProfileFormCard(
+                        flat667: true,
                         title: 'edit_profile_section_identity'.tr,
                         icon: Icons.badge_outlined,
                         accent: accent,
@@ -169,6 +170,7 @@ class _EditOwnerProfileScreenState extends State<EditOwnerProfileScreen> {
 
                       // ── Contact ──
                       ProfileFormCard(
+                        flat667: true,
                         title: 'edit_profile_section_contact'.tr,
                         icon: Icons.alternate_email_rounded,
                         accent: accent,
@@ -191,6 +193,7 @@ class _EditOwnerProfileScreenState extends State<EditOwnerProfileScreen> {
 
                       // ── Adresse ──
                       ProfileFormCard(
+                        flat667: true,
                         title: 'edit_profile_section_location'.tr,
                         icon: Icons.place_outlined,
                         accent: accent,
@@ -266,6 +269,7 @@ class _EditOwnerProfileScreenState extends State<EditOwnerProfileScreen> {
                       // profils — et elle ne se confond plus avec « Langue de
                       // l'app », qui vit dans Préférences.
                       ProfileFormCard(
+                        flat667: true,
                         title: 'edit_profile_section_about'.tr,
                         icon: Icons.person_outline_rounded,
                         accent: accent,
@@ -293,6 +297,7 @@ class _EditOwnerProfileScreenState extends State<EditOwnerProfileScreen> {
                       // ── Ce que vous recherchez (services + rayon) ──
                       // v426 — synchro inscription↔profil.
                       ProfileFormCard(
+                        flat667: true,
                         key: _anchors.anchor(ProfileFocusField.services),
                         title: 'signup_step_search'.tr,
                         icon: Icons.search_rounded,
@@ -321,6 +326,7 @@ class _EditOwnerProfileScreenState extends State<EditOwnerProfileScreen> {
 
                       // ── Application (apparence + langue) ──
                       ProfileFormCard(
+                        flat667: true,
                         title: 'edit_profile_section_app'.tr,
                         icon: Icons.phone_iphone_rounded,
                         accent: accent,

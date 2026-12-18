@@ -171,8 +171,7 @@ class _RequestIdentity extends StatelessWidget {
                       fontSize: 14.5.sp,
                       fontWeight: FontWeight.w700,
                       color: AppColors.textPrimary(context),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      maxLines: 2, // 667 — jamais coupé
                     ),
                   ),
                   SizedBox(width: 6.w),

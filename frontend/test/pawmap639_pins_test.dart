@@ -214,10 +214,11 @@ void main() {
       }
     });
 
-    test('pastille 32 pt, halo 43 pt (constantes de la maquette)', () {
+    // 667 (pack « trois rôles ») — le disque garde 32 ; son liseré passe à 2,5.
+    test('pastille 32 pt, halo 43 pt, liseré blanc 2,5 (pack 667)', () {
       expect(kPawPinDiscR639 * 2, 32);
       expect(kPawPinHaloR639 * 2, 43);
-      expect(pawPinBox639().width, 34);
+      expect(pawPinBox639().width, 37);
       expect(pawPinBox639(halo: true).width, 44);
     });
   });

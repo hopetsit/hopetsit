@@ -38,7 +38,7 @@ import 'package:hopetsit/utils/ux651.dart' show MyApplication651;
 import 'package:hopetsit/views/booking/booking_agreement_screen.dart';
 import 'package:hopetsit/views/booking/widgets/booking_hub0812.dart';
 import 'package:hopetsit/views/booking/widgets/booking_hub_view0812.dart';
-import 'package:hopetsit/views/booking/widgets/booking_ui_kit.dart';
+import 'package:hopetsit/views/booking/widgets/booking667_kit.dart' show ResaLoading667;
 import 'package:hopetsit/views/booking/widgets/hub_labels664.dart';
 import 'package:hopetsit/views/booking/widgets/hub_requests664.dart';
 import 'package:hopetsit/views/booking/widgets/rdv661.dart';
@@ -353,12 +353,16 @@ void main() {
       expect(_s(b, owner: true, at: t.add(const Duration(hours: 2))).situation, Hub0812Situation.expired);
     });
 
-    test('garde de plusieurs jours : « Demain · 14 – 17 déc. », « 4 jours · Toute la journée »', () {
-      final b = _b(_raw('m', day: '2026-12-14', endDay: '2026-12-17', opensAt: '2026-12-13T23:00:00.000Z'));
+    test('garde de plusieurs jours : « Demain · 14 – 17 déc. », « 3 jours · Toute la journée »', () {
+      // 667 (Daniel, « 2 jours partout ») — le nombre de jours vient du SERVEUR.
+      final Map<String, dynamic> raw = _raw('m', day: '2026-12-14', endDay: '2026-12-17', opensAt: '2026-12-13T23:00:00.000Z');
+      expect(hubWhenLines664(_b(raw), now: _atParis(13, 12)).time, isNot(contains('jours')), reason: 'serveur muet : aucun nombre');
+      raw['pricing'] = <String, dynamic>{...(raw['pricing'] as Map<String, dynamic>? ?? const <String, dynamic>{}), 'totalDays': 3};
+      final b = _b(raw);
       final w = hubWhenLines664(b, now: _atParis(13, 12));
       expect(w.day, startsWith('Demain · 14'));
       expect(w.day, contains('17 déc'));
-      expect(w.time, '4 jours · Toute la journée');
+      expect(w.time, '3 jours · Toute la journée');
       // En cours : plus « demain », et toujours pas « passée ».
       expect(hubWhenLines664(b, now: _atParis(16, 12)).day, startsWith('14'));
       // Historique : la date entière, avec l'année.
@@ -684,7 +688,7 @@ void main() {
             expect(y('bh0812_card_ask'), inInclusiveRange(you, other));
             expect(y('suivi661_hub_offer_of1'), inInclusiveRange(you, other));
             expect(y('bh0812_card_pay'), greaterThan(other));
-            expect(find.text('En attente du paiement de Inès'), findsOneWidget);
+            expect(find.text("En attente du paiement d'Inès"), findsOneWidget);
             expect(y('resa664_sent_s1'), greaterThan(other));
             expect(y('bh0812_link_applications'), greaterThan(y('resa664_sent_s1')));
             await t.tap(find.byKey(const ValueKey<String>('bh0812_link_applications')));
@@ -783,7 +787,8 @@ void main() {
       final c = Get.find<BookingsController>();
       c.isLoading.value = true;
       await t.pump();
-      expect(find.byType(BookingLoadingList), findsNothing);
+      // 667 — le squelette des pages Réservations est désormais ResaLoading667.
+      expect(find.byType(ResaLoading667), findsNothing);
       c.isLoading.value = false;
       c.loadBookings();
       await lotdSettle(t, frames: 4);
@@ -796,7 +801,8 @@ void main() {
       expect(find.text('Pas encore de rendez-vous'), findsOneWidget);
       Get.find<BookingsController>().isLoading.value = true; // relecture en cours
       await t.pump();
-      expect(find.byType(BookingLoadingList), findsNothing);
+      // 667 — le squelette des pages Réservations est désormais ResaLoading667.
+      expect(find.byType(ResaLoading667), findsNothing);
       expect(find.text('Pas encore de rendez-vous'), findsOneWidget);
     });
     });

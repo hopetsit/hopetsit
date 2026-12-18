@@ -29,25 +29,24 @@ import '../../utils/pawmap_theme.dart';
 import '../../utils/units657.dart';
 import '../../widgets/paw_pins618.dart';
 import '../../widgets/paw_rank611.dart';
-import '../../widgets/quick_walk_button_3110.dart';
-import '../../services/open_on_prefs_3110.dart' show QuickWalkSide3110;
 import '../boost/coin_shop_screen.dart';
 import '../boost/pawspot_leaderboard_screen.dart' show PawspotLeaderboardScreen;
 import '../guest/signup_wall_sheet.dart';
 import '../profile/widgets/profile_ui_kit.dart';
-import 'widgets/paw_rail_button.dart';
 import 'widgets/pawmap_alerts613.dart';
+import 'pawmap_bars667.dart';
 import 'widgets/pawmap_buttons.dart';
+import 'widgets/pawmap_chrome667.dart';
+import 'widgets/pawmap_direct667.dart';
+import 'widgets/pawmap_line667.dart';
+import 'widgets/pawmap_live_sheet.dart' show pawLiveDurationLabel;
 import 'widgets/pawmap_discreet.dart';
-import 'widgets/pawmap_everyone607.dart';
 import 'widgets/pawmap_friends610.dart';
 import 'widgets/pawmap_help619_sections.dart';
 import 'widgets/pawmap_jewel.dart';
 import 'widgets/pawmap_pins.dart';
 import 'widgets/pawmap_rail.dart';
 import 'widgets/pawmap_ring2610.dart';
-import 'widgets/pawmap_walk_jewel.dart';
-import 'widgets/walk_premium664.dart';
 
 /// Les sections, dans l'ordre de l'écran : (id, numéro, clé du titre, icône).
 /// Le sommaire et les ancres en découlent.
@@ -90,8 +89,6 @@ class _PawMapHelpScreenState extends State<PawMapHelpScreen> {
   };
 
   // L'état montré par le bouton « Balade rapide » : en direct depuis 12 min.
-  final RxBool _on = true.obs;
-  final RxBool _off = false.obs;
   final DateTime _start = DateTime.now().subtract(const Duration(minutes: 12, seconds: 24));
 
   bool get _provider => _role == 'sitter' || _role == 'walker';
@@ -144,19 +141,17 @@ class _PawMapHelpScreenState extends State<PawMapHelpScreen> {
   Widget _pinRow(String id, Widget pin, String title, String body) =>
       _HelpRow(key: ValueKey<String>('legend_$id'), visual: pin, title: title, body: body);
 
+  /// 667 (pack « trois rôles ») — chaque outil par son dessin de la carte.
+  Widget _tool(String id, {double size = 46}) {
+    final look = kPawToolLooks667[id]!;
+    return PawIconTile667(look.icon, look.tone, size: size);
+  }
+
   Widget _railRow(String id) {
     final PawRailSpec s = pawRailSpecOf(id)!;
     return _HelpRow(
       key: ValueKey<String>('help_rail_$id'),
-      visual: PawJewel(
-        palette: kPawRailJewels[id]!.$1,
-        icon: kPawRailJewels[id]!.$2,
-        label: s.label,
-        onTap: () {},
-        child: id == 'pawpoints'
-            ? Image.asset('assets/images/plush607_teddy.png', width: 27.w, height: 27.w)
-            : null,
-      ),
+      visual: _tool(id),
       title: s.label,
       body: s.help,
     );
@@ -166,32 +161,48 @@ class _PawMapHelpScreenState extends State<PawMapHelpScreen> {
   /// la barre.
   Widget _capsuleRow(String id, Widget button, String title, String body) => _HelpRow(
     key: ValueKey<String>('help_capsule_$id'),
-    visual: HelpBarGlass667(child: button),
+    visual: button,
     title: title,
     body: body,
   );
 
-  Widget _topRow(String id, IconData icon, String title, String body) => _HelpRow(
-    key: ValueKey<String>('help_top_$id'),
-    visual: PawRoleButton2610(role: _role, icon: icon, label: title, onTap: () {}),
-    title: title,
-    body: body,
-  );
-
-  Widget _walk(bool live) => Column(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      PawWalkJewel(
-        label: 'pawmap590_walk'.tr,
-        live: live,
-        minutes: live ? 12 : null,
-        second: live ? 24 : null,
-        size: 46,
-        onTap: () {},
+  Widget _topRow(String id, String icon, String title, String body) {
+    final bool dark = PawMapTheme.isDark(context);
+    final PawRole667 r = PawRole667.of(_role);
+    final bool main = id == 'search';
+    return _HelpRow(
+      key: ValueKey<String>('help_top_$id'),
+      visual: Container(
+        width: 46,
+        height: 46,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: main ? r.wash(dark) : PawChrome667.paper(dark),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: main ? r.wash(dark) : PawChrome667.line(dark)),
+        ),
+        child: PawLineIcon667(icon, color: main ? r.accent(dark) : PawChrome667.ink(dark), size: 24),
       ),
-      const SizedBox(height: 4),
-      WalkStatusPill664(on: live, text: (live ? 'pawmap590_walk_live' : 'pawmap590_walk').tr),
-    ],
+      title: title,
+      body: body,
+    );
+  }
+
+  /// La VRAIE barre Direct de la carte : à l'arrêt, ou en balade depuis 12 min.
+  Widget _bar(bool live) => SizedBox(
+    width: 330,
+    child: PawMapDirectBar667(
+      dark: PawMapTheme.isDark(context),
+      height: 64,
+      onBody: () {},
+      onAction: () {},
+      view: pawDirectState667(
+        role: _role,
+        now: _start.add(const Duration(minutes: 12)),
+        mine: live,
+        duration: pawLiveDurationLabel(_start, _start.add(const Duration(minutes: 12))),
+      ).view,
+    ),
   );
 
   // ── 1. Les gens ──────────────────────────────────────────────────────────
@@ -271,11 +282,16 @@ class _PawMapHelpScreenState extends State<PawMapHelpScreen> {
         'h667_follow_t'.tr,
         'h667_follow_b'.tr,
       ),
-      // La coche n'est plus sur le rond depuis la carte v2 (kPawPinVerified639) :
-      // elle se lit sur la fiche, avec la même icône.
+      _pinRow(
+        'pawspot_active',
+        HelpPin.member(PawPinSpec639(roles: const ['sitter'], halo: PawHalo639.pawSpot)),
+        'PawSpot',
+        'pm667_help_ring_b'.tr,
+      ),
+      // 667 — la coche bleue est de retour SUR le rond (pack « trois rôles »).
       _pinRow(
         'verified',
-        Icon(Icons.verified_rounded, size: helpW(32), color: PawPin639.verified),
+        HelpPin.member(PawPinSpec639(roles: const ['sitter'], verified: true)),
         'help609_verified_title'.tr,
         'h667_verif_b'.tr,
       ),
@@ -319,7 +335,7 @@ class _PawMapHelpScreenState extends State<PawMapHelpScreen> {
       _Scene(
         key: const ValueKey<String>('help667_walk'),
         accent: _accent,
-        visual: PawHelpMapStrip667(children: [_walk(false), _walk(true)]),
+        visual: PawHelpMapStrip667(children: [_bar(false), _bar(true)]),
         title: 'pawmap590_walk'.tr,
         body: 'h667_walk_b'.tr,
       ),
@@ -346,19 +362,14 @@ class _PawMapHelpScreenState extends State<PawMapHelpScreen> {
       SizedBox(height: 4.h),
       _HelpRow(
         key: const ValueKey<String>('help667_quick'),
-        visual: SizedBox(
-          width: kQuickWalkSize3110 + 2 * kQuickWalkHalo0311,
-          height: kQuickWalkSize3110 + 2 * kQuickWalkHalo0311,
-          child: QuickWalkButton3110(
-            broadcasting: _on,
-            confirmed: _on,
-            elsewhere: _off,
-            visible: _on,
-            startedAt: Rxn<DateTime>(_start),
-            side: QuickWalkSide3110.right.obs,
-            now: DateTime.now,
-            onTapOverride: () async {},
-          ),
+        visual: Container(
+          height: 46,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+              color: PawChrome667.start, borderRadius: BorderRadius.circular(16)),
+          child: Text('pm667_bar_walk'.tr,
+              style: PawChrome667.title(false, 14, color: Colors.white)),
         ),
         title: 'pamc3110_qw_title'.tr,
         body: 'h667_quick_b'.tr,
@@ -371,7 +382,6 @@ class _PawMapHelpScreenState extends State<PawMapHelpScreen> {
   // ── 3. Les boutons ───────────────────────────────────────────────────────
 
   List<Widget> _buttons() {
-    final Color roleTint = PawMapLegend.roleColor(_role);
     Widget zone(HelpWhere w, String title) => Padding(
       padding: EdgeInsets.only(top: 14.h, bottom: 4.h),
       child: Row(
@@ -388,86 +398,68 @@ class _PawMapHelpScreenState extends State<PawMapHelpScreen> {
       for (final s in kPawRailSpecs) _railRow(s.id),
       zone(HelpWhere.right, 'h667_act_right'.tr),
       _capsuleRow(
-        'locate',
-        PawCapsuleButton(icon: Icons.my_location_rounded, label: '', tint: roleTint, onTap: () {}),
-        'help587_t_locate'.tr,
-        'h667_locate_b'.tr,
+        'layers',
+        _tool('layers'),
+        pawRightSpecOf667('layers')!.label,
+        pawRightSpecOf667('layers')!.help,
+      ),
+      _capsuleRow(
+        'satellite',
+        _tool('satellite'),
+        pawCapsuleSlotOf('satellite')!.label,
+        pawCapsuleSlotOf('satellite')!.help,
       ),
       _capsuleRow(
         'zoom',
         Row(
           mainAxisSize: MainAxisSize.min,
-          children: [
-            PawCapsuleButton(icon: Icons.add_rounded, label: '', tint: roleTint, onTap: () {}),
-            PawCapsuleButton(icon: Icons.remove_rounded, label: '', tint: roleTint, onTap: () {}),
-          ],
+          children: [_tool('zoom_in', size: 40), const SizedBox(width: 6), _tool('zoom_out', size: 40)],
         ),
         'help587_t_zoom'.tr,
         'h667_zoom_b'.tr,
       ),
-      _capsuleRow(
-        'satellite',
-        PawCapsuleButton(
-          icon: Icons.satellite_alt_rounded,
-          label: '',
-          secondary: true,
-          tint: AppColors.primaryColor,
-          onTap: () {},
-        ),
-        pawCapsuleSlotOf('satellite')!.label,
-        pawCapsuleSlotOf('satellite')!.help,
-      ),
+      _capsuleRow('feed', _tool('feed'), kPawFeedSpec.label, kPawFeedSpec.help),
+      _capsuleRow('balade', _tool('balade'), 'pawmap590_walk'.tr, 'h667_walk_short'.tr),
+      _capsuleRow('eye', _tool('eye'), eye.label, eye.help),
       _capsuleRow(
         'everyone',
-        PawEveryoneButton(shown: true, onTap: () {}),
+        _tool('everyone'),
         pawCapsuleSlotOf('everyone')!.label,
         'h667_everyone_b'.tr,
       ),
+      zone(HelpWhere.options, 'h667_act_low'.tr),
       _capsuleRow(
-        'feed',
-        PawJewel(
-          palette: kJewelFeed,
-          icon: PawSymbols.feed,
-          label: '',
-          badge: const PawJewelDot(),
-          onTap: () {},
-        ),
-        kPawFeedSpec.label,
-        kPawFeedSpec.help,
+        'locate',
+        PawMapLocate667(dark: PawMapTheme.isDark(context), role: _role, onTap: () {}),
+        'help587_t_locate'.tr,
+        'h667_locate_b'.tr,
       ),
-      _capsuleRow('balade', _walk(false), 'pawmap590_walk'.tr, 'h667_walk_short'.tr),
-      _capsuleRow('eye', PawCapsuleEyeButton(state: 'all', onTap: () {}), eye.label, eye.help),
+      _capsuleRow(
+        'spots_pill',
+        PawMapSpotsPill667(dark: PawMapTheme.isDark(context), onTap: () {}),
+        'PawSpots',
+        'pm667_help_spots_b'.tr,
+      ),
       if (_provider)
         _capsuleRow(
           'requests',
-          PawCapsuleRoleAction(
-            kind: PawRoleActionKind.requests,
-            live: false,
-            showLabel: true,
-            count: 3,
-            color: roleTint,
-            onTap: () {},
-          ),
-          'pawmap589_requests'.tr,
+          PawMapRolePill667(
+              role: _role, dark: PawMapTheme.isDark(context), count: 3, onTap: () {}),
+          PawMapRolePill667.labelOf(_role),
           'h667_requests_b'.tr,
         )
       else
         _capsuleRow(
           'publish',
-          PawCapsuleRoleAction(
-            kind: PawRoleActionKind.publish,
-            live: false,
-            showLabel: true,
-            onTap: () {},
-          ),
+          PawMapRolePill667(role: _role, dark: PawMapTheme.isDark(context), onTap: () {}),
           'pawmap586_publish_short'.tr,
           'pawmap586_publish_help'.tr,
         ),
       zone(HelpWhere.top, 'h667_act_top'.tr),
-      _topRow('legend', PawSymbols.help, 'help589_t_legendbtn'.tr, 'h667_help_b'.tr),
-      _topRow('search', PawSymbols.search, 'help610_search_t'.tr, 'h667_search_b'.tr),
-      _topRow('refresh', PawSymbols.refresh, 'help589_t_refresh'.tr, 'h667_refresh_b'.tr),
-      _topRow('options', PawSymbols.settings, 'pawmap589_options'.tr, 'h667_options_b'.tr),
+      _topRow('legend', PawLine667.help, 'help589_t_legendbtn'.tr, 'h667_help_b'.tr),
+      _topRow('search', PawLine667.search, 'help610_search_t'.tr, 'h667_search_b'.tr),
+      _topRow('refresh', PawLine667.refresh, 'help589_t_refresh'.tr, 'h667_refresh_b'.tr),
+      _topRow('options', PawLine667.settings, 'pawmap589_options'.tr, 'h667_options_b'.tr),
       zone(HelpWhere.options, 'h667_act_opt'.tr),
       _HelpRow(
         key: const ValueKey<String>('help_x_friends'),
@@ -500,18 +492,23 @@ class _PawMapHelpScreenState extends State<PawMapHelpScreen> {
       ),
       _HelpRow(
         key: const ValueKey<String>('help_x_custom'),
-        visual: PawRailEditButton(onTap: () {}),
+        visual: const PawIconTile667(PawLine667.more, PawTone667.orange, size: 46),
         title: 'pawmap_rail_customize'.tr,
         body: 'h667_custom_b'.tr,
       ),
       _HelpRow(
         key: const ValueKey<String>('help_x_bars'),
-        visual: PawBarCollapseTab(
-          left: false,
-          collapsed: false,
-          tint: roleTint,
-          role: _role,
-          onTap: () {},
+        visual: Container(
+          width: 46,
+          height: 42,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+              color: PawRole667.of(_role).wash(PawMapTheme.isDark(context)),
+              borderRadius: BorderRadius.circular(21)),
+          child: PawLineIcon667(PawLine667.chevronRight,
+              color: PawRole667.of(_role).accent(PawMapTheme.isDark(context)),
+              size: 20,
+              stroke: 2.6),
         ),
         title: 'h667_bars_t'.tr,
         body: 'h667_bars_b'.tr,
@@ -521,7 +518,7 @@ class _PawMapHelpScreenState extends State<PawMapHelpScreen> {
         visual: Opacity(
           // L'opacité même de la carte pendant un geste (`_fading`).
           opacity: 0.45,
-          child: PawJewel(palette: kJewelChat, icon: PawSymbols.chat, label: '', onTap: () {}),
+          child: _tool('chat'),
         ),
         title: 'h667_fade_t'.tr,
         body: 'pawmap586_help_fade'.tr,
@@ -700,12 +697,7 @@ class _PawMapHelpScreenState extends State<PawMapHelpScreen> {
         [
           _HelpRow(
             key: const ValueKey<String>('help607_pioneer'),
-            visual: PawJewel(
-              palette: pawJewelForRole(_role),
-              icon: Icons.flag_rounded,
-              label: '',
-              onTap: () {},
-            ),
+            visual: const PawIconTile667(PawLine667.flag, PawTone667.gold, size: 46),
             title: 'help607_pioneer_badge'.tr,
             body: 'h667_pioneer_b'.tr,
           ),
@@ -740,38 +732,47 @@ class _PawMapHelpScreenState extends State<PawMapHelpScreen> {
             key: const ValueKey<String>('pawmap_help_body'),
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              PawHelpHero619(
-                steps: [
-                  (
-                    HelpPin.member(PawPinSpec639(roles: [_provider ? 'owner' : 'sitter'])),
-                    'h667_st1'.tr,
-                  ),
-                  (
-                    HelpStill(
-                      child: PawWalkJewel(
-                        label: '',
-                        live: true,
-                        minutes: 12,
-                        second: 24,
-                        onTap: () {},
-                      ),
+              PawHero667(
+                key: const ValueKey<String>('help667_hero'),
+                title: pawRoleName667(_role),
+                sub: 'pm667_help_hero_$_role'.tr,
+                ink: Colors.white,
+                color: PawRole667.of(_role).main,
+              ),
+              const SizedBox(height: 12),
+              _HelpFold667(
+                key: const ValueKey<String>('help667_marks'),
+                accent: _accent,
+                title: 'pm667_help_marks_t'.tr,
+                body: 'pm667_help_marks_b'.tr,
+                open: true,
+                children: [
+                  for (final (visual, text) in [
+                    (
+                      HelpPin.member(PawPinSpec639(roles: [_provider ? 'owner' : 'sitter'])),
+                      'h667_st1'.tr,
                     ),
-                    'h667_st2'.tr,
-                  ),
-                  (
-                    HelpStill(
-                      child: PawJewel(
-                        palette: kPawRailJewels['report']!.$1,
-                        icon: kPawRailJewels['report']!.$2,
-                        label: '',
-                        onTap: () {},
-                      ),
-                    ),
-                    'h667_st3'.tr,
-                  ),
+                    (_tool('balade', size: 42), 'h667_st2'.tr),
+                    (_tool('report', size: 42), 'h667_st3'.tr),
+                  ])
+                    _HelpRow(visual: visual, title: '', body: text),
                 ],
               ),
-              SizedBox(height: 12.h),
+              _HelpFold667(
+                key: const ValueKey<String>('help667_symbols'),
+                accent: _accent,
+                title: 'pm667_help_symbols_t'.tr,
+                body: 'pm667_help_symbols_b'.tr,
+              ),
+              _HelpFold667(
+                key: const ValueKey<String>('help667_ride'),
+                accent: _accent,
+                title: 'pm667_help_ride_t'.tr,
+                body: 'pm667_help_ride_$_role'.tr,
+              ),
+              const SizedBox(height: 14),
+              Text('pm667_help_all_t'.tr, style: helpTitleStyle(context, size: 17)),
+              const SizedBox(height: 10),
               _HelpToc(
                 key: const ValueKey<String>('help_toc'),
                 accent: _accent,
@@ -795,7 +796,7 @@ class _PawMapHelpScreenState extends State<PawMapHelpScreen> {
       ),
       bottom: PawSignatureButton(
         key: const ValueKey<String>('pawmap_help_see_map'),
-        label: 'pawmap_help_see_map'.tr,
+        label: (widget.fromMap ? 'pm667_help_back' : 'pawmap_help_see_map').tr,
         icon: Icons.map_rounded,
         color: _accent,
         onTap: _seeMap,
@@ -805,6 +806,70 @@ class _PawMapHelpScreenState extends State<PawMapHelpScreen> {
 }
 
 // ── Briques de mise en page ────────────────────────────────────────────────
+
+/// 667 (pack « trois rôles », vue Aide) — un volet : titre, flèche, texte.
+class _HelpFold667 extends StatefulWidget {
+  const _HelpFold667({
+    super.key,
+    required this.accent,
+    required this.title,
+    required this.body,
+    this.children = const <Widget>[],
+    this.open = false,
+  });
+  final Color accent;
+  final String title;
+  final String body;
+  final List<Widget> children;
+  final bool open;
+
+  @override
+  State<_HelpFold667> createState() => _HelpFold667State();
+}
+
+class _HelpFold667State extends State<_HelpFold667> {
+  late bool _open = widget.open;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      // Mêmes cartes que le reste de la page (teinte du profil, clair / sombre).
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+        decoration: helpCardDecoration(context, widget.accent),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            PawTap667(
+              label: widget.title,
+              toggled: _open,
+              onTap: () => setState(() => _open = !_open),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 46),
+                child: Row(children: [
+                  Expanded(
+                    child: Text(widget.title, style: helpTitleStyle(context, size: 15.5)),
+                  ),
+                  PawLineIcon667(_open ? PawLine667.minus : PawLine667.plus,
+                      color: AppColors.accentOn(context, widget.accent), size: 20),
+                ]),
+              ),
+            ),
+            if (_open) ...[
+              Text(helpText(widget.body),
+                  style: helpBodyStyle(context, size: 13.5)),
+              const SizedBox(height: 6),
+              ...widget.children,
+              const SizedBox(height: 6),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 /// Une section : pastille au dégradé du profil (numéro dessus), titre, une
 /// phrase, puis le contenu.
@@ -940,8 +1005,10 @@ class _HelpRow extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: helpTitleStyle(context)),
-              SizedBox(height: 2.h),
+              if (title.isNotEmpty) ...[
+                Text(title, style: helpTitleStyle(context)),
+                SizedBox(height: 2.h),
+              ],
               Text(helpText(body), style: helpBodyStyle(context)),
             ],
           ),

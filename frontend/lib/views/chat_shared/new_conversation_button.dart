@@ -11,9 +11,9 @@ import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/chat_shared/chat667_kit.dart';
 import 'package:hopetsit/views/chat_shared/chat_theme.dart';
-import 'package:hopetsit/widgets/app_text.dart';
-import 'package:hopetsit/utils/app_colors.dart';
 
 class NewConversationButton extends StatelessWidget {
   const NewConversationButton({
@@ -43,6 +43,8 @@ class NewConversationButton extends StatelessWidget {
   }
 
   Widget _button(BuildContext context, bool isExpanded) {
+    // 667 — pilule en dégradé 135° du rôle, ombre douce teintée (comme le
+    // bouton « Publier une demande » des accueils v2), plus de liseré blanc.
     final accent = theme.accent;
     final inner = size - 2 * _ring;
     final radius = BorderRadius.circular(size / 2);
@@ -52,28 +54,9 @@ class NewConversationButton extends StatelessWidget {
       child: Container(
         height: size,
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: AppColors.gradientFor(accent).colors,
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
+          gradient: theme.sentGradient,
           borderRadius: radius,
-          border: Border.all(
-            color: Colors.white.withValues(alpha: 0.92),
-            width: _ring,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: accent.withValues(alpha: 0.38),
-              blurRadius: 18,
-              offset: const Offset(0, 8),
-            ),
-            BoxShadow(
-              color: AppColors.shadow(0.08),
-              blurRadius: 4,
-              offset: const Offset(0, 1),
-            ),
-          ],
+          boxShadow: D667.buttonShadow(context, accent),
         ),
         child: Material(
           color: Colors.transparent,
@@ -102,15 +85,14 @@ class NewConversationButton extends StatelessWidget {
                   ),
                   if (isExpanded)
                     Padding(
-                      padding: const EdgeInsets.only(right: 20),
+                      padding: const EdgeInsets.only(right: 22),
                       child: ConstrainedBox(
                         constraints: BoxConstraints(maxWidth: 190.w),
-                        child: OneLine657(child: PoppinsText(
-                          text: 'chat_new_conversation_btn'.tr,
-                          fontSize: 14.sp,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
+                        child: OneLine657(child: Text(
+                          'chat_new_conversation_btn'.tr,
                           maxLines: 1,
+                          softWrap: false,
+                          style: pop667(size: 16, weight: FontWeight.w600, color: Colors.white, height: 1.2, letterSpacing: 0),
                         )),
                       ),
                     ),
@@ -124,8 +106,6 @@ class NewConversationButton extends StatelessWidget {
   }
 }
 
-/// v566 — état vide de la liste : grand bouton centré « Démarrer une
-/// conversation » (même langage visuel que le bouton flottant).
 class StartConversationButton extends StatelessWidget {
   const StartConversationButton({
     super.key,
@@ -140,30 +120,18 @@ class StartConversationButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 667 — bouton principal des maquettes : pilule de 54 en dégradé du rôle,
+    // ombre douce teintée, Poppins blanc.
     final accent = theme.accent;
-    final radius = BorderRadius.circular(29);
+    final radius = BorderRadius.circular(D667.hPrimary / 2);
     return ConstrainedBox(
-      constraints: BoxConstraints(maxWidth: 340.w, minHeight: 58),
+      constraints: BoxConstraints(maxWidth: 340.w, minHeight: D667.hPrimary),
       child: Container(
         width: double.infinity,
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: AppColors.gradientFor(accent).colors,
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
+          gradient: theme.sentGradient,
           borderRadius: radius,
-          border: Border.all(
-            color: Colors.white.withValues(alpha: 0.92),
-            width: 1.5,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: accent.withValues(alpha: 0.35),
-              blurRadius: 20,
-              offset: const Offset(0, 10),
-            ),
-          ],
+          boxShadow: D667.buttonShadow(context, accent),
         ),
         child: Material(
           color: Colors.transparent,
@@ -175,20 +143,19 @@ class StartConversationButton extends StatelessWidget {
               onTap();
             },
             child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 22.w, vertical: 16),
+              padding: EdgeInsets.symmetric(horizontal: 22.w, vertical: 15),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   const Icon(Icons.maps_ugc_rounded,
-                      color: Colors.white, size: 24),
+                      color: Colors.white, size: 22),
                   SizedBox(width: 10.w),
                   Flexible(
-                    child: OneLine657(child: PoppinsText(
-                      text: label,
-                      fontSize: 15.sp,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
+                    child: OneLine657(child: Text(
+                      label,
                       maxLines: 1,
+                      softWrap: false,
+                      style: pop667(size: 17, weight: FontWeight.w600, color: Colors.white, height: 1.2, letterSpacing: 0),
                     )),
                   ),
                 ],

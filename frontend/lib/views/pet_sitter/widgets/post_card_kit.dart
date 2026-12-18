@@ -11,6 +11,8 @@
 //  • accessibilité : toute cible tactile fait au moins 44 px.
 import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/ui661.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/shared/widgets/home667_kit.dart' show infoFill667;
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -113,55 +115,41 @@ class PostBullet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 667 — ligne des maquettes : case d'icône teintée, libellé discret à
+    // gauche, valeur à droite (elle passe à la ligne, jamais coupée).
+    final Widget tile = Container(
+      width: 36,
+      height: 36,
+      decoration: BoxDecoration(
+        color: D667.tint(context, accent),
+        borderRadius: BorderRadius.circular(squared ? 12 : 18),
+      ),
+      child: Icon(icon, size: 18, color: D667.accent(context, accent)),
+    );
+    final TextStyle v = T661.bodyStrong(context, color: valueColor ?? D667.ink(context)).copyWith(fontSize: 14.5);
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: 5.h),
+      padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
-        // 656 — sans libellé, une seule ligne : centrée sur l'icône.
-        crossAxisAlignment:
-            label.isEmpty ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Container(
-            width: 28.w,
-            height: 28.w,
-            // 661 (PAM, 2e passe) — pastille neutre chaude, icône discrète.
-            decoration: squared
-                ? BoxDecoration(
-                    color: U661.quiet(context),
-                    borderRadius: BorderRadius.circular(9.r),
-                  )
-                : BoxDecoration(
-                    color: U661.quiet(context),
-                    shape: BoxShape.circle,
-                  ),
-            child: Icon(icon, size: 15.sp, color: U661.muted(context)),
-          ),
-          SizedBox(width: 10.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // 656 — puce sans libellé (l'heure : « à 8 h ») : pas de ligne
-                // vide au-dessus de la valeur.
-                if (label.isNotEmpty) ...[
-                  OneLine657(child: InterText(
-                    text: label,
-                    fontSize: 10.5.sp,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.textSecondary(context),
-                    maxLines: 1,
-                  )),
-                  SizedBox(height: 1.h),
-                ],
-                InterText(
-                  text: value,
-                  fontSize: 12.5.sp,
-                  fontWeight: FontWeight.w700,
-                  color: valueColor ?? AppColors.textPrimary(context),
-                  maxLines: 3,
-                ),
-              ],
+          tile,
+          const SizedBox(width: 12),
+          if (label.isEmpty)
+            // 656 — puce sans libellé (l'heure : « à 8 h ») : la valeur seule.
+            Expanded(child: Text(value, maxLines: 3, style: v))
+          else ...[
+            Flexible(
+              flex: 4,
+              child: OneLine657(
+                child: Text(label, maxLines: 1, style: T661.secondary(context).copyWith(color: D667.soft(context))),
+              ),
             ),
-          ),
+            const SizedBox(width: 10),
+            Expanded(
+              flex: 6,
+              child: Text(value, maxLines: 3, textAlign: TextAlign.end, style: v),
+            ),
+          ],
         ],
       ),
     );
@@ -270,39 +258,36 @@ class PostIconAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = isActive ? color : AppColors.textSecondary(context);
-    final n = count ?? 0;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Tooltip(
-          message: tooltip,
-          child: Material(
-            color: isActive
-                ? AppColors.softTint(color, 0.10)
-                : Colors.transparent,
-            shape: const CircleBorder(),
-            child: InkWell(
-              onTap: onTap,
-              customBorder: const CircleBorder(),
-              child: SizedBox(
-                width: PostCardKit.tapTarget.w,
-                height: PostCardKit.tapTarget.w,
-                child: Icon(icon, size: 21.sp, color: fg),
+    // 667 — pilule pâle (« ♥ 8 », partager), zone d'appui ≥ 44.
+    final Color fg = isActive ? D667.accent(context, color) : D667.onTint(context, color);
+    final int n = count ?? 0;
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: D667.tint(context, color),
+        borderRadius: BorderRadius.circular(22),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(22),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minWidth: PostCardKit.tapTarget.w, minHeight: PostCardKit.tapTarget.w),
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: n > 0 ? 12 : 8),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, size: 20, color: fg),
+                  if (n > 0) ...[
+                    const SizedBox(width: 6),
+                    Text('$n', style: T661.bodyStrong(context, color: fg).copyWith(fontSize: 14, fontWeight: FontWeight.w700)),
+                  ],
+                ],
               ),
             ),
           ),
         ),
-        if (n > 0) ...[
-          SizedBox(width: 2.w),
-          InterText(
-            text: '$n',
-            fontSize: 12.sp,
-            fontWeight: FontWeight.w700,
-            color: fg,
-          ),
-        ],
-      ],
+      ),
     );
   }
 }
@@ -346,79 +331,33 @@ class PostPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final disabled = onTap == null;
-    final Color bg;
-    final Color fg;
-    final Color border;
+    // 667 — pilules du kit : plein (dégradé du rôle), pâle (déjà fait), et
+    // « indisponible » en crème, texte discret (jamais gris).
+    final double h = dense ? 40 : PostCardKit.tapTarget.w;
     switch (style) {
       case PostPillStyle.filled:
-        bg = disabled && !isLoading ? color.withValues(alpha: 0.45) : color;
-        fg = Colors.white;
-        border = Colors.transparent;
-        break;
+        return Primary661(
+          label: label,
+          icon: icon,
+          accent: color,
+          height: h,
+          fontSize: 14.5,
+          loading: isLoading,
+          onTap: onTap,
+        );
       case PostPillStyle.outlined:
-        bg = color.withValues(alpha: 0.06);
-        fg = color;
-        border = color.withValues(alpha: 0.55);
-        break;
+        return Secondary661(label: label, icon: icon, accent: color, height: h, loading: isLoading, onTap: onTap);
       case PostPillStyle.ghost:
-        // Audit mode sombre — le gris clair à 35 % formait une pilule claire
-        // sur la carte sombre, et son libellé gris s'y perdait.
-        bg = Theme.of(context).brightness == Brightness.dark
-            ? Colors.white.withValues(alpha: 0.08)
-            : AppColors.grey300Color.withValues(alpha: 0.35);
-        fg = AppColors.textTertiary(context);
-        border = Colors.transparent;
-        break;
+        return Secondary661(
+          label: label,
+          icon: icon,
+          accent: color,
+          height: h,
+          background: D667.quiet(context),
+          color: D667.soft(context),
+          onTap: onTap,
+        );
     }
-
-    return Material(
-      color: bg,
-      borderRadius: BorderRadius.circular(PostCardKit.pillRadius.r),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(PostCardKit.pillRadius.r),
-        child: Container(
-          constraints: BoxConstraints(
-            minHeight: (dense ? 40 : PostCardKit.tapTarget).w,
-          ),
-          padding: EdgeInsets.symmetric(horizontal: dense ? 14.w : 16.w),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(PostCardKit.pillRadius.r),
-            border: Border.all(color: border, width: 1.4),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (isLoading) ...[
-                SizedBox(
-                  width: 15.w,
-                  height: 15.w,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    valueColor: AlwaysStoppedAnimation<Color>(fg),
-                  ),
-                ),
-                SizedBox(width: 8.w),
-              ] else if (icon != null) ...[
-                Icon(icon, size: 17.sp, color: fg),
-                SizedBox(width: 7.w),
-              ],
-              Flexible(
-                child: OneLine657(child: InterText(
-                  text: label,
-                  fontSize: 13.sp,
-                  fontWeight: FontWeight.w700,
-                  color: fg,
-                  maxLines: 1,
-                )),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
   }
 }
 
@@ -439,47 +378,11 @@ class PostSecondaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final disabled = onTap == null;
-    final fg = disabled ? AppColors.textTertiary(context) : color;
-    return Material(
-      color: disabled
-          ? AppColors.softTint(AppColors.grey300Color, 0.18)
-          : AppColors.paleTint(color).withValues(alpha: 0.06),
-      borderRadius: BorderRadius.circular(PostCardKit.pillRadius.r),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(PostCardKit.pillRadius.r),
-        child: Container(
-          constraints: BoxConstraints(minHeight: PostCardKit.tapTarget.w),
-          padding: EdgeInsets.symmetric(horizontal: 14.w),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(PostCardKit.pillRadius.r),
-            border: Border.all(
-              color: disabled
-                  ? AppColors.grey300Color
-                  : color.withValues(alpha: 0.30),
-              width: 1.2,
-            ),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 16.sp, color: fg),
-              SizedBox(width: 7.w),
-              Flexible(
-                child: OneLine657(child: InterText(
-                  text: label,
-                  fontSize: 12.5.sp,
-                  fontWeight: FontWeight.w600,
-                  color: fg,
-                  maxLines: 1,
-                )),
-              ),
-            ],
-          ),
-        ),
-      ),
+    // 667 — pilule pâle du rôle (« Modifier l'annonce », « Écrire à Camille ») ;
+    // inactive : la même, atténuée.
+    return Opacity(
+      opacity: onTap == null ? 0.55 : 1,
+      child: Secondary661(label: label, icon: icon, accent: color, height: 46, onTap: onTap),
     );
   }
 }
@@ -554,16 +457,13 @@ class PostBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasTitle = (title ?? '').trim().isNotEmpty;
+    // 667 — encart crème sans contour (« La demande », « L'essentiel »).
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.fromLTRB(14.w, 12.h, 14.w, 12.h),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       decoration: BoxDecoration(
-        // 661 (PAM, 2e passe) — bloc du kit : fond neutre chaud, filet fin.
-        color: background ?? U661.quiet(context).withValues(alpha: 0.6),
-        borderRadius: BorderRadius.circular(PostCardKit.blockRadius.r),
-        border: Border.all(
-          color: borderColor ?? U661.line(context),
-        ),
+        color: background ?? infoFill667(context, accent),
+        borderRadius: BorderRadius.circular(D667.rInfo),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -572,22 +472,16 @@ class PostBlock extends StatelessWidget {
             Row(
               children: [
                 if (titleIcon != null) ...[
-                  Icon(titleIcon, size: 15.sp, color: U661.muted(context)),
-                  SizedBox(width: 7.w),
+                  Icon(titleIcon, size: 16, color: D667.accent(context, accent)),
+                  const SizedBox(width: 7),
                 ],
                 Expanded(
-                  child: OneLine657(child: InterText(
-                    text: title!,
-                    fontSize: 12.sp,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary(context),
-                    maxLines: 1,
-                  )),
+                  child: OneLine657(child: Text(title!, maxLines: 1, style: T661.bodyStrong(context).copyWith(fontSize: 14))),
                 ),
                 if (trailing != null) trailing!,
               ],
             ),
-            SizedBox(height: 8.h),
+            const SizedBox(height: 6),
           ],
           child,
         ],

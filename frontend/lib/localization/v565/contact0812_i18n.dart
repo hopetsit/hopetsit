@@ -89,7 +89,7 @@ const Map<String, Map<String, String>> contact0812I18n = <String, Map<String, St
     'c0812_st_bpay_provider': 'Accepted · {name} still needs to pay',
     'c0812_st_bpaid': 'Booking paid · it\'s confirmed',
     'c0812_st_bdone': 'Service completed',
-    'c0812_st_bclosed': 'Booking cancelled',
+    'c0812_st_bclosed': 'Booking canceled',
     'c0812_dates_tbd': 'Dates to be set',
     'c0812_and': '{a} and {b}',
     'c0812_others': 'Other requests between you: {n}',

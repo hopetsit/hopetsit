@@ -18,6 +18,7 @@
 //   • les boîtes d'attributs défilaient horizontalement dans une carte déjà
 //     dans une liste verticale (et débordaient en allemand) → `Wrap`.
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:hopetsit/utils/units657.dart';
 import 'package:hopetsit/widgets/net_image620.dart';
 import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
@@ -253,7 +254,7 @@ class _PetSitterApplicationCardState extends State<PetSitterApplicationCard> {
 
           // v18.5 — #20 : carte prix mise en avant — le provider voit
           // combien l'owner paie ET combien il touchera net avant d'accepter.
-          if (application.totalPrice != null && application.totalPrice! > 0) ...[
+          if (application.totalPrice != null && application.totalPrice! > 0 && application.netPayout != null) ...[
             SizedBox(height: 10.h),
             _buildPriceBreakdownCard(context),
           ],
@@ -394,9 +395,9 @@ class _PetSitterApplicationCardState extends State<PetSitterApplicationCard> {
     // verticale : les 3 boîtes tiennent sur 2 lignes en allemand / polonais.
     final chips = <Widget>[
       if (_hasValue(application.weight))
-        _attributeChip(context, 'sitter_pet_weight'.tr, application.weight),
+        _attributeChip(context, 'sitter_pet_weight'.tr, Units657.petValue(application.weight, isWeight: true)),
       if (_hasValue(application.height))
-        _attributeChip(context, 'sitter_pet_height'.tr, application.height),
+        _attributeChip(context, 'sitter_pet_height'.tr, Units657.petValue(application.height, isWeight: false)),
       if (_hasValue(application.color))
         _attributeChip(context, 'sitter_pet_color'.tr, application.color),
     ];
@@ -522,7 +523,8 @@ class _PetSitterApplicationCardState extends State<PetSitterApplicationCard> {
   /// taux affiché reflète 20 % (ou 15 % pour un prestataire Top).
   Widget _buildPriceBreakdownCard(BuildContext context) {
     final total = application.totalPrice ?? 0;
-    final net = application.netPayout ?? (total * 0.8);
+    // 667 (BOB) — le net du serveur ou rien (appelé seulement s'il existe).
+    final net = application.netPayout ?? 0;
     final commission = (total - net).clamp(0, double.infinity).toDouble();
     // Taux réel = commission / net (≈ 20 % ou 15 % Top). Net = base prestataire.
     final ratePct = net > 0 ? (commission / net * 100).round() : 20;

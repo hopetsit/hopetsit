@@ -13,6 +13,7 @@
 // générique clair. Fonction PURE et testable — aucun `.tr` ici, seulement le
 // choix de la clé.
 import 'package:hopetsit/data/network/api_exception.dart';
+import 'package:get/get.dart';
 
 /// Codes serveur connus → clé i18n.
 const Map<String, String> _kByCode = <String, String>{
@@ -35,6 +36,13 @@ const Map<String, String> _kByCode = <String, String>{
   // (utils/apply_distance617.tooFarText663). L'ancienne clé `bob617_err_too_far` (« … à moins de 100 km ») ne sert plus.
   'TOO_FAR': 'pm663_too_far_plain',
   'CURRENCY_MISMATCH': 'bob617_err_currency',
+  // 667 (BOB) — serveur de paiement du 17/12 et avis.
+  'PAYMENT_PROCESSING': 'pay667_check_body',
+  'PAYMENT_IN_PROGRESS': 'pay667_in_progress',
+  'PAYMENT_STATUS_UNKNOWN': 'pay667_unknown',
+  'PAYMENT_ALREADY_SUCCEEDED': 'pay667_already',
+  'ACTION_BUSY': 'pay667_busy',
+  'REVIEW_TOO_EARLY': 'rev667_early',
   'DUPLICATE_REQUEST': 'bob617_err_duplicate',
   // 646 (PAM, 25/11/2026) — refus « il manque ton tarif » : avant, la phrase
   // anglaise du serveur s'affichait telle quelle. Chaque clé dit quoi faire et
@@ -223,4 +231,89 @@ bool isBadCredentials656(Object error) {
   final details = error.details;
   if (details is Map && details['status'] != null) return false;
   return true;
+}
+
+// ── 667 (ZOE, vu par PAM : « Request failed (500) » à l'écran) ─────────────
+// Un texte d'erreur peut arriver BRUT jusqu'à l'écran par deux chemins
+// communs : le bandeau (`CustomSnackbar`, ~700 appels) et les états d'erreur
+// partagés (réservations, conversation, profil public). On y reconnaît le
+// texte technique — « Request failed (500) », `ApiException(…)`, une page
+// HTML du serveur, une exception réseau ou Dart — et on le remplace par la
+// phrase simple et traduite qui correspond (clés `fixes576_err_*`, 9 langues).
+// Un message déjà lisible (clé traduite, phrase de l'app) n'est pas touché.
+
+final RegExp _requestFailed667 =
+    RegExp(r'^(?:\w*Exception:\s*)?Request failed \((\d{3})\)\.?$');
+final RegExp _apiToString667 = RegExp(
+    r'^ApiException\(statusCode:\s*(\d{3}|null),\s*message:\s*(.*?)(?:,\s*details:[\s\S]*)?\)$',
+    dotAll: true);
+const List<String> _network667 = <String>[
+  'networkunreachableexception',
+  'socketexception',
+  'failed host lookup',
+  'connection refused',
+  'connection reset',
+  'connection closed',
+  'connection abort',
+  'network is unreachable',
+  'handshakeexception',
+  'clientexception',
+  'xmlhttprequest error',
+];
+const List<String> _timeout667 = <String>[
+  'apitimeoutexception',
+  'timeoutexception',
+  'timed out',
+];
+const List<String> _server667 = <String>[
+  '<!doctype',
+  '<html',
+  'internal server error',
+  'bad gateway',
+  'service unavailable',
+  'gateway timeout',
+];
+const List<String> _dart667 = <String>[
+  'formatexception',
+  'nosuchmethoderror',
+  'null check operator',
+  'is not a subtype of',
+  'rangeerror',
+  'bad state:',
+  "instance of '",
+  'stack trace',
+  'typeerror',
+];
+
+/// Clé i18n à afficher à la place d'un texte d'erreur TECHNIQUE, ou null si
+/// [text] est déjà un message lisible. Pure (aucun `.tr`).
+String? rawErrorKey667(String text) {
+  final String t = text.trim();
+  if (t.isEmpty) return null;
+  final Match? rf = _requestFailed667.firstMatch(t);
+  if (rf != null) return serverErrorKey(statusCode: int.parse(rf.group(1)!));
+  final Match? api = _apiToString667.firstMatch(t);
+  if (api != null) {
+    final String msg = (api.group(2) ?? '').trim();
+    final Match? inner = _requestFailed667.firstMatch(msg);
+    return serverErrorKey(
+      statusCode: int.tryParse(api.group(1) ?? ''),
+      rawMessage: inner == null ? msg : '',
+    );
+  }
+  final String low = t.toLowerCase();
+  if (_network667.any(low.contains)) return 'fixes576_err_network';
+  if (_timeout667.any(low.contains)) return 'fixes576_err_timeout';
+  if (_server667.any(low.contains)) return 'fixes576_err_server';
+  if (_dart667.any(low.contains)) return 'fixes576_err_generic';
+  return null;
+}
+
+/// Texte d'erreur prêt à afficher : la phrase traduite si [text] est
+/// technique, sinon [text] tel quel. [tr] : traduction d'une clé (`.tr` par
+/// défaut ; injectable pour les tests).
+String displayError667(String text, {String Function(String key)? tr}) {
+  final String? key = rawErrorKey667(text);
+  if (key == null) return text;
+  return tr == null ? key.tr : tr(key);
 }

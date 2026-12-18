@@ -18,6 +18,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
 import 'package:hopetsit/utils/video655.dart';
 import 'package:hopetsit/widgets/app_text.dart';
+import 'package:hopetsit/utils/de_nom667.dart';
 
 /// Fond du lecteur (brun très sombre, le même que le site — pas un gris).
 const Color kVideoBg655 = Color(0xFF210702);
@@ -229,7 +230,7 @@ class _Video655PlayerState extends State<Video655Player> {
     final String thumb = widget.video?.thumbUrl ?? '';
     return Semantics(
       button: true,
-      label: 'vid655_vid_play'.tr.replaceAll('{name}', widget.name),
+      label: 'vid655_vid_play'.tr.nom667('{name}', widget.name),
       excludeSemantics: true,
       child: GestureDetector(
         key: const ValueKey<String>('video655_play'),

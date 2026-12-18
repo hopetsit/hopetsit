@@ -6,9 +6,8 @@
 //   · [NewRequestAlert663] « Nouvelle promenade près de chez toi » : créneau, prix, distance, UN bouton ;
 //   · [showUnreadSheet663] « Tes messages non lus » : les fils non lus d'abord, puis tous les messages.
 //
-// HABILLAGE SEULEMENT (kit ui661 : surfaces teintées du profil, aucun gris, aucun dégradé) : ces widgets ne
+// HABILLAGE SEULEMENT (kit ui661 et pièces 667, maquettes « accueils v2 ») : ces widgets ne
 // lisent aucun contrôleur ; l'accueil leur donne les données déjà lues (dans son Obx) et les gestes.
-import 'package:hopetsit/utils/app_colors.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -18,6 +17,8 @@ import 'package:hopetsit/utils/home_priority663.dart';
 import 'package:hopetsit/widgets/app_text.dart' show cjkFontFallback;
 import 'package:hopetsit/widgets/todo_card661.dart' show Card661, Card661Text, Button661;
 import 'package:hopetsit/widgets/ui661.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/shared/widgets/home667_kit.dart';
 
 /// Couleur du profil d'une personne (propriétaire rouge, gardien bleu, promeneur vert).
 Color roleColor663(String role) {
@@ -66,8 +67,8 @@ class WriterFace663 extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: U661.quietFor(context, accent),
-        border: Border.all(color: ring ?? accent, width: 2),
+        color: D667.slot(context, accent),
+        border: Border.all(color: ring ?? D667.of(accent).ring, width: size >= 44 ? 3 : 2),
       ),
       clipBehavior: Clip.antiAlias,
       alignment: Alignment.center,
@@ -148,26 +149,33 @@ class MessagesCard663 extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Flexible(
-                child: Pill661(
-                  key: const ValueKey<String>('acc663_msg_chip'),
-                  tone: Pill661Tone.todo,
-                  icon: Icons.mark_chat_unread_rounded,
-                  label: 'acc663_msg_chip'.tr,
+              WriterFaces663(writers: writers, size: 52),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    DotPill667(
+                      key: const ValueKey<String>('acc663_msg_chip'),
+                      accent: accent,
+                      label: 'acc663_msg_chip'.tr,
+                    ),
+                    const SizedBox(height: 6),
+                    Card661Text(title: t.title, subtitle: t.sub, size: 18),
+                  ],
                 ),
               ),
-              const SizedBox(width: 10),
-              WriterFaces663(writers: writers),
             ],
           ),
-          const SizedBox(height: 12),
-          Card661Text(title: t.title, subtitle: t.sub),
           const SizedBox(height: 16),
           Button661(
             key: const ValueKey<String>('acc663_msg_cta'),
             label: t.cta,
             color: accent,
+            icon: Icons.chat_bubble_outline_rounded,
             onTap: onOpen,
           ),
         ],
@@ -185,7 +193,12 @@ class MoreLine663 {
     this.sub = '',
     required this.onTap,
     this.keep = false,
+    this.accent,
   });
+
+  /// 667 — couleur de la case d'icône (message d'un gardien : bleu ; d'un
+  /// promeneur : vert). Défaut : la couleur du profil.
+  final Color? accent;
 
   /// Vrai : la ligne n'est JAMAIS repliée derrière « Tout voir dans Réservations » (messages, candidats,
   /// nouvelle demande : on ne les retrouverait pas dans Réservations).
@@ -236,44 +249,42 @@ class MoreLines663 extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        Padding(
-          padding: const EdgeInsetsDirectional.only(start: 4, bottom: 8),
-          child: Text(
-            'acc663_more_title'.tr,
-            style: T661.caption(context, color: U661.softFor(context, accent))
-                .copyWith(fontWeight: FontWeight.w600),
-          ),
-        ),
+        SectionTitle667('acc663_more_title'.tr),
         Card661u(
           padding: EdgeInsets.zero,
-          borderColor: U661.lineFor(context, accent),
+          accent: accent,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
+              const SizedBox(height: 4),
               for (int i = 0; i < shown.length; i++) ...<Widget>[
                 if (i > 0)
                   Container(
                     height: 1,
-                    margin: const EdgeInsetsDirectional.only(start: 60),
-                    color: U661.lineFor(context, accent),
+                    margin: const EdgeInsets.symmetric(horizontal: 16),
+                    color: D667.line(context, accent),
                   ),
                 _Line663(line: shown[i], accent: accent),
               ],
+              if (more) ...<Widget>[
+                Container(
+                  height: 1,
+                  margin: const EdgeInsets.symmetric(horizontal: 16),
+                  color: D667.line(context, accent),
+                ),
+                Center(
+                  child: SectionLink667(
+                    key: const ValueKey<String>('acc663_more_all'),
+                    label: 'acc663_more_all'.tr,
+                    accent: accent,
+                    onTap: onSeeAll,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 4),
             ],
           ),
         ),
-        if (more)
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: Link661(
-              key: const ValueKey<String>('acc663_more_all'),
-              label: 'acc663_more_all'.tr,
-              icon: Icons.arrow_forward_rounded,
-              color: U661.accentDeep(context, accent),
-              align: TextAlign.start,
-              onTap: onSeeAll,
-            ),
-          ),
       ],
     );
   }
@@ -294,27 +305,19 @@ class _Line663 extends StatelessWidget {
         key: ValueKey<String>('acc663_line_${line.id}'),
         onTap: line.onTap,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 56),
+          constraints: const BoxConstraints(minHeight: 60),
           child: Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 10, 10),
+            padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 12, 12),
             child: Row(
               children: <Widget>[
-                Container(
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: U661.quietFor(context, accent),
-                  ),
-                  child: Icon(line.icon, size: 18, color: U661.accentDeep(context, accent)),
-                ),
+                IconTile667(icon: line.icon, accent: line.accent ?? accent, size: 40),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
-                      Text(line.title, style: T661.bodyStrong(context).copyWith(fontSize: 14.5, height: 1.3)),
+                      Text(line.title, style: T661.bodyStrong(context).copyWith(height: 1.33)),
                       if (line.sub.isNotEmpty) ...<Widget>[
                         const SizedBox(height: 2),
                         Text(glue663(line.sub), style: T661.caption(context)),
@@ -323,7 +326,7 @@ class _Line663 extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 6),
-                Icon(Icons.chevron_right_rounded, size: 22, color: U661.accentDeep(context, accent)),
+                Icon(Icons.chevron_right_rounded, size: 24, color: D667.accent(context, accent)),
               ],
             ),
           ),
@@ -379,35 +382,27 @@ class NewRequestAlert663 extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Color deep = U661.accentDeep(context, accent);
-    // Surface de l'alerte, posée sur l'en-tête coloré : la couleur du profil très pâle, PLEINE (jamais
-    // translucide, jamais neutre) — même dose que le fond d'écran du kit (écart des canaux ≥ 14 : zéro gris).
-    final Color surface = U661.dark(context)
-        ? Color.lerp(const Color(0xFF210702), accent, 0.20)!
-        : AppColors.wash(accent, 0.11);
+    // Surface de l'alerte, posée sur l'en-tête coloré : la crème PLEINE des cartes (jamais translucide).
+    final Color surface = D667.card(context);
     final Color ink = U661.ink(context);
     final Color soft = U661.softFor(context, accent);
     final List<String> facts = <String>[price, distance, city].where((String x) => x.trim().isNotEmpty).toList();
 
     if (compact) {
       return Padding(
-        padding: const EdgeInsets.only(top: 14),
+        padding: const EdgeInsets.only(top: 18),
         child: Material(
           key: const ValueKey<String>('acc663_new_compact'),
           color: surface,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(24),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onOpen,
             child: Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 8, 10),
+              padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 10, 12),
               child: Row(
                 children: <Widget>[
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(shape: BoxShape.circle, color: accent),
-                    child: const Icon(Icons.notifications_active_rounded, size: 19, color: Colors.white),
-                  ),
+                  IconTile667(icon: Icons.notifications_active_rounded, accent: accent, size: 40),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -434,31 +429,30 @@ class NewRequestAlert663 extends StatelessWidget {
     }
 
     return Padding(
-      padding: const EdgeInsets.only(top: 14),
+      padding: const EdgeInsets.only(top: 18),
       child: Material(
         key: const ValueKey<String>('acc663_new_alert'),
         color: surface,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(D667.rCard),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onOpen,
           child: Padding(
-            padding: EdgeInsets.fromLTRB(16, 14, 16, others > 0 ? 6 : 16),
+            padding: EdgeInsets.fromLTRB(18, 18, 18, others > 0 ? 6 : 18),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                Pill661(
+                DotPill667(
                   key: const ValueKey<String>('acc663_new_chip'),
-                  tone: Pill661Tone.todo,
-                  icon: Icons.notifications_active_rounded,
+                  accent: accent,
                   label: 'acc663_new_chip'.tr,
                 ),
                 const SizedBox(height: 10),
                 Text(
                   _title,
                   key: const ValueKey<String>('acc663_new_title'),
-                  style: T661.cardTitle(context).copyWith(fontSize: 18, height: 1.25, color: ink),
+                  style: T661.title(context, 20, color: ink),
                 ),
                 const SizedBox(height: 8),
                 _fact(context, Icons.schedule_rounded, _when, strong: true, color: ink, tint: deep,
@@ -485,6 +479,7 @@ class NewRequestAlert663 extends StatelessWidget {
                 Primary661(
                   key: const ValueKey<String>('acc663_new_cta'),
                   label: 'acc663_new_cta'.tr,
+                  trailing: Icons.arrow_forward_rounded,
                   accent: accent,
                   onTap: onOpen,
                 ),
@@ -588,7 +583,7 @@ class UnreadSheet663 extends StatelessWidget {
         constraints: BoxConstraints(maxHeight: maxH),
         decoration: BoxDecoration(
           color: U661.bg(context, accent: accent),
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(D667.rSheet)),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -607,7 +602,7 @@ class UnreadSheet663 extends StatelessWidget {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-              child: Text('acc663_sheet_title'.tr, style: T661.screenTitle(context).copyWith(fontSize: 20)),
+              child: Text('acc663_sheet_title'.tr, style: T661.title(context, 22)),
             ),
             Flexible(
               child: ListView.separated(
@@ -623,7 +618,6 @@ class UnreadSheet663 extends StatelessWidget {
                     key: ValueKey<String>('acc663_sheet_${w.conversationId}'),
                     onTap: () => onOpen(w),
                     padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 8, 10),
-                    borderColor: U661.lineFor(context, wa),
                     child: Row(
                       children: <Widget>[
                         WriterFace663(writer: w, size: 44, ring: wa),

@@ -10,6 +10,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/controllers/auth_controller.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/auth/widgets/entry667.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/widgets/app_dialog_kit.dart';
 import 'package:hopetsit/widgets/app_text.dart';
@@ -63,7 +65,7 @@ class MyProfilesCard extends StatelessWidget {
       return Container(
         padding: EdgeInsets.fromLTRB(14.w, 14.h, 14.w, 8.h),
         decoration: BoxDecoration(
-          color: AppColors.card(context),
+          color: D667.card(context),
           borderRadius: BorderRadius.circular(18.r),
           boxShadow: AppColors.cardShadow(context),
         ),
@@ -74,13 +76,13 @@ class MyProfilesCard extends StatelessWidget {
               text: 'my_profiles_title'.tr,
               fontSize: 15.sp,
               fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary(context),
+              color: D667.ink(context),
             ),
             SizedBox(height: 2.h),
             PoppinsText(
               text: 'my_profiles_sub'.tr,
               fontSize: 11.5.sp,
-              color: AppColors.textSecondary(context),
+              color: D667.soft(context),
             ),
             SizedBox(height: 10.h),
             for (final role in _roles)
@@ -162,10 +164,11 @@ class _ProfileRow extends StatelessWidget {
           child: Container(
             padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 11.h),
             decoration: BoxDecoration(
-              color: isActive ? AppColors.softTint(accent, 0.10) : AppColors.card(context),
+              // 667 : teintes opaques du kit (plus d'alpha qui grisait le contour).
+              color: isActive ? D667.tint(context, accent) : D667.card(context),
               borderRadius: BorderRadius.circular(14.r),
               border: Border.all(
-                color: isActive ? accent : accent.withValues(alpha: 0.25),
+                color: isActive ? D667.accent(context, accent) : D667.line(context, accent),
                 width: isActive ? 1.6 : 1,
               ),
             ),
@@ -175,7 +178,7 @@ class _ProfileRow extends StatelessWidget {
                   width: 40.w,
                   height: 40.w,
                   decoration: BoxDecoration(
-                    color: accent,
+                    color: chipFill667(accent),
                     borderRadius: BorderRadius.circular(12.r),
                   ),
                   child: Icon(icon, size: 21.sp, color: Colors.white),
@@ -192,7 +195,7 @@ class _ProfileRow extends StatelessWidget {
                       text: title,
                       fontSize: 13.sp,
                       fontWeight: FontWeight.w700,
-                      color: isActive ? accent : AppColors.textPrimary(context),
+                      color: isActive ? D667.onTint(context, accent) : D667.ink(context),
                       maxLines: 1,
                     ),
                   ),
@@ -203,8 +206,10 @@ class _ProfileRow extends StatelessWidget {
                 Container(
                   padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
                   decoration: BoxDecoration(
-                    color: isActive || !exists ? accent : Colors.transparent,
-                    border: Border.all(color: accent, width: 1.2),
+                    color: isActive || !exists ? chipFill667(accent) : Colors.transparent,
+                    border: Border.all(
+                        color: isActive || !exists ? chipFill667(accent) : D667.accent(context, accent),
+                        width: 1.2),
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Row(
@@ -214,13 +219,13 @@ class _ProfileRow extends StatelessWidget {
                         Padding(
                           padding: EdgeInsets.only(right: 4.w),
                           child: Icon(Icons.check_rounded,
-                              size: 13.sp, color: isActive ? Colors.white : accent),
+                              size: 13.sp, color: isActive ? Colors.white : D667.accent(context, accent)),
                         ),
                       PoppinsText(
                         text: chip,
                         fontSize: 11.sp,
                         fontWeight: FontWeight.w700,
-                        color: isActive || !exists ? Colors.white : accent,
+                        color: isActive || !exists ? Colors.white : D667.accent(context, accent),
                       ),
                       if (!isActive && !exists)
                         Padding(

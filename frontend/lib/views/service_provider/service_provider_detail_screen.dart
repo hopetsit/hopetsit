@@ -55,6 +55,7 @@ import 'package:hopetsit/widgets/report_dialog.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:hopetsit/widgets/paw_pattern_background.dart';
 import 'package:hopetsit/utils/owner_fee655.dart';
+import 'package:hopetsit/utils/de_nom667.dart';
 
 class Review {
   final String reviewerName;
@@ -398,6 +399,9 @@ class _ServiceProviderDetailContent extends StatelessWidget {
         weekly: sitter.weeklyRate > 0 ? sitter.weeklyRate : null,
         monthly: sitter.monthlyRate > 0 ? sitter.monthlyRate : null,
         extraPet: sitter.extraPetRate > 0 ? sitter.extraPetRate : null,
+        // 667 — visible seulement sur la PawMap jusqu'ici, et pourtant facturé.
+        visit: sitter.visitRate > 0 ? sitter.visitRate : null,
+        visitDurationMinutes: sitter.visitDurationMinutes,
       );
 
   /// 655 (audit 12) — tarifs AFFICHÉS : ce que paie celui qui réserve, frais
@@ -495,7 +499,7 @@ class _ServiceProviderDetailContent extends StatelessWidget {
     return PublicProfileSection(
       accent: _palette.accent,
       icon: Icons.person_rounded,
-      title: 'sitter_detail_about_title'.trParams({'name': sitter.name}),
+      title: 'sitter_detail_about_title'.trParamsNom667({'name': sitter.name}),
       child: bio.isNotEmpty
           ? PublicProfileBody(text: bio)
           : PublicProfileEmptyLine(
@@ -651,6 +655,7 @@ class _ServiceProviderDetailContent extends StatelessWidget {
       rating: rating,
       comment: asStr(map['comment']),
       date: _reviewDate(context, map['createdAt']),
+      raw667: map,
       accent: _palette.accent,
     );
   }

@@ -10,11 +10,13 @@
 //     proposé : il faut au moins le code OU la photo OU la position pour valider.
 //
 // Renvoie `null` si l'utilisateur annule, sinon [HandoverActionResult].
+import 'package:hopetsit/utils/server_error_message.dart';
 import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/booking/widgets/booking667_kit.dart' show ResaSheetHandle667;
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
@@ -24,10 +26,19 @@ import 'package:hopetsit/data/network/api_exception.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/widgets/app_text.dart';
+import 'package:hopetsit/models/booking_model.dart';
+import 'package:hopetsit/views/booking/handover/handover_kit667.dart';
+import 'package:hopetsit/views/booking/widgets/booking_actions0812.dart' show hubPetName0812;
+import 'package:hopetsit/views/booking/widgets/hub_labels664.dart' show hubWhenLines664;
 import 'package:hopetsit/views/booking/widgets/rdv661.dart'
-    show rdvCall661, rdvCodeOpensDayPhrase661, rdvCodeOpensPhrase661, rdvDialable661;
+    show hubIsWalk664, rdvCall661, rdvCodeOpensDayPhrase661, rdvCodeOpensPhrase661, rdvDialable661, rdvOtherFirstName661, rdvOtherPhone661;
+import 'package:hopetsit/views/chat_shared/chat667_kit.dart' show inter667, pop667;
+import 'package:hopetsit/views/meet667/meet_kit667.dart' show RexLine667, RexPanel667;
+import 'package:hopetsit/widgets/report_dialog.dart';
+import 'package:hopetsit/widgets/rex667.dart';
 import 'package:hopetsit/widgets/status0912.dart';
 import 'package:hopetsit/widgets/ui661.dart';
+import 'package:hopetsit/utils/de_nom667.dart';
 
 class HandoverActionResult {
   final File? photo;
@@ -54,7 +65,7 @@ String handoverErrorText0812(Object e, {String name = ''}) {
         final left = d is Map ? d['attemptsLeft'] : null;
         // 661 — « appelle Camille » : le bouton « Appeler » suit (feuille).
         if (who.isNotEmpty) {
-          final base = 'rdv661_code_wrong'.tr.replaceAll('{name}', who);
+          final base = 'rdv661_code_wrong'.tr.nom667('{name}', who);
           return left is num && left > 0
               ? '$base ${'rdv661_attempts_left'.tr.replaceAll('{n}', '${left.toInt()}')}'
               : base;
@@ -64,7 +75,7 @@ String handoverErrorText0812(Object e, {String name = ''}) {
             : 'e0812_code_wrong'.tr;
       case 'HANDOVER_CODE_LOCKED':
         if (who.isNotEmpty) {
-          return 'rdv661_code_locked'.tr.replaceAll('{name}', who);
+          return 'rdv661_code_locked'.tr.nom667('{name}', who);
         }
         return 'e0812_code_locked'.tr;
       case 'HANDOVER_CODE_REQUIRED':
@@ -92,7 +103,7 @@ String handoverErrorText0812(Object e, {String name = ''}) {
     }
     if (e.statusCode == 429) {
       return who.isNotEmpty
-          ? 'rdv661_code_locked'.tr.replaceAll('{name}', who)
+          ? 'rdv661_code_locked'.tr.nom667('{name}', who)
           : 'e0812_code_locked'.tr;
     }
     if (e.statusCode != null && e.statusCode! >= 500) {
@@ -150,6 +161,13 @@ class HandoverActionSheet extends StatefulWidget {
   /// « appelle Camille » + bouton « Appeler » (seulement si le numéro existe).
   final String callName;
   final String callPhone;
+
+  /// 667 — le dossier : carte de l'animal, dates, « Signaler un problème ».
+  /// Sans lui (accès ancien) la fenêtre vit avec les prénoms donnés.
+  final BookingModel? booking;
+
+  /// 'sitter' | 'walker' : la pose de Rex. La couleur vient de [accent].
+  final String role;
   const HandoverActionSheet({
     super.key,
     required this.isPickup,
@@ -158,6 +176,8 @@ class HandoverActionSheet extends StatefulWidget {
     this.petName = '',
     this.callName = '',
     this.callPhone = '',
+    this.booking,
+    this.role = '',
   });
 
   static Future<HandoverActionResult?> show({
@@ -170,18 +190,23 @@ class HandoverActionSheet extends StatefulWidget {
     String petName = '',
     String callName = '',
     String callPhone = '',
+    BookingModel? booking,
+    String role = '',
   }) async {
     final r = await Get.bottomSheet<HandoverActionResult>(
       HandoverActionSheet(
         isPickup: isPickup,
         accent: accent ?? AppColors.activeRoleAccent(),
         onSubmit: onSubmit,
-        petName: petName,
-        callName: callName,
-        callPhone: callPhone,
+        petName: petName.trim().isNotEmpty || booking == null ? petName : hubPetName0812(booking),
+        callName: callName.trim().isNotEmpty || booking == null ? callName : rdvOtherFirstName661(booking, isOwner: false),
+        callPhone: callPhone.trim().isNotEmpty || booking == null ? callPhone : rdvOtherPhone661(booking, isOwner: false),
+        booking: booking,
+        role: role,
       ),
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      barrierColor: Get.isDarkMode ? D667.veilDark : D667.veil, // 667 — voile brun, jamais gris
       // Pendant l'envoi, on ne ferme pas la feuille en glissant.
       enableDrag: true,
     );
@@ -205,6 +230,9 @@ class _HandoverActionSheetState extends State<HandoverActionSheet> {
   /// 661 — le dernier refus portait sur le code (faux / bloqué) : on propose
   /// d'appeler le propriétaire.
   bool _codeTrouble = false;
+
+  /// « Un problème avec le code ? » : l'explication est ouverte.
+  bool _help = false;
   File? _photo;
   bool _picking = false;
   // GPS : null tant que la recherche tourne ; `_gpsDone` = recherche finie.
@@ -253,12 +281,14 @@ class _HandoverActionSheetState extends State<HandoverActionSheet> {
       if (code.isNotEmpty && code.length != 4) return false;
       return code.length == 4 || _photo != null || _pos != null;
     }
-    return true;
+    // 667 — au retour le code est FACULTATIF : vide, ou 4 chiffres.
+    final code = _codeCtrl.text.trim();
+    return code.isEmpty || code.length == 4;
   }
 
   HandoverActionResult _proof() => HandoverActionResult(
     photo: _photo,
-    code: widget.isPickup && _codeCtrl.text.trim().length == 4
+    code: _codeCtrl.text.trim().length == 4
         ? _codeCtrl.text.trim()
         : null,
     lat: _pos?.latitude,
@@ -295,8 +325,7 @@ class _HandoverActionSheetState extends State<HandoverActionSheet> {
             (e is ApiException && e.statusCode == 429);
       });
       // Code refusé : les 4 chiffres sont sélectionnés, on retape par-dessus.
-      if (widget.isPickup &&
-          e is ApiException &&
+      if (e is ApiException &&
           '${(e.details is Map ? e.details['code'] : '')}' ==
               'HANDOVER_CODE_INVALID') {
         _codeCtrl.selection = TextSelection(
@@ -317,139 +346,241 @@ class _HandoverActionSheetState extends State<HandoverActionSheet> {
     return h > 240 ? h : double.infinity;
   }
 
+  String get _pet => widget.petName.trim().isNotEmpty ? widget.petName.trim() : 'bh0812_pet_fallback'.tr;
+  String get _name => widget.callName.trim().isNotEmpty ? widget.callName.trim() : 'role_owner'.tr;
+  bool get _walk => widget.booking != null ? hubIsWalk664(widget.booking!) : widget.role == 'walker';
+  RexPose667 get _pose {
+    final Role667 c = D667.of(widget.accent);
+    return rexOf667(widget.role.isNotEmpty
+        ? widget.role
+        : (identical(c, D667.walker) ? 'walker' : (identical(c, D667.sitter) ? 'sitter' : 'owner')));
+  }
+
+  /// « Signaler un problème » (prestataire) : le signalement existant, lu par
+  /// une personne dans l'admin. Le propriétaire, lui, bloque le versement.
+  Future<void> _report() => ReportDialog.show(
+        context: context,
+        targetType: 'profile',
+        targetId: widget.booking!.owner.id,
+        initialReason: 'other',
+      );
+
+  /// Le panneau teinté, avec Rex. Clavier ouvert : une ligne, pour que les
+  /// cases restent visibles.
+  Widget _panel(BuildContext context, {required bool compact}) {
+    final BookingModel? b = widget.booking;
+    final String service = (_walk ? 'bh0812_step_walk' : 'bh0812_step_sit').tr;
+    if (!widget.isPickup) {
+      return RexPanel667(
+        accent: widget.accent,
+        eyebrow: 'ho667_end'.tr,
+        title: 'ho667_same'.tr,
+        pose: _pose,
+        compact: compact,
+        lines: <RexLine667>[RexLine667((_walk ? 'ho667_end_walk' : 'ho667_end_sit').tr)],
+      );
+    }
+    final w = b == null ? null : hubWhenLines664(b);
+    final String hour = w == null || !_walk ? '' : w.time.split(' · ').first;
+    return RexPanel667(
+      accent: widget.accent,
+      eyebrow: <String>[service, if (hour.isNotEmpty) hour].join(' · '),
+      title: hoWith667(_pet, widget.callName),
+      pose: _pose,
+      compact: compact,
+      lines: <RexLine667>[if (w != null && w.day.isNotEmpty) RexLine667(w.day)],
+    );
+  }
+
+  /// Photo facultative (maquette « Photo ») : envoyée AVEC la confirmation.
+  Widget _photoCard(BuildContext context) {
+    final Color accent = widget.accent;
+    final Color fg = D667.onTint(context, accent);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+      decoration: BoxDecoration(color: D667.card(context), borderRadius: BorderRadius.circular(D667.rCard)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text('ho667_photo_t'.tr.nom667('{pet}', _pet), style: pop667(size: 16.5, color: D667.ink(context))),
+          const SizedBox(height: 2),
+          Text('ho667_photo_opt'.tr.nom667('{pet}', _pet), style: inter667(size: 13.5, color: D667.soft(context))),
+          const SizedBox(height: 10),
+          Semantics(
+            button: true,
+            label: 'handover_take_photo'.tr,
+            excludeSemantics: true,
+            child: Material(
+              color: D667.tint(context, accent),
+              borderRadius: BorderRadius.circular(20),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                key: const ValueKey<String>('ho667_photo'),
+                onTap: _picking ? null : () => _pick(ImageSource.camera),
+                child: _photo != null
+                    ? Stack(
+                        alignment: Alignment.bottomRight,
+                        children: <Widget>[
+                          Image.file(_photo!, height: 168, width: double.infinity, fit: BoxFit.cover),
+                          Container(
+                            margin: const EdgeInsets.all(12),
+                            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                            decoration: BoxDecoration(color: D667.card(context), borderRadius: BorderRadius.circular(22)),
+                            child: Text('ho667_retake'.tr, style: inter667(size: 14.5, weight: FontWeight.w700, color: D667.ink(context))),
+                          ),
+                        ],
+                      )
+                    : Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 14),
+                        child: Column(
+                          children: <Widget>[
+                            Icon(Icons.photo_camera_outlined, size: 34, color: fg),
+                            const SizedBox(height: 8),
+                            Text('handover_take_photo'.tr,
+                                textAlign: TextAlign.center, style: pop667(size: 15.5, color: fg)),
+                            const SizedBox(height: 2),
+                            Text((widget.isPickup ? 'ho667_photo_in' : 'ho667_photo_out').tr,
+                                textAlign: TextAlign.center, style: inter667(size: 13.5, color: D667.ink(context))),
+                          ],
+                        ),
+                      ),
+              ),
+            ),
+          ),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 16,
+            children: <Widget>[
+              Link661(
+                label: 'handover_from_gallery'.tr,
+                icon: Icons.image_outlined,
+                color: D667.accent(context, accent),
+                onTap: _picking ? null : () => _pick(ImageSource.gallery),
+              ),
+              if (_photo != null)
+                Link661(
+                  label: 'handover_remove_photo'.tr,
+                  icon: Icons.close_rounded,
+                  color: D667.accent(context, accent),
+                  onTap: () => setState(() => _photo = null),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final bottom = MediaQuery.of(context).viewInsets.bottom;
-    final accent = widget.accent;
-    final sub = G662.soft(context);
+    final double bottom = MediaQuery.of(context).viewInsets.bottom;
+    final bool kb = bottom > 0;
+    // Daniel : on ne réduit que sur les petits téléphones (moins de 700 de haut).
+    final bool small = MediaQuery.sizeOf(context).height < 700;
+    final Color accent = widget.accent;
+    final int typed = _codeCtrl.text.trim().length;
+    final Color bad = D667.dark(context) ? const Color(0xFFFFB4A8) : const Color(0xFFB42318);
     // Retour système pendant l'envoi : ignoré (une seule transition).
     // ZOE 658 (vu au simulateur) : `Get.bottomSheet` décale DÉJÀ la feuille
-    // de la hauteur du clavier. La marge ajoutée ici la doublait : feuille
-    // projetée sous l'heure, champ du code coupé en haut, grand vide au-dessus
-    // du clavier, et deux marges animées en même temps (clignotement).
-    // `bottom` ne sert plus qu'à savoir si le clavier est ouvert.
+    // de la hauteur du clavier. `bottom` ne sert qu'à savoir s'il est ouvert.
     return PopScope(
       canPop: !_sending,
       // ZOE 658 — la feuille s'arrête sous l'heure et l'encoche : clavier
       // ouvert, le contenu défile au lieu de passer sous la barre d'état.
       child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: _maxSheetHeight(context, bottom),
-        ),
-        child: Container(
-          decoration: BoxDecoration(
-            color: G662.bg(context, accent: accent),
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
-          ),
-          // v569 — le bas d'une feuille modale n'est jamais protégé par Flutter :
-          // on complète ce que le SafeArea applique (0 sur le Samsung de Daniel).
-          padding: EdgeInsets.fromLTRB(
-            20.w,
-            10.h,
-            20.w,
-            16.h + (bottom > 0 ? 0 : appBottomInsetInsideSafeArea(context)),
-          ),
-          child: SafeArea(
-            top: false,
-            // 08/12 (essai réel de Daniel) : le clavier cachait « Confirmer ».
-            // Le contenu défile, le bouton reste épinglé au-dessus du clavier.
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Flexible(
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.translucent,
-                    onTap: () => FocusScope.of(context).unfocus(),
-                    child: SingleChildScrollView(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Center(
-                            child: Container(
-                              width: 40.w,
-                              height: 4.h,
-                              decoration: BoxDecoration(
-                                color: G662.line(context),
-                                borderRadius: BorderRadius.circular(2.r),
-                              ),
+        constraints: BoxConstraints(maxHeight: _maxSheetHeight(context, bottom)),
+        child: Material(
+          color: Colors.transparent,
+          child: Container(
+            // Fond de page : la carte, le panneau et les cases s'en détachent.
+            decoration: BoxDecoration(
+              color: D667.page(context),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(D667.rSheet)),
+              border: D667.dark(context) ? Border.all(color: D667.lineDark) : null,
+            ),
+            // v569 — le bas d'une feuille modale n'est jamais protégé par Flutter :
+            // on complète ce que le SafeArea applique (0 sur le Samsung de Daniel).
+            padding: EdgeInsets.only(top: 10, bottom: 10 + (kb ? 0 : appBottomInsetInsideSafeArea(context))),
+            child: SafeArea(
+              top: false,
+              // 08/12 (essai réel de Daniel) : le clavier cachait « Confirmer ».
+              // Le contenu défile, le bouton reste épinglé au-dessus du clavier.
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  ResaSheetHandle667(accent: accent),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 8, 8, 4),
+                    child: Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: Semantics(
+                            header: true,
+                            child: Text(
+                              widget.isPickup
+                                  ? 'bh0812_a_enter_code'.tr
+                                  : 'ho667_back_title'.tr.nom667('{pet}', _pet),
+                              style: pop667(size: 21, color: D667.ink(context)),
                             ),
                           ),
-                          SizedBox(height: 16.h),
-                          Row(
-                            children: [
-                              Container(
-                                width: 40.w,
-                                height: 40.w,
+                        ),
+                        IconButton(
+                          key: const ValueKey<String>('ho667_close'),
+                          tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                          onPressed: _sending ? null : () => Navigator.of(context).pop(),
+                          icon: Icon(Icons.close_rounded, size: 24, color: D667.ink(context)),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Flexible(
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.translucent,
+                      onTap: () => FocusScope.of(context).unfocus(),
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: <Widget>[
+                            // La carte de l'animal (au retour ; à la remise, le
+                            // panneau dit déjà « Rex avec Camille »).
+                            if (!widget.isPickup && widget.booking != null && !kb) ...<Widget>[
+                              DecoratedBox(
                                 decoration: BoxDecoration(
-                                  color: AppColors.softTint(accent, 0.12),
-                                  borderRadius: BorderRadius.circular(12.r),
+                                  borderRadius: BorderRadius.circular(D667.rCard),
+                                  boxShadow: D667.cardShadow(context, accent),
                                 ),
-                                child: Icon(
-                                  widget.isPickup
-                                      ? Icons.pets_rounded
-                                      : Icons.home_rounded,
-                                  color: accent,
-                                  size: 22.sp,
-                                ),
+                                child: HandoverPet667(booking: widget.booking!, isOwner: false, accent: accent),
                               ),
-                              SizedBox(width: 12.w),
-                              Expanded(
-                                child: PoppinsText(
-                                  // 661 — un seul vocabulaire : « Saisir le
-                                  // code » / « J'ai rendu Rex ».
-                                  text: widget.isPickup
-                                      ? 'bh0812_a_enter_code'.tr
-                                      : 'rdv661_p_returned'.tr.replaceAll(
-                                          '{pet}',
-                                          widget.petName.trim().isNotEmpty
-                                              ? widget.petName.trim()
-                                              : 'bh0812_pet_fallback'.tr),
-                                  fontSize: 18.sp,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.textPrimary(context),
-                                ),
-                              ),
+                              const SizedBox(height: 12),
                             ],
-                          ),
-                          SizedBox(height: 8.h),
-                          InterText(
-                            text: widget.isPickup
-                                ? 'v565_ho_sheet_pickup_desc'.tr
-                                : 'v565_ho_sheet_return_desc'.tr,
-                            fontSize: 13.sp,
-                            color: sub,
-                          ),
-                          SizedBox(height: 14.h),
-
-                          // ── Code de remise (récupération) — EN PREMIER (08/12) ────
-                          if (widget.isPickup) ...[
-                            InterText(
-                              text: 'handover_code_label'.tr,
-                              fontSize: 14.sp,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.textPrimary(context),
+                            _panel(context, compact: kb || small),
+                            SizedBox(height: kb || small ? 14 : 22),
+                            HandoverAsk667(
+                              title: (widget.isPickup ? 'ho667_ask' : 'ho667_q_returned')
+                                  .tr
+                                  .nom667('{pet}', _pet)
+                                  .nom667('{name}', _name),
+                              sub: (widget.isPickup ? 'ho667_ask_sub' : 'ho667_q_returned_sub')
+                                  .tr
+                                  .nom667('{pet}', _pet)
+                                  .nom667('{name}', _name),
                             ),
-                            SizedBox(height: 8.h),
-                            TextField(
+                            const SizedBox(height: 16),
+
+                            // ── Le code : 4 cases, jamais prérempli. Au retour,
+                            // le MÊME code, FACULTATIF.
+                            CodeField667(
                               controller: _codeCtrl,
                               focusNode: _codeFocus,
-                              keyboardType: TextInputType.number,
-                              textInputAction: TextInputAction.done,
-                              maxLength: 4,
-                              textAlign: TextAlign.center,
-                              scrollPadding: EdgeInsets.only(bottom: 160.h),
-                              style: TextStyle(
-                                fontSize: 26.sp,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 12,
-                                color: AppColors.textPrimary(context),
-                              ),
-                              inputFormatters: [
-                                FilteringTextInputFormatter.digitsOnly,
-                              ],
-                              onChanged: (v) {
+                              accent: accent,
+                              error: _codeTrouble && _error != null,
+                              enabled: !_sending,
+                              semanticsLabel: (widget.isPickup ? 'handover_code_label' : 'ret667_code_label').tr,
+                              onChanged: (String v) {
                                 setState(() {
                                   _error = null;
                                   _codeTrouble = false;
@@ -458,200 +589,126 @@ class _HandoverActionSheetState extends State<HandoverActionSheet> {
                                 // « Confirmer » est alors entièrement visible.
                                 if (v.trim().length == 4) _codeFocus.unfocus();
                               },
-                              onSubmitted: (_) => _codeFocus.unfocus(),
-                              decoration: InputDecoration(
-                                counterText: '',
-                                hintText: '––––',
-                                errorText: _error,
-                                errorMaxLines: 3,
-                                contentPadding: EdgeInsets.symmetric(
-                                  vertical: 14.h,
+                            ),
+                            const SizedBox(height: 10),
+                            if (_error != null && (widget.isPickup || _codeTrouble))
+                              Semantics(
+                                liveRegion: true,
+                                child: Text(
+                                  displayError667(_error!), // jamais un texte technique
+                                  key: const ValueKey<String>('ho667_error'),
+                                  textAlign: TextAlign.center,
+                                  style: inter667(size: 14, weight: FontWeight.w600, color: bad, height: 1.4),
                                 ),
-                                // Cadre neutre au repos, couleur du rôle au focus
-                                // (le rouge du thème faisait croire à une erreur).
-                                enabledBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(14.r),
-                                  borderSide: BorderSide(
-                                    color: G662.line(context),
-                                  ),
-                                ),
-                                focusedBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(14.r),
-                                  borderSide: BorderSide(
-                                    color: accent,
-                                    width: 2,
-                                  ),
-                                ),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(14.r),
-                                ),
+                              )
+                            else
+                              Text(
+                                typed == 4
+                                    ? 'ho667_full'.tr
+                                    : (typed == 0 && !widget.isPickup
+                                        ? 'ret667_code_label'.tr
+                                        : 'ho667_count'.tr.replaceAll('{n}', '$typed')),
+                                key: const ValueKey<String>('ho667_count'),
+                                textAlign: TextAlign.center,
+                                style: inter667(size: 13.5, weight: FontWeight.w600, color: D667.soft(context)),
                               ),
-                            ),
-                            SizedBox(height: 4.h),
-                            InterText(
-                              text: 'handover_code_hint'.tr,
-                              fontSize: 11.sp,
-                              color: sub,
-                            ),
-                            if (_codeTrouble &&
-                                rdvDialable661(widget.callPhone).isNotEmpty) ...[
-                              SizedBox(height: 10.h),
+                            if ((_codeTrouble || _help) && rdvDialable661(widget.callPhone).isNotEmpty) ...<Widget>[
+                              const SizedBox(height: 10),
                               Secondary662(
                                 key: const ValueKey<String>('rdv661_sheet_call'),
-                                label: 'rdv661_call_name'.tr.replaceAll(
-                                    '{name}',
-                                    widget.callName.trim().isNotEmpty
-                                        ? widget.callName.trim()
-                                        : 'role_owner'.tr),
+                                label: 'rdv661_call_name'.tr.nom667('{name}', _name),
                                 icon: Icons.call_rounded,
                                 onTap: () => rdvCall661(widget.callPhone),
                               ),
                             ],
-                            SizedBox(height: 14.h),
-                          ],
-
-                          // ── Position GPS ──────────────────────────────────────────
-                          _GpsChip(done: _gpsDone, pos: _pos, accent: accent),
-                          SizedBox(height: 14.h),
-
-                          // ── Photo (facultative) ───────────────────────────────────
-                          InterText(
-                            text: 'v565_ho_photo_optional'.tr,
-                            fontSize: 13.sp,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary(context),
-                          ),
-                          SizedBox(height: 8.h),
-                          GestureDetector(
-                            onTap: _picking
-                                ? null
-                                : () => _pick(ImageSource.camera),
-                            child: Container(
-                              height: 130.h,
-                              width: double.infinity,
-                              decoration: BoxDecoration(
-                                color: G662.quiet(context),
-                                borderRadius: BorderRadius.circular(16.r),
-                                border: Border.all(
-                                  color: _photo != null
-                                      ? accent
-                                      : G662.line(context),
-                                  width: 1.2,
-                                ),
-                                image: _photo != null
-                                    ? DecorationImage(
-                                        image: FileImage(_photo!),
-                                        fit: BoxFit.cover,
-                                      )
-                                    : null,
+                            if (_help) ...<Widget>[
+                              const SizedBox(height: 12),
+                              Text(
+                                'ho667_help_p'.tr.nom667('{pet}', _pet).nom667('{name}', _name),
+                                key: const ValueKey<String>('ho667_help_text'),
+                                textAlign: TextAlign.center,
+                                style: inter667(size: 14, color: D667.ink(context), height: 1.45),
                               ),
-                              child: _photo != null
-                                  ? null
-                                  : Column(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        Icon(
-                                          Icons.photo_camera_rounded,
-                                          size: 30.sp,
-                                          color: accent,
-                                        ),
-                                        SizedBox(height: 6.h),
-                                        InterText(
-                                          text: 'handover_take_photo'.tr,
-                                          fontSize: 13.sp,
-                                          fontWeight: FontWeight.w600,
-                                          color: AppColors.textPrimary(context),
-                                        ),
-                                      ],
-                                    ),
-                            ),
-                          ),
-                          Row(
-                            children: [
-                              TextButton.icon(
-                                onPressed: _picking
-                                    ? null
-                                    : () => _pick(ImageSource.gallery),
-                                icon: Icon(Icons.image_outlined, size: 18.sp),
-                                label: InterText(
-                                  text: 'handover_from_gallery'.tr,
-                                  fontSize: 12.sp,
-                                ),
-                              ),
-                              if (_photo != null)
-                                TextButton.icon(
-                                  onPressed: () =>
-                                      setState(() => _photo = null),
-                                  icon: Icon(Icons.close_rounded, size: 18.sp),
-                                  label: InterText(
-                                    text: 'handover_remove_photo'.tr,
-                                    fontSize: 12.sp,
-                                  ),
-                                ),
                             ],
-                          ),
-                        ],
+                            const SizedBox(height: 18),
+
+                            // ── La règle, la vraie : le début, ou le versement.
+                            if (widget.isPickup)
+                              HandoverRule667(accent: accent, text: 'ho667_valid_start'.tr)
+                            else
+                              HandoverRule667(
+                                key: const ValueKey<String>('ho667_rule'),
+                                accent: accent,
+                                title: 'ho667_rule_t'.tr,
+                                text: 'ho667_rule_p'.tr.nom667('{name}', _name),
+                              ),
+                            const SizedBox(height: 14),
+                            _photoCard(context),
+                            const SizedBox(height: 12),
+                            _GpsChip(done: _gpsDone, pos: _pos, accent: accent),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-                if (_error != null && !widget.isPickup) ...[
-                  SizedBox(height: 10.h),
-                  InterText(
-                    text: _error!,
-                    fontSize: 13.sp,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.errorColor,
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        if (_error != null && !widget.isPickup && !_codeTrouble) ...<Widget>[
+                          Text(
+                            displayError667(_error!), // 667 — jamais un texte technique
+                            textAlign: TextAlign.center,
+                            style: inter667(size: 14, weight: FontWeight.w600, color: bad, height: 1.4),
+                          ),
+                          const SizedBox(height: 8),
+                        ],
+                        Primary661(
+                          key: const ValueKey<String>('st0912_handover_submit'),
+                          // 09/12 (lot E, §6) — code saisi : « Valider le code ».
+                          // Au retour : toujours « J'ai rendu Rex ».
+                          label: widget.isPickup
+                              ? (typed > 0 ? 'st0912_validate_code' : 'rdv661_validate').tr
+                              : 'rdv661_p_returned'.tr.nom667('{pet}', _pet),
+                          icon: Icons.check_rounded,
+                          accent: accent,
+                          loading: _sending,
+                          twoLines: true,
+                          onTap: _canSubmit && !_sending ? _submit : null,
+                        ),
+                        Center(
+                          // Clavier ouvert : « Fermer le clavier » (la saisie
+                          // reste). Fermé : l'aide, ou le signalement.
+                          child: kb
+                              ? Link661(
+                                  label: 'e0812_close_keyboard'.tr,
+                                  icon: Icons.keyboard_hide_rounded,
+                                  color: D667.accent(context, accent),
+                                  onTap: () => FocusScope.of(context).unfocus(),
+                                )
+                              : widget.isPickup
+                                  ? Link661(
+                                      key: const ValueKey<String>('ho667_code_help'),
+                                      label: 'ho667_code_help'.tr,
+                                      color: D667.accent(context, accent),
+                                      onTap: () => setState(() => _help = !_help),
+                                    )
+                                  : (widget.booking?.owner.id ?? '').isEmpty
+                                      ? const SizedBox(height: 8)
+                                      : Link661(
+                                          key: const ValueKey<String>('ho667_report'),
+                                          label: 'service_card_dispute_btn'.tr,
+                                          color: D667.accent(context, accent),
+                                          onTap: _sending ? null : _report,
+                                        ),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
-                SizedBox(height: 12.h),
-                // 662 (ZOE 11/12) — le bouton plein du kit (couleur du profil,
-                // à plat), plus le dégradé vert : même bouton que la fiche.
-                Primary661(
-                  key: const ValueKey<String>('st0912_handover_submit'),
-                  // 09/12 (lot E, §6) — code saisi : « Valider le code ».
-                  // Le bouton reste épinglé hors du défilement, au-dessus du
-                  // clavier (jamais caché par lui).
-                  label: widget.isPickup
-                      ? (_codeCtrl.text.trim().isNotEmpty
-                          ? 'st0912_validate_code'.tr
-                          : 'rdv661_validate'.tr)
-                      : 'rdv661_validate'.tr,
-                  accent: accent,
-                  loading: _sending,
-                  onTap: _canSubmit && !_sending ? _submit : null,
-                ),
-                SizedBox(height: 4.h),
-                Center(
-                  // Clavier ouvert : « Fermer le clavier » (la saisie reste) ;
-                  // fermé : « Annuler ».
-                  child: bottom > 0
-                      ? TextButton.icon(
-                          onPressed: () => FocusScope.of(context).unfocus(),
-                          icon: Icon(
-                            Icons.keyboard_hide_rounded,
-                            size: 18.sp,
-                            color: sub,
-                          ),
-                          label: InterText(
-                            text: 'e0812_close_keyboard'.tr,
-                            fontSize: 13.sp,
-                            color: sub,
-                          ),
-                        )
-                      : TextButton(
-                          onPressed: _sending
-                              ? null
-                              : () => Navigator.of(context).pop(),
-                          child: InterText(
-                            text: 'common_cancel'.tr,
-                            fontSize: 13.sp,
-                            color: sub,
-                          ),
-                        ),
-                ),
-              ],
+              ),
             ),
           ),
         ),

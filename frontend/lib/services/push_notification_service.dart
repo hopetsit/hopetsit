@@ -938,9 +938,86 @@ class PushNotificationService extends GetxService {
     }
   }
 
+  // ─── 667 (paquet « Push » de Daniel, 14/12) — balade : grande image et deux boutons ───
+  // Le serveur dit tout dans `data` (textes déjà traduits) : `rich667`, `open667` (« Voir la balade »), `write667`
+  // (« Écrire à Inès »), `chat667` (la conversation). iPhone : l'extension PushExtension pose l'image et les boutons.
+  // Android : le message arrive sans bloc « notification », c'est [showRichAndroid667] qui l'affiche, app fermée
+  // comprise (gestionnaire d'arrière-plan).
+
+  /// Identifiants des boutons (mêmes mots dans PushExtension/NotificationService.swift).
+  static const String kActionOpen667 = 'open667';
+  static const String kActionWrite667 = 'write667';
+
+  /// Destination d'un bouton, ou null (→ ouverture normale de la notification). Pure, testée.
+  static String? routeForAction667(String? action, Map<String, dynamic> data) {
+    if (action != kActionWrite667) return null;
+    final chat = (data['chat667'] ?? '').toString();
+    return chat.startsWith('/chat/') ? chat : null;
+  }
+
+  static bool isRich667(Map<String, dynamic> data) =>
+      (data['rich667'] ?? '').toString().isNotEmpty;
+
+  /// Boutons à afficher. Pure, testée.
+  static List<({String id, String label})> actions667(Map<String, dynamic> data) {
+    final open = (data['open667'] ?? '').toString();
+    final write = (data['write667'] ?? '').toString();
+    return <({String id, String label})>[
+      if (open.isNotEmpty) (id: kActionOpen667, label: open),
+      if (write.isNotEmpty && routeForAction667(kActionWrite667, data) != null)
+        (id: kActionWrite667, label: write),
+    ];
+  }
+
+  /// Android, app fermée ou en arrière-plan : la notification de balade.
+  static Future<void> showRichAndroid667(
+    Map<String, dynamic> data,
+    FlutterLocalNotificationsPlugin plugin,
+  ) async {
+    final sound = (data['sound'] ?? '').toString().trim().toLowerCase();
+    final silent = sound == 'silent';
+    final ch = channelForSound(sound);
+    final title = (data['title'] ?? 'HoPetSit').toString();
+    final body = (data['body'] ?? '').toString();
+    final id = (data['notificationId'] ?? '').toString();
+    await plugin.show(
+      id.isNotEmpty ? localIdFor(id) : '$title$body'.hashCode & 0x7fffffff,
+      title,
+      body,
+      NotificationDetails(
+        android: AndroidNotificationDetails(
+          ch.id,
+          ch.name,
+          channelDescription: ch.description,
+          importance: silent ? Importance.low : Importance.max,
+          priority: silent ? Priority.low : Priority.high,
+          icon: _smallIcon,
+          color: _accent,
+          // 667 (15/12) — si le canal n'existe pas encore sur ce téléphone, c'est CET appel qui le crée, et Android le
+          // fige : il doit naître avec le bon son et la bonne vibration, sinon il garderait le bip du système à vie.
+          playSound: ch.playSound,
+          sound: ch.sound,
+          enableVibration: ch.enableVibration,
+          vibrationPattern: ch.vibrationPattern,
+          styleInformation: BigPictureStyleInformation(
+            const DrawableResourceAndroidBitmap('push_balade'),
+            contentTitle: title,
+            summaryText: body,
+          ),
+          actions: <AndroidNotificationAction>[
+            for (final a in actions667(data))
+              AndroidNotificationAction(a.id, a.label,
+                  showsUserInterface: true, cancelNotification: true, titleColor: _accent),
+          ],
+        ),
+      ),
+      payload: jsonEncode(data),
+    );
+  }
+
   void _onMessageOpened(RemoteMessage message) {
-    debugPrint('FCM opened app: ${message.data}');
-    _routeFromData(message.data);
+    debugPrint('FCM opened app: ${message.data['type']}');
+    _routeFromData(message.data, action: message.actionIdentifier); // 667 — bouton touché (iPhone)
   }
 
   void _onLocalNotificationTap(NotificationResponse response) {
@@ -948,7 +1025,7 @@ class PushNotificationService extends GetxService {
     try {
       final Map<String, dynamic> data =
           jsonDecode(response.payload!) as Map<String, dynamic>;
-      _routeFromData(data);
+      _routeFromData(data, action: response.actionId); // 667 — bouton touché (Android)
     } catch (_) {
       // ignore
     }
@@ -975,7 +1052,7 @@ class PushNotificationService extends GetxService {
   ///     badge déclenche ensuite le bon écran via la liste de notifs.
   ///   • Aucun appel direct à `respondToApplication` ici → on n'enchaîne
   ///     plus jamais une action backend silencieuse depuis un tap FCM.
-  void _routeFromData(Map<String, dynamic> data) {
+  void _routeFromData(Map<String, dynamic> data, {String? action}) {
     final type = (data['type'] ?? '').toString().toLowerCase();
     if (type == 'badge_sync') return; // v566 — jamais de navigation pour un push « badge seul »
 
@@ -1002,7 +1079,7 @@ class PushNotificationService extends GetxService {
       // v602 (ZOE) — la route de l'app (plus précise : carte de la demande,
       // candidature, identité, avis, onglet de boutique…) passe avant celle
       // du serveur, gardée pour les apps 598-601.
-      final route = DeepLinkService.resolvePushRoute(
+      final route = routeForAction667(action, data) ?? DeepLinkService.resolvePushRoute(
         type,
         data,
         role: (data['recipientRole'] ?? '').toString(),
@@ -1280,5 +1357,13 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   // notification via the default system tray, so we just log here.
   if (kDebugMode) {
     debugPrint('FCM background: ${message.messageId}');
+  }
+  // 667 — balade (Android) : le serveur nous confie l'affichage, pour l'image et les boutons.
+  if (!kIsWeb && Platform.isAndroid && message.notification == null &&
+      PushNotificationService.isRich667(message.data)) {
+    final plugin = FlutterLocalNotificationsPlugin();
+    await plugin.initialize(const InitializationSettings(
+        android: AndroidInitializationSettings(PushNotificationService._smallIcon)));
+    await PushNotificationService.showRichAndroid667(message.data, plugin);
   }
 }

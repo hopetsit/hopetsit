@@ -8,6 +8,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
 import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/views/profile/widgets/change_email_sheet.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 
@@ -25,7 +26,7 @@ class EmailChangeField extends StatelessWidget {
           text: 'label_email'.tr,
           fontSize: 14.sp,
           fontWeight: FontWeight.w500,
-          color: AppColors.textPrimary(context),
+          color: D667.ink(context),
         ),
         SizedBox(height: 8.h),
         Container(
@@ -37,7 +38,7 @@ class EmailChangeField extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Icon(Icons.alternate_email_rounded, size: 18.sp, color: AppColors.textSecondary(context)),
+              Icon(Icons.alternate_email_rounded, size: 18.sp, color: D667.soft(context)),
               SizedBox(width: 8.w),
               Expanded(
                 child: ValueListenableBuilder<TextEditingValue>(
@@ -45,7 +46,7 @@ class EmailChangeField extends StatelessWidget {
                   builder: (_, v, __) => OneLine657(child: InterText(
                     text: v.text.isEmpty ? 'profile_no_email_added'.tr : v.text,
                     fontSize: 14.sp,
-                    color: AppColors.textPrimary(context),
+                    color: D667.ink(context),
                     maxLines: 1,
                   )),
                 ),
@@ -62,8 +63,9 @@ class EmailChangeField extends StatelessWidget {
                   }
                 },
                 style: TextButton.styleFrom(
-                  backgroundColor: AppColors.softTint(accent, 0.12),
-                  foregroundColor: accent,
+                  // 667 : teinte pâle opaque + texte foncé du rôle (4,5).
+                  backgroundColor: D667.tint(context, accent),
+                  foregroundColor: D667.onTint(context, accent),
                   padding: EdgeInsets.symmetric(horizontal: 12.w),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
                 ),
@@ -71,7 +73,7 @@ class EmailChangeField extends StatelessWidget {
                   text: 'change_email_button'.tr,
                   fontSize: 12.sp,
                   fontWeight: FontWeight.w700,
-                  color: accent,
+                  color: D667.onTint(context, accent),
                   maxLines: 1,
                 )),
               ),
@@ -82,7 +84,7 @@ class EmailChangeField extends StatelessWidget {
         InterText(
           text: 'change_email_field_hint'.tr,
           fontSize: 11.sp,
-          color: AppColors.textSecondary(context),
+          color: D667.soft(context),
           maxLines: 2,
         ),
       ],

@@ -52,9 +52,10 @@ void main() {
       expect(pawPlushInReach(paris, [far]), isNull);
       final near = PawPlush(id: 'c', type: 'teddy', lat: 48.8566 + 0.0002, lng: 2.3522); // ~22 m
       expect(pawPlushInReach(paris, [far, near])!.id, 'c');
-      expect(pawPlushAsset('fox'), 'assets/images/plush607_fox.png');
-      expect(pawPlushAsset('fox', golden: true), 'assets/images/plush607_fox_gold.png');
-      expect(pawPlushAsset('inconnu'), 'assets/images/plush607_teddy.png');
+      // 667 — peluches entières (plush667_*), l'ancienne tête reste au rail.
+      expect(pawPlushAsset('fox'), 'assets/images/plush667_fox.png');
+      expect(pawPlushAsset('fox', golden: true), 'assets/images/plush667_fox_gold.png');
+      expect(pawPlushAsset('inconnu'), 'assets/images/plush667_teddy.png');
       expect(pawPlushFromLayers(const {}), isTrue);
       expect(pawPlushFromLayers(const {'plush': false}), isFalse);
     });
@@ -153,7 +154,7 @@ void main() {
       }
     });
 
-    testWidgets('les 10 visuels existent (64 px) et se décodent', (t) async {
+    testWidgets('les 10 visuels existent (96 px depuis la 667) et se décodent', (t) async {
       for (final ty in kPawPlushTypes) {
         for (final g in [false, true]) {
           final data = await t.runAsync(() => rootBundle.load(pawPlushAsset(ty, golden: g)));
@@ -161,7 +162,7 @@ void main() {
             final c = await ui.instantiateImageCodec(data!.buffer.asUint8List());
             return (await c.getNextFrame()).image;
           });
-          expect(img!.width, 64, reason: '$ty $g');
+          expect(img!.width, 96, reason: '$ty $g');
         }
       }
     });

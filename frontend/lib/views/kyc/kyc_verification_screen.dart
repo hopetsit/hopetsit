@@ -9,6 +9,9 @@ import 'package:hopetsit/data/network/api_client.dart';
 import 'package:hopetsit/data/network/api_exception.dart';
 import 'package:hopetsit/repositories/kyc_repository.dart';
 import 'package:hopetsit/services/airwallex_payment_service.dart';
+import 'package:hopetsit/services/google_pay_tab665.dart';
+import 'package:hopetsit/utils/kyc_price667.dart';
+import 'package:hopetsit/views/payment/widgets/pay667_kit.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/logger.dart';
 import 'package:hopetsit/widgets/app_text.dart';
@@ -49,6 +52,10 @@ class _KycVerificationScreenState extends State<KycVerificationScreen> {
   // v565 — point 39 : message d'erreur de chargement (état « Réessayer »).
   String _loadError = '';
 
+  /// 667 (Daniel, 15/12) — moyen du téléphone proposé directement ici
+  /// ('apple', 'google', '' = aucun : le bouton d'avant).
+  String _wallet667 = '';
+
   Color get _accent {
     final role = Get.isRegistered<AuthController>()
         ? (Get.find<AuthController>().userRole.value ?? '').toLowerCase()
@@ -65,6 +72,9 @@ class _KycVerificationScreenState extends State<KycVerificationScreen> {
         ? Get.find<KycRepository>()
         : KycRepository(Get.find<ApiClient>());
     _refresh();
+    GooglePayTab665.phoneWallet667().then((String w) {
+      if (mounted && w != _wallet667) setState(() => _wallet667 = w);
+    });
   }
 
   Future<void> _refresh() async {
@@ -98,7 +108,9 @@ class _KycVerificationScreenState extends State<KycVerificationScreen> {
     }
   }
 
-  Future<void> _onPay() async {
+  /// [method667] : 'wallet' (Apple Pay / Google Pay) | 'card' | null (pas de
+  /// moyen du téléphone : la page de paiement, comme avant).
+  Future<void> _onPay([String? method667]) async {
     if (_busy) return;
     setState(() => _busy = true);
     try {
@@ -115,14 +127,17 @@ class _KycVerificationScreenState extends State<KycVerificationScreen> {
       final result = await AirwallexPaymentService.confirmPaymentIntent(
         intentId: pi['id'] as String,
         clientSecret: pi['clientSecret'] as String,
-        amount: 3.0,
-        currency: 'EUR',
+        // 667 — montant et devise du SERVEUR (jamais « 3 € » en dur) ; sans
+        // eux, la page de paiement de la banque dit le montant.
+        amount: (KycPrice667.of(initResp) ?? _price667)?.amount ?? 0,
+        currency: (KycPrice667.of(initResp) ?? _price667)?.currency ?? '',
         live: true,
         // v568 — client Airwallex : la page propose la carte enregistrée
         // au lieu d'une nouvelle saisie.
         customerId: (initResp['customerId'] as String?)?.trim().isEmpty ?? true
             ? null
             : initResp['customerId'] as String?,
+        method667: method667,
       );
       if (result.outcome == AirwallexPaymentOutcome.success) {
         CustomSnackbar.showSuccess(
@@ -165,7 +180,12 @@ class _KycVerificationScreenState extends State<KycVerificationScreen> {
       } else {
         CustomSnackbar.showError(
           // v23.1 part 243 — i18n.
-          title: 'kyc_payment_canceled_title'.tr,
+          // 667 — carte refusée ≠ page quittée : deux titres, donc deux lignes
+          // différentes dans le journal de l'admin.
+          title: (result.outcome == AirwallexPaymentOutcome.failed
+                  ? 'aff663_bk_payment_failed'
+                  : 'kyc_payment_canceled_title')
+              .tr,
           message: result.errorMessage ?? 'kyc_payment_canceled_retry'.tr,
         );
       }
@@ -307,7 +327,7 @@ class _KycVerificationScreenState extends State<KycVerificationScreen> {
 
   Widget _buildBody() {
     final status = (_status['kycStatus'] ?? 'none').toString();
-    final price = _status['price'] ?? 3;
+    final KycPrice667? price = _price667;
     return RefreshIndicator(
       onRefresh: _refresh,
       color: _accent,
@@ -356,7 +376,7 @@ class _KycVerificationScreenState extends State<KycVerificationScreen> {
                   ),
                 ],
               ),
-              _statusRow(status, price.toString()),
+              _statusRow(status, price),
             ],
           ),
           _buildActionForStatus(status, price),
@@ -367,7 +387,10 @@ class _KycVerificationScreenState extends State<KycVerificationScreen> {
     );
   }
 
-  Widget _statusRow(String status, String price) {
+  /// 667 — le seul endroit où cet écran lit le prix.
+  KycPrice667? get _price667 => KycPrice667.of(_status);
+
+  Widget _statusRow(String status, KycPrice667? price) {
     String label;
     Color color;
     IconData icon;
@@ -394,7 +417,7 @@ class _KycVerificationScreenState extends State<KycVerificationScreen> {
         icon = Icons.cancel_outlined;
         break;
       default:
-        label = 'kyc_status_none'.trParams({'price': price.toString()});
+        label = KycPrice667.withPrice('kyc_status_none'.tr, price);
         color = AppColors.greyColor;
         icon = Icons.circle_outlined;
     }
@@ -412,7 +435,7 @@ class _KycVerificationScreenState extends State<KycVerificationScreen> {
     );
   }
 
-  Widget _buildActionForStatus(String status, dynamic price) {
+  Widget _buildActionForStatus(String status, KycPrice667? price) {
     if (status == 'verified') {
       final verifiedAt = _status['kycVerifiedAt']?.toString() ?? '';
       final dateStr = verifiedAt.isNotEmpty ? verifiedAt.split('T').first : '';
@@ -520,15 +543,33 @@ class _KycVerificationScreenState extends State<KycVerificationScreen> {
       );
     }
     // 'none' or 'pending_payment' — Persona payant uniquement.
+    // Offerte (prix 0) : pas de paiement par téléphone. Prix pas encore donné
+    // par le serveur : le bouton reste, sans aucun montant.
+    final bool free = _status['free'] == true || _status['price'] == 0;
+    final bool wallet = _wallet667.isNotEmpty && !free;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // 667 — même ordre que le récapitulatif d'une réservation : le bouton
+        // officiel du téléphone, puis la carte, montant écrit dessus.
+        if (wallet) ...[
+          PayWalletButton667(
+            key: const Key('kyc667_wallet'),
+            wallet: _wallet667,
+            busy: _busy,
+            onTap: _busy ? null : () => _onPay('wallet'),
+          ),
+          SizedBox(height: 8.h),
+        ],
         ProfilePrimaryButton(
-          label: 'kyc_quick_verify_btn'.trParams({'price': price.toString()}),
+          key: const Key('kyc667_card'),
+          label: wallet && price != null
+              ? 'pay667_card'.tr.replaceAll('{amount}', price.label)
+              : KycPrice667.withPrice('kyc_quick_verify_btn'.tr, price),
           accent: _accent,
-          icon: Icons.bolt_rounded,
-          loading: _busy,
-          onTap: _busy ? null : _onPay,
+          icon: wallet ? Icons.credit_card_rounded : Icons.bolt_rounded,
+          loading: _busy && !wallet,
+          onTap: _busy ? null : () => _onPay(wallet ? 'card' : null),
         ),
         SizedBox(height: 8.h),
         InterText(
@@ -554,7 +595,7 @@ class _KycVerificationScreenState extends State<KycVerificationScreen> {
       gap: 10,
       children: [
         // v23.1 part 243 — i18n.
-        _stepItem('1', 'kyc_step1'.tr),
+        _stepItem('1', KycPrice667.withPrice('kyc_step1'.tr, _price667)),
         _stepItem('2', 'kyc_step2'.tr),
         _stepItem('3', 'kyc_step3'.tr),
         _stepItem('4', 'kyc_step4'.tr),

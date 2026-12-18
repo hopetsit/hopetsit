@@ -1,3 +1,4 @@
+import 'package:hopetsit/views/payment/widgets/pay667_kit.dart' show showPaidSheet667;
 import 'dart:async';
 
 import 'package:app_links/app_links.dart';
@@ -51,6 +52,7 @@ import 'package:hopetsit/views/pet_owner/booking-application/owner_booking_detai
 import 'package:hopetsit/views/pet_owner/chat/individual_chat_screen.dart';
 import 'package:hopetsit/views/pet_sitter/chat/sitter_individual_chat_screen.dart';
 import 'package:hopetsit/views/chat_shared/chat_open0812.dart'; // 08/12 lot C
+import 'package:hopetsit/views/meet667/meet_after667.dart' show openMeetAfter667;
 import 'package:hopetsit/views/pet_owner/payments/owner_payments_screen.dart';
 import 'package:hopetsit/views/wallet/wallet_screen.dart';
 import 'package:hopetsit/views/boost/pawspot_leaderboard_screen.dart';
@@ -807,6 +809,16 @@ class DeepLinkService {
       } else {
         _openChatList();
       }
+    } else if (first == 'meet-after') {
+      // 667 — « Alors, cette rencontre ? » (propriétaire). Autre profil actif,
+      // ou identifiant illisible : la conversation, jamais une impasse.
+      if (_objectIdRegex.hasMatch(second) && _currentRole() == 'owner') {
+        openMeetAfter667(second);
+      } else if (_objectIdRegex.hasMatch(second)) {
+        await _openConversation(second, uri.queryParameters);
+      } else {
+        _openChatList();
+      }
     } else if (first == 'bookings' || first == 'walk') {
       // v561 — /bookings/:id → fiche de la réservation (propriétaire) ; liste
       // pour les prestataires (leurs boutons d'action y sont). /walk/:id idem
@@ -1322,6 +1334,12 @@ class DeepLinkService {
           : (t == 'booking_paid_chat_unlocked' ? bookingPath : '/chat');
     }
     if (t == 'chat_addon_activated') return '/chat';
+    // 667 — rencontre gratuite : la carte vit dans la conversation ; après la
+    // rencontre, le propriétaire arrive sur « Alors, cette rencontre ? ».
+    if (t.startsWith('pre_meet_')) {
+      if (t.startsWith('pre_meet_after_owner') && conv.isNotEmpty) return '/meet-after/$conv';
+      return chatPath;
+    }
     // 651 (PAM, 01/12) — « Le propriétaire te propose un prix » (serveur du
     // 22/11, type `price_offer_2211`, envoyé au gardien / promeneur) : l'écran
     // « Mes candidatures », où la proposition se traite (Accepter / Garder mon
@@ -1760,8 +1778,8 @@ class DeepLinkService {
   /// 661 — [autoPayTotal661] : le propriétaire vient d'appuyer sur « Payer
   /// [total] » du récapitulatif (accord envoyé) : la page carte s'ouvre
   /// directement, sans second récapitulatif ; ce total est celui qu'il a validé.
-  Future<void> openBookingPayment628(String bookingId, {double? autoPayTotal661}) =>
-      _openPayment(bookingId, autoPayTotal661: autoPayTotal661);
+  Future<void> openBookingPayment628(String bookingId, {double? autoPayTotal661, String? payMethod667}) =>
+      _openPayment(bookingId, autoPayTotal661: autoPayTotal661, payMethod667: payMethod667);
 
   /// 661 — après un paiement réussi : plus d'écran « Continuer ». Onglet
   /// Réservations, puis la fiche de CETTE réservation (« Réservation
@@ -1771,14 +1789,27 @@ class DeepLinkService {
       Get.until((route) => route.isFirst);
     } catch (_) {/* pile déjà au départ */}
     _goToTab(3);
-    try {
-      CustomSnackbar.showSuccess(
-        title: 'pay661_done_title'.tr,
-        message: 'pay661_done_body'.tr.replaceAll('{name}', firstName.trim().isEmpty ? '—' : firstName.trim()),
-      );
-    } catch (_) {/* message facultatif */}
+    final String message =
+        'pay661_done_body'.tr.replaceAll('{name}', firstName.trim().isEmpty ? '—' : firstName.trim());
+    // 667 (maquette 10) — la fenêtre « Réservation confirmée » remplace le petit
+    // message : même titre, même phrase, et la fiche du rendez-vous dessous
+    // (« Voir le rendez-vous » et la croix la referment). Réservation pas encore
+    // dans la liste (réseau) : le message d'avant.
+    final BookingModel? paid = Get.isRegistered<BookingsController>()
+        ? Get.find<BookingsController>().bookings.firstWhereOrNull((b) => b.id == bookingId)
+        : null;
+    final BuildContext? ctx = Get.context;
+    if (paid == null || ctx == null || !ctx.mounted) {
+      try {
+        CustomSnackbar.showSuccess(title: 'pay661_done_title'.tr, message: message);
+      } catch (_) {/* message facultatif */}
+    }
     if (_objectIdRegex.hasMatch(bookingId)) {
       await _openOwnerBookingDetail(bookingId);
+    }
+    if (paid != null && ctx != null && ctx.mounted) {
+      final BuildContext? top = Get.context;
+      if (top != null && top.mounted) unawaited(showPaidSheet667(top, booking: paid, message: message));
     }
   }
 
@@ -2136,7 +2167,7 @@ class DeepLinkService {
     }
   }
 
-  Future<void> _openPayment(String bookingId, {double? autoPayTotal661}) async {
+  Future<void> _openPayment(String bookingId, {double? autoPayTotal661, String? payMethod667}) async {
     try {
       // v18.9.8 — ouverture quasi-instantanée depuis une notif. Avant :
       // on attendait `getMyBookings()` (1-2s réseau) AVANT d'ouvrir l'écran,
@@ -2242,6 +2273,7 @@ class DeepLinkService {
           currency: pricing?.currency ?? booking.sitter.currency,
           providerType: providerType,
           autoPayTotal661: autoPayTotal661,
+          payMethod667: payMethod667,
         ),
         // v18.9.8 — transition instantanée pour rester cohérent avec le
         // reste des flows critiques (payment, chat).

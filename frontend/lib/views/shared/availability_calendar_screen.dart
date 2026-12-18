@@ -12,6 +12,8 @@ import 'package:hopetsit/controllers/walker_bookings_controller.dart';
 import 'package:hopetsit/data/network/api_client.dart';
 import 'package:hopetsit/data/network/api_exception.dart';
 import 'package:hopetsit/models/booking_model.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/auth/widgets/entry667.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/storage_keys.dart';
 import 'package:hopetsit/views/profile/widgets/edit_profile_widgets.dart';
@@ -551,7 +553,7 @@ class _AvailabilityCalendarScreenState
       case _SaveState.unsaved:
         icon = Icons.edit_rounded;
         text = 'cal_unsaved'.tr;
-        color = const Color(0xFFE28800);
+        color = D667.amber.main;
         break;
       case _SaveState.error:
         icon = Icons.error_rounded;
@@ -570,13 +572,13 @@ class _AvailabilityCalendarScreenState
                     .trParams({'n': '$_availableThisMonth'}),
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary(context),
+                color: D667.ink(context),
               ),
               OneLine657(child: InterText(
                 text: 'cal_days_available_total'
                     .trParams({'n': '$_availableTotal'}),
                 fontSize: 11.5.sp,
-                color: AppColors.textSecondary(context),
+                color: D667.soft(context),
                 maxLines: 1,
               )),
             ],
@@ -592,7 +594,7 @@ class _AvailabilityCalendarScreenState
     return Container(
       padding: EdgeInsets.fromLTRB(10.w, 6.h, 10.w, 12.h),
       decoration: BoxDecoration(
-        color: AppColors.card(context),
+        color: D667.card(context),
         borderRadius: BorderRadius.circular(20.r),
         boxShadow: AppColors.cardShadow(context),
       ),
@@ -619,14 +621,12 @@ class _AvailabilityCalendarScreenState
             width: 40.w,
             height: 40.w,
             decoration: BoxDecoration(
-              color: enabled
-                  ? AppColors.softTint(accent, 0.10)
-                  : AppColors.divider(context).withValues(alpha: 0.4),
+              color: enabled ? D667.tint(context, accent) : D667.quiet(context),
               borderRadius: BorderRadius.circular(12.r),
             ),
             child: Icon(icon,
                 size: 22.sp,
-                color: enabled ? accent : AppColors.textSecondary(context)),
+                color: enabled ? D667.onTint(context, accent) : D667.soft(context)),
           ),
         ),
       );
@@ -643,7 +643,7 @@ class _AvailabilityCalendarScreenState
                 text: _monthTitle(),
                 fontSize: 16.sp,
                 fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary(context),
+                color: D667.ink(context),
                 maxLines: 1,
               )),
               SizedBox(height: 4.h),
@@ -668,21 +668,21 @@ class _AvailabilityCalendarScreenState
         duration: const Duration(milliseconds: 150),
         padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
         decoration: BoxDecoration(
-          color: on ? accent : AppColors.softTint(accent, 0.10),
+          color: on ? chipFill667(accent) : D667.tint(context, accent),
           borderRadius: BorderRadius.circular(999),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(on ? Icons.check_rounded : Icons.gesture_rounded,
-                size: 13.sp, color: on ? Colors.white : accent),
+                size: 13.sp, color: on ? Colors.white : D667.onTint(context, accent)),
             SizedBox(width: 5.w),
             Flexible(
               child: OneLine657(child: InterText(
                 text: on ? 'cal_done'.tr : 'cal_multi_on'.tr,
                 fontSize: 11.sp,
                 fontWeight: FontWeight.w700,
-                color: on ? Colors.white : accent,
+                color: on ? Colors.white : D667.onTint(context, accent),
                 maxLines: 1,
               )),
             ),
@@ -702,7 +702,7 @@ class _AvailabilityCalendarScreenState
               text: labels[i],
               fontSize: 11.sp,
               fontWeight: FontWeight.w600,
-              color: AppColors.textSecondary(context),
+              color: D667.soft(context),
               maxLines: 1,
             )),
           ),
@@ -765,36 +765,35 @@ class _AvailabilityCalendarScreenState
     final available = !past && !booked && _available.contains(d);
     final blocked = !past && !booked && _unavailable.contains(d);
     final today = d == _today;
-    final dark = Get.isDarkMode;
 
     Color bg = Colors.transparent;
-    Color fg = AppColors.textPrimary(context);
+    Color fg = D667.ink(context);
     Border? border;
     TextDecoration deco = TextDecoration.none;
     Widget? mark;
 
     if (past) {
-      // 662 — jour passé : pâle DU PROFIL (texte translucide = gris-bleu).
-      fg = Color.lerp(accent, AppColors.card(context), 0.50)!;
+      // 667 (lot B) — jour passé : brun des textes secondaires, trait fin
+      // (le pâle du profil tombait à 2,0 de contraste).
+      fg = D667.soft(context);
     } else if (booked) {
-      bg = accent.withValues(alpha: 0.12);
-      fg = accent;
-      border = Border.all(color: accent.withValues(alpha: 0.6), width: 1.2);
-      mark = Icon(Icons.lock_rounded, size: 9.sp, color: accent);
+      bg = D667.tint(context, accent);
+      fg = D667.onTint(context, accent);
+      border = Border.all(color: D667.accent(context, accent), width: 1.2);
+      mark = Icon(Icons.lock_rounded, size: 9.sp, color: D667.onTint(context, accent));
     } else if (available) {
-      bg = _green;
+      bg = chipFill667(_green);
       fg = Colors.white;
       mark = Icon(Icons.check_rounded, size: 10.sp, color: Colors.white);
     } else if (blocked) {
-      bg = dark ? AppColors.inputFillDarkForRole() : AppColors.softForRole();
-      fg = AppColors.textSecondary(context);
+      bg = D667.quiet(context);
+      fg = D667.soft(context);
       deco = TextDecoration.lineThrough;
-      mark = Icon(Icons.close_rounded,
-          size: 9.sp, color: AppColors.textSecondary(context));
+      mark = Icon(Icons.close_rounded, size: 9.sp, color: D667.soft(context));
     }
     if (today && bg == Colors.transparent) {
-      border = Border.all(color: accent, width: 1.5);
-      fg = accent;
+      border = Border.all(color: D667.accent(context, accent), width: 1.5);
+      fg = D667.accent(context, accent);
     }
 
     return Padding(
@@ -826,7 +825,7 @@ class _AvailabilityCalendarScreenState
                 fontSize: 13.sp,
                 fontWeight: (available || today || booked)
                     ? FontWeight.w800
-                    : FontWeight.w600,
+                    : (past ? FontWeight.w400 : FontWeight.w600),
                 color: fg,
                 decoration: deco,
                 decorationColor: fg,
@@ -844,26 +843,26 @@ class _AvailabilityCalendarScreenState
     Widget chip(IconData icon, String label, VoidCallback onTap,
         {bool danger = false}) {
       final c = danger ? AppColors.errorColor : accent;
+      final on = D667.onTint(context, c); // 667 : texte foncé sur teinte pâle
       return InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(999),
         child: Container(
           padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
           decoration: BoxDecoration(
-            color: AppColors.softTint(c, 0.10),
+            color: D667.tint(context, c),
             borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: c.withValues(alpha: 0.25)),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 15.sp, color: c),
+              Icon(icon, size: 15.sp, color: on),
               SizedBox(width: 6.w),
               OneLine657(child: InterText(
                 text: label,
                 fontSize: 12.sp,
                 fontWeight: FontWeight.w700,
-                color: c,
+                color: on,
                 maxLines: 1,
               )),
             ],
@@ -875,7 +874,7 @@ class _AvailabilityCalendarScreenState
     return Container(
       padding: EdgeInsets.all(14.w),
       decoration: BoxDecoration(
-        color: AppColors.card(context),
+        color: D667.card(context),
         borderRadius: BorderRadius.circular(20.r),
         boxShadow: AppColors.cardShadow(context),
       ),
@@ -904,7 +903,7 @@ class _AvailabilityCalendarScreenState
                 text: label,
                 fontSize: 12.sp,
                 fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary(context),
+                color: D667.ink(context),
                 maxLines: 1,
               )),
             ),
@@ -923,11 +922,10 @@ class _AvailabilityCalendarScreenState
           alignment: Alignment.center,
           child: child,
         );
-    final dark = Get.isDarkMode;
     return Container(
       padding: EdgeInsets.all(14.w),
       decoration: BoxDecoration(
-        color: AppColors.card(context),
+        color: D667.card(context),
         borderRadius: BorderRadius.circular(20.r),
         boxShadow: AppColors.cardShadow(context),
       ),
@@ -936,33 +934,34 @@ class _AvailabilityCalendarScreenState
         runSpacing: 8.h,
         children: [
           item(
-            box(_green,
+            box(chipFill667(_green),
                 child: Icon(Icons.check_rounded, size: 11.sp, color: Colors.white)),
             'availability_legend_available'.tr,
           ),
           item(
-            box(dark ? AppColors.inputFillDarkForRole() : AppColors.softForRole(),
+            box(D667.quiet(context),
                 child: Icon(Icons.close_rounded,
-                    size: 10.sp, color: AppColors.textSecondary(context))),
+                    size: 10.sp, color: D667.soft(context))),
             'availability_legend_blocked'.tr,
           ),
           item(
-            box(accent.withValues(alpha: 0.12),
-                borderColor: accent,
-                child: Icon(Icons.lock_rounded, size: 9.sp, color: accent)),
+            box(D667.tint(context, accent),
+                borderColor: D667.accent(context, accent),
+                child: Icon(Icons.lock_rounded, size: 9.sp, color: D667.onTint(context, accent))),
             'cal_legend_booked'.tr,
           ),
           item(
-            box(Colors.transparent, borderColor: accent),
+            box(Colors.transparent, borderColor: D667.accent(context, accent)),
             'cal_legend_today'.tr,
           ),
           item(
             box(Colors.transparent,
-                borderColor: AppColors.divider(context)),
+                borderColor: D667.line(context, accent)),
             'availability_legend_unset'.tr,
           ),
           item(
-            box(AppColors.divider(context).withValues(alpha: 0.5)),
+            box(D667.card(context),
+                child: Text('1', style: TextStyle(fontSize: 9.sp, height: 1, color: D667.soft(context)))),
             'cal_legend_past'.tr,
           ),
         ],

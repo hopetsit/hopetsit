@@ -41,7 +41,7 @@ const Map<String, Map<String, String>> agreement569I18n =
     'agr569_owner_pays': 'The owner pays',
     'agr569_status_rejected': 'Declined',
     'agr569_status_in_progress': 'In progress',
-    'agr569_banner_cancelled': 'This booking was cancelled.',
+    'agr569_banner_cancelled': 'This booking was canceled.',
     'agr569_banner_rejected': 'This request was declined.',
     'agr569_banner_paid': 'Payment completed, everything is settled.',
     'agr569_banner_awaiting_payment': 'Waiting for payment.',

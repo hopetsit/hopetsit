@@ -4,12 +4,15 @@ import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/utils/status_bar667.dart';
+import 'package:hopetsit/views/chat_shared/chat667_kit.dart';
 import 'package:hopetsit/views/chat_shared/chat_avatar.dart';
 import 'package:hopetsit/views/chat_shared/chat_session.dart';
 import 'package:hopetsit/views/chat_shared/chat_theme.dart';
 import 'package:hopetsit/views/chat_shared/chat_time.dart';
-import 'package:hopetsit/widgets/app_text.dart';
+import 'package:hopetsit/widgets/app_text.dart' show InterText;
+import 'package:hopetsit/widgets/role_chip.dart' show roleLabelKey;
 
 class ChatHeaderBar extends StatelessWidget implements PreferredSizeWidget {
   const ChatHeaderBar({
@@ -20,7 +23,12 @@ class ChatHeaderBar extends StatelessWidget implements PreferredSizeWidget {
     required this.contactImage,
     this.actions = const [],
     this.onTitleTap,
+    this.contactRole,
   });
+
+  /// 667 — rôle de l'interlocuteur, écrit sous son nom dans SA couleur.
+  /// Lu dans un `Obx` : il arrive avec la liste des conversations.
+  final String Function()? contactRole;
 
   final ChatSession session;
   final ChatRoleTheme theme;
@@ -30,22 +38,45 @@ class ChatHeaderBar extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback? onTitleTap;
 
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight + 4);
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight + 12);
 
   @override
   Widget build(BuildContext context) {
+    // 667 (PAM, 15/12) — barre crème des pages empilées (même famille que la
+    // fenêtre « Récapitulatif » des maquettes) : bouton rond teinté du rôle
+    // pour revenir, portrait cerclé de la couleur du rôle, nom en Poppins,
+    // présence en brun (vert quand la personne est en ligne). Heure foncée.
+    final Color accent = theme.accent;
     return AppBar(
       elevation: 0,
-      scrolledUnderElevation: 0.5,
+      scrolledUnderElevation: 0,
       surfaceTintColor: Colors.transparent,
-      backgroundColor: AppColors.appBar(context),
+      backgroundColor: D667.page(context),
+      systemOverlayStyle: StatusBar667.page(context),
+      toolbarHeight: kToolbarHeight + 12,
       titleSpacing: 0,
-      leadingWidth: 40.w,
-      leading: IconButton(
-        padding: EdgeInsets.zero,
-        icon: Icon(Icons.arrow_back_ios_new_rounded,
-            color: theme.accentOn(context), size: 20.sp),
-        onPressed: () => Navigator.of(context).maybePop(),
+      leadingWidth: 64,
+      leading: Center(
+        child: Semantics(
+          button: true,
+          label: MaterialLocalizations.of(context).backButtonTooltip,
+          excludeSemantics: true,
+          child: Material(
+            color: D667.tint(context, accent),
+            shape: const CircleBorder(),
+            child: InkWell(
+              key: const ValueKey<String>('chat667_back'),
+              customBorder: const CircleBorder(),
+              onTap: () => Navigator.of(context).maybePop(),
+              child: SizedBox(
+                width: 44,
+                height: 44,
+                child: Icon(Icons.arrow_back_ios_new_rounded,
+                    color: D667.onTint(context, accent), size: 19),
+              ),
+            ),
+          ),
+        ),
       ),
       title: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -54,32 +85,64 @@ class ChatHeaderBar extends StatelessWidget implements PreferredSizeWidget {
           children: [
             Obx(() => ChatAvatar(
                   imageUrl: contactImage,
-                  size: 40,
+                  size: 46,
                   online: session.peerOnline.value,
+                  borderColor: accent,
+                  borderWidth: 2.5,
                 )),
-            SizedBox(width: 10.w),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  PoppinsText(
-                    text: contactName,
-                    fontSize: 15.sp,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary(context),
+                  Text(
+                    contactName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
+                    style: pop667(size: 17, color: D667.ink(context), height: 1.2),
                   ),
+                  const SizedBox(height: 2),
                   Obx(() {
                     final online = session.peerOnline.value;
                     final seen = session.peerLastSeen.value;
+                    final String role = contactRole?.call() ?? '';
+                    final bool known = const <String>{'owner', 'sitter', 'walker'}.contains(role);
+                    final String presence = chatPresenceLabel(online, seen);
+                    // 667 — le rôle d'abord ; « En ligne » écrit seulement s'il
+                    // tient en entier (le point sur la photo le dit déjà).
+                    return LayoutBuilder(builder: (BuildContext context, BoxConstraints box) {
+                    // 18/12 (BOB) — « Hors ligne » / « En ligne » toujours affiché à côté
+                    // du rôle, comme sur les planches validées : quand la place
+                    // manque, OneLine657 réduit le texte au lieu de le retirer.
+                    const bool roomy = true;
                     return Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        if (known) ...<Widget>[
+                          // 667 (essai iPhone, « Propriét… ») — le rôle
+                          // rétrécit au lieu d'être coupé.
+                          Flexible(
+                            child: OneLine657(child: Text(
+                              roleLabelKey(role).tr,
+                              key: const ValueKey<String>('chat667_peer_role'),
+                              maxLines: 1,
+                              softWrap: false,
+                              semanticsLabel: '${roleLabelKey(role).tr}, $presence',
+                              style: inter667(
+                                size: 12.5,
+                                weight: FontWeight.w700,
+                                color: D667.accent(context, D667.role(role).main),
+                                height: 1.2,
+                              ),
+                            )),
+                          ),
+                          if (roomy) const SizedBox(width: 8),
+                        ],
+                        if (roomy) ...<Widget>[
                         Container(
-                          width: 7.w,
-                          height: 7.w,
+                          width: 8,
+                          height: 8,
                           decoration: BoxDecoration(
                             color: online
                                 ? ChatRoleTheme.online
@@ -87,20 +150,26 @@ class ChatHeaderBar extends StatelessWidget implements PreferredSizeWidget {
                             shape: BoxShape.circle,
                           ),
                         ),
-                        SizedBox(width: 5.w),
+                        const SizedBox(width: 6),
                         Flexible(
-                          child: OneLine657(child: InterText(
-                            text: chatPresenceLabel(online, seen),
-                            fontSize: 11.sp,
-                            fontWeight: FontWeight.w500,
-                            color: online
-                                ? ChatRoleTheme.online
-                                : AppColors.textSecondary(context),
+                          child: OneLine657(child: Text(
+                            presence,
                             maxLines: 1,
+                            softWrap: false,
+                            style: inter667(
+                              size: 12.5,
+                              weight: online ? FontWeight.w600 : FontWeight.w500,
+                              color: online
+                                  ? D667.accent(context, D667.walker.main)
+                                  : D667.soft(context),
+                              height: 1.2,
+                            ),
                           )),
                         ),
+                        ],
                       ],
                     );
+                    });
                   }),
                 ],
               ),
@@ -108,7 +177,7 @@ class ChatHeaderBar extends StatelessWidget implements PreferredSizeWidget {
           ],
         ),
       ),
-      actions: [...actions, SizedBox(width: 6.w)],
+      actions: [...actions, SizedBox(width: 10.w)],
     );
   }
 }
@@ -141,8 +210,9 @@ class ChatHeaderPill extends StatelessWidget {
           child: Container(
             constraints: BoxConstraints(maxWidth: 150.w),
             padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+            // 667 — pilule en dégradé du rôle.
             decoration: BoxDecoration(
-              color: theme.accent,
+              gradient: theme.sentGradient,
               borderRadius: BorderRadius.circular(20.r),
             ),
             child: Row(

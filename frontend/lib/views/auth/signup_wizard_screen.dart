@@ -12,6 +12,13 @@ import 'package:hopetsit/views/auth/email_first1711.dart';
 import 'package:hopetsit/repositories/auth_repository.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/auth/widgets/entry667.dart';
+import 'package:hopetsit/views/chat_shared/chat667_kit.dart' show inter667, pop667;
+import 'package:hopetsit/views/shared/widgets/home667_kit.dart' show HomeBackdrop667;
+import 'package:hopetsit/views/shared/widgets/status_bar_light656.dart';
+import 'package:hopetsit/widgets/rex667.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/utils/date_slash_formatter.dart';
 import 'package:hopetsit/widgets/app_switch.dart';
 import 'package:hopetsit/widgets/app_text.dart';
@@ -19,7 +26,6 @@ import 'package:hopetsit/widgets/city_location_picker.dart';
 import 'package:hopetsit/utils/postal_code2310.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
-import 'package:hopetsit/widgets/paw_pattern_background.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:hopetsit/utils/ios_store_rules606.dart';
 
@@ -88,69 +94,57 @@ class SignupWizardScreen extends StatelessWidget {
         if (didPop) return;
         _stepBack(c);
       },
-      child: Scaffold(
-      backgroundColor: AppColors.scaffold(context),
-      appBar: AppBar(
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        surfaceTintColor: Colors.transparent,
-        backgroundColor: AppColors.appBar(context),
-        leading: BackButton(
-          color: AppColors.textPrimary(context),
-          onPressed: () {
-            if (!_stepBack(c)) Get.back();
-          },
+      // 667 — page crème, titre centré, traits d'étape ; la page garde toute sa
+      // hauteur quand le clavier est ouvert (v449, Daniel : « on voit mal »).
+      child: StatusBarLight656(
+        child: Scaffold(
+          backgroundColor: D667.page(context),
+          body: HomeBackdrop667(
+            accent: _accent,
+            child: SafeArea(
+              child: Obx(() {
+                final step = c.currentStep.value;
+                // 1711 — tant que l'adresse n'est pas confirmée par le code, la
+                // porte « e-mail d'abord » remplace la 1re étape de l'assistant.
+                final phase = c.emailFirst.phase.value;
+                final gate = step == 0 &&
+                    (phase == EmailGatePhase.email || phase == EmailGatePhase.code);
+                return Column(
+                  children: [
+                    EntryBar667(
+                      title: _title().tr,
+                      onBack: () {
+                        if (!_stepBack(c)) Get.back();
+                      },
+                    ),
+                    if (!gate)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 2),
+                        child: EntrySteps667(step: step + 1, total: _steps, accent: _accent),
+                      ),
+                    Expanded(
+                      child: SingleChildScrollView(
+                        controller: c.wizardScroll,
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+                        child: gate
+                            ? (phase == EmailGatePhase.code
+                                ? EmailFirstCodeStep(ef: c.emailFirst, accent: _accent)
+                                : EmailFirstEmailStep(
+                                    ef: c.emailFirst,
+                                    accent: _accent,
+                                    onLogin: () => _goToLogin(c),
+                                  ))
+                            : _stepBody(context, c, step),
+                      ),
+                    ),
+                    gate ? _gateBottomBar(context, c, phase) : _bottomBar(context, c, step),
+                  ],
+                );
+              }),
+            ),
+          ),
         ),
       ),
-      // v449 — Daniel : « quand on écrit on voit mal, fais page pleine ».
-      // resizeToAvoidBottomInset=true (défaut) + on MASQUE le gros en-tête
-      // (logo + titre + sous-titre) dès que le clavier est ouvert → les champs
-      // récupèrent toute la hauteur et sont tous lisibles ; padding bas généreux
-      // pour que le dernier champ ne passe pas sous le bouton « Suivant ».
-      body: PawPatternBackground(
-          color: AppColors.activeRoleAccent(),
-          child: SafeArea(
-        child: Obx(() {
-          final step = c.currentStep.value;
-          final keyboardOpen = MediaQuery.of(context).viewInsets.bottom > 0;
-          // 1711 — tant que l'adresse n'est pas confirmée par le code, la
-          // porte « e-mail d'abord » remplace la 1re étape de l'assistant.
-          final phase = c.emailFirst.phase.value;
-          final gate = step == 0 &&
-              (phase == EmailGatePhase.email || phase == EmailGatePhase.code);
-          return Column(
-            children: [
-              if (!keyboardOpen) ...[
-                _header(context),
-                SizedBox(height: 14.h),
-              ] else
-                SizedBox(height: 8.h),
-              if (!gate) _progressBar(step),
-              SizedBox(height: keyboardOpen ? 12.h : 18.h),
-              Expanded(
-                child: SingleChildScrollView(
-                  controller: c.wizardScroll,
-                  padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 24.h),
-                  child: gate
-                      ? (phase == EmailGatePhase.code
-                          ? EmailFirstCodeStep(ef: c.emailFirst, accent: _accent)
-                          : EmailFirstEmailStep(
-                              ef: c.emailFirst,
-                              accent: _accent,
-                              onLogin: () => _goToLogin(c),
-                            ))
-                      : _stepBody(context, c, step),
-                ),
-              ),
-              gate
-                  ? _gateBottomBar(context, c, phase)
-                  : _bottomBar(context, c, step),
-            ],
-          );
-        }),
-      ),
-        ),
-    ),
     ));
   }
 
@@ -194,166 +188,34 @@ class SignupWizardScreen extends StatelessWidget {
       BuildContext context, SignUpController c, EmailGatePhase phase) {
     final ef = c.emailFirst;
     final isCode = phase == EmailGatePhase.code;
-    return Container(
-      padding: EdgeInsets.fromLTRB(
-          20.w, 10.h, 20.w, 16.h + appBottomInsetInsideSafeArea(context)),
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16, 8, 16, 12 + appBottomInsetInsideSafeArea(context)),
       child: Obx(() {
         final loading = ef.busy.value;
-        return Container(
-          width: double.infinity,
-          height: 52.h,
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: AppColors.gradientFor(_accent).colors,
-            ),
-            borderRadius: BorderRadius.circular(15.r),
-            boxShadow: [
-              BoxShadow(
-                color: _accent.withValues(alpha: 0.4),
-                blurRadius: 18,
-                offset: const Offset(0, 8),
-              ),
-            ],
-          ),
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              key: const Key('ef_primary'),
-              borderRadius: BorderRadius.circular(15.r),
-              onTap: loading
-                  ? null
-                  : () => isCode ? ef.submitCode() : ef.submitEmail(),
-              child: Center(
-                child: loading
-                    ? const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(
-                            color: Colors.white, strokeWidth: 2.5),
-                      )
-                    // Adresse déjà confirmée (retour depuis l'assistant) :
-                    // « Continuer », aucun nouveau code n'est envoyé.
-                    : ValueListenableBuilder<TextEditingValue>(
-                        valueListenable: ef.emailController,
-                        builder: (_, v, __) => PoppinsText(
-                          text: isCode
-                              ? 'ef_code_cta'.tr
-                              : (ef.hasProofFor(v.text)
-                                  ? 'ef_email_continue'.tr
-                                  : 'ef_email_cta'.tr),
-                          fontSize: 16.sp,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                        ),
-                      ),
-              ),
-            ),
+        // Adresse déjà confirmée (retour depuis l'assistant) : « Continuer »,
+        // aucun nouveau code n'est envoyé.
+        return ValueListenableBuilder<TextEditingValue>(
+          valueListenable: ef.emailController,
+          builder: (_, v, __) => Primary661(
+            key: const Key('ef_primary'),
+            label: isCode
+                ? 'ef_code_cta'.tr
+                : (ef.hasProofFor(v.text) ? 'ef_email_continue'.tr : 'ef_email_cta'.tr),
+            accent: _accent,
+            loading: loading,
+            onTap: loading ? null : () => isCode ? ef.submitCode() : ef.submitEmail(),
           ),
         );
       }),
     );
   }
 
-  // ── header (logo patte + titre + sous-titre) ──────────────────────────────
-  Widget _header(BuildContext context) {
-    final titleKey = _isOwner
-        ? 'signup_wizard_title_owner'
-        : _isSitter
-            ? 'signup_wizard_title_sitter'
-            : 'signup_wizard_title_walker';
-    final subKey = _isOwner
-        ? 'signup_wizard_sub_owner'
-        : _isSitter
-            ? 'signup_wizard_sub_sitter'
-            : 'signup_wizard_sub_walker';
-    return Column(
-      children: [
-        // v480 — maquette « Inscription Flow » : en-tête compact (paw rond
-        // 46px couleur du rôle + ombre) pour que l'étape tienne sans scroll.
-        Container(
-          width: 46.w,
-          height: 46.w,
-          decoration: BoxDecoration(
-            color: _accent,
-            shape: BoxShape.circle,
-            boxShadow: [
-              BoxShadow(
-                color: _accent.withValues(alpha: 0.35),
-                blurRadius: 14,
-                offset: const Offset(0, 6),
-              ),
-            ],
-          ),
-          child: Icon(Icons.pets_rounded, color: Colors.white, size: 23.sp),
-        ),
-        SizedBox(height: 8.h),
-        PoppinsText(
-          text: titleKey.tr.toUpperCase(),
-          fontSize: 16.sp,
-          // 619 — Poppins w900 n'est pas embarquée (Black absent des assets,
-          // piège du 618) : w800 = Poppins-ExtraBold, rendu identique hors réseau.
-          fontWeight: FontWeight.w800,
-          color: AppColors.textPrimary(context),
-          textAlign: TextAlign.center,
-        ),
-        SizedBox(height: 3.h),
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: 32.w),
-          child: InterText(
-            text: subKey.tr,
-            fontSize: 12.sp,
-            color: AppColors.textSecondary(context),
-            textAlign: TextAlign.center,
-          ),
-        ),
-      ],
-    );
-  }
-
-  // ── barre de progression 1-2-3-4-5 ────────────────────────────────────────
-  Widget _progressBar(int step) {
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 28.w),
-      child: Row(
-        children: List.generate(_steps * 2 - 1, (i) {
-          if (i.isOdd) {
-            final done = (i ~/ 2) < step;
-            return Expanded(
-              child: Container(
-                height: 2.5.h,
-                color: done ? _accent : AppColors.greyColor.withValues(alpha: 0.3),
-              ),
-            );
-          }
-          final idx = i ~/ 2;
-          final active = idx <= step;
-          return Container(
-            width: 26.w,
-            height: 26.w,
-            decoration: BoxDecoration(
-              color: active ? _accent : Colors.transparent,
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: active ? _accent : AppColors.greyColor.withValues(alpha: 0.4),
-                width: 1.6,
-              ),
-            ),
-            alignment: Alignment.center,
-            child: idx < step
-                ? Icon(Icons.check, color: Colors.white, size: 14.sp)
-                : InterText(
-                    text: '${idx + 1}',
-                    fontSize: 12.sp,
-                    fontWeight: FontWeight.w700,
-                    color: active ? Colors.white : AppColors.greyColor,
-                  ),
-          );
-        }),
-      ),
-    );
-  }
+  /// Titre de la barre : « S'inscrire comme gardien ».
+  String _title() => _isOwner
+      ? 'signup_wizard_title_owner'
+      : _isSitter
+          ? 'signup_wizard_title_sitter'
+          : 'signup_wizard_title_walker';
 
   // ── corps de l'étape ───────────────────────────────────────────────────────
   Widget _stepBody(BuildContext context, SignUpController c, int step) {
@@ -395,12 +257,11 @@ class SignupWizardScreen extends StatelessWidget {
           key: const ValueKey<String>('signup657_photo'),
           onTap: c.pickProfileImage,
           child: Container(
-            padding: EdgeInsets.all(12.w),
+            padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
             decoration: BoxDecoration(
-              color: AppColors.softTint(_accent, 0.08),
-              borderRadius: BorderRadius.circular(16.r),
-              border: Border.all(
-                  color: _accent.withValues(alpha: 0.35), width: 1.4),
+              color: D667.card(context),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: D667.accent(context, _accent), width: 1.4),
             ),
             child: Row(
               children: [
@@ -408,63 +269,25 @@ class SignupWizardScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      PoppinsText(
-                        text: 'signup_photo_label'.tr,
-                        fontSize: 15.sp,
-                        fontWeight: FontWeight.w800,
-                        color: _accent,
-                      ),
-                      SizedBox(height: 4.h),
-                      InterText(
-                        text: 'signup_photo_hint'.tr,
-                        fontSize: 12.sp,
-                        color: AppColors.textSecondary(context),
-                      ),
+                      Text('signup_photo_label'.tr,
+                          style: pop667(size: 16, color: D667.ink(context))),
+                      const SizedBox(height: 3),
+                      Text('signup_photo_hint'.tr,
+                          style: inter667(size: 13, color: D667.soft(context))),
                     ],
                   ),
                 ),
-                SizedBox(width: 12.w),
+                const SizedBox(width: 12),
                 Obx(() {
                   final img = c.profileImageRx.value;
-                  return Stack(
-                    children: [
-                      Container(
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(color: _accent, width: 2.5),
-                          boxShadow: [
-                            BoxShadow(
-                              color: _accent.withValues(alpha: 0.35),
-                              blurRadius: 12,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
-                        ),
-                        child: CircleAvatar(
-                          radius: 38.r,
-                          backgroundColor: AppColors.softTint(_accent, 0.12),
-                          backgroundImage: img != null ? FileImage(img) : null,
-                          child: img == null
-                              ? Icon(Icons.add_a_photo_rounded,
-                                  size: 30.sp, color: _accent)
-                              : null,
-                        ),
-                      ),
-                      Positioned(
-                        bottom: 0,
-                        right: 0,
-                        child: Container(
-                          padding: EdgeInsets.all(5.w),
-                          decoration: BoxDecoration(
-                            color: _accent,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white, width: 2),
-                          ),
-                          child: Icon(Icons.camera_alt,
-                              size: 12.sp, color: Colors.white),
-                        ),
-                      ),
-                    ],
+                  return CircleAvatar(
+                    radius: 38,
+                    backgroundColor: D667.tint(context, _accent),
+                    backgroundImage: img != null ? FileImage(img) : null,
+                    child: img == null
+                        ? Icon(Icons.add_a_photo_rounded,
+                            size: 28, color: D667.onTint(context, _accent))
+                        : null,
                   );
                 }),
               ],
@@ -495,8 +318,9 @@ class SignupWizardScreen extends StatelessWidget {
           children: [
             Container(
               decoration: BoxDecoration(
-                border: Border.all(color: AppColors.greyColor.withValues(alpha: 0.4)),
-                borderRadius: BorderRadius.circular(14.r),
+                color: D667.card(context),
+                border: Border.all(color: D667.line(context, _accent)),
+                borderRadius: BorderRadius.circular(18),
               ),
               child: CountryCodePicker(
                 onChanged: (cc) {
@@ -646,102 +470,26 @@ class SignupWizardScreen extends StatelessWidget {
       final editing = c.editingLocation.value;
 
       if (getting) {
-        return Container(
-          width: double.infinity,
-          padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 16.h),
-          decoration: BoxDecoration(
-            color: AppColors.softTint(_accent, 0.07),
-            borderRadius: BorderRadius.circular(16.r),
-            border: Border.all(color: _accent.withValues(alpha: 0.3)),
-          ),
-          child: Row(
-            children: [
-              SizedBox(
-                width: 18.sp,
-                height: 18.sp,
-                child: CircularProgressIndicator(
-                    strokeWidth: 2.2, color: _accent),
-              ),
-              SizedBox(width: 12.w),
-              Expanded(
-                child: InterText(
-                  text: 'location_getting'.tr,
-                  fontSize: 13.sp,
-                  fontWeight: FontWeight.w600,
-                  color: _accent,
-                ),
-              ),
-            ],
-          ),
+        return _placeTile(
+          context,
+          lead: SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(strokeWidth: 2.2, color: D667.onTint(context, _accent))),
+          title: 'location_getting'.tr,
         );
       }
 
       if (has && !editing) {
-        return Container(
-          width: double.infinity,
-          padding: EdgeInsets.all(12.w),
-          decoration: BoxDecoration(
-            color: AppColors.softTint(_accent, 0.07),
-            borderRadius: BorderRadius.circular(16.r),
-            border: Border.all(color: _accent.withValues(alpha: 0.35)),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 38.w,
-                height: 38.w,
-                decoration: BoxDecoration(
-                  color: _accent,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(Icons.place_rounded,
-                    size: 20.sp, color: Colors.white),
-              ),
-              SizedBox(width: 12.w),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    InterText(
-                      text: 'signup_city_detected'.tr,
-                      fontSize: 11.sp,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textSecondary(context),
-                    ),
-                    SizedBox(height: 2.h),
-                    Row(
-                      children: [
-                        Flexible(
-                          child: PoppinsText(
-                            text: city.isEmpty ? '—' : city,
-                            fontSize: 15.sp,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.textPrimary(context),
-                            maxLines: 1,
-                          ),
-                        ),
-                        SizedBox(width: 6.w),
-                        Icon(Icons.check_circle_rounded,
-                            size: 16.sp, color: const Color(0xFF08A448)),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              TextButton(
-                onPressed: () => c.editingLocation.value = true,
-                style: TextButton.styleFrom(
-                  foregroundColor: _accent,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                child: InterText(
-                  text: 'signup_change_city'.tr,
-                  fontSize: 12.5.sp,
-                  fontWeight: FontWeight.w700,
-                  color: _accent,
-                ),
-              ),
-            ],
+        return _placeTile(
+          context,
+          lead: Icon(Icons.place_rounded, size: 20, color: D667.onTint(context, _accent)),
+          label: 'signup_city_detected'.tr,
+          title: city.isEmpty ? '—' : city,
+          trailing: Link661(
+            label: 'signup_change_city'.tr,
+            color: D667.onTint(context, _accent),
+            onTap: () => c.editingLocation.value = true,
           ),
         );
       }
@@ -749,25 +497,19 @@ class SignupWizardScreen extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          OutlinedButton.icon(
-            onPressed: c.getCurrentLocationFromMaps,
-            icon: Icon(Icons.my_location_rounded,
-                size: 18.sp, color: _accent),
-            label: Text('signup_location_auto'.tr),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: _accent,
-              side: BorderSide(color: _accent),
-              minimumSize: Size(double.infinity, 46.h),
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14.r)),
-            ),
+          Secondary661(
+            label: 'signup_location_auto'.tr,
+            icon: Icons.my_location_rounded,
+            accent: _accent,
+            onTap: c.getCurrentLocationFromMaps,
           ),
-          SizedBox(height: 10.h),
+          const SizedBox(height: 10),
           CityLocationPicker(
             cityController: c.cityController,
             onGetLocation: () => c.getCurrentLocationFromMaps(),
             isGettingLocation: c.isGettingLocation.value,
             detectedCity: c.userCity.value,
+            accent: _accent,
             onLocationSelected: (city, lat, lng) {
               c.userCity.value = city;
               c.userLatitude.value = lat;
@@ -780,6 +522,32 @@ class SignupWizardScreen extends StatelessWidget {
     });
   }
 
+  Widget _placeTile(BuildContext context,
+          {required Widget lead, String label = '', required String title, Widget? trailing}) =>
+      Container(
+        width: double.infinity,
+        constraints: const BoxConstraints(minHeight: 60),
+        padding: const EdgeInsets.fromLTRB(13, 10, 8, 10),
+        decoration: BoxDecoration(
+            color: D667.tint(context, _accent), borderRadius: BorderRadius.circular(18)),
+        child: Row(children: [
+          lead,
+          const SizedBox(width: 11),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (label.isNotEmpty)
+                  Text(label, style: inter667(size: 12.5, weight: FontWeight.w600, color: D667.soft(context))),
+                Text(title, style: pop667(size: 15, color: D667.ink(context))),
+              ],
+            ),
+          ),
+          if (trailing != null) trailing,
+        ]),
+      );
+
   /// 619 (PAM, ordre de Daniel 23/10 : « code postal = position ») — champ
   /// OBLIGATOIRE juste sous la ville, 3 rôles : le serveur place le compte au
   /// code postal (plus jamais au centre-ville). Clavier numérique quand le
@@ -789,7 +557,7 @@ class SignupWizardScreen extends StatelessWidget {
       key: const Key('postal2310_block'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _label('postal2310_label'.tr),
+        const SizedBox(height: 8),
         Obx(() => _field(
               c.postalCodeController,
               'postal2310_label'.tr,
@@ -800,14 +568,7 @@ class SignupWizardScreen extends StatelessWidget {
                 FilteringTextInputFormatter.allow(RegExp(r'[0-9A-Za-z \-]')),
               ],
             )),
-        Padding(
-          padding: EdgeInsets.only(top: 4.h, left: 2.w),
-          child: InterText(
-            text: 'postal2310_help_signup'.tr,
-            fontSize: 12.sp,
-            color: AppColors.textSecondary(context),
-          ),
-        ),
+        EntryNote667('postal2310_help_signup'.tr, align: TextAlign.start),
       ],
     );
   }
@@ -946,11 +707,20 @@ class SignupWizardScreen extends StatelessWidget {
       children: [
         _sectionTitle('signup_step_rates'.tr),
         _label('signup_currency'.tr),
-        Obx(() => _dropdown(
-              value: c.selectedCurrency.value,
+        // 667 — la liste montre des LIBELLÉS : la valeur aussi. Avec le code
+        // seul (« USD »), le menu affichait « EUR (Euro) » à un compte en
+        // dollars. La clé suit la devise : elle peut changer avec le pays.
+        Obx(() {
+          final String label = CurrencyHelper.label(c.selectedCurrency.value);
+          return KeyedSubtree(
+            key: ValueKey<String>('signup667_currency_$label'),
+            child: _dropdown(
+              value: label,
               items: c.currencyOptions,
               onChanged: c.updateCurrency,
-            )),
+            ),
+          );
+        }),
         SizedBox(height: 8.h),
         if (_isWalker) ...[
           // v532 — les durées cochées à l'étape 2 pilotent enfin les champs
@@ -1025,30 +795,7 @@ class SignupWizardScreen extends StatelessWidget {
         _field(c.responseTimeController, 'signup_rate_response_time'.tr,
             kb: TextInputType.number, suffix: 'min'),
         SizedBox(height: 8.h),
-        Container(
-          padding: EdgeInsets.all(12.w),
-          decoration: BoxDecoration(
-            // Audit mode sombre — `lightGrey` à 50 % donnait un pavé gris
-            // clair sous un texte clair. Clair : valeur d'origine.
-            color: Theme.of(context).brightness == Brightness.dark
-                ? Colors.white.withValues(alpha: 0.06)
-                : AppColors.lightGrey.withValues(alpha: 0.5),
-            borderRadius: BorderRadius.circular(10.r),
-          ),
-          child: Row(
-            children: [
-              Icon(Icons.info_outline, size: 16.sp, color: AppColors.greyColor),
-              SizedBox(width: 8.w),
-              Expanded(
-                child: InterText(
-                  text: 'signup_rate_extra_hint'.tr,
-                  fontSize: 12.sp,
-                  color: AppColors.textSecondary(context),
-                ),
-              ),
-            ],
-          ),
-        ),
+        EntryNote667('signup_rate_extra_hint'.tr, align: TextAlign.start),
       ],
     );
   }
@@ -1060,12 +807,9 @@ class SignupWizardScreen extends StatelessWidget {
       children: [
         _sectionTitle(_isOwner ? 'signup_step_review_account'.tr : 'signup_step_review_profile'.tr),
         Container(
-          padding: EdgeInsets.all(16.w),
+          padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: AppColors.card(context),
-            borderRadius: BorderRadius.circular(16.r),
-            border: Border.all(color: _accent.withValues(alpha: 0.25)),
-          ),
+              color: D667.card(context), borderRadius: BorderRadius.circular(22)),
           child: Row(
             children: [
               Obx(() {
@@ -1099,7 +843,7 @@ class SignupWizardScreen extends StatelessWidget {
                           text: 'signup_new_profile'.tr,
                           fontSize: 11.sp,
                           fontWeight: FontWeight.w600,
-                          color: _accent,
+                          color: D667.accent(context, _accent),
                         ),
                       ),
                     if (c.cityController.text.trim().isNotEmpty)
@@ -1148,26 +892,7 @@ class SignupWizardScreen extends StatelessWidget {
           _reviewProviderRecap(context, c),
         ],
         SizedBox(height: 14.h),
-        Container(
-          padding: EdgeInsets.all(12.w),
-          decoration: BoxDecoration(
-            color: AppColors.softTint(_accent, 0.08),
-            borderRadius: BorderRadius.circular(12.r),
-          ),
-          child: Row(
-            children: [
-              Icon(Icons.info_outline, size: 16.sp, color: _accent),
-              SizedBox(width: 8.w),
-              Expanded(
-                child: InterText(
-                  text: 'signup_review_editable_hint'.tr,
-                  fontSize: 12.sp,
-                  color: AppColors.textPrimary(context),
-                ),
-              ),
-            ],
-          ),
-        ),
+        EntryNote667('signup_review_editable_hint'.tr, align: TextAlign.start),
         SizedBox(height: 14.h),
         // v583 NEO — code parrain : chaque membre partage « Rejoins HoPetSit
         // avec mon code … » (my_referrals_screen), mais l'assistant n'avait
@@ -1176,25 +901,12 @@ class SignupWizardScreen extends StatelessWidget {
         // 607 — masqué sur iOS (codes de parrainage, même règle que les promos).
         if (referralCodesAllowed())
           _field(c.referralCodeController, 'signup_referral_code_label'.tr),
-        Obx(() => Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Checkbox(
-                  value: c.agreeToTerms.value,
-                  activeColor: _accent,
-                  onChanged: c.toggleAgreeToTerms,
-                ),
-                Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.only(top: 12.h),
-                    child: InterText(
-                      text: 'signup_accept_terms'.tr,
-                      fontSize: 12.sp,
-                      color: AppColors.textSecondary(context),
-                    ),
-                  ),
-                ),
-              ],
+        Obx(() => EntryCheck667(
+              key: const Key('signup667_terms'),
+              title: 'signup_accept_terms'.tr,
+              selected: c.agreeToTerms.value,
+              accent: _accent,
+              onTap: () => c.toggleAgreeToTerms(!c.agreeToTerms.value),
             )),
       ],
     );
@@ -1231,12 +943,9 @@ class SignupWizardScreen extends StatelessWidget {
           ];
 
     return Container(
-      padding: EdgeInsets.all(14.w),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.card(context),
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: AppColors.paleTint(_accent).withValues(alpha: 0.15)),
-      ),
+          color: D667.card(context), borderRadius: BorderRadius.circular(22)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1264,23 +973,19 @@ class SignupWizardScreen extends StatelessWidget {
                               padding: EdgeInsets.symmetric(
                                   horizontal: 10.w, vertical: 5.h),
                               decoration: BoxDecoration(
-                                color: AppColors.softTint(_accent, 0.10),
+                                color: D667.tint(context, _accent),
                                 borderRadius: BorderRadius.circular(20.r),
                               ),
                               child: InterText(
                                 text: 'pet_animal_$a'.tr,
                                 fontSize: 11.sp,
                                 fontWeight: FontWeight.w600,
-                                color: _accent,
+                                color: D667.onTint(context, _accent),
                               ),
                             ))
                         .toList(),
               )),
-          Divider(
-              height: 20.h,
-              // Invisible en sombre avec greyText : on suit le texte secondaire
-              // (identique en clair).
-              color: AppColors.softTint(AppColors.textSecondary(context), 0.15)),
+          Divider(height: 20.h, color: D667.line(context, _accent)),
           InterText(
             text: 'signup_review_rates'.tr,
             fontSize: 13.sp,
@@ -1296,7 +1001,7 @@ class SignupWizardScreen extends StatelessWidget {
                       text: t[0],
                       fontSize: 14.sp,
                       fontWeight: FontWeight.w800,
-                      color: _accent,
+                      color: D667.accent(context, _accent),
                     ),
                     SizedBox(width: 6.w),
                     InterText(
@@ -1324,59 +1029,20 @@ class SignupWizardScreen extends StatelessWidget {
   // ── barre de boutons bas ────────────────────────────────────────────────────
   Widget _bottomBar(BuildContext context, SignUpController c, int step) {
     final isLast = step == _steps - 1;
-    return Container(
+    return Padding(
       // v569 — le SafeArea du corps n'applique rien sur le Samsung de Daniel :
       // le bouton « Suivant / Créer mon compte » passait sous la barre.
-      padding: EdgeInsets.fromLTRB(20.w, 10.h, 20.w,
-          16.h + appBottomInsetInsideSafeArea(context)),
-      // v480 — maquette « Inscription Flow » : bouton d'action en dégradé de
-      // la couleur du rôle, collé en bas (mêmes onNext/isLoading qu'avant).
+      padding: EdgeInsets.fromLTRB(16, 8, 16, 12 + appBottomInsetInsideSafeArea(context)),
       child: Obx(() {
         final loading = c.isLoading.value;
-        return Container(
-          width: double.infinity,
-          height: 52.h,
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: AppColors.gradientFor(_accent).colors,
-            ),
-            borderRadius: BorderRadius.circular(15.r),
-            boxShadow: [
-              BoxShadow(
-                color: _accent.withValues(alpha: 0.4),
-                blurRadius: 18,
-                offset: const Offset(0, 8),
-              ),
-            ],
-          ),
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(15.r),
-              onTap: loading ? null : () => _onNext(c, step, isLast),
-              child: Center(
-                child: loading
-                    ? const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(
-                            color: Colors.white, strokeWidth: 2.5),
-                      )
-                    : PoppinsText(
-                        text: isLast
-                            ? (_isOwner
-                                ? 'signup_create_account'.tr
-                                : 'signup_create_profile'.tr)
-                            : 'common_next'.tr,
-                        fontSize: 16.sp,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                      ),
-              ),
-            ),
-          ),
+        return Primary661(
+          key: const Key('signup667_next'),
+          label: isLast
+              ? (_isOwner ? 'signup_create_account'.tr : 'signup_create_profile'.tr)
+              : 'common_next'.tr,
+          accent: _accent,
+          loading: loading,
+          onTap: loading ? null : () => _onNext(c, step, isLast),
         );
       }),
     );
@@ -1403,61 +1069,36 @@ class SignupWizardScreen extends StatelessWidget {
   }
 
   // ── widgets utilitaires ─────────────────────────────────────────────────────
-  Widget _sectionTitle(String text) => Padding(
-        padding: EdgeInsets.only(bottom: 12.h),
-        child: Builder(
-          builder: (context) => PoppinsText(
-            text: text,
-            fontSize: 16.sp,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary(context),
-          ),
-        ),
+  /// Bandeau de l'étape : mot-clé, titre, Rex.
+  Widget _sectionTitle(String text) => EntryHero667(
+        title: text,
+        accent: _accent,
+        pose: rexOf667(_isOwner ? 'owner' : _isSitter ? 'sitter' : 'walker'),
       );
 
   Widget _label(String text) => Padding(
-        padding: EdgeInsets.only(top: 10.h, bottom: 6.h),
+        padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
         child: Builder(
-          builder: (context) => InterText(
-            text: text,
-            fontSize: 12.sp,
-            fontWeight: FontWeight.w600,
-            color: AppColors.textSecondary(context),
-          ),
+          builder: (context) => Text(text,
+              style: inter667(size: 14, weight: FontWeight.w700, color: D667.ink(context))),
         ),
       );
 
-  // v490 — Daniel veut le design ARRONDI pour l'inscription, mais SANS le bug
-  // gris v489. Version SÛRE : bordure arrondie 14r + focus couleur du rôle.
-  // ⚠️ AUCUN `filled`, AUCUN `context`/`Builder`, AUCUN `Obx(()=>Builder())`
-  // (= EXACTEMENT ce qui plantait en release / blocs gris). Le thème gère les
-  // couleurs texte/label → dark-mode OK automatiquement.
+  // 667 — champ « tuile » : libellé dedans, liseré du rôle quand on écrit.
   InputDecoration _roundedDec(
-      {String? label, String? hint, String? suffixText, Widget? suffixIcon}) {
-    OutlineInputBorder b(Color c, double w) => OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14.r),
-          borderSide: BorderSide(color: c, width: w),
-        );
-    return InputDecoration(
-      labelText: (label == null || label.isEmpty) ? null : label,
-      hintText: hint,
-      suffixText: suffixText,
-      suffixIcon: suffixIcon,
-      isDense: true,
-      contentPadding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 13.h),
-      enabledBorder: b(AppColors.greyColor.withValues(alpha: 0.4), 1),
-      border: b(AppColors.greyColor.withValues(alpha: 0.4), 1),
-      focusedBorder: b(_accent, 1.8),
-    );
-  }
+          {String? label, String? hint, String? suffixText, Widget? suffixIcon}) =>
+      tileInput667(Get.context!,
+          label: label, hint: hint, suffixText: suffixText, suffixIcon: suffixIcon, accent: _accent);
 
   Widget _field(TextEditingController ctrl, String label,
       {String? hint, TextInputType? kb, String? suffix, bool dense = false,
       List<TextInputFormatter>? formatters}) {
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: dense ? 0 : 6.h),
+      padding: EdgeInsets.symmetric(vertical: dense ? 0 : 4),
       child: TextField(
         controller: ctrl,
+        cursorColor: _accent,
+        style: entryText667(Get.context!),
         keyboardType: kb,
         inputFormatters: formatters,
         decoration: _roundedDec(label: label, hint: hint, suffixText: suffix),
@@ -1517,30 +1158,8 @@ class SignupWizardScreen extends StatelessWidget {
         ));
   }
 
-  Widget _chip(String label, bool selected, VoidCallback onTap) {
-    return Builder(
-      builder: (context) => GestureDetector(
-        onTap: onTap,
-        child: Container(
-          padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 9.h),
-          decoration: BoxDecoration(
-            color: selected ? AppColors.softTint(_accent, 0.15) : AppColors.card(context),
-            borderRadius: BorderRadius.circular(20.r),
-            border: Border.all(
-              color: selected ? _accent : AppColors.greyColor.withValues(alpha: 0.4),
-              width: selected ? 1.6 : 1,
-            ),
-          ),
-          child: InterText(
-            text: label,
-            fontSize: 12.sp,
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected ? _accent : AppColors.textSecondary(context),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget _chip(String label, bool selected, VoidCallback onTap) =>
+      EntryChip667(label: label, selected: selected, onTap: onTap, accent: _accent);
 
   Widget _checkRow({
     IconData? icon,
@@ -1548,78 +1167,24 @@ class SignupWizardScreen extends StatelessWidget {
     String? sub,
     required bool selected,
     required VoidCallback onTap,
-  }) {
-    return Builder(
-      builder: (context) => GestureDetector(
-        onTap: onTap,
-        child: Container(
-          margin: EdgeInsets.only(bottom: 8.h),
-          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
-          decoration: BoxDecoration(
-            color: selected ? AppColors.softTint(_accent, 0.08) : AppColors.card(context),
-            borderRadius: BorderRadius.circular(12.r),
-            border: Border.all(
-              color: selected ? _accent : AppColors.greyColor.withValues(alpha: 0.3),
-              width: selected ? 1.6 : 1,
-            ),
-          ),
-          child: Row(
-            children: [
-              if (icon != null) ...[
-                Icon(icon, size: 20.sp, color: _accent),
-                SizedBox(width: 12.w),
-              ],
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    PoppinsText(
-                      text: title,
-                      fontSize: 14.sp,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary(context),
-                    ),
-                    if (sub != null && sub.isNotEmpty)
-                      InterText(
-                        text: sub,
-                        fontSize: 11.sp,
-                        color: AppColors.textSecondary(context),
-                      ),
-                  ],
-                ),
-              ),
-              Icon(
-                selected ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
-                color: selected ? _accent : AppColors.greyColor,
-                size: 22.sp,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  }) =>
+      EntryCheck667(
+          icon: icon, title: title, sub: sub ?? '', selected: selected, onTap: onTap, accent: _accent);
 
   Widget _switchRow(String label, bool value, ValueChanged<bool> onChanged) {
     return Builder(
       builder: (context) => Container(
-        margin: EdgeInsets.only(bottom: 8.h),
-        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 4.h),
-        decoration: BoxDecoration(
-          color: AppColors.card(context),
-          borderRadius: BorderRadius.circular(12.r),
-          border: Border.all(color: AppColors.greyColor.withValues(alpha: 0.2)),
-        ),
+        margin: const EdgeInsets.only(bottom: 8),
+        constraints: const BoxConstraints(minHeight: 54),
+        padding: const EdgeInsets.fromLTRB(16, 4, 12, 4),
+        decoration: BoxDecoration(color: D667.card(context), borderRadius: BorderRadius.circular(18)),
         child: Row(
           children: [
             Expanded(
-              child: PoppinsText(
-                text: label,
-                fontSize: 13.sp,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary(context),
-              ),
+              child: Text(label,
+                  style: inter667(size: 15, weight: FontWeight.w700, color: D667.ink(context))),
             ),
+            const SizedBox(width: 8),
             AppSwitch(value: value, onChanged: onChanged, accent: _accent),
           ],
         ),
@@ -1647,19 +1212,20 @@ class SignupWizardScreen extends StatelessWidget {
         ));
   }
 
-  Widget _pwRule(String text, bool ok) => Padding(
-        padding: EdgeInsets.symmetric(vertical: 1.h),
-        child: Row(
-          children: [
-            Icon(ok ? Icons.check_circle : Icons.radio_button_unchecked,
-                size: 14.sp, color: ok ? const Color(0xFF078A3C) : AppColors.greyColor),
-            SizedBox(width: 6.w),
-            InterText(
-              text: text,
-              fontSize: 11.sp,
-              color: ok ? const Color(0xFF077A38) : AppColors.greyColor,
-            ),
-          ],
+  Widget _pwRule(String text, bool ok) => Builder(
+        builder: (context) => Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          child: Row(
+            children: [
+              Icon(ok ? Icons.check_circle : Icons.radio_button_unchecked,
+                  size: 16, color: ok ? entryOk667(context) : D667.soft(context)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(text,
+                    style: inter667(size: 12.5, color: ok ? entryOk667(context) : D667.soft(context))),
+              ),
+            ],
+          ),
         ),
       );
 }
@@ -1687,33 +1253,21 @@ class _PasswordFieldState extends State<_PasswordField> {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: 6.h),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: TextField(
         controller: widget.controller,
         obscureText: _obscure,
         onChanged: widget.onChanged,
-        decoration: InputDecoration(
-          labelText: widget.label,
-          isDense: true,
-          contentPadding:
-              EdgeInsets.symmetric(horizontal: 14.w, vertical: 13.h),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14.r),
-            borderSide: BorderSide(
-                color: AppColors.greyColor.withValues(alpha: 0.4), width: 1),
-          ),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14.r),
-            borderSide: BorderSide(
-                color: AppColors.greyColor.withValues(alpha: 0.4), width: 1),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14.r),
-            borderSide: BorderSide(color: widget.accent, width: 1.8),
-          ),
+        cursorColor: widget.accent,
+        style: entryText667(context),
+        decoration: tileInput667(
+          context,
+          label: widget.label,
+          accent: widget.accent,
           suffixIcon: IconButton(
-            icon: Icon(_obscure ? Icons.visibility_off : Icons.visibility,
-                size: 20),
+            tooltip: _obscure ? 'auth569_password_show'.tr : 'auth569_password_hide'.tr,
+            icon: Icon(_obscure ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                size: 21, color: D667.soft(context)),
             onPressed: () => setState(() => _obscure = !_obscure),
           ),
         ),

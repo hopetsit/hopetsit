@@ -199,8 +199,9 @@ void main() {
   group('couleurs fixes de la légende (Daniel, 23/09/2026)', () {
     test('rôles, PawFollow, PawBoost, or, rose, encre', () {
       expect(PawMapLegend.owner, const Color(0xFFE53715));
-      expect(PawMapLegend.sitter, const Color(0xFF2B6AFD));
-      expect(PawMapLegend.walker, const Color(0xFF078A3C));
+      // 667 (17/12) — couleurs de rôle du pack « PawMap, trois rôles ».
+      expect(PawMapLegend.sitter, const Color(0xFF255BE0));
+      expect(PawMapLegend.walker, const Color(0xFF058547));
       expect(PawMapLegend.pawFollow, const Color(0xFFE02F68));
       expect(PawMapLegend.boost, const Color(0xFF1B50CC));
       expect(PawMapLegend.gold, const Color(0xFFFFB83F));

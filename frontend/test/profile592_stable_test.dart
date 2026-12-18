@@ -29,7 +29,7 @@ import 'package:hopetsit/repositories/user_repository.dart';
 import 'package:hopetsit/utils/profile_display_cache.dart';
 import 'package:hopetsit/views/pet_sitter/profile/sitter_profile_screen.dart';
 import 'package:hopetsit/views/profile/profile_screen.dart';
-import 'package:hopetsit/views/profile/widgets/my_profiles_card.dart';
+import 'package:hopetsit/views/profile/widgets/profile_home667.dart';
 import 'package:hopetsit/views/profile/widgets/profile_hero.dart';
 import 'package:hopetsit/widgets/active_benefits_row.dart';
 
@@ -144,7 +144,7 @@ double _effectiveOpacity(WidgetTester tester, Finder f) {
 
 _Frame _snap(WidgetTester tester) {
   final hero = tester.getSize(find.byType(ProfileHero)).height;
-  final card = find.byType(MyProfilesCard);
+  final card = find.byType(ProfileMenu667);
   double? y;
   bool visible = false;
   if (card.evaluate().isNotEmpty) {
@@ -165,10 +165,10 @@ _Frame _snap(WidgetTester tester) {
     y,
     visible,
     shown('hero_add_pet'.tr),
+    // 667 — l'accès en cours se lit sur « Boutique et abonnements ».
     find
         .descendant(
-            of: find.byType(ActiveBenefitsRow),
-            matching: find.textContaining('hero_benefit_premium'.tr))
+            of: find.byType(ProfileMenu667), matching: find.textContaining('Paw Premium'))
         .evaluate()
         .isNotEmpty,
   );
@@ -243,10 +243,15 @@ void main() {
         reason: '« Ajouter un animal » affiché avant que les animaux arrivent');
     expect(frames.last.benefitsText, isTrue);
     expect(frames.last.cardVisible, isTrue);
-    // L'animal arrivé est bien affiché dans l'en-tête.
+    // 667 — l'animal est dans « Compte et profils », plus dans l'en-tête court.
+    await tester.tap(find.byKey(const ValueKey<String>('profile667_p_account')));
+    for (int i = 0; i < 4; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
+      await lotdSettle(tester, frames: 4);
+    }
     expect(
         find.descendant(
-            of: find.byType(ProfileHero), matching: find.textContaining('Rex')),
+            of: find.byType(ProfileStats667), matching: find.textContaining('Rex')),
         findsOneWidget);
   });
 

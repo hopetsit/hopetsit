@@ -18,7 +18,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:hopetsit/models/booking_model.dart';
 import 'package:hopetsit/utils/profile_completion.dart';
 import 'package:hopetsit/views/booking/widgets/booking_hub0812.dart';
@@ -26,6 +25,8 @@ import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/widgets/todo_card661.dart';
 import 'package:hopetsit/widgets/follow_card661.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/shared/widgets/home667_kit.dart';
 
 /// État de la carte principale.
 enum OwnerMain661 { todo, setup, follow, openRequest, publish }
@@ -80,6 +81,20 @@ BookingModel? ownerFollowBooking661(
   // Réservations (onglet « Terminées »).
   return null;
 }
+
+/// 667 (BOB, point 1) — le dossier à suivre, SAUF ceux déjà dits par la carte
+/// « À faire » ou « Aussi en attente » ([waitingIds]) : « Confirmer la
+/// récupération » ne s'affiche plus deux fois (carte « À faire » + carte de
+/// suivi du même dossier). Pure.
+BookingModel? ownerFollowExcept667(
+  Iterable<BookingModel> bookings,
+  Set<String> waitingIds, {
+  DateTime? now,
+}) =>
+    ownerFollowBooking661(
+      bookings.where((BookingModel b) => !waitingIds.contains(b.id)),
+      now: now,
+    );
 
 /// Le propriétaire a-t-il une demande encore EN LIGNE ? Pure.
 ///
@@ -204,6 +219,8 @@ class OwnerMainCard661 extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
+              const IconTile667(icon: Icons.person_pin_circle_rounded, accent: AppColors.ownerAccent),
+              const SizedBox(height: 12),
               Card661Text(
                 title: 'home661_setup_title'.tr,
                 subtitle: 'home661_setup_step'.tr.replaceAll(
@@ -215,6 +232,7 @@ class OwnerMainCard661 extends StatelessWidget {
               Button661(
                 key: const ValueKey<String>('home661_setup_cta'),
                 label: 'home661_setup_cta'.tr,
+                trailing: Icons.arrow_forward_rounded,
                 color: AppColors.ownerAccent,
                 onTap: () => onSetup(step),
               ),
@@ -226,32 +244,33 @@ class OwnerMainCard661 extends StatelessWidget {
         // suivre en direct, avis + reçu une fois terminé).
         return FollowCard661(booking: follow!, role: 'owner', now: now);
       case OwnerMain661.openRequest:
-        // 662 — « Ta demande » : pastille « En ligne » à la couleur du
-        // profil, le jour et le service, puis « N prévenus · N candidats ».
+        // 662 → 667 — pastille verte « En ligne », le service et le jour, puis
+        // « N prévenus · N candidats », bouton en pilule pâle.
         const Color owner = AppColors.ownerAccent;
-        return Card661(
+        return Card661u(
           key: const ValueKey<String>('home661_card_open'),
           onTap: onOpenRequest,
+          accent: owner,
+          padding: const EdgeInsets.all(D667.pad),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Pill661(
+              DotPill667(
                 key: const ValueKey<String>('home662_request_live'),
-                tone: Pill661Tone.neutral,
-                accent: owner,
-                icon: Icons.wifi_tethering_rounded,
+                accent: AppColors.walkerAccent,
                 label: 'home662_request_live'.tr,
               ),
               const SizedBox(height: 12),
               Card661Text(
                 title: 'home661_open_title'.tr,
+                size: 18,
                 subtitle: requestLine.isNotEmpty
                     ? requestLine
                     : 'home661_open_sub'.tr,
               ),
               if (reachLine.isNotEmpty) ...<Widget>[
-                const SizedBox(height: 10),
+                const SizedBox(height: 6),
                 Row(
                   key: const ValueKey<String>('home662_request_reach'),
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -261,29 +280,25 @@ class OwnerMainCard661 extends StatelessWidget {
                       child: Icon(
                         Icons.campaign_rounded,
                         size: 18,
-                        color: U661.accentText(context, owner),
+                        color: D667.accent(context, owner),
                       ),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         reachLine,
-                        style: T661
-                            .bodyStrong(
-                              context,
-                              color: U661.accentDeep(context, owner),
-                            )
-                            .copyWith(fontSize: 14),
+                        style: T661.secondary(context).copyWith(fontSize: 14.5),
                       ),
                     ),
                   ],
                 ),
               ],
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
               Button661(
                 key: const ValueKey<String>('home661_open_cta'),
                 label: 'home661_open_cta'.tr,
                 color: owner,
+                soft: true,
                 onTap: onOpenRequest,
               ),
             ],
@@ -336,7 +351,7 @@ class NearbyFace662 {
 }
 
 /// 662 (Daniel 11/12 : « la page d'accueil owner est moche ») — « Près de
-/// chez toi » : carte crème, photos rondes des gardiens (anneau bleu) et
+/// chez toi » : photos rondes des gardiens (anneau bleu) et
 /// promeneurs (anneau vert) proches, « 27 gardiens et promeneurs à Paris »,
 /// et un lien DISCRET vers la PawMap (« un plus », pas le chemin principal).
 /// Sans visage chargé : une ligne teintée seulement. Le nombre ne s'affiche
@@ -375,89 +390,67 @@ class OwnerNearby661 extends StatelessWidget {
               .replaceAll('{city}', city)
         : 'home661_nearby_none'.tr;
     final List<NearbyFace662> shown = faces.take(4).toList();
-    return Card661u(
+    // 667 — à même le fond (plus de carte) : titre, lien PawMap à droite, les
+    // visages, puis la ligne du nombre (elle ouvre la liste des gardiens).
+    return Column(
       key: const ValueKey<String>('home661_nearby'),
-      color: U661.surface(context),
-      borderColor: U661.lineFor(context, _owner),
-      padding: const EdgeInsets.fromLTRB(18, 16, 12, 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Text('home662_nearby_title'.tr, style: T661.cardTitle(context)),
-          const SizedBox(height: 12),
-          if (shown.isNotEmpty) ...<Widget>[
-            Wrap(
-              key: const ValueKey<String>('home662_nearby_faces'),
-              spacing: 8,
-              runSpacing: 8,
-              children: <Widget>[
-                for (final NearbyFace662 f in shown)
-                  _Face662(
-                    face: f,
-                    ring: f.walker ? _walker : _sitter,
-                    onTap: onFaceTap == null ? null : () => onFaceTap!(f),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 12),
-          ],
-          InkWell(
-            borderRadius: BorderRadius.circular(12),
-            onTap: onSeeAll,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 44),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        SectionTitle667(
+          'home662_nearby_title'.tr,
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          trailing: SectionLink667(
+            key: const ValueKey<String>('home661_pawmap_cta'),
+            label: 'home662_nearby_pawmap'.tr,
+            accent: _owner,
+            onTap: onPawMap,
+          ),
+        ),
+        if (shown.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 4),
+          Wrap(
+            key: const ValueKey<String>('home662_nearby_faces'),
+            spacing: 14,
+            runSpacing: 10,
+            children: <Widget>[
+              for (final NearbyFace662 f in shown)
+                _Face662(
+                  face: f,
+                  ring: f.walker ? _walker : _sitter,
+                  onTap: onFaceTap == null ? null : () => onFaceTap!(f),
+                ),
+            ],
+          ),
+        ],
+        InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onSeeAll,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
               child: Row(
                 children: <Widget>[
-                  Container(
-                    width: 32,
-                    height: 32,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: U661.quietFor(context, _sitter),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.home_rounded,
-                      size: 17,
-                      color: U661.accentText(context, _sitter),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
+                  Flexible(
                     child: Text(
                       text,
                       key: const ValueKey<String>('home661_nearby_text'),
-                      style: T661
-                          .bodyStrong(context)
-                          .copyWith(fontSize: 14.5, height: 1.35),
+                      style: T661.secondary(context).copyWith(height: 1.35),
                     ),
                   ),
                   if (onSeeAll != null)
                     Icon(
                       Icons.chevron_right_rounded,
-                      size: 22,
-                      color: U661.accentText(context, _owner),
+                      size: 20,
+                      color: D667.accent(context, _owner),
                     ),
                 ],
               ),
             ),
           ),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 48),
-              child: Link661(
-                key: const ValueKey<String>('home661_pawmap_cta'),
-                label: 'home662_nearby_pawmap'.tr,
-                icon: Icons.map_rounded,
-                color: U661.accentText(context, _owner),
-                onTap: onPawMap,
-              ),
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -471,9 +464,6 @@ class _Face662 extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final String first = face.name.trim().split(RegExp(r'\s+')).first;
-    final String initial = first.isEmpty
-        ? '?'
-        : first.characters.first.toUpperCase();
     return Semantics(
       button: onTap != null,
       label: first,
@@ -482,64 +472,12 @@ class _Face662 extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: SizedBox(
-          width: 54,
+          width: 64,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Container(
-                width: 52,
-                height: 52,
-                padding: const EdgeInsets.all(2.5),
-                decoration: BoxDecoration(shape: BoxShape.circle, color: ring),
-                child: Container(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: U661.surface(context),
-                  ),
-                  padding: const EdgeInsets.all(2),
-                  child: ClipOval(
-                    child: face.avatarUrl.isEmpty
-                        ? ColoredBox(
-                            color: U661.quietFor(context, ring),
-                            child: Center(
-                              child: Text(
-                                initial,
-                                style: T661
-                                    .cardTitle(context)
-                                    .copyWith(
-                                      color: U661.accentText(context, ring),
-                                      fontSize: 18,
-                                    ),
-                              ),
-                            ),
-                          )
-                        : Image(
-                            image: CachedNetworkImageProvider(
-                              face.avatarUrl,
-                              maxWidth: 160,
-                            ),
-                            fit: BoxFit.cover,
-                            width: 43,
-                            height: 43,
-                            errorBuilder: (_, __, ___) => ColoredBox(
-                              color: U661.quietFor(context, ring),
-                              child: Center(
-                                child: Text(
-                                  initial,
-                                  style: T661
-                                      .cardTitle(context)
-                                      .copyWith(
-                                        color: U661.accentText(context, ring),
-                                        fontSize: 18,
-                                      ),
-                                ),
-                              ),
-                            ),
-                          ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 4),
+              Face667(name: first.isEmpty ? '?' : first, url: face.avatarUrl, accent: ring, size: 58),
+              const SizedBox(height: 6),
               // Prénom entier, réduit si besoin (jamais coupé).
               FittedBox(
                 fit: BoxFit.scaleDown,
@@ -549,7 +487,7 @@ class _Face662 extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: T661
                       .caption(context, color: U661.ink(context))
-                      .copyWith(fontSize: 12, fontWeight: FontWeight.w600),
+                      .copyWith(fontSize: 13, fontWeight: FontWeight.w600),
                 ),
               ),
             ],

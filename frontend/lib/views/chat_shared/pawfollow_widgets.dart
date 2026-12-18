@@ -25,6 +25,8 @@ import 'package:hopetsit/views/map/pawmap_friend_focus.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_live_sheet.dart';
 import 'package:hopetsit/services/live_share_starter.dart';
 import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/chat_shared/chat667_kit.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/views/boost/coin_shop_screen.dart';
 import 'package:hopetsit/views/chat_shared/chat_avatar.dart';
@@ -33,6 +35,7 @@ import 'package:hopetsit/views/chat_shared/pawfollow_state604.dart';
 import 'package:hopetsit/widgets/app_dialog_kit.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
+import 'package:hopetsit/utils/de_nom667.dart';
 
 /// Violet PawFollow (CLAUDE.md « Marque »).
 const Color kPawFollowPurple = Color(0xFFE02F68);
@@ -524,7 +527,7 @@ class PawFollowPill extends StatelessWidget {
           button: true,
           label: text,
           child: Container(
-            constraints: BoxConstraints(maxWidth: maxWidth ?? 168.w),
+            constraints: BoxConstraints(maxWidth: maxWidth ?? 124.w),
             decoration: BoxDecoration(
               gradient: kPawFollowGradient,
               borderRadius: radius,
@@ -738,12 +741,12 @@ Future<bool> showPawFollowRequestSheet(
 }) async {
   final sent = await showModalBottomSheet<bool>(
     context: context,
+    barrierColor: D667.veilOf(context), // 667 — voile brun
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor: AppColors.card(context),
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(28.r)),
-    ),
+    // 667 — feuille crème des maquettes (coins 32).
+    backgroundColor: sheetColor667(context),
+    shape: sheetShape667(),
     builder: (sheet) => _PawFollowRequestSheet(
       contactName: contactName,
       contactImage: contactImage,
@@ -827,7 +830,7 @@ class _PawFollowRequestSheetState extends State<_PawFollowRequestSheet> {
               child: InterText(
                 text: text,
                 fontSize: 12.5.sp,
-                color: AppColors.textSecondary(context),
+                color: D667.soft(context),
                 height: 1.35,
               ),
             ),
@@ -857,16 +860,8 @@ class _PawFollowRequestSheetState extends State<_PawFollowRequestSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Center(
-            child: Container(
-              width: 42.w,
-              height: 4.h,
-              decoration: BoxDecoration(
-                color: AppColors.greyColor.withValues(alpha: 0.4),
-                borderRadius: BorderRadius.circular(4.r),
-              ),
-            ),
-          ),
+          // 667 — poignée pâle rose PawFollow (jamais grise).
+          const SheetHandle667(accent: kPawFollowPurple),
           SizedBox(height: 16.h),
           Row(
             children: [
@@ -928,12 +923,12 @@ class _PawFollowRequestSheetState extends State<_PawFollowRequestSheet> {
                       InterText(
                         text: widget.petName.isNotEmpty
                             ? 'cs_pf_sheet_with_pet'
-                                .trParams({'pet': widget.petName})
+                                .trParamsNom667({'pet': widget.petName})
                             : (sharing
                                 ? 'cs_pf_sheet_contact_share'.tr
                                 : 'cs_pf_sheet_contact_follow'.tr),
                         fontSize: 12.sp,
-                        color: AppColors.textSecondary(context),
+                        color: D667.soft(context),
                       ),
                     ],
                   ),
@@ -1063,7 +1058,7 @@ class _PawFollowRequestSheetState extends State<_PawFollowRequestSheet> {
               child: Text(
                 'common_cancel'.tr,
                 style: TextStyle(
-                  color: AppColors.textSecondary(context),
+                  color: D667.soft(context),
                   fontWeight: FontWeight.w600,
                 ),
               ),

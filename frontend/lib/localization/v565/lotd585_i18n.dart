@@ -6,11 +6,11 @@
 const Map<String, Map<String, String>> lotD585I18n = <String, Map<String, String>>{
   'en': <String, String>{
     'pref_wallpaper_title': 'My background',
-    'pref_wallpaper_sub': 'Wallpaper in the colour of your role, with your pet\'s things.',
+    'pref_wallpaper_sub': 'Wallpaper in the color of your role, with your pet\'s things.',
     'pref_wallpaper_auto': 'Auto, based on my pet',
     'pref_wallpaper_paws': 'Paws only',
     'pref_wallpaper_none': 'None',
-    'help_pawmap_sub': 'Pins, colours, rail buttons: the map explained in pictures.',
+    'help_pawmap_sub': 'Pins, colors, rail buttons: the map explained in pictures.',
     'help_troubleshoot': 'Troubleshooting',
     'help_troubleshoot_sub': 'Only if a notification never arrives.',
     'feedback_title': 'An idea? A problem?',

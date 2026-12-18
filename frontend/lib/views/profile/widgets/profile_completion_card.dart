@@ -14,6 +14,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
 import 'package:hopetsit/models/profile_model.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/profile_completion.dart';
 import 'package:hopetsit/views/profile/widgets/contact_info_gate.dart';
@@ -103,7 +104,7 @@ class ProfileCompletionCard extends StatelessWidget {
       margin: EdgeInsets.only(bottom: 16.h),
       padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 14.h),
       decoration: BoxDecoration(
-        color: AppColors.card(context),
+        color: D667.card(context),
         borderRadius: BorderRadius.circular(20.r),
         boxShadow: AppColors.cardShadow(context),
       ),
@@ -117,21 +118,21 @@ class ProfileCompletionCard extends StatelessWidget {
                   text: 'completion_title'.trParams({'percent': '$percent'}),
                   fontSize: 14.sp,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary(context),
+                  color: D667.ink(context),
                   maxLines: 1,
                 )),
               ),
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
                 decoration: BoxDecoration(
-                  color: AppColors.softTint(accent, 0.12),
+                  color: D667.tint(context, accent),
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: InterText(
                   text: '$percent %',
                   fontSize: 12.sp,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.accentOn(context, accent),
+                  color: D667.onTint(context, accent),
                 ),
               ),
             ],
@@ -142,15 +143,15 @@ class ProfileCompletionCard extends StatelessWidget {
             child: LinearProgressIndicator(
               value: percent / 100,
               minHeight: 8.h,
-              backgroundColor: AppColors.softTint(accent, 0.12),
-              valueColor: AlwaysStoppedAnimation<Color>(accent),
+              backgroundColor: D667.tint(context, accent),
+              valueColor: AlwaysStoppedAnimation<Color>(D667.accent(context, accent)),
             ),
           ),
           SizedBox(height: 10.h),
           InterText(
             text: 'completion_subtitle'.tr,
             fontSize: 12.sp,
-            color: AppColors.textSecondary(context),
+            color: D667.soft(context),
           ),
           SizedBox(height: 8.h),
           Wrap(
@@ -164,20 +165,20 @@ class ProfileCompletionCard extends StatelessWidget {
                   child: Container(
                     padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 7.h),
                     decoration: BoxDecoration(
-                      color: AppColors.softTint(accent, 0.08),
+                      // 667 : pastille pâle opaque, texte foncé du rôle (4,5).
+                      color: D667.tint(context, accent),
                       borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: accent.withValues(alpha: 0.30)),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.add_rounded, size: 14.sp, color: AppColors.accentOn(context, accent)),
+                        Icon(Icons.add_rounded, size: 14.sp, color: D667.onTint(context, accent)),
                         SizedBox(width: 4.w),
                         OneLine657(child: InterText(
                           text: m.labelKey.tr,
                           fontSize: 12.sp,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.accentOn(context, accent),
+                          color: D667.onTint(context, accent),
                           maxLines: 1,
                         )),
                       ],

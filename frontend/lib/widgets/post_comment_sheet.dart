@@ -414,7 +414,9 @@ String formatDateTime(DateTime dateTime) {
   final difference = now.difference(dateTime);
 
   if (difference.inDays > 7) {
-    return DateFormat('MMM d, y').format(dateTime);
+    // 18/12 (contrôle 667) : le motif « MMM d, y » imposait l'ordre américain
+    // dans les 9 langues (« janv. 8, 2027 ») ; yMMMd suit la langue de l'app.
+    return DateFormat.yMMMd().format(dateTime);
   } else if (difference.inDays > 0) {
     return 'time_days_ago'.trParams({'count': difference.inDays.toString()});
   } else if (difference.inHours > 0) {

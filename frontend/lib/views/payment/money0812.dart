@@ -5,6 +5,7 @@
 // du versement, retraits du portefeuille) et on en tire UN statut lisible.
 // Aucun argent ne bouge.
 
+import 'package:hopetsit/utils/extra_pets667.dart';
 import 'package:hopetsit/models/booking_model.dart';
 
 double? _d(dynamic v) {
@@ -31,7 +32,15 @@ class PriceRecap0812 {
     this.budget,
     this.budgetCurrency = '',
     this.budgetGap,
+    this.extraPets,
   });
+
+  /// 667 — supplément « animal en plus » (réservation directe), compris dans
+  /// [agreed]. Null = aucune ligne.
+  final ExtraPets667? extraPets;
+
+  /// Prix du service seul.
+  double get service => extraPets == null ? agreed : _round2(agreed - extraPets!.total);
 
   /// Prix convenu avec le prestataire (ce qu'il touche).
   final double agreed;
@@ -59,9 +68,18 @@ class PriceRecap0812 {
     if (m == null) return null;
     final total = _d(m['total']);
     final fee = _d(m['commission']);
-    final agreed = _d(m['agreed']);
+    double? agreed = _d(m['agreed']);
     if (total == null || fee == null || agreed == null) return null;
     if (!(total > 0) || fee < 0 || !(agreed > 0)) return null;
+    // 667 — le serveur peut donner le prix avec ou sans le supplément.
+    ExtraPets667? extra = ExtraPets667.tryParse(m['extraPets']);
+    if (extra != null) {
+      if (serviceOnly667(total: total, fee: fee, base: agreed, extra: extra) == null) {
+        extra = null;
+      } else {
+        agreed = _round2(total - fee);
+      }
+    }
     if ((agreed + fee - total).abs() > 0.011) return null;
     final budget = _d(m['budget']);
     final cur = _s(m['currency']).isEmpty ? 'EUR' : _s(m['currency']).toUpperCase();
@@ -74,6 +92,7 @@ class PriceRecap0812 {
       budget: budget != null && budget > 0 ? budget : null,
       budgetCurrency: _s(m['budgetCurrency']).toUpperCase(),
       budgetGap: _d(m['budgetGap']),
+      extraPets: extra,
     );
   }
 
@@ -86,13 +105,15 @@ class PriceRecap0812 {
     if (!(agreed > 0)) return null;
     final base = p.basePrice;
     // Le prix convenu enregistré doit retomber sur total − frais, sinon on n'affiche rien.
-    if (base != null && (base - agreed).abs() > 0.011) return null;
+    final ExtraPets667? extra = p.extraPets == null || serviceOnly667(total: total, fee: fee, base: base, extra: p.extraPets!) == null ? null : p.extraPets;
+    if (extra == null && base != null && (base - agreed).abs() > 0.011) return null;
     return PriceRecap0812(
       agreed: agreed,
       fee: fee,
       total: total,
       currency: currency,
       pct: fee > 0 ? (fee / agreed * 100).round() : null,
+      extraPets: extra,
     );
   }
 }

@@ -2,10 +2,11 @@
 // Sur `402 { code: 'CONTACTS_LOCKED' }` (partage numéro / adresse) : feuille
 // claire → titre, explication, bouton vers la boutique (CoinShopScreen).
 import 'package:flutter/material.dart';
-import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/chat_shared/chat667_kit.dart';
+import 'package:hopetsit/widgets/ui661.dart' show Primary661, Secondary661;
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/views/boost/coin_shop_screen.dart';
 import 'package:hopetsit/views/chat_shared/chat_api.dart';
@@ -37,14 +38,15 @@ Future<void> showContactsLockedSheet(
   int? freeUntil,
 }) {
   final t = theme ?? ChatRoleTheme.current();
+  // 667 — feuille crème des maquettes (coins 32, poignée pâle du rôle),
+  // case d'icône teintée, titre Poppins, boutons pilule. Mêmes destinations.
   return showModalBottomSheet<void>(
     context: context,
-    backgroundColor: AppColors.card(context),
+    barrierColor: D667.veilOf(context), // 667 — voile brun
+    backgroundColor: sheetColor667(context),
     useSafeArea: true,
     isScrollControlled: true,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(28.r)),
-    ),
+    shape: sheetShape667(),
     builder: (ctx) {
       return Padding(
         padding: EdgeInsets.fromLTRB(
@@ -57,37 +59,25 @@ Future<void> showContactsLockedSheet(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Center(
-              child: Container(
-                width: 40.w,
-                height: 4.h,
-                decoration: BoxDecoration(
-                  // `divider()` renvoie exactement grey300Color en clair.
-                  color: AppColors.divider(ctx),
-                  borderRadius: BorderRadius.circular(2.r),
-                ),
-              ),
-            ),
+            SheetHandle667(accent: t.accent),
             SizedBox(height: 18.h),
             Center(
               child: Container(
-                width: 68.w,
-                height: 68.w,
+                width: 76,
+                height: 76,
                 decoration: BoxDecoration(
                   color: t.softTintStrong(ctx),
-                  shape: BoxShape.circle,
+                  borderRadius: BorderRadius.circular(D667.rTile - 2),
                 ),
                 child: Icon(Icons.lock_rounded,
-                    size: 32.sp, color: t.accentOn(ctx)),
+                    size: 34, color: D667.accent(ctx, t.accent)),
               ),
             ),
             SizedBox(height: 16.h),
-            PoppinsText(
-              text: 'contacts_locked_title'.tr,
-              fontSize: 19.sp,
-              fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary(ctx),
+            Text(
+              'contacts_locked_title'.tr,
               textAlign: TextAlign.center,
+              style: pop667(size: 23, color: D667.ink(ctx)),
             ),
             SizedBox(height: 10.h),
             InterText(
@@ -95,45 +85,29 @@ Future<void> showContactsLockedSheet(
               // serveur ; sans seuil, une phrase sans nombre.
               key: const ValueKey<String>('contacts_locked_body'),
               text: contactsLockedBody657(freeUntil),
-              fontSize: 13.5.sp,
-              color: AppColors.textSecondary(ctx),
+              fontSize: 14.sp,
+              color: D667.soft(ctx),
               textAlign: TextAlign.center,
               height: 1.45,
             ),
             SizedBox(height: 20.h),
             if (!offeredSubscription)
-            ElevatedButton.icon(
-              key: const ValueKey<String>('contacts_locked_cta'),
-              onPressed: () {
-                Navigator.of(ctx).pop();
-                Get.to(() => const CoinShopScreen(initialTab: 3));
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: t.accent,
-                foregroundColor: Colors.white,
-                elevation: 0,
-                padding: EdgeInsets.symmetric(vertical: 14.h),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(24.r),
-                ),
+              Primary661(
+                key: const ValueKey<String>('contacts_locked_cta'),
+                label: 'contacts_locked_cta'.tr,
+                icon: Icons.storefront_rounded,
+                accent: t.accent,
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  Get.to(() => const CoinShopScreen(initialTab: 3));
+                },
               ),
-              icon: Icon(Icons.storefront_rounded, size: 18.sp),
-              label: OneLine657(child: Text(
-                'contacts_locked_cta'.tr,
-                style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700),
-                maxLines: 1,
-              )),
-            ),
-            SizedBox(height: 6.h),
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: Text(
-                (offeredSubscription ? 'common_close' : 'common_cancel').tr,
-                style: TextStyle(
-                  fontSize: 13.sp,
-                  color: AppColors.textSecondary(ctx),
-                ),
-              ),
+            const SizedBox(height: 10),
+            Secondary661(
+              key: const ValueKey<String>('contacts_locked_close667'),
+              label: (offeredSubscription ? 'common_close' : 'common_cancel').tr,
+              accent: t.accent,
+              onTap: () => Navigator.of(ctx).pop(),
             ),
           ],
         ),

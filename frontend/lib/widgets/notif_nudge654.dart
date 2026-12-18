@@ -20,7 +20,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/ui661.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:hopetsit/views/shared/widgets/home667_kit.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:permission_handler/permission_handler.dart' show openAppSettings;
@@ -244,81 +244,31 @@ class _NotifNudge654State extends State<NotifNudge654> with WidgetsBindingObserv
     // l'accueil) — carte du kit : surface claire à filet, cloche discrète,
     // texte anthracite, « Activer » plein à plat, « Plus tard » discret.
     const Color a = Color(0xFFE53715);
-    final Widget card = Container(
+    // 667 — carte crème des maquettes : case d'icône, titre, phrase, puis
+    // « Activer » plein et « Plus tard » en pilule pâle.
+    final Widget card = RemindCard667(
       key: const ValueKey<String>('notif_nudge_654'),
-      padding: EdgeInsets.fromLTRB(16.w, 14.h, 12.w, 12.h),
-      decoration: BoxDecoration(
-        color: U661.surface(context),
-        borderRadius: BorderRadius.circular(U661.rCard),
-        border: Border.all(color: U661.line(context)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Container(
-            width: 36.r,
-            height: 36.r,
-            decoration: BoxDecoration(
-              color: U661.quiet(context),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(Icons.notifications_none_rounded, color: U661.soft(context), size: 20.r),
-          ),
-          SizedBox(width: 12.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Text('notif654_title'.tr, maxLines: 2, style: T661.bodyStrong(context)),
-                SizedBox(height: 2.h),
-                Text('notif654_body'.tr, maxLines: 4, style: T661.caption(context)),
-                SizedBox(height: 10.h),
-                Row(
-                  children: <Widget>[
-                    GestureDetector(
-                      key: const ValueKey<String>('notif_nudge_654_on'),
-                      behavior: HitTestBehavior.opaque,
-                      onTap: _activate,
-                      child: Container(
-                        // 662 — zone d'appui ≥ 48 dp (norme).
-                        constraints: const BoxConstraints(minHeight: U661.hTap, minWidth: U661.hTap),
-                        alignment: Alignment.center,
-                        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-                        decoration: BoxDecoration(
-                          color: a,
-                          borderRadius: BorderRadius.circular(U661.rChip),
-                        ),
-                        child: _busy
-                            ? SizedBox(
-                                width: 14.r,
-                                height: 14.r,
-                                child: const CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                            : Text('notif654_cta'.tr,
-                                style: T661.button(Colors.white).copyWith(fontSize: 13.5)),
-                      ),
-                    ),
-                    SizedBox(width: 10.w),
-                    GestureDetector(
-                      key: const ValueKey<String>('notif_nudge_654_later'),
-                      behavior: HitTestBehavior.opaque,
-                      onTap: _later,
-                      child: Container(
-                        constraints: const BoxConstraints(minHeight: U661.hTap, minWidth: U661.hTap),
-                        alignment: Alignment.center,
-                        padding: EdgeInsets.symmetric(horizontal: 12.w),
-                        child: Text('notif654_later'.tr,
-                            style: T661.caption(context, color: U661.soft(context))
-                                .copyWith(fontSize: 13.5, fontWeight: FontWeight.w600)),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+      icon: Icons.notifications_none_rounded,
+      accent: a,
+      title: 'notif654_title'.tr,
+      body: 'notif654_body'.tr,
+      actions: <Widget>[
+        Primary661(
+          key: const ValueKey<String>('notif_nudge_654_on'),
+          label: 'notif654_cta'.tr,
+          accent: a,
+          height: 46,
+          loading: _busy,
+          onTap: _busy ? null : _activate,
+        ),
+        Secondary661(
+          key: const ValueKey<String>('notif_nudge_654_later'),
+          label: 'notif654_later'.tr,
+          accent: a,
+          height: 46,
+          onTap: _later,
+        ),
+      ],
     );
     final EdgeInsetsGeometry? pad = widget.padding;
     return pad == null ? card : Padding(padding: pad, child: card);

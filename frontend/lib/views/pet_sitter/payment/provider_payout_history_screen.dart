@@ -20,6 +20,22 @@ import 'package:intl/intl.dart';
 ///
 /// v565 (point 28) — kit Profil / Réservations : total net en tête, états
 /// chargement / vide / erreur avec « Réessayer », pastille de statut.
+/// 667 — somme des nets donnés par le serveur ; null si l'un manque (une somme
+/// partielle serait fausse) ou si les devises diffèrent. Pure.
+double? payoutTotal667(Iterable<BookingModel> l) {
+  double t = 0;
+  String cur = '';
+  for (final BookingModel b in l) {
+    final double? n = b.pricing?.netAmount;
+    if (n == null) return null;
+    final String c = (b.pricing?.currency ?? '').toUpperCase();
+    if (cur.isNotEmpty && c.isNotEmpty && c != cur) return null;
+    if (c.isNotEmpty) cur = c;
+    t += n;
+  }
+  return t;
+}
+
 class ProviderPayoutHistoryScreen extends StatefulWidget {
   const ProviderPayoutHistoryScreen({super.key});
 
@@ -85,11 +101,11 @@ class _ProviderPayoutHistoryScreenState
     }
   }
 
-  double get _totalNet => _bookings.fold<double>(0, (s, b) => s + _net(b));
+  // 667 (BOB) — le NET donné par le serveur, ou rien. Avant : « total × 0,8 »
+  // (faux : 20 % s'AJOUTENT au tarif, et 15 % pour un prestataire Top).
+  double? get _totalNet => payoutTotal667(_bookings);
 
-  double _net(BookingModel booking) =>
-      booking.pricing?.netAmount ??
-      ((booking.totalAmount ?? booking.basePrice ?? 0) * 0.8);
+  double? _net(BookingModel booking) => booking.pricing?.netAmount;
 
   @override
   Widget build(BuildContext context) {
@@ -160,12 +176,14 @@ class _ProviderPayoutHistoryScreenState
             color: Colors.white.withValues(alpha: 0.92),
           ),
           SizedBox(height: 6.h),
-          PoppinsText(
-            text: CurrencyHelper.format(currency, _totalNet),
-            fontSize: 30.sp,
-            fontWeight: FontWeight.w800,
-            color: Colors.white,
-          ),
+          if (_totalNet != null)
+            PoppinsText(
+              key: const ValueKey<String>('payout667_total'),
+              text: CurrencyHelper.format(currency, _totalNet!),
+              fontSize: 30.sp,
+              fontWeight: FontWeight.w800,
+              color: Colors.white,
+            ),
         ],
       ),
     );
@@ -201,12 +219,13 @@ class _ProviderPayoutHistoryScreenState
         crossAxisAlignment: CrossAxisAlignment.end,
         mainAxisSize: MainAxisSize.min,
         children: [
-          PoppinsText(
-            text: '+${CurrencyHelper.format(currency, net)}',
-            fontSize: 14.sp,
-            fontWeight: FontWeight.w800,
-            color: const Color(0xFF077A38),
-          ),
+          if (net != null)
+            PoppinsText(
+              text: '+${CurrencyHelper.format(currency, net)}',
+              fontSize: 14.sp,
+              fontWeight: FontWeight.w800,
+              color: const Color(0xFF077A38),
+            ),
           BookingStatusChip(
             status: booking.status,
             paymentStatus: booking.paymentStatus,

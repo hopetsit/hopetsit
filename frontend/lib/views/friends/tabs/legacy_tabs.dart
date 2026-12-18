@@ -5,6 +5,7 @@
 //   - FriendsMessagesTab : conversations avec mes amis — retiré en v244
 //     (doublon de l'onglet Chat principal).
 // Ils ne sont plus câblés dans FriendsScreen mais restent disponibles.
+import 'package:hopetsit/utils/server_error_message.dart';
 import 'dart:async';
 import 'package:hopetsit/widgets/net_image620.dart';
 
@@ -26,6 +27,7 @@ import 'package:hopetsit/views/pet_sitter/chat/sitter_individual_chat_screen.dar
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/services/app_log655.dart';
+import 'package:hopetsit/utils/de_nom667.dart';
 
 // ─────────────────────────────────────────────────────────────────────────
 // FriendsPetsTab — Animaux : v23.1.185 Daniel mockup. Liste les animaux de mes
@@ -171,7 +173,7 @@ class _FriendsPetsTabState extends State<FriendsPetsTab> {
                 SizedBox(height: 2.h),
                 OneLine657(child: InterText(
                   text: ownerName.isNotEmpty
-                      ? 'friends_pets_owned_by'.trParams({'name': ownerName})
+                      ? 'friends_pets_owned_by'.trParamsNom667({'name': ownerName})
                       : (breed.isNotEmpty ? breed : '—'),
                   fontSize: 11.sp,
                   color: AppColors.textSecondary(context),
@@ -316,7 +318,7 @@ class _FriendsMessagesTabState extends State<FriendsMessagesTab> {
                     Padding(
                       padding: EdgeInsets.symmetric(horizontal: 12.w),
                       child: InterText(
-                        text: err,
+                        text: displayError667(err), // 667 — jamais un texte technique
                         fontSize: 11.sp,
                         color: AppColors.textSecondary(context),
                         textAlign: TextAlign.center,

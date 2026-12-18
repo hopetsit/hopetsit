@@ -5,6 +5,8 @@ import 'package:get/get.dart';
 import 'package:hopetsit/models/profile_model.dart';
 import 'package:hopetsit/services/map_prefs_service.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/auth/widgets/entry667.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/widgets/app_switch.dart';
 import 'package:hopetsit/widgets/paw_button_kit.dart';
@@ -105,7 +107,7 @@ class ProfilePreferencesTab extends StatelessWidget {
       margin: EdgeInsets.only(bottom: 8.h),
       padding: EdgeInsets.fromLTRB(14.w, 12.h, 14.w, 12.h),
       decoration: BoxDecoration(
-        color: AppColors.card(context),
+        color: D667.card(context),
         borderRadius: BorderRadius.circular(16.r),
         boxShadow: AppColors.cardShadow(context),
       ),
@@ -136,7 +138,7 @@ class ProfilePreferencesTab extends StatelessWidget {
               text: 'pawmap586_pref_vis_title'.tr,
               fontSize: 14.sp,
               fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary(context),
+              color: D667.ink(context),
             ),
             SizedBox(height: 10.h),
             Wrap(
@@ -166,8 +168,8 @@ class ProfilePreferencesTab extends StatelessWidget {
                       style: TextStyle(
                         fontWeight: FontWeight.w800,
                         color: current == o[0]
-                            ? accent
-                            : AppColors.textPrimary(context),
+                            ? D667.accent(context, accent)
+                            : D667.ink(context),
                       ),
                     ),
                     // 657 (raccord 5) — « à 1 km près » → « 0.6 mi » (compte US).
@@ -177,15 +179,15 @@ class ProfilePreferencesTab extends StatelessWidget {
                     fontSize: 11.5.sp,
                     height: 1.35,
                     color: current == o[0]
-                        ? AppColors.textPrimary(context)
-                        : AppColors.textSecondary(context),
+                        ? D667.ink(context)
+                        : D667.soft(context),
                   ),
                 ),
               ),
             InterText(
               text: 'vis587_live'.tr,
               fontSize: 11.sp,
-              color: AppColors.textSecondary(context),
+              color: D667.soft(context),
             ),
           ],
         );
@@ -223,7 +225,7 @@ class ProfilePreferencesTab extends StatelessWidget {
       margin: EdgeInsets.only(bottom: 8.h),
       padding: EdgeInsets.fromLTRB(14.w, 12.h, 14.w, 12.h),
       decoration: BoxDecoration(
-        color: AppColors.card(context),
+        color: D667.card(context),
         borderRadius: BorderRadius.circular(16.r),
         boxShadow: AppColors.cardShadow(context),
       ),
@@ -233,7 +235,7 @@ class ProfilePreferencesTab extends StatelessWidget {
           InterText(
             text: 'pref_wallpaper_sub'.tr,
             fontSize: 11.5.sp,
-            color: AppColors.textSecondary(context),
+            color: D667.soft(context),
           ),
           SizedBox(height: 10.h),
           Wrap(
@@ -251,13 +253,14 @@ class ProfilePreferencesTab extends StatelessWidget {
   }
 
   Widget _header(BuildContext context, String label) => Padding(
-        padding: EdgeInsets.only(top: 10.h, bottom: 8.h, left: 6.w),
+        padding: EdgeInsets.only(top: 8.h, bottom: 6.h, left: 6.w),
+        // 667 : titre de section en Poppins, casse normale (maquette « Visibilité
+        // sur la PawMap »), plus les petites capitales grises.
         child: PoppinsText(
-          text: label.toUpperCase(),
-          fontSize: 11.sp,
+          text: label,
+          fontSize: 14.sp,
           fontWeight: FontWeight.w800,
-          letterSpacing: 0.5,
-          color: AppColors.textSecondary(context),
+          color: D667.ink(context),
         ),
       );
 
@@ -273,7 +276,7 @@ class ProfilePreferencesTab extends StatelessWidget {
       margin: EdgeInsets.only(bottom: 8.h),
       padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 6.h),
       decoration: BoxDecoration(
-        color: AppColors.card(context),
+        color: D667.card(context),
         borderRadius: BorderRadius.circular(16.r),
         boxShadow: AppColors.cardShadow(context),
       ),
@@ -283,10 +286,10 @@ class ProfilePreferencesTab extends StatelessWidget {
             width: 38.w,
             height: 38.w,
             decoration: BoxDecoration(
-              color: AppColors.softTint(accent, 0.12),
+              color: D667.tint(context, accent),
               borderRadius: BorderRadius.circular(12.r),
             ),
-            child: Icon(icon, size: 18.sp, color: accent),
+            child: Icon(icon, size: 18.sp, color: D667.onTint(context, accent)),
           ),
           SizedBox(width: 12.w),
           Expanded(
@@ -297,14 +300,14 @@ class ProfilePreferencesTab extends StatelessWidget {
                   text: label,
                   fontSize: 14.sp,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary(context),
+                  color: D667.ink(context),
                 ),
                 if (sub.isNotEmpty) ...[
                   SizedBox(height: 2.h),
                   InterText(
                     text: sub,
                     fontSize: 11.sp,
-                    color: AppColors.textSecondary(context),
+                    color: D667.soft(context),
                   ),
                 ],
               ],
@@ -364,7 +367,7 @@ class ProfileSecurityTab extends StatelessWidget {
           margin: EdgeInsets.only(bottom: 8.h),
           padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 6.h),
           decoration: BoxDecoration(
-            color: AppColors.card(context),
+            color: D667.card(context),
             borderRadius: BorderRadius.circular(16.r),
             boxShadow: AppColors.cardShadow(context),
           ),
@@ -374,11 +377,11 @@ class ProfileSecurityTab extends StatelessWidget {
                 width: 38.w,
                 height: 38.w,
                 decoration: BoxDecoration(
-                  color: AppColors.softTint(accent, 0.12),
+                  color: D667.tint(context, accent),
                   borderRadius: BorderRadius.circular(12.r),
                 ),
                 child: Icon(Icons.verified_user_rounded,
-                    size: 18.sp, color: accent),
+                    size: 18.sp, color: D667.onTint(context, accent)),
               ),
               SizedBox(width: 12.w),
               Expanded(
@@ -389,13 +392,13 @@ class ProfileSecurityTab extends StatelessWidget {
                       text: 'profile_2fa'.tr,
                       fontSize: 14.sp,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary(context),
+                      color: D667.ink(context),
                     ),
                     SizedBox(height: 2.h),
                     InterText(
                       text: 'profile_2fa_sub'.tr,
                       fontSize: 11.sp,
-                      color: AppColors.textSecondary(context),
+                      color: D667.soft(context),
                     ),
                   ],
                 ),
@@ -417,7 +420,8 @@ class ProfileSecurityTab extends StatelessWidget {
             icon: Icons.block_rounded,
             label: 'profile_blocked_users'.tr,
             sub: 'profile_blocked_users_subtitle'.tr,
-            color: AppColors.errorColor,
+            // 667 : une seule couleur par écran, celle du rôle (maquette « safe »).
+            color: accent,
             onTap: onBlockedUsers),
         SizedBox(height: 8.h),
         // Danger — delete account
@@ -426,22 +430,22 @@ class ProfileSecurityTab extends StatelessWidget {
           child: Container(
             padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 14.h),
             decoration: BoxDecoration(
-              color: AppColors.card(context),
+              color: D667.card(context),
               borderRadius: BorderRadius.circular(16.r),
               border: Border.all(
-                  color: AppColors.errorColor.withValues(alpha: 0.4), width: 1),
+                  color: D667.line(context, accent), width: 1),
             ),
             child: Row(
               children: [
                 Icon(Icons.delete_outline_rounded,
-                    size: 20.sp, color: AppColors.errorColor),
+                    size: 20.sp, color: D667.onTint(context, accent)),
                 SizedBox(width: 12.w),
                 Expanded(
                   child: PoppinsText(
                     text: 'profile_delete_account'.tr,
                     fontSize: 14.sp,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.errorColor,
+                    color: D667.onTint(context, accent),
                   ),
                 ),
               ],
@@ -453,24 +457,26 @@ class ProfileSecurityTab extends StatelessWidget {
   }
 
   Widget _header(BuildContext context, String label) => Padding(
-        padding: EdgeInsets.only(top: 10.h, bottom: 8.h, left: 6.w),
+        padding: EdgeInsets.only(top: 8.h, bottom: 6.h, left: 6.w),
+        // 667 : titre de section en Poppins, casse normale (maquette « Visibilité
+        // sur la PawMap »), plus les petites capitales grises.
         child: PoppinsText(
-          text: label.toUpperCase(),
-          fontSize: 11.sp,
+          text: label,
+          fontSize: 14.sp,
           fontWeight: FontWeight.w800,
-          letterSpacing: 0.5,
-          color: AppColors.textSecondary(context),
+          color: D667.ink(context),
         ),
       );
 
   Widget _verifRow(BuildContext context, String label, bool verified) {
     final Color stateColor =
-        verified ? const Color(0xFF078A3C) : AppColors.greyColor;
+        // 667 : « non vérifié » en ambre du kit, plus le gris.
+        verified ? const Color(0xFF078A3C) : D667.amber.main;
     return Container(
       margin: EdgeInsets.only(bottom: 8.h),
       padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 14.h),
       decoration: BoxDecoration(
-        color: AppColors.card(context),
+        color: D667.card(context),
         borderRadius: BorderRadius.circular(16.r),
         boxShadow: AppColors.cardShadow(context),
       ),
@@ -482,7 +488,7 @@ class ProfileSecurityTab extends StatelessWidget {
               fontSize: 14.sp,
               fontWeight: FontWeight.w500,
               maxLines: 1,
-              color: AppColors.textPrimary(context),
+              color: D667.ink(context),
             )),
           ),
           SizedBox(width: 8.w),
@@ -491,7 +497,7 @@ class ProfileSecurityTab extends StatelessWidget {
             padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
             constraints: BoxConstraints(maxWidth: 150.w),
             decoration: BoxDecoration(
-              color: AppColors.softTint(stateColor, 0.12),
+              color: D667.tint(context, stateColor),
               borderRadius: BorderRadius.circular(999.r),
             ),
             child: Row(
@@ -502,7 +508,7 @@ class ProfileSecurityTab extends StatelessWidget {
                       ? Icons.verified_rounded
                       : Icons.error_outline_rounded,
                   size: 14.sp,
-                  color: stateColor,
+                  color: D667.onTint(context, stateColor),
                 ),
                 SizedBox(width: 5.w),
                 Flexible(
@@ -513,7 +519,7 @@ class ProfileSecurityTab extends StatelessWidget {
                     fontSize: 11.5.sp,
                     fontWeight: FontWeight.w700,
                     maxLines: 1,
-                    color: stateColor,
+                    color: D667.onTint(context, stateColor),
                   )),
                 ),
               ],
@@ -538,7 +544,7 @@ class ProfileSecurityTab extends StatelessWidget {
         margin: EdgeInsets.only(bottom: 8.h),
         padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 14.h),
         decoration: BoxDecoration(
-          color: AppColors.card(context),
+          color: D667.card(context),
           borderRadius: BorderRadius.circular(16.r),
           boxShadow: AppColors.cardShadow(context),
         ),
@@ -548,10 +554,10 @@ class ProfileSecurityTab extends StatelessWidget {
               width: 38.w,
               height: 38.w,
               decoration: BoxDecoration(
-                color: AppColors.softTint(color, 0.12),
+                color: D667.tint(context, color),
                 borderRadius: BorderRadius.circular(12.r),
               ),
-              child: Icon(icon, size: 18.sp, color: color),
+              child: Icon(icon, size: 18.sp, color: D667.onTint(context, color)),
             ),
             SizedBox(width: 12.w),
             Expanded(
@@ -562,19 +568,19 @@ class ProfileSecurityTab extends StatelessWidget {
                     text: label,
                     fontSize: 14.sp,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary(context),
+                    color: D667.ink(context),
                   ),
                   SizedBox(height: 2.h),
                   InterText(
                     text: sub,
                     fontSize: 11.sp,
-                    color: AppColors.textSecondary(context),
+                    color: D667.soft(context),
                   ),
                 ],
               ),
             ),
             Icon(Icons.chevron_right_rounded,
-                size: 20.sp, color: AppColors.textSecondary(context)),
+                size: 20.sp, color: D667.soft(context)),
           ],
         ),
       ),
@@ -606,11 +612,10 @@ class ProfileTabBar extends StatelessWidget {
     // soulignement devient un sélecteur en pilules (façon iOS) : plus lisible
     // et les libellés longs (allemand / polonais) s'ellipsent au lieu de
     // déborder.
-    final bool dark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       padding: EdgeInsets.all(4.w),
       decoration: BoxDecoration(
-        color: dark ? AppColors.cardDarkForRole() : AppColors.paleForRole(),
+        color: D667.tint(context, accent),
         borderRadius: BorderRadius.circular(999.r),
       ),
       child: Row(
@@ -626,9 +631,8 @@ class ProfileTabBar extends StatelessWidget {
                 padding: EdgeInsets.symmetric(vertical: 9.h, horizontal: 6.w),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: selected ? AppColors.card(context) : Colors.transparent,
+                  color: selected ? chipFill667(accent) : Colors.transparent,
                   borderRadius: BorderRadius.circular(999.r),
-                  boxShadow: selected ? AppColors.cardShadow(context) : null,
                 ),
                 child: OneLine657(child: PoppinsText(
                   text: labels[i],
@@ -636,7 +640,7 @@ class ProfileTabBar extends StatelessWidget {
                   maxLines: 1,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                   color:
-                      selected ? accent : AppColors.textSecondary(context),
+                      selected ? Colors.white : D667.onTint(context, accent),
                 )),
               ),
             ),

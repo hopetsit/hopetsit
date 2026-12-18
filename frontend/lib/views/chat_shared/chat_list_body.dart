@@ -9,10 +9,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/services/live_map_service.dart';
+import 'package:hopetsit/services/pre_meet667.dart' show PreMeetStore667;
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/chat_shared/chat667_kit.dart';
 import 'package:hopetsit/views/chat_shared/chat_avatar.dart';
 import 'package:hopetsit/views/chat_shared/chat_delete_sheet.dart';
+import 'package:hopetsit/views/chat_shared/chat_list667.dart';
 import 'package:hopetsit/views/chat_shared/chat_models.dart';
 import 'package:hopetsit/views/chat_shared/chat_peer_map605.dart';
 import 'package:hopetsit/views/chat_shared/chat_receipt_ticks.dart';
@@ -20,8 +24,8 @@ import 'package:hopetsit/views/chat_shared/chat_session.dart';
 import 'package:hopetsit/views/chat_shared/chat_states.dart';
 import 'package:hopetsit/views/chat_shared/chat_theme.dart';
 import 'package:hopetsit/views/chat_shared/chat_time.dart';
-import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
+import 'package:hopetsit/widgets/rex667.dart';
 
 class ChatListBody extends StatefulWidget {
   const ChatListBody({
@@ -30,7 +34,11 @@ class ChatListBody extends StatefulWidget {
     required this.theme,
     required this.onOpen,
     this.onNewConversation,
+    this.searching,
   });
+
+  /// 667 — recherche ouverte depuis l'en-tête.
+  final RxBool? searching;
 
   final ChatSession session;
   final ChatRoleTheme theme;
@@ -50,6 +58,11 @@ class _ChatListBodyState extends State<ChatListBody> {
   // v566 — bouton « Nouvelle conversation » : pilule quand la liste est en
   // haut ou à l'arrêt, rond pendant le défilement.
   Timer? _idle;
+
+  // 667 — filtre et recherche de la liste.
+  ChatFilter667 _filter = ChatFilter667.all;
+  final TextEditingController _query = TextEditingController();
+  Worker? _searchWorker;
 
   void _setExpanded(bool v) {
     if (session.newChatExpanded.value != v) session.newChatExpanded.value = v;
@@ -80,6 +93,12 @@ class _ChatListBodyState extends State<ChatListBody> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _setExpanded(true);
     });
+    unawaited(PreMeetStore667.loadMine()); // 667 — carte d'action
+    if (widget.searching != null) {
+      _searchWorker = ever<bool>(widget.searching!, (bool on) {
+        if (!on && _query.text.isNotEmpty && mounted) setState(_query.clear);
+      });
+    }
     // 610 — à l'ouverture de la liste, les directs des amis sont relus : la
     // pastille verte « en direct » est juste dès le premier écran.
     if (Get.isRegistered<LiveMapService>()) {
@@ -90,6 +109,8 @@ class _ChatListBodyState extends State<ChatListBody> {
   @override
   void dispose() {
     _idle?.cancel();
+    _searchWorker?.dispose();
+    _query.dispose();
     super.dispose();
   }
 
@@ -156,6 +177,33 @@ class _ChatListBodyState extends State<ChatListBody> {
               onNewConversation == null ? null : 'cs_start_conversation'.tr,
         );
       }
+      // 667 — filtres sur la vraie liste, recherche, UNE carte d'action.
+      final bool searching = widget.searching?.value ?? false;
+      final Set<String> friendIds = chatFriendIds667();
+      final List<ChatConversationBase> all = items.toList();
+      final List<ChatConversationBase> shown =
+          filterChats667(all, filter: _filter, friendIds: friendIds, query: searching ? _query.text : '');
+      final Widget head = Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            ChatFilters667(
+              accent: theme.accent,
+              selected: _filter,
+              unread: filterChats667(all, filter: ChatFilter667.unread).length,
+              friends: filterChats667(all, filter: ChatFilter667.friends, friendIds: friendIds).length,
+              onSelected: (ChatFilter667 f) => setState(() => _filter = f),
+            ),
+            if (searching) ...<Widget>[
+              const SizedBox(height: 10),
+              ChatSearch667(controller: _query, accent: theme.accent, onChanged: (_) => setState(() {})),
+            ],
+          ],
+        ),
+      );
+      final bool focus = _filter == ChatFilter667.all && !searching;
       return NotificationListener<ScrollNotification>(
         onNotification: _onScroll,
         child: RefreshIndicator(
@@ -166,12 +214,42 @@ class _ChatListBodyState extends State<ChatListBody> {
           // v569 — dégagement sous la pilule du menu : sur le Samsung de
           // Daniel le SafeArea parent n'applique rien, la dernière
           // conversation finissait sous le menu + la barre système.
+          // 667 — marges des maquettes (16), cartes espacées de 12.
           padding: EdgeInsets.fromLTRB(
-              16.w, 6.h, 16.w, 140.h + appBottomInsetInsideSafeArea(context)),
-          itemCount: items.length,
-          separatorBuilder: (_, __) => SizedBox(height: 10.h),
-          itemBuilder: (context, index) {
-            final c = items[index];
+              D667.gutter, 10, D667.gutter, 140.h + appBottomInsetInsideSafeArea(context)),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          itemCount: (shown.isEmpty ? 1 : shown.length) + 2,
+          separatorBuilder: (_, int i) => SizedBox(height: i < 2 ? 0 : 12),
+          itemBuilder: (context, position) {
+            if (position == 0) return head;
+            if (position == 1) {
+              return focus ? ChatFocusAuto667(role: theme.role, accent: theme.accent) : const SizedBox.shrink();
+            }
+            if (shown.isEmpty) {
+              return Padding(
+                padding: const EdgeInsets.only(top: 24),
+                child: Column(
+                  key: const ValueKey<String>('list667_none'),
+                  children: <Widget>[
+                    Rex667(rexOf667(theme.role), size: 120),
+                    const SizedBox(height: 14),
+                    Text(
+                      (searching && _query.text.trim().isNotEmpty
+                              ? 'list667_none'
+                              : switch (_filter) {
+                                  ChatFilter667.unread => 'list667_none_unread',
+                                  ChatFilter667.friends => 'list667_none_friends',
+                                  _ => 'list667_none',
+                                })
+                          .tr,
+                      textAlign: TextAlign.center,
+                      style: inter667(size: 16, weight: FontWeight.w600, color: D667.ink(context)),
+                    ),
+                  ],
+                ),
+              );
+            }
+            final c = shown[position - 2];
             return Dismissible(
               key: ValueKey('conv_${c.id}'),
               direction: DismissDirection.endToStart,
@@ -181,22 +259,20 @@ class _ChatListBodyState extends State<ChatListBody> {
               onDismissed: (_) => _delete(c),
               background: Container(
                 alignment: Alignment.centerRight,
-                padding: EdgeInsets.only(right: 22.w),
+                padding: const EdgeInsets.only(right: 24),
                 decoration: BoxDecoration(
                   color: AppColors.errorColor,
-                  borderRadius: BorderRadius.circular(22.r),
+                  borderRadius: BorderRadius.circular(D667.rCard),
                 ),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.delete_outline_rounded,
-                        color: Colors.white, size: 22.sp),
-                    SizedBox(height: 2.h),
-                    InterText(
-                      text: 'cs_swipe_delete'.tr,
-                      fontSize: 11.sp,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
+                    const Icon(Icons.delete_outline_rounded,
+                        color: Colors.white, size: 24),
+                    const SizedBox(height: 3),
+                    Text(
+                      'cs_swipe_delete'.tr,
+                      style: inter667(size: 12, weight: FontWeight.w700, color: Colors.white),
                     ),
                   ],
                 ),
@@ -244,13 +320,14 @@ class _ConversationTile extends StatelessWidget {
   /// l'en-tête de la discussion, réservé aux amis).
   Widget _liveAwareAvatar(
       BuildContext context, ChatConversationBase c, Color roleAccent) {
+    // 667 — portrait des maquettes : anneau plein de 3 à la couleur du rôle.
     Widget avatar(bool live) => ChatAvatar(
           key: ValueKey<String>('conv_avatar_${c.id}'),
           imageUrl: c.contactImage,
-          size: 52,
+          size: 54,
           online: c.isOnline || live,
           borderColor: roleAccent,
-          borderWidth: 2.5,
+          borderWidth: 3,
         );
     if (!Get.isRegistered<LiveMapService>() || c.contactId.isEmpty) {
       return avatar(false);
@@ -292,127 +369,105 @@ class _ConversationTile extends StatelessWidget {
         preview = preview.substring(youPrefix.length);
       }
     }
-    // v583 (lot A, captures de Daniel du 23/09) — la carte RESSORT à la
-    // couleur du rôle actif : liseré plein de 5 px à gauche + anneau d'avatar
-    // à la couleur du rôle ; conversation non lue = nom et aperçu dans
-    // l'accent du rôle (éclairci en sombre). Fond de carte blanc conservé
-    // (v578), ombre inchangée. Aucune logique touchée.
+    // 667 (maquettes « accueils v2 ») — carte crème SANS contour, coins 26,
+    // ombre douce teintée du rôle ; la couleur du rôle reste portée par
+    // l'anneau du portrait, le nom et l'aperçu d'une conversation non lue
+    // (règle v583 de Daniel) et la pastille de non-lus en dégradé.
     final roleAccent = theme.accent;
     final roleInk = theme.accentOn(context);
-    return Material(
-      color: AppColors.card(context),
-      borderRadius: BorderRadius.circular(22.r),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(22.r),
-        onTap: onTap,
-        onLongPress: onLongPress,
-        child: Container(
-          padding: EdgeInsets.fromLTRB(16.w, 13.h, 14.w, 13.h),
-          decoration: BoxDecoration(
-            // v578 — Daniel : « les messages, cadres gris blanc ». La carte
-            // n'avait PAS de fond : l'ombre (noir à 4 %) se peignait sur
-            // toute sa surface et la rendait grise (245,245,245 mesuré).
-            // On repose le fond de carte sous l'ombre.
-            color: AppColors.card(context),
-            borderRadius: BorderRadius.circular(22.r),
-            boxShadow: AppColors.cardShadow(context),
-            // Liseré du rôle : bordure gauche PLEINE (jamais translucide, une
-            // teinte à faible opacité sur blanc redeviendrait grise).
-            border: Border(left: BorderSide(color: roleAccent, width: 5)),
-          ),
-          child: Row(
-            children: [
-              _liveAwareAvatar(context, c, roleAccent),
-              SizedBox(width: 12.w),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: PoppinsText(
-                            text: c.contactName,
-                            fontSize: 15.sp,
-                            fontWeight:
-                                unread ? FontWeight.w800 : FontWeight.w700,
-                            // Non lu : nom à la couleur du rôle (v583).
-                            color: unread
-                                ? roleInk
-                                : AppColors.textPrimary(context),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        SizedBox(width: 8.w),
-                        InterText(
-                          text: chatListTime(context, c.lastMessageTime),
-                          fontSize: 11.sp,
-                          fontWeight:
-                              unread ? FontWeight.w700 : FontWeight.w500,
-                          // Heure d'une conversation non lue : accent posé sur
-                          // la carte → version éclaircie en mode sombre.
-                          color: unread
-                              ? theme.accentOn(context)
-                              : AppColors.textSecondary(context),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: 3.h),
-                    Row(
-                      children: [
-                        if (status != null) ...[
-                          ChatReceiptTicks(
-                            status: status,
-                            greyColor: AppColors.textSecondary(context),
-                            size: 15,
-                          ),
-                          SizedBox(width: 4.w),
-                        ],
-                        Expanded(
-                          child: InterText(
-                            text: c.lastMessage.isNotEmpty
-                                ? preview
-                                : chatPresenceLabel(c.isOnline, c.lastSeenAt),
-                            fontSize: 12.5.sp,
-                            fontWeight:
-                                unread ? FontWeight.w600 : FontWeight.w400,
-                            // Non lu : aperçu à la couleur du rôle (v583) ;
-                            // lu : encre chaude pleine (palette 578).
-                            color: unread
-                                ? roleInk
-                                : AppColors.textSecondary(context),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        if (unread) ...[
-                          SizedBox(width: 8.w),
-                          Container(
-                            constraints: BoxConstraints(minWidth: 22.w),
-                            padding: EdgeInsets.symmetric(
-                                horizontal: 7.w, vertical: 2.h),
-                            decoration: BoxDecoration(
-                              color: theme.accent,
-                              borderRadius: BorderRadius.circular(12.r),
-                            ),
+    final BorderRadius radius = BorderRadius.circular(D667.rCard);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        boxShadow: D667.cardShadow(context, roleAccent),
+      ),
+      child: Material(
+        color: D667.card(context),
+        borderRadius: radius,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          onLongPress: onLongPress,
+          splashColor: D667.tint(context, roleAccent).withValues(alpha: 0.6),
+          highlightColor: D667.tint(context, roleAccent).withValues(alpha: 0.4),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 14, 16, 14),
+            child: Row(
+              children: [
+                _liveAwareAvatar(context, c, roleAccent),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Expanded(
                             child: Text(
-                              c.unreadCount > 99 ? '99+' : '${c.unreadCount}',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 11.sp,
-                                fontWeight: FontWeight.w800,
+                              c.contactName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              // Non lu : nom à la couleur du rôle (v583).
+                              style: pop667(
+                                size: 16,
+                                weight: unread ? FontWeight.w800 : FontWeight.w700,
+                                color: unread ? roleInk : D667.ink(context),
+                                height: 1.25,
                               ),
                             ),
                           ),
+                          const SizedBox(width: 8),
+                          Text(
+                            chatListTime(context, c.lastMessageTime),
+                            style: inter667(
+                              size: 12.5,
+                              weight: unread ? FontWeight.w700 : FontWeight.w500,
+                              color: unread ? roleInk : D667.soft(context),
+                              height: 1.2,
+                            ),
+                          ),
                         ],
-                      ],
-                    ),
-                  ],
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          if (status != null) ...[
+                            ChatReceiptTicks(
+                              status: status,
+                              greyColor: D667.soft(context),
+                              size: 16,
+                            ),
+                            const SizedBox(width: 4),
+                          ],
+                          Expanded(
+                            child: Text(
+                              c.lastMessage.isNotEmpty
+                                  ? preview
+                                  : chatPresenceLabel(c.isOnline, c.lastSeenAt),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              // Non lu : aperçu à la couleur du rôle (v583) ;
+                              // lu : brun discret des maquettes (jamais gris).
+                              style: inter667(
+                                size: 14,
+                                weight: unread ? FontWeight.w600 : FontWeight.w400,
+                                color: unread ? roleInk : D667.soft(context),
+                                height: 1.3,
+                              ),
+                            ),
+                          ),
+                          if (unread) ...[
+                            const SizedBox(width: 8),
+                            RoseBadge667(c.unreadCount),
+                          ],
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

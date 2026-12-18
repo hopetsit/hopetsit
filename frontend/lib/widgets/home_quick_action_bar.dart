@@ -26,6 +26,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:hopetsit/services/service_tracking_helper.dart';
+import 'package:hopetsit/views/booking/handover/return_status667.dart';
+import 'package:hopetsit/views/booking/widgets/booking_actions0812.dart';
 import 'package:hopetsit/views/booking/widgets/rdv661.dart' show rdvCodeOpensText661;
 import 'package:hopetsit/utils/ux651.dart';
 import 'package:hopetsit/widgets/banner_confirm3110.dart';
@@ -77,6 +80,10 @@ import 'package:hopetsit/views/pet_owner/posts/widgets/dates620_candidates.dart'
 import 'package:hopetsit/views/service_provider/service_provider_detail_screen.dart';
 import 'package:hopetsit/views/service_provider/walker_detail_screen.dart';
 import 'package:hopetsit/widgets/action_banner_kit.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/shared/widgets/home667_kit.dart';
+import 'package:hopetsit/widgets/home_alerts663.dart' show roleColor663;
+import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/widgets/service_confirmation_card.dart';
 import 'package:hopetsit/widgets/verified_badge.dart';
 import 'package:hopetsit/widgets/submit_review_dialog.dart';
@@ -97,10 +104,17 @@ class HomeQuickActionBar extends StatefulWidget {
   // bande ne rend alors rien. Les bandeaux d'action (payer, candidats, amis…)
   // restent exactement les mêmes.
   final bool hideNeutral;
+
+  /// 667 (accord de Daniel, 14/12) — accueil propriétaire : sa carte principale
+  /// dit déjà payer / candidats / remise ; la bande n'y montre QUE les demandes
+  /// d'ami et les invitations Famille. Depuis la 661 elle était entièrement
+  /// cachée : ces deux-là ne se voyaient plus que dans la cloche.
+  final bool socialOnly;
   const HomeQuickActionBar({
     super.key,
     required this.role,
     this.hideNeutral = false,
+    this.socialOnly = false,
   });
 
   @override
@@ -995,6 +1009,8 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
           booking: b,
           pulse: true,
           allBookingIds: released.map((bk) => 'rel_${bk.id}').toList(),
+          amount667: CurrencyHelper.format(cur ?? 'EUR', total),
+          currency667: cur ?? 'EUR',
         );
       }
     }
@@ -1115,8 +1131,9 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
       // pas encore registered : dans ce cas on saute directement au fallback
       // demande d'ami / neutre (avant on retournait un _NeutralBar fixe, ce
       // qui empêchait la demande d'ami de s'afficher).
-      _QuickAction? action = rx != null ? _pickAction(rx.toList()) : null;
-      if (action == null && widget.role == 'owner') {
+      _QuickAction? action =
+          rx != null && !widget.socialOnly ? _pickAction(rx.toList()) : null;
+      if (action == null && widget.role == 'owner' && !widget.socialOnly) {
         action = _pickOwnerApplicationAction();
       }
       // v23.1.337 — Daniel : la demande d'amis doit apparaître dans LA BANDE
@@ -1157,7 +1174,7 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
         // masque plus jamais les candidats des AUTRES demandes : l'accès
         // s'ajoute sous le bandeau (demandes où personne n'est encore choisi).
         final CandTarget657? cand657 =
-            (widget.role == 'owner' && a.kind != _Kind.ownerCandidate)
+            (widget.role == 'owner' && !widget.socialOnly && a.kind != _Kind.ownerCandidate)
             ? _ownerCandAccess657()
             : null;
         final Widget banner = _ActionBanner(
@@ -1176,8 +1193,9 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
               // 631 (PAM-B, point BOB) — confirmation avant de fermer : le
               // bandeau ne disparaît plus sur un toucher malheureux.
               ? () async {
-                  if (!await confirmBannerClose3110(context) || !mounted)
+                  if (!await confirmBannerClose3110(context) || !mounted) {
                     return;
+                  }
                   _dismissBannerMulti(
                     a.allBookingIds.isNotEmpty
                         ? a.allBookingIds
@@ -1186,7 +1204,14 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
                 }
               : null,
         );
-        child = cand657 == null
+        child = widget.socialOnly
+            // 667 — sous la carte principale : aligné sur ses bords, avec de l'air.
+            ? Padding(
+                key: ValueKey<String>('band-social-${a.kind.name}'),
+                padding: const EdgeInsets.fromLTRB(D667.gutter, D667.gap, D667.gutter, 0),
+                child: banner,
+              )
+            : cand657 == null
             ? banner
             : Column(
                 key: ValueKey<String>(
@@ -1398,6 +1423,9 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
       booking: _friendStubBooking(pick),
       pulse: true,
       friendship: pick,
+      faceUrl667: other.avatar,
+      faceName667: name,
+      faceRole667: role,
     );
   }
 
@@ -1478,6 +1506,9 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
       booking: _familyStubBooking(pick),
       pulse: true,
       familyInvitation: pick,
+      faceUrl667: (pick['familyOwnerAvatar'] ?? '').toString(),
+      faceName667: displayName,
+      faceRole667: 'family',
     );
   }
 
@@ -1681,6 +1712,7 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
     final tone = a.bannerTone;
     showModalBottomSheet(
       context: context,
+      barrierColor: D667.veilOf(context), // 667 — voile brun
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       useSafeArea: true,
@@ -1769,6 +1801,8 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
     final proof = await HandoverActionSheet.show(
       isPickup: true,
       accent: _roleAccent(),
+      booking: b, // 667 — carte de l'animal, dates, prénoms
+      role: widget.role,
       // 08/12 — envoi fait par la feuille (un seul envoi, erreur sous le champ).
       onSubmit: (proof) async {
         if (widget.role == 'walker') {
@@ -1797,6 +1831,8 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
       },
     );
     if (proof == null) return;
+    // 667 — même départ que depuis Réservations : le suivi commence ici aussi.
+    await ServiceTrackingHelper.startForService();
     try {
       snack.CustomSnackbar.showSuccess(
         title: 'service_started_snack_title'.tr,
@@ -1812,47 +1848,53 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
   }
 
   Future<void> _svcComplete(BookingModel b) async {
-    final proof = await HandoverActionSheet.show(
-      isPickup: false,
-      accent: _roleAccent(),
-      // 08/12 — envoi fait par la feuille (un seul envoi, erreur sous le champ).
-      onSubmit: (proof) async {
-        if (widget.role == 'walker') {
-          final repo = Get.isRegistered<WalkerRepository>()
-              ? Get.find<WalkerRepository>()
-              : WalkerRepository(Get.find<ApiClient>());
-          await repo.completeService(
-            bookingId: b.id,
-            photo: proof.photo,
-            lat: proof.lat,
-            lng: proof.lng,
-          );
-        } else {
-          final repo = Get.isRegistered<SitterRepository>()
-              ? Get.find<SitterRepository>()
-              : SitterRepository(Get.find<ApiClient>());
-          await repo.completeService(
-            bookingId: b.id,
-            photo: proof.photo,
-            lat: proof.lat,
-            lng: proof.lng,
-          );
-        }
-      },
-    );
-    if (proof == null) return;
-    try {
-      snack.CustomSnackbar.showSuccess(
-        title: 'service_completed_snack_title'.tr,
-        message: 'service_completed_snack_msg'.tr,
-      );
-    } catch (e) {
-      snack.CustomSnackbar.showError(
-        title: 'common_error'.tr,
-        message: handoverErrorText0812(e),
-      );
+    // 667 (essai Android, p_77) — déjà rendu : la page « Attente », jamais un
+    // second envoi (même verrou que Réservations et le chat).
+    if (BookingActions0812.once667.wasSent(b.id, 'return')) {
+      _refreshBookings();
+      await openReturnStatus667(b, role: widget.role);
+      return;
     }
+    final HandoverActionResult? proof = await HandoverActionSheet.show(
+        isPickup: false,
+        accent: _roleAccent(),
+        booking: b, // 667 — carte de l'animal, dates, prénoms
+        role: widget.role,
+        // 08/12 — envoi fait par la feuille (un seul envoi, erreur sous le champ).
+        onSubmit: (proof) async {
+          if (widget.role == 'walker') {
+            final repo = Get.isRegistered<WalkerRepository>()
+                ? Get.find<WalkerRepository>()
+                : WalkerRepository(Get.find<ApiClient>());
+            await repo.completeService(
+              bookingId: b.id,
+              photo: proof.photo,
+              code: proof.code, // 667 — facultatif au retour
+              lat: proof.lat,
+              lng: proof.lng,
+            );
+          } else {
+            final repo = Get.isRegistered<SitterRepository>()
+                ? Get.find<SitterRepository>()
+                : SitterRepository(Get.find<ApiClient>());
+            await repo.completeService(
+              bookingId: b.id,
+              photo: proof.photo,
+              code: proof.code, // 667 — facultatif au retour
+              lat: proof.lat,
+              lng: proof.lng,
+            );
+          }
+          BookingActions0812.once667.markSent(b.id, 'return');
+        },
+      );
+    if (proof == null) return;
+    // 667 — fin de la prestation : le partage GPS s'arrête aussi d'ici (il ne
+    // s'arrêtait que depuis Réservations), puis l'écran « Attente ».
+    await ServiceTrackingHelper.stopForService();
     _refreshBookings();
+    await BookingActions0812.reload(widget.role);
+    await openReturnStatus667(b, role: widget.role);
   }
 
   Color _roleAccent() {
@@ -1886,23 +1928,11 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
     _refreshBookings();
   }
 
+  /// 667 — la même fenêtre « Retour de Rex » que dans Réservations : la règle
+  /// du versement est écrite avant le geste.
   Future<void> _svcConfirm(BookingModel b) async {
-    try {
-      final repo = Get.isRegistered<OwnerRepository>()
-          ? Get.find<OwnerRepository>()
-          : OwnerRepository(Get.find<ApiClient>());
-      // v565 — « Confirmer le rendu » (repli /service/confirm côté dépôt).
-      await repo.confirmReturn(bookingId: b.id);
-      snack.CustomSnackbar.showSuccess(
-        title: 'service_confirmed_snack_title'.tr,
-        message: 'service_confirmed_snack_msg'.tr,
-      );
-    } catch (e) {
-      snack.CustomSnackbar.showError(
-        title: 'common_error'.tr,
-        message: e.toString().replaceAll('ApiException:', '').trim(),
-      );
-    }
+    if (!Get.isRegistered<OwnerRepository>()) Get.put(OwnerRepository(Get.find<ApiClient>()));
+    await BookingActions0812.ownerReturn667(context, b, accent: _roleAccent());
     _refreshBookings();
   }
 
@@ -2050,6 +2080,7 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
 
     showModalBottomSheet(
       context: context,
+      barrierColor: D667.veilOf(context), // 667 — voile brun
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       useSafeArea: true,
@@ -2147,6 +2178,7 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
 
     showModalBottomSheet(
       context: context,
+      barrierColor: D667.veilOf(context), // 667 — voile brun
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       // v23.1 — useSafeArea so the sheet respects system insets (gesture
@@ -2303,6 +2335,7 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
     final localApp = app;
     showModalBottomSheet(
       context: context,
+      barrierColor: D667.veilOf(context), // 667 — voile brun
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       useSafeArea: true,
@@ -2448,6 +2481,7 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
 
     showModalBottomSheet(
       context: context,
+      barrierColor: D667.veilOf(context), // 667 — voile brun
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       useSafeArea: true,
@@ -2555,6 +2589,7 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
 
     showModalBottomSheet(
       context: context,
+      barrierColor: D667.veilOf(context), // 667 — voile brun
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       useSafeArea: true,
@@ -3020,6 +3055,16 @@ class _ActionBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final tone = action.bannerTone;
 
+    // 667 — maquettes « accueils v2 » : demande d'ami / invitation Famille en
+    // carte crème à portrait ; « Paiement débloqué ! » en grande carte de fête.
+    // Mêmes textes, mêmes gestes (appui, bouton, croix).
+    if (action.kind == _Kind.friendRequest || action.kind == _Kind.familyInvitation) {
+      return _SocialCard667(action: action, onTap: onTap);
+    }
+    if (action.kind == _Kind.providerReleased) {
+      return _ReleasedCard667(action: action, onTap: onTap, onDismiss: onDismiss);
+    }
+
     Widget? trailing;
     if (action.kind == _Kind.providerAccept) {
       // Les deux gestes restent accessibles d'un tap depuis l'accueil.
@@ -3100,6 +3145,143 @@ class _ActionBanner extends StatelessWidget {
       wideAction: wide655,
       titleOneLine: c655,
       footnote: c655 ? action.footnote655 : '',
+    );
+  }
+}
+
+/// 667 — demande d'ami / invitation Famille (carte crème, portrait cerclé de la
+/// couleur de la personne, rose pour la Famille PawFollow).
+class _SocialCard667 extends StatelessWidget {
+  const _SocialCard667({required this.action, required this.onTap});
+  final _QuickAction action;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool family = action.kind == _Kind.familyInvitation;
+    final Color who = family ? D667.pawfollow.main : roleColor663(action.faceRole667);
+    final Color button = family ? D667.pawfollow.main : AppColors.activeRoleAccent();
+    return Card661u(
+      onTap: onTap,
+      accent: AppColors.activeRoleAccent(),
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Face667(name: action.faceName667, url: action.faceUrl667, accent: who, size: 52),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Text(action.title, style: T661.title(context, 16)),
+                    if (action.subtitle.isNotEmpty)
+                      Text(action.subtitle, style: T661.secondary(context).copyWith(fontSize: 13.5)),
+                  ],
+                ),
+              ),
+              if (action.extraCount > 0) ...<Widget>[
+                const SizedBox(width: 8),
+                DotPill667(label: '+${action.extraCount}', accent: button, dot: false),
+              ],
+            ],
+          ),
+          const SizedBox(height: 12),
+          Secondary661(label: action.ctaLabel, accent: button, height: 46, onTap: onTap),
+        ],
+      ),
+    );
+  }
+}
+
+/// 667 — « Paiement débloqué ! » : portefeuille dessiné, montant en grand,
+/// « Voir le portefeuille », croix (même confirmation qu'avant).
+class _ReleasedCard667 extends StatelessWidget {
+  const _ReleasedCard667({required this.action, required this.onTap, this.onDismiss});
+  final _QuickAction action;
+  final VoidCallback onTap;
+  final VoidCallback? onDismiss;
+
+  static const Map<String, String> _symbols = <String, String>{
+    'EUR': '€',
+    'USD': r'$',
+    'GBP': '£',
+    'KRW': '₩',
+    'JPY': '¥',
+    'PLN': 'zł',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final Color accent = action.color;
+    final bool walker = identical(D667.of(accent), D667.walker);
+    final String amount = action.amount667;
+    final String rest = amount.isEmpty ? action.subtitle : action.subtitle.replaceFirst(amount, '').trim();
+    return Card661u(
+      onTap: onTap,
+      accent: accent,
+      main: true,
+      radius: D667.rMain,
+      padding: EdgeInsets.zero,
+      child: Stack(
+        children: <Widget>[
+          ConfettiField667(items: <Confetti667>[
+            const Confetti667(0.06, 22, 8, 14, 20, D667.gold),
+            Confetti667(0.76, 120, 8, 14, -25, D667.of(accent).main),
+            Confetti667(0.07, 200, 7, 7, 0, D667.of(accent).start),
+            const Confetti667(0.64, 30, 7, 7, 0, D667.gold),
+            const Confetti667(0.85, 200, 8, 12, 35, D667.gold),
+          ]),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 22, 18, 18),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Center(child: WalletArt667(walker: walker, symbol: _symbols[action.currency667.toUpperCase()] ?? '')),
+                const SizedBox(height: 10),
+                Text(
+                  action.extraCount > 0 ? '${action.title} (+${action.extraCount})' : action.title,
+                  textAlign: TextAlign.center,
+                  style: T661.title(context, 26, weight: FontWeight.w800),
+                ),
+                if (amount.isNotEmpty) ...<Widget>[
+                  const SizedBox(height: 8),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(amount, style: T661.title(context, 36, color: D667.onTint(context, accent), weight: FontWeight.w800)),
+                  ),
+                ],
+                if (rest.isNotEmpty)
+                  Text(rest, textAlign: TextAlign.center, style: T661.secondary(context).copyWith(fontSize: 16)),
+                const SizedBox(height: 18),
+                Primary661(
+                  label: action.ctaLabel,
+                  trailing: Icons.arrow_forward_rounded,
+                  accent: accent,
+                  height: 56,
+                  onTap: onTap,
+                ),
+              ],
+            ),
+          ),
+          if (onDismiss != null)
+            Positioned(
+              top: 8,
+              right: 8,
+              child: RoundButton667(
+                icon: Icons.close_rounded,
+                accent: accent,
+                label: MaterialLocalizations.of(context).closeButtonTooltip,
+                onTap: onDismiss,
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -3257,7 +3439,21 @@ class _QuickAction {
     this.candidates655 = const <ApplicationModel>[],
     this.footnote655 = '',
     this.haloKey,
+    this.amount667 = '',
+    this.currency667 = '',
+    this.faceUrl667 = '',
+    this.faceName667 = '',
+    this.faceRole667 = '',
   });
+
+  /// 667 — « Paiement débloqué ! » : le montant en grand et sa devise.
+  final String amount667;
+  final String currency667;
+
+  /// 667 — demande d'ami / invitation Famille : le portrait de la personne.
+  final String faceUrl667;
+  final String faceName667;
+  final String faceRole667;
 
   /// 09/12 (lot E) — étape nouvelle (« Voir mon code », « Saisir le code »…) :
   /// halo UNE fois sur le bouton, puis contour fixe. null = pas de halo.

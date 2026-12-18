@@ -201,7 +201,7 @@ class _PetsitterOnboardingScreenState extends State<PetsitterOnboardingScreen> {
           children: [
             Obx(() => ProfileInput(
                   label: 'onb_hourly_rate_label'.tr,
-                  hint: '0.00',
+                  hint: CurrencyHelper.number(0), // 18/12 : « 0,00 » en français, séparateur de la langue (indice seulement)
                   controller: _controller.hourlyRateController,
                   accent: _accent,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -232,7 +232,7 @@ class _PetsitterOnboardingScreenState extends State<PetsitterOnboardingScreen> {
             Obx(() => ProfileInput(
                   key: const Key('dates620_onb_visit_field'),
                   label: 'dates620_rates_visit_label'.tr,
-                  hint: '0.00',
+                  hint: CurrencyHelper.number(0), // 18/12 : « 0,00 » en français, séparateur de la langue (indice seulement)
                   controller: _controller.visitRateController,
                   accent: _accent,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),

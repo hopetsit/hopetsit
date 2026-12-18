@@ -17,6 +17,8 @@ import 'package:hopetsit/widgets/action_banner_kit.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/paw_button_kit.dart';
 import 'package:hopetsit/widgets/ui661.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/shared/widgets/home667_kit.dart' show IconTile667;
 import 'package:hopetsit/widgets/video655_player.dart';
 import 'package:hopetsit/services/app_log655.dart';
 
@@ -44,6 +46,11 @@ Future<File?> _defaultPick655(ImageSource source) async {
 }
 
 enum _Stage655 { loading, idle, checking, preview, sending }
+
+/// 667 (Daniel, 15/12 : « dans profil rajoute ma présentation vidéo aussi ») — le bloc vit maintenant à DEUX
+/// endroits (accueil et profil), tous deux gardés en mémoire par le menu du bas. Une vidéo envoyée, remplacée ou
+/// supprimée dans l'un doit se voir tout de suite dans l'autre : chaque changement réussi fait avancer ce compteur.
+final ValueNotifier<int> video655Revision = ValueNotifier<int>(0);
 
 class MyVideo655Block extends StatefulWidget {
   const MyVideo655Block({
@@ -83,15 +90,33 @@ class MyVideo655BlockState extends State<MyVideo655Block> {
 
   Color get _accent => AppColors.roleAccent(widget.role);
 
+  /// 667 — dernier changement déjà affiché par CE bloc (le sien ne le fait pas se relire).
+  int _seenRevision = video655Revision.value;
+
   @override
   void initState() {
     super.initState();
+    video655Revision.addListener(_onOtherBlockChanged);
     unawaited(reload());
+  }
+
+  /// 667 — l'autre bloc (accueil ou profil) vient de changer la vidéo : je relis la mienne, sauf si la personne
+  /// est en train d'en choisir ou d'en envoyer une ici.
+  void _onOtherBlockChanged() {
+    if (!mounted || _seenRevision == video655Revision.value) return;
+    _seenRevision = video655Revision.value;
+    if (_stage == _Stage655.idle || _stage == _Stage655.loading) unawaited(reload());
+  }
+
+  void _changedHere() {
+    _seenRevision = video655Revision.value + 1;
+    video655Revision.value = _seenRevision;
   }
 
   /// Lot 8 (ZOE P2 n°8) — écran détruit pendant l'envoi : l'envoi s'arrête.
   @override
   void dispose() {
+    video655Revision.removeListener(_onOtherBlockChanged);
     _cancel?.cancel();
     super.dispose();
   }
@@ -171,6 +196,7 @@ class MyVideo655BlockState extends State<MyVideo655Block> {
     );
     if (!mounted) return;
     if (r.code == 'VIDEO_DISABLED') return _off();
+    if (r.ok) _changedHere();
     setState(() {
       _cancel = null;
       if (r.ok) {
@@ -265,6 +291,7 @@ class MyVideo655BlockState extends State<MyVideo655Block> {
     final Video655Result r = await _svc.delete();
     if (!mounted) return;
     if (r.code == 'VIDEO_DISABLED') return _off();
+    if (r.ok) _changedHere();
     setState(() {
       _busyDelete = false;
       if (r.ok) {
@@ -285,33 +312,41 @@ class MyVideo655BlockState extends State<MyVideo655Block> {
     }
     final Color a = _accent;
     final Color onA = AppColors.accentOn(context, a);
-    final Widget block = Container(
+    // 667 (maquettes v2, BOB 15/12) — titre « Ma présentation vidéo » AU-DESSUS
+    // de la carte (comme les autres sections de l'accueil), carte crème sans
+    // contour, ombre douce teintée du profil. Même bloc sur l'accueil et le profil.
+    final Widget block = Column(
       key: const ValueKey<String>('video655_block'),
-      width: double.infinity,
-      padding: EdgeInsets.fromLTRB(16.w, 18.h, 16.w, 18.h),
-      // 662 (Daniel 11/12 : « aucun gris ») — carte crème TEINTÉE du profil
-      // (vert pâle promeneur, bleu pâle gardien ; encre foncée du profil en
-      // sombre), filet du profil : plus de blanc pur ni de brun.
-      decoration: BoxDecoration(
-        color: _cardBg(context, a),
-        borderRadius: BorderRadius.circular(24.r),
-        border: Border.all(color: U661.lineFor(context, a)),
-        boxShadow: <BoxShadow>[
-          BoxShadow(
-            color: a.withValues(alpha: 0.10),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, D667.underTitle),
+          child: Text(
+            'vid655_my_title'.tr,
+            key: const ValueKey<String>('video655_title'),
+            style: T661.title(context, 21),
           ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          _header(context, a, onA),
-          SizedBox(height: 14.h),
-          ..._body(context, a, onA),
-        ],
-      ),
+        ),
+        Container(
+          key: const ValueKey<String>('video655_card'),
+          width: double.infinity,
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: D667.card(context),
+            borderRadius: BorderRadius.circular(D667.rCard),
+            boxShadow: D667.cardShadow(context, a),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              _header(context, a, onA),
+              const SizedBox(height: 14),
+              ..._body(context, a, onA),
+            ],
+          ),
+        ),
+      ],
     );
     if (widget.bottomGap <= 0) return block;
     return Padding(padding: EdgeInsets.only(bottom: widget.bottomGap), child: block);
@@ -350,38 +385,17 @@ class MyVideo655BlockState extends State<MyVideo655Block> {
     ],
   ];
 
+  /// 667 — case d'icône (lecture) + la phrase ; le titre est au-dessus de la carte.
   Widget _header(BuildContext context, Color a, Color onA) {
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: <Widget>[
-        Container(
-          width: 46.w,
-          height: 46.w,
-          decoration: BoxDecoration(
-            color: U661.quietFor(context, a),
-            shape: BoxShape.circle,
-          ),
-          child: Icon(Icons.play_arrow_outlined, color: U661.accentDeep(context, a), size: 26.w),
-        ),
-        SizedBox(width: 12.w),
+        IconTile667(icon: Icons.play_arrow_rounded, accent: a, size: 44),
+        const SizedBox(width: 12),
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              PoppinsText(
-                text: 'vid655_my_title'.tr,
-                fontSize: 19,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary(context),
-              ),
-              SizedBox(height: 4.h),
-              InterText(
-                text: 'vid655_my_sub'.tr,
-                fontSize: 13.5,
-                height: 1.35,
-                color: AppColors.textSecondary(context),
-              ),
-            ],
+          child: Text(
+            'vid655_my_sub'.tr,
+            style: T661.secondary(context).copyWith(height: 1.35),
           ),
         ),
       ],
@@ -551,7 +565,7 @@ class MyVideo655BlockState extends State<MyVideo655Block> {
               key: const ValueKey<String>('video655_online'),
               padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 7.h),
               decoration: BoxDecoration(
-                color: const Color(0xFF077A38).withValues(alpha: 0.10),
+                color: D667.tint(context, AppColors.walkerAccent),
                 borderRadius: BorderRadius.circular(20.r),
               ),
               child: Row(
@@ -560,7 +574,7 @@ class MyVideo655BlockState extends State<MyVideo655Block> {
                   Icon(
                     Icons.check_rounded,
                     size: 16.sp,
-                    color: const Color(0xFF077A38),
+                    color: D667.onTint(context, AppColors.walkerAccent),
                   ),
                   SizedBox(width: 6.w),
                   Flexible(
@@ -571,7 +585,7 @@ class MyVideo655BlockState extends State<MyVideo655Block> {
                       ),
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
-                      color: const Color(0xFF066B32),
+                      color: D667.onTint(context, AppColors.walkerAccent),
                     ),
                   ),
                 ],
@@ -579,22 +593,26 @@ class MyVideo655BlockState extends State<MyVideo655Block> {
             ),
           ],
           ..._msgs(),
-          SizedBox(height: 14.h),
-          Primary661(
-            key: const ValueKey<String>('video655_replace'),
-            label: 'vid655_my_replace'.tr,
-            icon: Icons.video_library_outlined,
-            accent: a,
-            onTap: () => _pick(ImageSource.gallery),
-          ),
-          SizedBox(height: 10.h),
-          Secondary661(
-            key: const ValueKey<String>('video655_film'),
-            label: 'vid655_my_film'.tr,
-            icon: Icons.videocam_outlined,
-            accent: a,
-            color: U661.accentDeep(context, a),
-            onTap: () => _pick(ImageSource.camera),
+          const SizedBox(height: 14),
+          // 667 — les deux boutons côte à côte (maquettes).
+          _pair(
+            leftLabel: 'vid655_my_replace'.tr,
+            rightLabel: 'vid655_my_film'.tr,
+            Secondary661(
+              key: const ValueKey<String>('video655_replace'),
+              label: 'vid655_my_replace'.tr,
+              accent: a,
+              height: 48,
+              onTap: () => _pick(ImageSource.gallery),
+            ),
+            Primary661(
+              key: const ValueKey<String>('video655_film'),
+              label: 'vid655_my_film'.tr,
+              accent: a,
+              height: 48,
+              fontSize: 14.5,
+              onTap: () => _pick(ImageSource.camera),
+            ),
           ),
           SizedBox(height: 6.h),
           Center(
@@ -612,83 +630,111 @@ class MyVideo655BlockState extends State<MyVideo655Block> {
     }
   }
 
-  /// 662 — fond de la carte : crème teintée du profil (clair) / encre foncée
-  /// du profil (sombre).
-  Color _cardBg(BuildContext context, Color a) => U661.dark(context)
-      ? Color.lerp(const Color(0xFF210702), a, 0.20)!
-      : AppColors.wash(a, 0.12);
+  /// 667 — deux boutons côte à côte (maquettes), sans icône pour que le
+  /// libellé garde sa taille. Libellés trop longs pour une demi-largeur
+  /// (allemand, portugais à 320 pt) : l'un sous l'autre, jamais rétrécis.
+  Widget _pair(Widget left, Widget right, {required String leftLabel, required String rightLabel}) => LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints c) {
+          final double half = (c.maxWidth - 10) / 2 - 2 * U661.s2 - 4;
+          double w(String t, TextStyle st) {
+            final TextPainter tp = TextPainter(
+              text: TextSpan(text: t, style: st),
+              textDirection: Directionality.of(context),
+              textScaler: MediaQuery.textScalerOf(context),
+              maxLines: 1,
+            )..layout();
+            final double v = tp.width;
+            tp.dispose();
+            return v;
+          }
+
+          final bool fits = w(leftLabel, T661.button(Colors.black).copyWith(fontSize: 15, fontWeight: FontWeight.w700)) <= half &&
+              w(rightLabel, T661.action(Colors.black, 14.5)) <= half;
+          if (!fits) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[right, const SizedBox(height: 10), left],
+            );
+          }
+          return Row(
+            children: <Widget>[
+              Expanded(child: left),
+              const SizedBox(width: 10),
+              Expanded(child: right),
+            ],
+          );
+        },
+      );
 
   List<Widget> _empty(BuildContext context, Color a, Color onA) {
-    Widget q(int n, String key) => Padding(
-      padding: EdgeInsets.only(top: 8.h),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    // 667 (maquettes v2) — les 3 questions en pastilles pâles du profil.
+    Widget q(int n, String key) => Container(
+          margin: const EdgeInsets.only(top: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: D667.tint(context, a),
+            borderRadius: BorderRadius.circular(D667.rInfo),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Container(
+                width: 22,
+                height: 22,
+                alignment: Alignment.center,
+                // 667 (lot B) : plein lisible sous le chiffre blanc (vert 078A3C = 4,46).
+                decoration: BoxDecoration(color: AppColors.textFor(a), shape: BoxShape.circle),
+                child: Text(
+                  '$n',
+                  style: T661.bodyStrong(context, color: Colors.white).copyWith(fontSize: 12, fontWeight: FontWeight.w800, height: 1),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  key.tr,
+                  style: T661.bodyStrong(context, color: D667.onTint(context, a)).copyWith(fontSize: 14),
+                ),
+              ),
+            ],
+          ),
+        );
+    return <Widget>[
+      Column(
+        key: const ValueKey<String>('video655_empty'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Container(
-            width: 22.w,
-            height: 22.w,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: a, shape: BoxShape.circle),
-            child: InterText(
-              text: '$n',
-              fontSize: 12,
-              fontWeight: FontWeight.w800,
-              color: Colors.white,
-            ),
+          Text(
+            'vid655_my_q_title'.tr,
+            style: T661.bodyStrong(context, color: D667.accent(context, a)).copyWith(fontSize: 14),
           ),
-          SizedBox(width: 10.w),
-          Expanded(
-            child: InterText(
-              text: key.tr,
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textPrimary(context),
-            ),
-          ),
+          q(1, 'vid655_my_q1'),
+          q(2, 'vid655_my_q2'),
+          q(3, 'vid655_my_q3'),
         ],
       ),
-    );
-    return <Widget>[
-      Container(
-        key: const ValueKey<String>('video655_empty'),
-        width: double.infinity,
-        padding: EdgeInsets.all(14.w),
-        decoration: BoxDecoration(
-          color: AppColors.softTint(a, 0.08),
-          borderRadius: BorderRadius.circular(18.r),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            InterText(
-              text: 'vid655_my_q_title'.tr,
-              fontSize: 14,
-              fontWeight: FontWeight.w800,
-              color: onA,
-            ),
-            q(1, 'vid655_my_q1'),
-            q(2, 'vid655_my_q2'),
-            q(3, 'vid655_my_q3'),
-          ],
-        ),
-      ),
       ..._msgs(),
-      SizedBox(height: 14.h),
-      Primary661(
-        key: const ValueKey<String>('video655_pick'),
-        label: 'vid655_my_pick'.tr,
-        icon: Icons.video_library_outlined,
-        accent: a,
-        onTap: () => _pick(ImageSource.gallery),
-      ),
-      SizedBox(height: 10.h),
-      Secondary661(
-        key: const ValueKey<String>('video655_film'),
-        label: 'vid655_my_film'.tr,
-        icon: Icons.videocam_outlined,
-        accent: a,
-        color: U661.accentDeep(context, a),
-        onTap: () => _pick(ImageSource.camera),
+      const SizedBox(height: 14),
+      // Côte à côte (maquettes) : « Choisir une vidéo » pâle, « Filmer
+      // maintenant » plein. Mêmes clés, mêmes gestes.
+      _pair(
+        leftLabel: 'vid655_my_pick'.tr,
+        rightLabel: 'vid655_my_film'.tr,
+        Secondary661(
+          key: const ValueKey<String>('video655_pick'),
+          label: 'vid655_my_pick'.tr,
+          accent: a,
+          height: 48,
+          onTap: () => _pick(ImageSource.gallery),
+        ),
+        Primary661(
+          key: const ValueKey<String>('video655_film'),
+          label: 'vid655_my_film'.tr,
+          accent: a,
+          height: 48,
+          fontSize: 14.5,
+          onTap: () => _pick(ImageSource.camera),
+        ),
       ),
     ];
   }

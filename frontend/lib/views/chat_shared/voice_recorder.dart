@@ -15,6 +15,7 @@ import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/utils/logger.dart';
 import 'package:hopetsit/views/chat_shared/chat_theme.dart';
 import 'package:hopetsit/views/chat_shared/chat_time.dart';
@@ -217,10 +218,11 @@ class VoiceRecordingBar extends StatelessWidget {
           height: 48.h,
           padding: EdgeInsets.symmetric(horizontal: 12.w),
           decoration: BoxDecoration(
+            // 667 — même pilule crème que le champ de saisie.
             color: armed
                 ? AppColors.softTint(AppColors.errorColor, 0.10)
-                : AppColors.inputFill(context),
-            borderRadius: BorderRadius.circular(24.r),
+                : D667.quiet(context),
+            borderRadius: BorderRadius.circular(24),
           ),
           child: Row(
             children: [
@@ -231,7 +233,7 @@ class VoiceRecordingBar extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 14.sp,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary(context),
+                  color: D667.ink(context),
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
@@ -262,7 +264,7 @@ class VoiceRecordingBar extends StatelessWidget {
                         size: 18.sp,
                         color: armed
                             ? AppColors.errorColor
-                            : AppColors.textSecondary(context)),
+                            : D667.soft(context)),
                     ConstrainedBox(
                       constraints: BoxConstraints(maxWidth: 96.w),
                       child: OneLine657(child: InterText(
@@ -273,7 +275,7 @@ class VoiceRecordingBar extends StatelessWidget {
                         fontWeight: FontWeight.w600,
                         color: armed
                             ? AppColors.errorColor
-                            : AppColors.textSecondary(context),
+                            : D667.soft(context),
                         maxLines: 1,
                       )),
                     ),

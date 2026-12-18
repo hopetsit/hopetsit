@@ -30,6 +30,9 @@
 //     en polonais.
 //   · barre du bas : dégagement `appBottomInset(context)` OBLIGATOIRE (barre
 //     de navigation Samsung, cf. `lib/utils/bottom_inset.dart`).
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/reviews/widgets/verified_review667.dart';
+import 'package:hopetsit/utils/server_error_message.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
@@ -931,10 +934,11 @@ class PublicProfileRateRow extends StatelessWidget {
           SizedBox(width: 10.w),
           Container(
             padding: EdgeInsets.symmetric(horizontal: 11.w, vertical: 5.h),
+            // 667 — teinte pâle OPAQUE du rôle (le bleu translucide sur la carte
+            // crème donnait un gris).
             decoration: BoxDecoration(
-              color: accent.withValues(alpha: _isDarkCtx(context) ? 0.22 : 0.10),
+              color: D667.tint(context, accent),
               borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: accent.withValues(alpha: 0.35)),
             ),
             child: OneLine657(child: PoppinsText(
               text: value,
@@ -1111,6 +1115,9 @@ class PublicProfileReviewCard extends StatelessWidget {
   final String? date;
   final Color accent;
 
+  /// 667 — l'avis du serveur (« Avis vérifié »).
+  final dynamic raw667;
+
   const PublicProfileReviewCard({
     super.key,
     required this.name,
@@ -1119,6 +1126,7 @@ class PublicProfileReviewCard extends StatelessWidget {
     required this.accent,
     this.imageUrl,
     this.date,
+    this.raw667,
   });
 
   @override
@@ -1174,6 +1182,7 @@ class PublicProfileReviewCard extends StatelessWidget {
                 ),
                 SizedBox(height: 4.h),
                 _Stars(rating: rating),
+                VerifiedReview667(raw667),
                 if (c.isNotEmpty) ...<Widget>[
                   SizedBox(height: 7.h),
                   InterText(
@@ -1502,7 +1511,7 @@ class PublicProfileErrorView extends StatelessWidget {
             ),
             SizedBox(height: 14.h),
             InterText(
-              text: message,
+              text: displayError667(message), // 667 — jamais un texte technique
               fontSize: 13.5,
               fontWeight: FontWeight.w500,
               textAlign: TextAlign.center,

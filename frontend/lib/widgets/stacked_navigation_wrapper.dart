@@ -1,6 +1,7 @@
 import 'package:hopetsit/utils/app_theme662.dart';
+import 'package:hopetsit/utils/status_bar667.dart';
+import 'package:hopetsit/services/pre_meet667.dart' show PreMeetStore667;
 import 'package:hopetsit/services/live_map_service.dart';
-import 'package:hopetsit/views/map/pawmap_friend_focus.dart';
 import 'package:hopetsit/views/map/pawmap_snapshot.dart';
 import 'dart:ui' show FramePhase;
 import 'package:flutter/scheduler.dart';
@@ -10,6 +11,7 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_friends610.dart';
 import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/controllers/auth_controller.dart';
 import 'package:hopetsit/controllers/bookings_controller.dart';
 import 'package:hopetsit/controllers/sitter_bookings_controller.dart';
@@ -247,6 +249,10 @@ class _StackedNavigationWrapperState extends State<StackedNavigationWrapper>
     ProviderApps661.ensureWorkers(_role661);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ProviderApps661.reset();
+      // 667 — rencontres d'un autre compte ou profil : effacées, relues.
+      PreMeetStore667.clear();
+      // ignore: discarded_futures
+      PreMeetStore667.loadMine();
       // ignore: discarded_futures
       ProviderApps661.refresh(_role661());
     });
@@ -425,9 +431,9 @@ class _StackedNavigationWrapperState extends State<StackedNavigationWrapper>
     // 631 (PAM-C) — « Dernière page visitée » (Accueil, Chat, PawMap,
     // Réservations ; le Profil n'est pas mémorisé).
     OpenOnPrefs3110.rememberTab(index);
-    // v599 — un seul ami en balade : l'onglet PawMap ouvre la carte SUR lui
-    // (vol doux, fiche courte, suivi), uniquement en arrivant d'un autre
-    // onglet ; sinon l'onglet se comporte comme d'habitude.
+    // 667 (Daniel, 14/12) — un ami en direct : l'onglet PawMap ouvre la carte
+    // sur MOI et propose la liste « En direct maintenant ». Plus jamais de
+    // suivi d'office (avant, v599/610 : la carte filait sur l'ami).
     // v604 — sauf si un autre écran vient de demander la carte sur un point
     // précis (chat, lien, ami) : sa demande passe avant.
     final explicitAt = pawMapExplicitOpenAt;
@@ -436,35 +442,16 @@ class _StackedNavigationWrapperState extends State<StackedNavigationWrapper>
         DateTime.now().difference(explicitAt) < const Duration(seconds: 3);
     if (index == kPawMapTabIndex && Get.isRegistered<LiveMapService>()) {
       final live = Get.find<LiveMapService>();
-      final one = live.singleLiveFriend;
-      // 610 (Daniel, 04/10) — patte au contour VERT : un seul ami en direct
-      // → la carte file sur lui ; plusieurs (ou l'unique a été lâché, ou je
-      // suis déjà sur la carte) → feuille « En direct maintenant ».
       final action = pawTabLiveAction610(
         liveCount: live.liveFriendsCount.value,
         myLiveLost: live.myLiveIsLost,
         onPawMapTab: _currentIndex == kPawMapTabIndex,
         explicitNow: explicitNow,
-        // v604/v605 — lâché volontairement : jamais suivi d'office.
-        singleDeclined: one != null && live.isFollowDeclined(one),
+        alreadyFollowing: live.isFollowingSomeoneLive,
+        offerOnOpen: OpenOnPrefs3110.friendList.value, // réglable
       );
       if (action == PawTabLiveAction610.showList) {
         pawMapLiveListRequest610.value++;
-      }
-      if (action == PawTabLiveAction610.focusOne &&
-          OpenOnPrefs3110.friendFly.value && // 667 — réglable
-          one != null &&
-          one.userId.isNotEmpty) {
-        pawMapPendingFriend.value = PawMapFriendFocus(
-          userId: one.userId,
-          role: one.role.isEmpty ? 'owner' : one.role,
-          name: one.name,
-          avatar: one.avatar,
-          lat: one.latitude,
-          lng: one.longitude,
-          live: true,
-          personIds: one.personIds,
-        );
       }
     }
     if (index == kPawMapTabIndex) pawMap603Log('onglet PawMap touché');
@@ -519,6 +506,10 @@ class _StackedNavigationWrapperState extends State<StackedNavigationWrapper>
     return TickerMode(enabled: i == _currentIndex, child: screen);
   }
 
+  /// 667 — couleur du fond de la page affichée (accueil : crème du nouveau design).
+  Color _fadeColor667(BuildContext context) =>
+      _currentIndex == 0 ? D667.page(context) : AppColors.scaffold(context);
+
   @override
   Widget build(BuildContext context) {
     // v465 — Daniel : « le menu doit être collé au menu Samsung ». On lit
@@ -541,14 +532,15 @@ class _StackedNavigationWrapperState extends State<StackedNavigationWrapper>
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     // v469 — Daniel : barre système Samsung teintée par RÔLE. Le wrapper se
     // rebuild au changement d'onglet → la couleur suit le rôle courant.
+    // 667 (ZOE) — heure du téléphone : règle unique (utils/status_bar667.dart),
+    // iOS ET Android. L'Accueil commence par l'en-tête au dégradé du profil →
+    // heure blanche (le voile posé au défilement la repasse en foncé) ; les
+    // autres onglets ont un fond clair (ou sombre en thème sombre). La PawMap
+    // et le Profil posent leur propre style par-dessus.
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-        systemNavigationBarColor: AppColors.scaffoldLightForRole(),
-        systemNavigationBarIconBrightness: Brightness.dark,
-        systemNavigationBarContrastEnforced: true,
-      ),
+      value: _currentIndex == 0
+          ? StatusBar667.colored()
+          : StatusBar667.page(context),
       child: Scaffold(
         extendBody: true,
         body: Stack(
@@ -667,10 +659,12 @@ class _StackedNavigationWrapperState extends State<StackedNavigationWrapper>
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                         stops: const <double>[0, 0.62, 1],
+                        // 667 — l'accueil a un fond crème (les 3 profils) : le
+                        // fondu sous le menu prend la couleur de CETTE page.
                         colors: <Color>[
-                          AppColors.scaffold(context).withValues(alpha: 0),
-                          AppColors.scaffold(context).withValues(alpha: 0.92),
-                          AppColors.scaffold(context),
+                          _fadeColor667(context).withValues(alpha: 0),
+                          _fadeColor667(context).withValues(alpha: 0.92),
+                          _fadeColor667(context),
                         ],
                       ),
                     ),

@@ -8,7 +8,6 @@
 // Même matière que la capsule (`pawSiteGlass`) et que le site
 // (`website/src/components/StatusToast.tsx`). Zéro gris, mode sombre.
 
-import 'package:hopetsit/utils/app_colors.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -16,6 +15,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/utils/units657.dart';
+
+import 'pawmap_direct667.dart' show PawStopDirectSheet667;
+import 'pawmap_sheets.dart' show showPawMapSheet;
 
 /// État annoncé par la pastille (fixe la couleur du disque et l'icône).
 enum PawSignalKind { live, liveOff, friends, all, hidden, noGps, error, plush }
@@ -349,15 +351,10 @@ class PawSignal {
   }
 }
 
-/// « Arrêter le direct ? » — petite feuille élégante (verre chaud, bouton
-/// signature vert → encre). Renvoie true si l'utilisateur confirme.
+/// « Arrêter le direct ? » (MA balade). Renvoie true si la personne confirme.
+/// 667 — même feuille que l'arrêt du direct d'une prestation.
 Future<bool> showPawStopLiveSheet(BuildContext context) async {
-  final r = await showModalBottomSheet<bool>(
-    context: context,
-    backgroundColor: Colors.transparent,
-    barrierColor: AppColors.modalBarrier(),
-    builder: (ctx) => const PawStopLiveSheet(),
-  );
+  final r = await showPawMapSheet<bool>(context, const PawStopLiveSheet());
   return r == true;
 }
 
@@ -365,120 +362,8 @@ class PawStopLiveSheet extends StatelessWidget {
   const PawStopLiveSheet({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final ink = dark ? PawSignalStyle.textInkDark : PawSignalStyle.textInk;
-    return SafeArea(
-      top: false,
-      child: Container(
+  Widget build(BuildContext context) => KeyedSubtree(
         key: const ValueKey<String>('pawmap_stop_live_sheet'),
-        margin: EdgeInsets.fromLTRB(12.w, 0, 12.w, 12.h),
-        padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 16.h),
-        decoration: PawSignalStyle.glass(dark).copyWith(
-          borderRadius: BorderRadius.circular(28.r),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 38.w,
-              height: 4.h,
-              decoration: BoxDecoration(
-                color: const Color(0xFFEFCCB9),
-                borderRadius: BorderRadius.circular(99),
-              ),
-            ),
-            SizedBox(height: 14.h),
-            const PawSignalHouse(kind: PawSignalKind.live, size: 48),
-            SizedBox(height: 12.h),
-            Text(
-              'pawmap587_stop_title'.tr,
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w800, color: ink),
-            ),
-            SizedBox(height: 6.h),
-            Text(
-              'pawmap587_stop_msg'.tr,
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13.sp, height: 1.35, fontWeight: FontWeight.w500, color: ink.withValues(alpha: 0.82)),
-            ),
-            SizedBox(height: 16.h),
-            _SignatureButton(
-              key: const ValueKey<String>('pawmap_stop_live_confirm'),
-              label: 'pawmap587_stop_btn'.tr,
-              onTap: () => Navigator.of(context).pop(true),
-            ),
-            SizedBox(height: 4.h),
-            Semantics(
-              button: true,
-              child: GestureDetector(
-                key: const ValueKey<String>('pawmap_stop_live_keep'),
-                behavior: HitTestBehavior.opaque,
-                onTap: () => Navigator.of(context).pop(false),
-                child: Container(
-                  width: double.infinity,
-                  constraints: BoxConstraints(minHeight: 44.h),
-                  alignment: Alignment.center,
-                  child: Text('pawmap587_stop_keep'.tr,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700, color: ink)),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Bouton signature : pilule en dégradé encre chaude, liseré blanc, ombre ambre.
-class _SignatureButton extends StatelessWidget {
-  const _SignatureButton({super.key, required this.label, required this.onTap});
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: label,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          width: double.infinity,
-          constraints: BoxConstraints(minHeight: 50.h),
-          alignment: Alignment.center,
-          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [Color(0xFF42261F), Color(0xFF210702)],
-            ),
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.9), width: 1.2),
-            boxShadow: const [
-              BoxShadow(color: Color(0x52A82E06), blurRadius: 18, spreadRadius: -6, offset: Offset(0, 8)),
-            ],
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.stop_circle_rounded, size: 18.sp, color: Colors.white),
-              SizedBox(width: 8.w),
-              Flexible(
-                child: Text(
-                  label,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w800, color: Colors.white),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+        child: PawStopDirectSheet667(name: 'pm605_live_my_walk'.tr),
+      );
 }

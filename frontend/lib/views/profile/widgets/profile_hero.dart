@@ -12,6 +12,7 @@
 //      tap → fiche animal, « + Ajouter un animal » s'il n'y en a pas)
 //   3. badges d'abonnement redessinés (ActiveBenefitsRow en mode hero)
 //   4. rangée de 3 statistiques en tuiles de verre, toutes cliquables.
+import 'package:hopetsit/utils/status_bar667.dart';
 import 'package:hopetsit/widgets/role_chip.dart';
 import 'package:hopetsit/widgets/net_image620.dart';
 import 'package:hopetsit/utils/map_ui_state.dart';
@@ -41,7 +42,13 @@ import 'package:hopetsit/views/pet_owner/pet_profile/pet_profile_screen.dart';
 import 'package:hopetsit/views/pet_sitter/profile/availability_calendar_screen.dart';
 import 'package:hopetsit/views/profile/my_pets_screen.dart';
 import 'package:hopetsit/views/profile/widgets/profile_categories.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/boost/coin_shop_screen.dart';
+import 'package:hopetsit/views/chat_shared/chat667_kit.dart' show pop667;
+import 'package:hopetsit/views/profile/widgets/my_profiles_card.dart';
 import 'package:hopetsit/views/profile/widgets/profile_notification_bell.dart';
+import 'package:hopetsit/views/profile/widgets/profile_ui_kit.dart' show ProfileSheetHandle, showProfileSheet;
+import 'package:hopetsit/views/shared/widgets/home667_kit.dart' show RoundButton667;
 import 'package:hopetsit/widgets/active_benefits_row.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/my_kyc_verified_badge.dart';
@@ -70,21 +77,8 @@ class ProfileHero extends StatelessWidget {
   /// Spinner pendant l'envoi de la photo (le contrôleur sitter n'en a pas).
   final RxBool? isUploadingImage;
 
-  bool get _isOwner => role == 'owner';
-
   // ── Palette par rôle (dégradés imposés) ────────────────────────────────
-  List<Color> get _gradient {
-    switch (role) {
-      case 'sitter':
-        return const [Color(0xFF2B6AFD), Color(0xFF4B82FF)];
-      case 'walker':
-        return const [Color(0xFF078A3C), Color(0xFF09B950)];
-      default:
-        return const [Color(0xFFE53715), Color(0xFFF5551A)];
-    }
-  }
-
-  Color get _accent => _gradient.first;
+  Color get _accent => AppColors.roleAccent(role);
 
   // v576 — UNE seule source de libellé pour toute l'app (`roleLabelKey`),
   // 9 langues, sans franglais. Les anciennes clés `role_pet_*` divergeaient
@@ -93,150 +87,85 @@ class ProfileHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 667 (ZOE) — l'en-tête passe sous l'heure du téléphone : dégradé du
+    // profil → heure BLANCHE, iOS et Android (utils/status_bar667.dart). Le
+    // voile posé au défilement (ScrollVeil656) reprend la main dès qu'il couvre.
+    return StatusBar667.region(
+      style: StatusBar667.colored(),
+      child: _hero(context),
+    );
+  }
+
+  /// 667 (maquette « profil », 16/12) — en-tête COURT : photo, nom, rôle (un
+  /// appui = changer de profil), fusée (PawBoost) et cloche. Les chiffres, le
+  /// rang et les accès sont dans « Compte et profils » ([ProfileStats667]).
+  Widget _hero(BuildContext context) {
     return Container(
       width: double.infinity,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: _gradient,
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(34.r)),
-        boxShadow: [
-          BoxShadow(
-            color: _accent.withValues(alpha: 0.32),
-            blurRadius: 22,
-            offset: const Offset(0, 10),
-          ),
-        ],
+        gradient: D667.of(_accent).gradient,
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(D667.rHero)),
       ),
-      child: Stack(
-        children: [
-          _paw(right: -26.w, top: -24.h, size: 150.sp, angle: 0.31, alpha: 0.10),
-          _paw(left: -18.w, bottom: 26.h, size: 84.sp, angle: -0.42, alpha: 0.07),
-          _decoCircle(),
-          SafeArea(
-            bottom: false,
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(18.w, 8.h, 18.w, 18.h),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // (1) rangée du haut : chip rôle · KYC · cloche
-                  // 656 (PAM, vu sur iPhone SE : « Déc… ») — rangée SOUPLE : avec le
-                  // badge « Vérifié », la puce de rang n'avait plus la place et
-                  // coupait son nom. Les puces passent à la ligne au lieu de se
-                  // tronquer ; la cloche reste à droite.
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Wrap(
-                          spacing: 8.w,
-                          runSpacing: 6.h,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            _roleChip(),
-                            if (!_isOwner) const MyKycVerifiedBadge(large: true),
-                            // 611 — mon rang (Chiot → Légende), verre blanc.
-                            const PawMyRankPill611(),
-                          ],
-                        ),
-                      ),
-                      SizedBox(width: 8.w),
-                      ProfileNotificationBell(role: role),
-                    ],
-                  ),
-                  SizedBox(height: 16.h),
-                  // (2) avatar + nom + pilule
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      _avatar(),
-                      SizedBox(width: 14.w),
-                      Expanded(
-                        child: Column(
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 12, 18),
+          child: Row(
+            children: [
+              _avatar(),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Obx(() => OneLine657(
+                          child: Text(
+                            userName.value.isEmpty ? _roleLabel : userName.value,
+                            maxLines: 1,
+                            style: pop667(size: 19, color: Colors.white),
+                          ),
+                        )),
+                    const SizedBox(height: 5),
+                    Semantics(
+                      button: true,
+                      label: 'dz667_switch'.tr,
+                      child: GestureDetector(
+                        key: const ValueKey<String>('hero667_switch'),
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => showMyProfiles667(context),
+                        child: Row(
                           mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Obx(() => PoppinsText(
-                                  text: userName.value.isEmpty
-                                      ? _roleLabel
-                                      : userName.value,
-                                  fontSize: 26.sp,
-                                  fontWeight: FontWeight.w800,
-                                  color: Colors.white,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                )),
-                            SizedBox(height: 8.h),
-                            _isOwner
-                                ? _OwnerPetPill(accent: _accent)
-                                : _AvailabilityPill(role: role, profile: profile),
+                            Flexible(child: _roleChip()),
+                            const Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: Colors.white),
                           ],
                         ),
                       ),
-                    ],
-                  ),
-                  SizedBox(height: 12.h),
-                  // (3) badges d'abonnement (mode hero)
-                  const ActiveBenefitsRow(hero: true),
-                  SizedBox(height: 10.h),
-                  // (4) 3 statistiques
-                  _isOwner ? _ownerStats() : _providerStats(),
-                ],
+                    ),
+                  ],
+                ),
               ),
-            ),
+              const SizedBox(width: 6),
+              RoundButton667(
+                key: const ValueKey<String>('hero667_boost'),
+                icon: Icons.rocket_launch_rounded,
+                label: 'dz667_boost'.tr,
+                accent: _accent,
+                size: 42,
+                background: Colors.white.withValues(alpha: 0.20),
+                foreground: Colors.white,
+                onTap: () => Get.to(() => const CoinShopScreen()),
+              ),
+              const SizedBox(width: 4),
+              ProfileNotificationBell(role: role),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
-
-  // ── Décor ────────────────────────────────────────────────────────────
-  Widget _paw({
-    double? left,
-    double? right,
-    double? top,
-    double? bottom,
-    required double size,
-    required double angle,
-    required double alpha,
-  }) =>
-      Positioned(
-        left: left,
-        right: right,
-        top: top,
-        bottom: bottom,
-        child: IgnorePointer(
-          child: Transform.rotate(
-            angle: angle,
-            child: PawIconWidget(
-              PawIcon.paw,
-              size: size,
-              color: Colors.white.withValues(alpha: alpha),
-              fill: Colors.white.withValues(alpha: alpha * 0.5),
-            ),
-          ),
-        ),
-      );
-
-  Widget _decoCircle() => Positioned(
-        left: -34.w,
-        bottom: -56.h,
-        child: IgnorePointer(
-          child: Container(
-            width: 150.w,
-            height: 150.w,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: Colors.white.withValues(alpha: 0.07),
-            ),
-          ),
-        ),
-      );
 
   /// v576 — la pastille de rôle vient du widget PARTAGÉ (`RoleChip`), variante
   /// « verre » pour le bandeau en dégradé. Avant, l'en-tête redessinait sa
@@ -246,7 +175,7 @@ class ProfileHero extends StatelessWidget {
 
   /// Avatar rond 96 à anneau blanc + bouton caméra du rôle.
   Widget _avatar() {
-    final double size = 96.w;
+    const double size = 60;
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -259,21 +188,14 @@ class ProfileHero extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: Colors.white.withValues(alpha: 0.22),
-              border: Border.all(color: Colors.white, width: 4),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.shadow(0.18),
-                  blurRadius: 14,
-                  offset: const Offset(0, 5),
-                ),
-              ],
+              border: Border.all(color: Colors.white, width: 2.5),
             ),
             child: ClipOval(
               child: uploading
                   ? Center(
                       child: SizedBox(
-                        width: 26.w,
-                        height: 26.w,
+                        width: 22,
+                        height: 22,
                         child: const CircularProgressIndicator(
                           strokeWidth: 2.5,
                           valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
@@ -311,8 +233,8 @@ class ProfileHero extends StatelessWidget {
             onTap: onCamera,
             behavior: HitTestBehavior.opaque,
             child: Container(
-              width: 32.w,
-              height: 32.w,
+              width: 24,
+              height: 24,
               decoration: BoxDecoration(
                 color: _accent,
                 shape: BoxShape.circle,
@@ -325,7 +247,7 @@ class ProfileHero extends StatelessWidget {
                   ),
                 ],
               ),
-              child: Icon(Icons.camera_alt_rounded, size: 15.sp, color: Colors.white),
+              child: const Icon(Icons.camera_alt_rounded, size: 12, color: Colors.white),
             ),
           ),
         ),
@@ -338,8 +260,96 @@ class ProfileHero extends StatelessWidget {
           role == 'walker'
               ? Icons.directions_walk_rounded
               : Icons.person_rounded,
-          size: 46.sp,
+          size: 30,
           color: Colors.white.withValues(alpha: 0.92),
+        ),
+      );
+
+  static BoxDecoration _glass({double radius = 16}) => BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.18),
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.30)),
+      );
+}
+
+/// 667 — MON PROFIL EN CHIFFRES (« Compte et profils ») : rang, identité
+/// vérifiée, disponibilité ou animal, accès en cours et les 3 chiffres qui
+/// étaient dans le grand en-tête. Rien n'a été retiré.
+class ProfileStats667 extends StatelessWidget {
+  const ProfileStats667({super.key, required this.role, required this.profile});
+  final String role;
+  final Rxn<ProfileModel> profile;
+
+  bool get _isOwner => role == 'owner';
+  Color get _accent => AppColors.roleAccent(role);
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      clipBehavior: Clip.antiAlias,
+      margin: const EdgeInsets.only(bottom: 8),
+      decoration: BoxDecoration(
+        gradient: D667.of(_accent).gradient,
+        borderRadius: BorderRadius.circular(D667.rCard),
+      ),
+      child: Stack(
+        children: [
+          _paw(right: -26.w, top: -24.h, size: 130.sp, angle: 0.31, alpha: 0.10),
+          Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    _isOwner ? _OwnerPetPill(accent: _accent) : _AvailabilityPill(role: role, profile: profile),
+                    if (!_isOwner) const MyKycVerifiedBadge(large: true),
+                    // 611 — mon rang (Chiot → Légende), verre blanc.
+                    const PawMyRankPill611(),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                const ActiveBenefitsRow(hero: true),
+                const SizedBox(height: 10),
+                _isOwner ? _ownerStats() : _providerStats(),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ── Décor ────────────────────────────────────────────────────────────
+  Widget _paw({
+    double? left,
+    double? right,
+    double? top,
+    double? bottom,
+    required double size,
+    required double angle,
+    required double alpha,
+  }) =>
+      Positioned(
+        left: left,
+        right: right,
+        top: top,
+        bottom: bottom,
+        child: IgnorePointer(
+          child: Transform.rotate(
+            angle: angle,
+            child: PawIconWidget(
+              PawIcon.paw,
+              size: size,
+              color: Colors.white.withValues(alpha: alpha),
+              fill: Colors.white.withValues(alpha: alpha * 0.5),
+            ),
+          ),
         ),
       );
 
@@ -419,12 +429,19 @@ class ProfileHero extends StatelessWidget {
     );
   }
 
-  static BoxDecoration _glass({double radius = 16}) => BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.18),
-        borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.30)),
-      );
 }
+
+/// Feuille « Changer de profil » : les trois profils du compte.
+Future<void> showMyProfiles667(BuildContext context) => showProfileSheet<void>(
+      context,
+      builder: (_) => const SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [ProfileSheetHandle(), MyProfilesCard()],
+        ),
+      ),
+    );
 
 /// v592 — vrai tant que la PREMIÈRE réponse d'une liste n'est pas arrivée
 /// (liste vide + chargement en cours). Une fois un chargement terminé, les

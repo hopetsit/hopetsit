@@ -117,10 +117,92 @@ class Units657 {
   /// « 12 kg », ou « 26 lb » si [imperial]. Valeur non chiffrée : rendue
   /// telle quelle avec « kg », comme avant.
   static String weight(String raw, {bool? force}) {
-    final String t = raw.trim();
+    // 667 — une unité déjà saisie (« 12 kg ») n'est jamais doublée.
+    final String t = _stripUnit(raw, 'kg');
     final double? v = double.tryParse(t.replaceAll(',', '.'));
     if (v == null || !(force ?? imperial)) return '$t kg';
     return '${pounds(v)} lb';
+  }
+
+  static const double _inPerCm = 0.393701;
+
+  /// « 12 kg » → « 12 » ; « 12 » reste « 12 ».
+  static String _stripUnit(String raw, String unit) =>
+      raw.trim().replaceFirst(RegExp('\\s*$unit\\.?\$', caseSensitive: false), '').trim();
+
+  /// 667 (ZOE) — « 12 kg, 50 cm » (ou « 26 lb, 20 in » aux États-Unis) pour
+  /// une fiche d'animal ; une valeur vide est omise. Affichage seulement.
+  static String petSize(String weightRaw, String heightRaw, {bool? force}) => <String>[
+        if (weightRaw.trim().isNotEmpty) weight(weightRaw, force: force),
+        if (heightRaw.trim().isNotEmpty) height(heightRaw, force: force),
+      ].join(', ');
+
+  /// 667 (ZOE) — taille d'un animal telle que saisie (toujours en cm, « 50 »
+  /// ou « 50,5 ») → « 50 cm », ou « 20 in » si [imperial] (pouces entiers ;
+  /// une décimale sous 10 in). Valeur non chiffrée : rendue telle quelle avec
+  /// « cm », comme avant. Affichage seulement.
+  static String height(String raw, {bool? force}) {
+    final String t = _stripUnit(raw, 'cm');
+    final double? v = double.tryParse(t.replaceAll(',', '.'));
+    if (v == null || !(force ?? imperial)) return '$t cm';
+    final double inches = v * _inPerCm;
+    if (inches < 10) {
+      final String s = inches.toStringAsFixed(1);
+      return '${s.endsWith('.0') ? s.substring(0, s.length - 2) : s} in';
+    }
+    return '${_group(inches.round())} in';
+  }
+
+  /// Poids ou taille à AFFICHER quand la valeur peut aussi être un texte
+  /// (« Non renseigné », ou « 26 lb » déjà converti) : seul un nombre reçoit
+  /// son unité.
+  static String petValue(String raw, {required bool isWeight, bool? force}) {
+    final String t = _stripUnit(raw, isWeight ? 'kg' : 'cm');
+    if (double.tryParse(t.replaceAll(',', '.')) == null) return raw;
+    return isWeight ? weight(t, force: force) : height(t, force: force);
+  }
+
+  // 667 (BOB, « tout doit être américain ») — SAISIE du poids et de la taille
+  // d'un animal. Le serveur garde toujours des kg et des cm ; un Américain tape
+  // des livres et des pouces. Avant, « 26 » tapé pour 26 lb devenait 57 lb.
+  static const double _kgPerLb = 1 / _lbPerKg;
+  static const double _cmPerIn = 2.54;
+
+  /// Valeur du serveur → ce que le champ montre (« 12 » → « 26 » aux
+  /// États-Unis). Valeur non chiffrée ou ailleurs : inchangée.
+  static String petField(String stored, {required bool isWeight, bool? force}) {
+    if (!(force ?? imperial)) return stored;
+    final String t = _stripUnit(stored, isWeight ? 'kg' : 'cm');
+    if (double.tryParse(t.replaceAll(',', '.')) == null) return stored;
+    final String s = isWeight ? weight(t, force: true) : height(t, force: true);
+    return _stripUnit(s, isWeight ? 'lb' : 'in');
+  }
+
+  /// Ce qui a été tapé → valeur du serveur (kg ou cm). [stored] : valeur
+  /// d'avant, rendue telle quelle quand le champ n'a pas été modifié.
+  static String petStore(String typed,
+      {required String stored, required bool isWeight, bool? force}) {
+    final String raw = typed.trim();
+    if (!(force ?? imperial) || raw.isEmpty) return raw;
+    if (raw == petField(stored, isWeight: isWeight, force: true)) return stored.trim();
+    final String metric = isWeight ? 'kg' : 'cm';
+    if (RegExp('\\d\\s*$metric\\.?\$', caseSensitive: false).hasMatch(raw)) {
+      return _stripUnit(raw, metric);
+    }
+    final String t = _stripUnit(_stripUnit(raw, isWeight ? 'lbs' : 'inches'), isWeight ? 'lb' : 'in');
+    final double? v = double.tryParse(t.replaceAll(',', '.'));
+    if (v == null) return raw;
+    final String s = (v * (isWeight ? _kgPerLb : _cmPerIn)).toStringAsFixed(2);
+    return s.replaceFirst(RegExp(r'\.?0+$'), '');
+  }
+
+  /// « Weight (kg) » → « Weight (lb) », « e.g. 50 cm » → « e.g. 20 in ».
+  static String petLabel(String s, {bool? force}) {
+    if (!(force ?? imperial)) return s;
+    return text(s, force: true)
+        .replaceAllMapped(RegExp(r'(\d+(?:\.\d+)?)\s?cm\b'), (Match m) => height(m.group(1)!, force: true))
+        .replaceAll('(kg)', '(lb)')
+        .replaceAll('(cm)', '(in)');
   }
 
   static final RegExp _km = RegExp(r'(\d[\d,]*(?:\.\d+)?)(\s?)km\b');

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hopetsit/utils/server_error_message.dart' show displayError667;
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -184,7 +185,7 @@ Future<bool> runAddCardVerificationFlow(
       if (result.outcome != AirwallexPaymentOutcome.cancelled) {
         CustomSnackbar.showError(
           title: 'common_error'.tr,
-          message: result.errorMessage ?? 'saved_cards_verify_failed'.tr,
+          message: result.errorMessage == null ? 'saved_cards_verify_failed'.tr : displayError667(result.errorMessage!), // 667
         );
       }
       return false;
@@ -199,10 +200,10 @@ Future<bool> runAddCardVerificationFlow(
     await Future.delayed(const Duration(seconds: 2));
     return true;
   } on ApiException catch (e) {
-    CustomSnackbar.showError(title: 'common_error'.tr, message: e.message);
+    CustomSnackbar.showError(title: 'common_error'.tr, message: displayError667(e.message)); // 667
     return false;
   } catch (e) {
-    CustomSnackbar.showError(title: 'common_error'.tr, message: e.toString());
+    CustomSnackbar.showError(title: 'common_error'.tr, message: displayError667(e.toString())); // 667
     return false;
   }
 }
@@ -216,9 +217,10 @@ String paymentErrorMessage(Object e) {
       final err = (e.details as Map)['error'];
       if (err is String && err.isNotEmpty) return err;
     }
-    if (e.message.isNotEmpty) return e.message;
+    if (e.message.isNotEmpty) return displayError667(e.message);
   }
-  return e.toString();
+  // 667 — jamais « Exception: … » ni une trace technique à l'écran.
+  return displayError667(e.toString());
 }
 
 class _SavedCardsScreenState extends State<SavedCardsScreen> {

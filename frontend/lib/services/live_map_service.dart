@@ -740,6 +740,13 @@ class LiveMapService extends GetxService {
     return out;
   }
 
+  /// 667 — la personne que je suis est-elle (encore) en direct ?
+  bool get isFollowingSomeoneLive {
+    final id = (followingUserId.value ?? '').trim().toLowerCase();
+    return id.isNotEmpty &&
+        liveFriendList.any((p) => p.allIds.any((x) => x.trim().toLowerCase() == id));
+  }
+
   /// L'unique personne en balade, s'il n'y en a qu'une (sinon null).
   FriendPosition? get singleLiveFriend {
     FriendPosition? one;

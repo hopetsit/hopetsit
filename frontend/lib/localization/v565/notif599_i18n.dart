@@ -10,6 +10,7 @@ const Map<String, Map<String, String>> notif599I18n = <String, Map<String, Strin
   'en': <String, String>{
     'notif599_select': 'Select',
     'notif599_selected_n': '@n selected',
+    'notif599_selected_one': '@n selected', // 667 — accord (« 1 sélectionnée »)
     'notif599_select_all': 'Select all',
     'notif599_deselect_all': 'Deselect all',
     'notif599_delete_n': 'Delete (@n)',
@@ -21,7 +22,7 @@ const Map<String, Map<String, String>> notif599I18n = <String, Map<String, Strin
     'notif599_delete_n_body': 'They will be removed from every device.',
     'notif599_done': 'Done',
     'notif599_more': 'More',
-    'notif602_booking_gone': 'This booking no longer exists (it may have been cancelled or deleted).',
+    'notif602_booking_gone': 'This booking no longer exists (it may have been canceled or deleted).',
     'notif602_post_gone': 'This request no longer exists (it may have been deleted).',
     'notif602_conversation_gone': 'This conversation no longer exists (it may have been deleted).',
     'notif602_application_gone': 'This application no longer exists or has already been handled.',
@@ -31,7 +32,8 @@ const Map<String, Map<String, String>> notif599I18n = <String, Map<String, Strin
   },
   'fr': <String, String>{
     'notif599_select': 'Sélectionner',
-    'notif599_selected_n': '@n sélectionnée(s)',
+    'notif599_selected_n': '@n sélectionnées',
+    'notif599_selected_one': '@n sélectionnée', // 667 — accord (« 1 sélectionnée »)
     'notif599_select_all': 'Tout sélectionner',
     'notif599_deselect_all': 'Tout désélectionner',
     'notif599_delete_n': 'Supprimer (@n)',
@@ -53,7 +55,8 @@ const Map<String, Map<String, String>> notif599I18n = <String, Map<String, Strin
   },
   'es': <String, String>{
     'notif599_select': 'Seleccionar',
-    'notif599_selected_n': '@n seleccionada(s)',
+    'notif599_selected_n': '@n seleccionadas',
+    'notif599_selected_one': '@n seleccionada', // 667 — accord (« 1 sélectionnée »)
     'notif599_select_all': 'Seleccionar todo',
     'notif599_deselect_all': 'Deseleccionar todo',
     'notif599_delete_n': 'Eliminar (@n)',
@@ -76,6 +79,7 @@ const Map<String, Map<String, String>> notif599I18n = <String, Map<String, Strin
   'de': <String, String>{
     'notif599_select': 'Auswählen',
     'notif599_selected_n': '@n ausgewählt',
+    'notif599_selected_one': '@n ausgewählt', // 667 — accord (« 1 sélectionnée »)
     'notif599_select_all': 'Alle auswählen',
     'notif599_deselect_all': 'Auswahl aufheben',
     'notif599_delete_n': 'Löschen (@n)',
@@ -98,6 +102,7 @@ const Map<String, Map<String, String>> notif599I18n = <String, Map<String, Strin
   'it': <String, String>{
     'notif599_select': 'Seleziona',
     'notif599_selected_n': '@n selezionate',
+    'notif599_selected_one': '@n selezionata', // 667 — accord (« 1 sélectionnée »)
     'notif599_select_all': 'Seleziona tutto',
     'notif599_deselect_all': 'Deseleziona tutto',
     'notif599_delete_n': 'Elimina (@n)',
@@ -119,7 +124,8 @@ const Map<String, Map<String, String>> notif599I18n = <String, Map<String, Strin
   },
   'pt': <String, String>{
     'notif599_select': 'Selecionar',
-    'notif599_selected_n': '@n selecionada(s)',
+    'notif599_selected_n': '@n selecionadas',
+    'notif599_selected_one': '@n selecionada', // 667 — accord (« 1 sélectionnée »)
     'notif599_select_all': 'Selecionar tudo',
     'notif599_deselect_all': 'Desmarcar tudo',
     'notif599_delete_n': 'Eliminar (@n)',
@@ -142,6 +148,7 @@ const Map<String, Map<String, String>> notif599I18n = <String, Map<String, Strin
   'ko': <String, String>{
     'notif599_select': '선택',
     'notif599_selected_n': '@n개 선택됨',
+    'notif599_selected_one': '@n개 선택됨', // 667 — accord (« 1 sélectionnée »)
     'notif599_select_all': '모두 선택',
     'notif599_deselect_all': '모두 선택 해제',
     'notif599_delete_n': '삭제 (@n)',
@@ -164,6 +171,7 @@ const Map<String, Map<String, String>> notif599I18n = <String, Map<String, Strin
   'ja': <String, String>{
     'notif599_select': '選択',
     'notif599_selected_n': '@n件を選択中',
+    'notif599_selected_one': '@n件を選択中', // 667 — accord (« 1 sélectionnée »)
     'notif599_select_all': 'すべて選択',
     'notif599_deselect_all': '選択をすべて解除',
     'notif599_delete_n': '削除 (@n)',
@@ -186,6 +194,7 @@ const Map<String, Map<String, String>> notif599I18n = <String, Map<String, Strin
   'pl': <String, String>{
     'notif599_select': 'Zaznacz',
     'notif599_selected_n': 'Zaznaczono: @n',
+    'notif599_selected_one': 'Zaznaczono: @n', // 667 — accord (« 1 sélectionnée »)
     'notif599_select_all': 'Zaznacz wszystko',
     'notif599_deselect_all': 'Odznacz wszystko',
     'notif599_delete_n': 'Usuń (@n)',

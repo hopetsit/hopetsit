@@ -9,6 +9,8 @@ import 'package:hopetsit/utils/units657.dart';
 import 'package:hopetsit/utils/km655.dart';
 import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/ui661.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -17,9 +19,8 @@ import 'package:hopetsit/models/post_model.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/post_price_estimator.dart';
 import 'package:hopetsit/views/shared/pet_sheet655.dart';
-import 'package:hopetsit/widgets/action_banner_kit.dart';
-import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
+import 'package:hopetsit/utils/de_nom667.dart';
 
 /// `--dart-define=SHORT_POSTS_655=false` : les cartes complètes d'avant.
 const bool kShortPosts655 = bool.fromEnvironment('SHORT_POSTS_655', defaultValue: true);
@@ -140,7 +141,7 @@ Set<String> otherChosen655(Iterable<Map<String, dynamic>> apps) {
 
 /// « Camille t'a choisi · paiement attendu » (prénom inconnu : « Le propriétaire »).
 String chosenLine655(String first) =>
-    'post655_chosen_line'.tr.replaceAll('{name}', first.isNotEmpty ? first : 'ux651_owner_fallback'.tr);
+    'post655_chosen_line'.tr.nom667('{name}', first.isNotEmpty ? first : 'ux651_owner_fallback'.tr);
 
 class ShortPostCard655 extends StatelessWidget {
   const ShortPostCard655({
@@ -212,8 +213,6 @@ class ShortPostCard655 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool dark = Theme.of(context).brightness == Brightness.dark;
-    final Color ink = AppColors.accentOn(context, accent);
     final String where = <String>[
       if (kmServer != null && approxKm655(kmServer!).isNotEmpty)
         'post655_dist'.tr.replaceAll('{d}', approxKm655(kmServer!))
@@ -223,23 +222,6 @@ class ShortPostCard655 extends StatelessWidget {
         Units657.text('post655_km'.tr.replaceAll('{km}', '${km! < 1 ? 1 : km}')),
       if (city.isNotEmpty) city,
     ].join(' · ');
-    Widget meta(IconData icon, String text) => Padding(
-          padding: EdgeInsets.only(top: 4.h),
-          child: Row(
-            children: [
-              Icon(icon, size: 15.sp, color: U661.muted(context)),
-              SizedBox(width: 8.w),
-              // 662 — date, durée et lieu : chacun sur UNE ligne (réduit
-              // légèrement plutôt que de passer à la ligne).
-              Expanded(
-                child: OneLine657(
-                  allowTwoLines: false,
-                  child: Text(text, maxLines: 1, softWrap: false, style: T661.caption(context)),
-                ),
-              ),
-            ],
-          ),
-        );
     // 09/12 (lot E) — grammaire de statut commune : une candidature retenue
     // n'est plus jamais « Candidature envoyée » ; acceptée → « Candidature
     // acceptée » + « En attente du paiement du propriétaire », puis
@@ -260,199 +242,285 @@ class ShortPostCard655 extends StatelessWidget {
         : dates;
     final String note = a661 ? applyNote661(pets) : '';
     final bool canApply = !sent && !reserved && chosenBy == null && keptBy == null;
-    return Padding(
-      padding: EdgeInsets.only(bottom: 12.h),
-      // 661 (PAM, 2e passe — ZOE r12) — carte du kit : surface claire, filet
-      // chaud (mise en avant = filet du rôle), aucune ombre.
-      // 662 (Daniel 11/12 : « aucun gris ») — fond crème TEINTÉ du profil en
-      // clair, encre foncée du profil en sombre (plus de brun sur l'écran vert).
-      child: Material(
-        color: dark
-            ? Color.lerp(const Color(0xFF210702), accent, 0.20)
-            : AppColors.wash(accent, 0.11),
-        borderRadius: BorderRadius.circular(U661.rCard),
-        elevation: 0,
-        child: InkWell(
-          key: ValueKey<String>('short655_$postId'),
-          borderRadius: BorderRadius.circular(U661.rCard),
-          onTap: onOpen,
-          child: Container(
+    // 667 — maquettes « accueils v2 » : la photo de l'animal en tête avec « Tu
+    // reçois 40 € », puis l'animal, le service, quand / combien de temps / où,
+    // le lieu de la garde dans un encart teinté, « À savoir », les statuts et
+    // le bouton. Sans photo : la vignette à gauche, comme avant.
+    final String photo = pets.isEmpty
+        ? ''
+        : (pets.first.avatar.isNotEmpty
+            ? pets.first.avatar
+            : (pets.first.photos.isNotEmpty ? pets.first.photos.first.url : ''));
+    final bool hero = photo.startsWith('http');
+    final Color deep = D667.onTint(context, accent);
+    final Widget gainPill = gain.isEmpty
+        ? const SizedBox.shrink()
+        : Container(
+            key: ValueKey<String>('short655_gain_$postId'),
+            constraints: const BoxConstraints(minHeight: 34),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(U661.rCard),
-              border: Border.all(
-                  color: boosted ? U661.accentLine(context, accent) : U661.lineFor(context, accent),
-                  width: boosted ? 1.4 : 1),
-            ),
-            padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 14.h),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (pets.isNotEmpty) ...[
-                      PetThumbStack655(pets: pets, size: 56.w, color: accent),
-                      SizedBox(width: 12.w),
-                    ],
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (petLine655(pets).isNotEmpty) ...[
-                            Text(
-                              petLine655(pets),
-                              key: ValueKey<String>('short655_pet_$postId'),
-                              style: T661.cardTitle(context).copyWith(fontSize: 16),
-                            ),
-                            if (title.isNotEmpty)
-                              OneLine657(child: InterText(
-                                text: title,
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w700,
-                                color: ink,
-                                maxLines: 1,
-                              )),
-                          ] else
-                            PoppinsText(
-                              text: title,
-                              fontSize: 15,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.textPrimary(context),
-                            ),
-                          if (when.isNotEmpty) meta(Icons.calendar_today_rounded, when),
-                          if (a661 && duration.isNotEmpty) meta(Icons.timelapse_rounded, duration),
-                          if (where.isNotEmpty) meta(Icons.place_rounded, where),
-                        ],
-                      ),
-                    ),
-                    if (gain.isNotEmpty) ...[
-                      SizedBox(width: 10.w),
-                      ConstrainedBox(
-                        constraints: BoxConstraints(maxWidth: 120.w),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text('post_gain_you_get'.tr, style: T661.caption(context)),
-                            FittedBox(
-                              key: ValueKey<String>('short655_gain_$postId'),
-                              fit: BoxFit.scaleDown,
-                              // 661 — montant anthracite (kit).
-                              child: Text(gain,
-                                  maxLines: 1,
-                                  style: T661.amount(context, total: true).copyWith(fontSize: 22)),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                // 667 — chez qui se passe la garde, en pleine largeur (dans la
-                // colonne du haut, le prénom était coupé à 375 px).
-                if (place.isNotEmpty)
-                  Padding(
-                    key: ValueKey<String>('short667_place_$postId'),
-                    padding: EdgeInsets.only(top: 10.h),
-                    child: Row(
-                      children: [
-                        Icon(Icons.home_rounded, size: 18.sp, color: ink),
-                        SizedBox(width: 8.w),
-                        Expanded(
-                          child: InterText(
-                            text: place,
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimary(context),
-                            maxLines: 2,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                // 662 — sans tarif, la phrase « Ajoute ton prix… » passe SOUS les
-                // lignes d'information, en pleine largeur : elle n'écrase plus
-                // la date, la durée ni le lieu à 360 dp.
-                if (gain.isEmpty && hint.isNotEmpty)
-                  Padding(
-                    key: ValueKey<String>('short655_hint_$postId'),
-                    padding: EdgeInsets.only(top: 8.h),
-                    child: Container(
-                      width: double.infinity,
-                      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 7.h),
-                      decoration: BoxDecoration(
-                        color: U661.quietFor(context, accent),
-                        borderRadius: BorderRadius.circular(U661.rChip),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(Icons.euro_rounded, size: 14.sp, color: ink),
-                          SizedBox(width: 6.w),
-                          Expanded(
-                            child: InterText(
-                              text: hint,
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
-                              color: ink,
-                              maxLines: 2,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                if (note.isNotEmpty)
-                  Padding(
-                    key: ValueKey<String>('apply661_short_note_$postId'),
-                    padding: EdgeInsets.only(top: 2.h),
-                    child: Builder(builder: (context) {
-                      final Color amber = dark ? const Color(0xFFFDA41C) : const Color(0xFFBA3408);
-                      return Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Icon(Icons.info_rounded, size: 14.sp, color: amber),
-                          SizedBox(width: 6.w),
-                          Expanded(
-                            child: InterText(
-                              text: '${'apply661_to_know'.tr} : $note',
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
-                              color: amber,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
-                      );
-                    }),
-                  ),
-                if (status.isNotEmpty) ...[
-                  SizedBox(height: 8.h),
-                  StatusChips0912(
-                    key: ValueKey<String>('st0912_post_$postId'),
-                    labels: status,
-                    expand: false,
-                    dense: true,
-                  ),
-                ],
-                SizedBox(height: 10.h),
-                ActionPillButton(
-                  key: ValueKey<String>('short655_open_$postId'),
-                  label: a661 && canApply ? 'apply661_see_apply'.tr : 'post655_see'.tr,
-                  icon: a661 && canApply ? Icons.arrow_forward_rounded : Icons.visibility_rounded,
-                  tone: accent,
-                  expand: true,
-                  kind: sent || reserved ? ActionPillKind.outlined : ActionPillKind.filled,
-                  flat661: true,
-                  onPressed: onOpen,
-                ),
+              color: D667.card(context),
+              borderRadius: BorderRadius.circular(17),
+              boxShadow: <BoxShadow>[
+                BoxShadow(color: AppColors.shadow(0.12), blurRadius: 12, offset: const Offset(0, 4)),
               ],
             ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                '${'post_gain_you_get'.tr} $gain',
+                maxLines: 1,
+                style: T661.title(context, 15, color: deep),
+              ),
+            ),
+          );
+    final String pl = keepDots667(petLine655(pets));
+    final Widget head = hero
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(pl.isNotEmpty ? pl : title,
+                  key: pl.isNotEmpty ? ValueKey<String>('short655_pet_$postId') : null,
+                  style: T661.title(context, 18)),
+              if (pl.isNotEmpty && title.isNotEmpty)
+                OneLine657(
+                  child: Text(title,
+                      maxLines: 1,
+                      style: T661.bodyStrong(context, color: D667.accent(context, accent)).copyWith(fontSize: 13.5)),
+                ),
+            ],
+          )
+        : Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (pets.isNotEmpty) ...[
+                PetThumbStack655(pets: pets, size: 56, color: accent),
+                const SizedBox(width: 12),
+              ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(pl.isNotEmpty ? pl : title,
+                        key: pl.isNotEmpty ? ValueKey<String>('short655_pet_$postId') : null,
+                        style: T661.title(context, 17)),
+                    if (pl.isNotEmpty && title.isNotEmpty)
+                      OneLine657(
+                        child: Text(title,
+                            maxLines: 1,
+                            style: T661.bodyStrong(context, color: D667.accent(context, accent)).copyWith(fontSize: 13)),
+                      ),
+                  ],
+                ),
+              ),
+              if (gain.isNotEmpty) ...[
+                const SizedBox(width: 10),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 120),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text('post_gain_you_get'.tr, style: T661.caption(context, color: D667.soft(context))),
+                      FittedBox(
+                        key: ValueKey<String>('short655_gain_$postId'),
+                        fit: BoxFit.scaleDown,
+                        child: Text(gain, maxLines: 1, style: T661.title(context, 22, color: deep)),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          );
+    Widget meta2(IconData icon, String text) => Row(
+          children: [
+            Icon(icon, size: 16, color: D667.accent(context, accent)),
+            const SizedBox(width: 7),
+            // 662 — chacun sur UNE ligne (réduit légèrement plutôt que coupé).
+            Expanded(
+              child: OneLine657(
+                allowTwoLines: false,
+                child: Text(text,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: T661.caption(context, color: D667.soft(context)).copyWith(fontSize: 13.5)),
+              ),
+            ),
+          ],
+        );
+    Widget metaLoose(IconData icon, String text) => Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 16, color: D667.accent(context, accent)),
+            const SizedBox(width: 7),
+            Flexible(
+              child: Text(text,
+                  maxLines: 2,
+                  style: T661.caption(context, color: D667.soft(context)).copyWith(fontSize: 13.5)),
+            ),
+          ],
+        );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: RepaintBoundary(
+        child: Card661u(
+          accent: accent,
+          onTap: onOpen,
+          padding: EdgeInsets.zero,
+          borderColor: boosted ? accent : null,
+          child: Column(
+            key: ValueKey<String>('short655_$postId'),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (hero)
+                SizedBox(
+                  height: 150,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Image(
+                        image: CachedNetworkImageProvider(photo, maxWidth: 900),
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => ColoredBox(color: D667.tint(context, accent)),
+                      ),
+                      if (gain.isNotEmpty) Positioned(left: 12, bottom: 12, child: gainPill),
+                    ],
+                  ),
+                ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    head,
+                    const SizedBox(height: 8),
+                    if (when.isNotEmpty) meta2(Icons.calendar_today_rounded, when),
+                    // Durée et lieu côte à côte quand ils tiennent ; sinon le lieu
+                    // passe dessous (« 300 Min. » n'est jamais coupé).
+                    if ((a661 && duration.isNotEmpty) || where.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 14,
+                        runSpacing: 6,
+                        children: [
+                          if (a661 && duration.isNotEmpty) metaLoose(Icons.timelapse_rounded, duration),
+                          if (where.isNotEmpty) metaLoose(Icons.place_rounded, where),
+                        ],
+                      ),
+                    ],
+                    // 667 — chez qui se passe la garde, en pleine largeur.
+                    if (place.isNotEmpty)
+                      Padding(
+                        key: ValueKey<String>('short667_place_$postId'),
+                        padding: const EdgeInsets.only(top: 12),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                          decoration: BoxDecoration(
+                            color: D667.tint(context, accent),
+                            borderRadius: BorderRadius.circular(D667.rInfo),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(Icons.home_rounded, size: 18, color: deep),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  place,
+                                  maxLines: 2,
+                                  style: T661.bodyStrong(context, color: deep).copyWith(fontSize: 14.5, fontWeight: FontWeight.w700),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    // 662 — sans tarif, la phrase « Ajoute ton prix… » en pleine largeur.
+                    if (gain.isEmpty && hint.isNotEmpty)
+                      Padding(
+                        key: ValueKey<String>('short655_hint_$postId'),
+                        padding: const EdgeInsets.only(top: 10),
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                          decoration: BoxDecoration(
+                            color: D667.quiet(context),
+                            borderRadius: BorderRadius.circular(D667.rInfo),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(Icons.euro_rounded, size: 15, color: deep),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(hint,
+                                    maxLines: 4,
+                                    style: T661.bodyStrong(context, color: deep).copyWith(fontSize: 13)),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    if (note.isNotEmpty)
+                      Padding(
+                        key: ValueKey<String>('apply661_short_note_$postId'),
+                        padding: const EdgeInsets.only(top: 10),
+                        child: Text.rich(
+                          TextSpan(children: [
+                            TextSpan(
+                              text: '${'apply661_to_know'.tr} : ',
+                              style: T661.bodyStrong(context).copyWith(fontSize: 13.5),
+                            ),
+                            TextSpan(text: note),
+                          ]),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: T661.caption(context, color: D667.soft(context)).copyWith(fontSize: 13.5),
+                        ),
+                      ),
+                    if (status.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      StatusChips0912(
+                        key: ValueKey<String>('st0912_post_$postId'),
+                        labels: status,
+                        expand: false,
+                        dense: true,
+                      ),
+                    ],
+                    const SizedBox(height: 14),
+                    KeyedSubtree(
+                      key: ValueKey<String>('short655_open_$postId'),
+                      child: a661 && canApply
+                          ? Primary661(
+                              label: 'apply661_see_apply'.tr,
+                              icon: Icons.arrow_forward_rounded,
+                              accent: accent,
+                              height: 52,
+                              fontSize: 16,
+                              onTap: onOpen,
+                            )
+                          : Secondary661(
+                              label: 'post655_see'.tr,
+                              icon: Icons.visibility_rounded,
+                              accent: accent,
+                              height: 46,
+                              onTap: onOpen,
+                            ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       ),
     );
   }
 }
+
+/// 667 (BOB) — « Rex · Golden retriever » : quand la ligne passe à la ligne,
+/// le « · » reste en fin de ligne 1 (espace insécable avant lui), jamais en
+/// tête de ligne 2. Affichage seulement.
+String keepDots667(String s) => s.replaceAll(' · ', '\u00A0· ');
 
 // ════════════════════════════════════════════════════════════════════════════
 // 661 (Daniel, 09/12 — « 2 ter ») — côté gardien et promeneur : LIRE une
@@ -495,6 +563,10 @@ String applyDuration661({
   int? walkMinutes,
   DateTime? start,
   DateTime? end,
+
+  /// 667 (« 2 jours partout ») — la demande : son nombre de jours vient du
+  /// serveur (`billing667`), sinon du repli commun de l'app.
+  PostModel? post,
 }) {
   final s = serviceType.trim().toLowerCase().replaceAll('-', '_').replaceAll(' ', '_');
   if (s == 'dog_walking' || s == 'walking') {
@@ -511,7 +583,14 @@ String applyDuration661({
     if (diff <= 0) return '';
     return diff == 1 ? 'apply661_night_one'.tr : 'apply661_nights'.tr.replaceAll('{n}', '$diff');
   }
-  final days = diff + 1;
+  // Visites et garderie : un passage par jour de calendrier. Garde : le nombre
+  // facturé, jamais un autre calcul ici.
+  final bool perDay = s == 'home_visit' || s == 'day_care' || s == 'garderie';
+  final int days = perDay
+      ? diff + 1
+      : ((post == null ? null : ServerBilling667.daysOf(post.id)) ??
+          billedDays667(start, end,
+              dayOnly: post?.dayOnly, startDay: post?.startDay ?? '', endDay: post?.endDay ?? '', dateMode: post?.dateMode ?? ''));
   return days == 1 ? 'apply661_day_one'.tr : 'apply661_days'.tr.replaceAll('{n}', '$days');
 }
 
@@ -728,7 +807,7 @@ class ApplyFacts661 extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Color ink = U661.muted(context);
-    final String petText = petLine655(pets);
+    final String petText = keepDots667(petLine655(pets));
     final String when = <String>[date, time].where((s) => s.trim().isNotEmpty).join(' · ');
     final String note = applyNote661(pets);
     return Column(
@@ -923,13 +1002,15 @@ class ApplyBar661 extends StatelessWidget {
           );
     return Material(
       key: const ValueKey<String>('apply661_bar'),
-      color: U661.surface(context),
+      // 18/12 (contrôle 667) : fond crème sur la page crème = barre grisâtre ;
+      // teinte pâle du rôle (opaque), filet du même rôle.
+      color: D667.tint(context, accent),
       elevation: 0,
       borderRadius: BorderRadius.circular(U661.rCard),
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(U661.rCard),
-          border: Border.all(color: U661.line(context)),
+          border: Border.all(color: D667.line(context, accent)),
           boxShadow: U661.dark(context)
               ? const <BoxShadow>[]
               : <BoxShadow>[
@@ -1108,10 +1189,10 @@ class _ApplySheet661State extends State<ApplySheet661> {
         ? widget.gainNote
         : 'price665_mine_note'
             .tr
-            .replaceAll('{name}', ownerFirst.trim().isEmpty ? 'ux651_owner_fallback'.tr : ownerFirst.trim())
+            .nom667('{name}', ownerFirst.trim().isEmpty ? 'ux651_owner_fallback'.tr : ownerFirst.trim())
             .replaceAll('{total}', CurrencyHelper.format(widget.currency665, ownerTotal665(mine, 0.2, widget.currency665)));
     final String info = ownerFirst.trim().isNotEmpty
-        ? 'apply661_sheet_info'.tr.replaceAll('{name}', ownerFirst.trim())
+        ? 'apply661_sheet_info'.tr.nom667('{name}', ownerFirst.trim())
         : 'apply661_sheet_info_anon'.tr;
     return Column(
       key: const ValueKey<String>('apply661_sheet'),
@@ -1257,11 +1338,11 @@ class ApplySent661 extends StatelessWidget {
           ),
           line(
             'apply661_status_label'.tr,
-            name.isNotEmpty ? 'apply661_status'.tr.replaceAll('{name}', name) : 'apply661_status_anon'.tr,
+            name.isNotEmpty ? 'apply661_status'.tr.nom667('{name}', name) : 'apply661_status_anon'.tr,
           ),
           line(
             'apply661_next_label'.tr,
-            'post655_next'.tr.replaceAll('{name}', name.isNotEmpty ? name : 'ux651_owner_fallback'.tr),
+            'post655_next'.tr.nom667('{name}', name.isNotEmpty ? name : 'ux651_owner_fallback'.tr),
           ),
           if (onTrack != null) ...<Widget>[
             const SizedBox(height: 16),

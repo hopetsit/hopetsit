@@ -14,6 +14,7 @@
 // `j/m/aaaa h:mm` construit à la main → date et heure dans la langue de
 // l'app (`Get.locale`), heure sur 2 chiffres.
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:hopetsit/utils/units657.dart';
 import 'package:hopetsit/widgets/net_image620.dart';
 import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
@@ -25,6 +26,7 @@ import 'package:hopetsit/views/pet_sitter/widgets/post_card_kit.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/paw_pattern_background.dart';
 import 'package:intl/intl.dart';
+import 'package:hopetsit/utils/de_nom667.dart';
 
 class PetDetailScreen extends StatefulWidget {
   final String petName;
@@ -410,16 +412,16 @@ class _PetDetailScreenState extends State<PetDetailScreen> {
       children: [
         _sectionTitle(
           Icons.pets_rounded,
-          'pet_detail_about'.tr.replaceAll('@name', widget.petName),
+          'pet_detail_about'.tr.nom667('@name', widget.petName),
         ),
         SizedBox(height: 12.h),
         Row(
           children: [
-            _buildDetailBox('pet_detail_weight'.tr, widget.weight),
+            _buildDetailBox('pet_detail_weight'.tr, Units657.petValue(widget.weight, isWeight: true)),
             SizedBox(width: 10.w),
             _buildDetailBox(
               'pet_detail_height'.tr,
-              _sanitizeHeight(widget.height),
+              Units657.petValue(_sanitizeHeight(widget.height), isWeight: false),
             ),
           ],
         ),
@@ -460,7 +462,7 @@ class _PetDetailScreenState extends State<PetDetailScreen> {
       children: [
         _sectionTitle(
           Icons.vaccines_rounded,
-          'pet_detail_vaccinations'.tr.replaceAll('@name', widget.petName),
+          'pet_detail_vaccinations'.tr.nom667('@name', widget.petName),
         ),
         SizedBox(height: 12.h),
         // v573 — les pilules de vaccination vivent dans une carte, comme les
@@ -489,7 +491,7 @@ class _PetDetailScreenState extends State<PetDetailScreen> {
       children: [
         _sectionTitle(
           Icons.photo_library_rounded,
-          'pet_detail_gallery'.tr.replaceAll('@name', widget.petName),
+          'pet_detail_gallery'.tr.nom667('@name', widget.petName),
         ),
         SizedBox(height: 12.h),
         // v573 — état vide illustré, et grille logée dans une carte.

@@ -1,5 +1,9 @@
+import 'package:hopetsit/utils/extra_pets667.dart';
+import 'package:hopetsit/utils/dates620.dart' show PricingEstimate620;
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/utils/duration_label656.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/time_sheet667.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -42,6 +46,14 @@ class SendRequestScreen extends StatefulWidget {
   final String? initialServiceType;
   final bool preselectFirstPet;
 
+  /// 667 — « Réserver à nouveau » : animaux, consignes, durée et lieu de la
+  /// dernière fois, modifiables. Les dates restent à choisir. Vides = comme
+  /// avant.
+  final List<String> initialPetIds667;
+  final String initialDescription667;
+  final int? initialDuration667;
+  final String? initialVenue667;
+
   const SendRequestScreen({
     super.key,
     required this.serviceProviderName,
@@ -55,6 +67,10 @@ class SendRequestScreen extends StatefulWidget {
     this.currencyCode,
     this.initialServiceType,
     this.preselectFirstPet = false,
+    this.initialPetIds667 = const <String>[],
+    this.initialDescription667 = '',
+    this.initialDuration667,
+    this.initialVenue667,
   });
 
   @override
@@ -86,6 +102,10 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
         serviceProviderRole: widget.serviceProviderRole,
         initialServiceType: widget.initialServiceType,
         preselectFirstPet: widget.preselectFirstPet,
+        initialPetIds667: widget.initialPetIds667,
+        initialDescription667: widget.initialDescription667,
+        initialDuration667: widget.initialDuration667,
+        initialVenue667: widget.initialVenue667,
       ),
       tag: tag,
     );
@@ -455,7 +475,7 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
       final count = controller.selectedPetsCount;
       final countLabel = count == 0
           ? 'common_select'.tr
-          : 'publish_request_selected_pets'.trParams({'count': '$count'});
+          : (count == 1 ? 'publish_request_selected_pets_one' : 'publish_request_selected_pets').trParams({'count': '$count'}); // 667 — accord
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -752,6 +772,7 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
     final now = DateTime.now();
     final picked = await showDatePicker(
       context: context,
+      barrierColor: D667.veilOf(context), // 667 — voile brun
       initialDate:
           (isStart ? controller.startDate.value : controller.endDate.value) ??
           now,
@@ -810,7 +831,7 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
     SendRequestController controller, {
     required bool isStart,
   }) async {
-    final now = TimeOfDay.now();
+    final now = ceilToStep667(TimeOfDay.now()); // 667 — « maintenant » arrondi au pas de 5 min
     TimeOfDay? initialTime;
     TimeOfDay? minTime;
 
@@ -830,66 +851,7 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
       }
     }
 
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: initialTime,
-      initialEntryMode: TimePickerEntryMode.input,
-      builder: (context, child) {
-        // Audit mode sombre — cadran et fond étaient figés en clair.
-        final isDark = Theme.of(context).brightness == Brightness.dark;
-        final Color surface =
-            isDark ? AppColors.cardDarkForRole() : AppColors.whiteColor;
-        final Color onSurface =
-            isDark ? AppColors.textPrimaryDark : AppColors.blackColor;
-        final Color fieldFill =
-            isDark ? const Color(0xFF39211B) : AppColors.lightGrey;
-        return MediaQuery(
-          data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
-          child: Theme(
-            data: Theme.of(context).copyWith(
-              timePickerTheme: TimePickerThemeData(
-                backgroundColor: surface,
-                hourMinuteShape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                hourMinuteColor: WidgetStateColor.resolveWith((states) =>
-                    states.contains(WidgetState.selected)
-                        ? _roleColor
-                        : fieldFill),
-                hourMinuteTextColor: WidgetStateColor.resolveWith((states) =>
-                    states.contains(WidgetState.selected)
-                        ? AppColors.whiteColor
-                        : onSurface),
-                dialHandColor: _roleColor,
-                dialBackgroundColor: fieldFill,
-                entryModeIconColor: _roleColor,
-                helpTextStyle: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: isDark
-                      ? AppColors.textSecondaryDark
-                      : AppColors.grey700Color,
-                ),
-              ),
-              colorScheme: isDark
-                  ? ColorScheme.dark(
-                      primary: _roleColor,
-                      onPrimary: AppColors.whiteColor,
-                      surface: surface,
-                      onSurface: onSurface,
-                    )
-                  : ColorScheme.light(
-                      primary: _roleColor,
-                      onPrimary: AppColors.whiteColor,
-                      surface: surface,
-                      onSurface: onSurface,
-                    ),
-            ),
-            child: child!,
-          ),
-        );
-      },
-    );
+    final picked = await showTimeSheet667(context, initial: initialTime, accent: _roleColor); // 667 — choix commun
     if (picked != null) {
       if (isStart) {
         controller.startTime.value = picked;
@@ -1154,8 +1116,8 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
   /// Formula:
   ///   • dog_walking : 1 balade = durationMinutes → walkerHalfHourRate (30 min)
   ///                   or walkerHourlyRate (60 min). × nbPets × nbJours
-  ///   • pet_sitting / house_sitting / day_care / long_stay :
-  ///     nbJours × sitterDailyRate
+  ///   • pet_sitting / house_sitting / day_care / long_stay : montant du
+  ///     serveur (`POST /pricing/estimate`), 667
   /// Null rate → "À confirmer avec le prestataire".
   Widget _buildEstimatedTotalSection(
     BuildContext context,
@@ -1163,8 +1125,6 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
   ) {
     return Obx(() {
       final service = controller.selectedServiceType.value;
-      final sDate = controller.startDate.value;
-      final eDate = controller.endDate.value;
       final duration = controller.selectedDuration.value; // "30" / "60" / "90"…
 
       // v18.9.8 — commission payée PAR L'OWNER au-dessus du tarif
@@ -1181,8 +1141,48 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
       String? totalText;
       String? breakdown;
       double? providerGross; // ce que le prestataire reçoit net
+      ({String cur, double net, double fee, double all, double? rate})? stay; // 667 — réponse du serveur
 
-      if (service == 'dog_walking') {
+      final PricingEstimate620? est = controller.stay667.value;
+      final bool loading667 = controller.stayLoading667.value;
+      final ExtraPets667? extra = controller.extraPets667;
+      // 667 — montants du SERVEUR. Pour une promenade : seulement quand il
+      // répond comme pour une réservation directe (ancien serveur : le calcul
+      // de toujours, sans supplément).
+      final bool walk667 = service == 'dog_walking';
+      final bool server = est != null &&
+          est.hasTotal &&
+          est.unitTotal != null &&
+          est.commission != null &&
+          (!walk667 || est.direct || extra != null);
+      if (server) {
+        final String cur = est.currency.isNotEmpty ? est.currency.toUpperCase() : currency;
+        final double fee = est.commission!, all = est.ownerTotal!;
+        // Ce que le prestataire touche : supplément compris.
+        final double net = est.providerTotal ?? (extra == null ? est.unitTotal! : ((all - fee) * 100).round() / 100);
+        final int days = est.quantity ?? 0;
+        final double? rate = est.rate;
+        final bool plain = !walk667 && extra == null && days > 0 && rate != null && (rate * days - net).abs() < 0.011;
+        stay = (cur: cur, net: net, fee: fee, all: all, rate: est.commissionRate ?? serverRate);
+        providerGross = net;
+        totalText = CurrencyHelper.format(cur, all);
+        // « 3 jours × 28 … » seulement quand c'est exactement le calcul fait
+        // (un tarif semaine ou mois n'est pas « jours × tarif jour »).
+        if (plain) {
+          breakdown = (days > 1 ? 'send_request_breakdown_days_many' : 'send_request_breakdown_days_one').trParams(<String, String>{
+            'days': '$days',
+            // 667 (essai iPhone) — montants avec le symbole (« 35,00 € »,
+            // « $35.00 »), « frais de service » comme partout.
+            'rate': CurrencyHelper.format(cur, rate),
+            'currency': cur,
+            'commission': CurrencyHelper.format(cur, fee),
+            'percent': stay.rate == null ? '' : commissionPercentLabel(stay.rate!),
+          });
+        }
+      } else if (loading667) {
+        // Un choix vient de changer : aucun ancien montant.
+        breakdown = 'chg667_counting'.tr;
+      } else if (walk667) {
         // v18.8 — estimateur strict : on ne montre un total que si la
         // durée sélectionnée a un tarif EXPLICITE côté walker (walkRate
         // enabled). Sinon on affiche "À confirmer avec le prestataire".
@@ -1227,85 +1227,19 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
           // (Daniel : ligne entourée sur le screenshot ES). Désormais via .trParams.
           breakdown = 'send_request_breakdown_walk'.trParams({
             'minutes': '$minutes',
-            'provider': CurrencyHelper.number(providerGross), // 624
+            'provider': CurrencyHelper.format(currency, providerGross), // 667 — avec le symbole
             'currency': currency,
-            'commission': CurrencyHelper.number(commission), // 624
+            'commission': CurrencyHelper.format(currency, commission), // 667
             'percent': commissionPercent,
           });
         } else if (notSetNotice != null) {
           breakdown = notSetNotice;
         }
-      } else if (service == 'day_care' || service == 'garderie') {
-        // v20.0.17 — Garderie (même jour) : facture le TARIF JOURNALIER du
-        // petsitter quelle que soit la durée. 1 jour = 1 × dailyRate
-        // (convention : une journée de garde, même partielle, est une
-        // prestation à la journée). Plus de calcul horaire absurde.
-        final st = controller.startTime.value;
-        final et = controller.endTime.value;
-        if (sDate != null && st != null && et != null) {
-          final startMin = st.hour * 60 + st.minute;
-          final endMin = et.hour * 60 + et.minute;
-          if (endMin > startMin) {
-            double? dailyRate = widget.sitterDailyRate;
-            if (dailyRate == null || dailyRate <= 0) {
-              if (widget.sitterWeeklyRate != null &&
-                  widget.sitterWeeklyRate! > 0) {
-                dailyRate = widget.sitterWeeklyRate! / 7;
-              } else if (widget.sitterMonthlyRate != null &&
-                  widget.sitterMonthlyRate! > 0) {
-                dailyRate = widget.sitterMonthlyRate! / 30;
-              }
-            }
-            if (dailyRate != null && dailyRate > 0) {
-              providerGross = dailyRate;
-              final commission = providerGross * commissionRate;
-              final ownerTotal = providerGross + commission;
-              totalText = CurrencyHelper.format(currency, ownerTotal); // 624
-              breakdown = 'send_request_breakdown_days_one'.trParams({
-                'rate': CurrencyHelper.number(dailyRate), // 624
-                'currency': currency,
-                'commission': CurrencyHelper.number(commission), // 624
-                'percent': commissionPercent,
-              });
-            }
-          }
-        }
-      } else if (service != null && service.isNotEmpty) {
-        if (sDate != null && eDate != null) {
-          final raw = eDate.difference(sDate).inDays;
-          final days = raw > 0 ? raw : 1;
-          double? dailyRate = widget.sitterDailyRate;
-          if (dailyRate == null || dailyRate <= 0) {
-            if (widget.sitterWeeklyRate != null &&
-                widget.sitterWeeklyRate! > 0) {
-              dailyRate = widget.sitterWeeklyRate! / 7;
-            } else if (widget.sitterMonthlyRate != null &&
-                widget.sitterMonthlyRate! > 0) {
-              dailyRate = widget.sitterMonthlyRate! / 30;
-            }
-          }
-          if (dailyRate != null && dailyRate > 0) {
-            providerGross = dailyRate * days;
-            final commission = providerGross * commissionRate;
-            final ownerTotal = providerGross + commission;
-            totalText = CurrencyHelper.format(currency, ownerTotal); // 624
-            breakdown = (days > 1
-                    ? 'send_request_breakdown_days_many'
-                    : 'send_request_breakdown_days_one')
-                .trParams({
-              'days': '$days',
-              'rate': CurrencyHelper.number(dailyRate), // 624
-              'currency': currency,
-              'commission': CurrencyHelper.number(commission), // 624
-              'percent': commissionPercent,
-            });
-          }
-        }
       }
 
       // v613 — taux pas encore connu : « À confirmer », jamais un total
       // calculé sur un pourcentage supposé.
-      final bool ratePending = serverRate == null && providerGross != null;
+      final bool ratePending = stay == null && serverRate == null && providerGross != null;
       if (ratePending) {
         totalText = null;
         breakdown = null;
@@ -1316,31 +1250,16 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
       //   - Tu paies (owner total)           → gros chiffre accent rôle
       //   - Prestataire touche (net)         → ligne verte check
       //   - Commission HoPetSit (20%)        → ligne grise info
-      final commission =
-          providerGross != null ? providerGross * commissionRate : 0.0;
-      final ownerTotal =
-          providerGross != null ? providerGross + commission : 0.0;
+      final double commission = stay?.fee ?? (providerGross != null ? providerGross * commissionRate : 0.0);
+      final double ownerTotal = stay?.all ?? (providerGross != null ? providerGross + commission : 0.0);
+      final String shownCur = stay?.cur ?? currency;
       return Container(
         padding: EdgeInsets.all(16.w),
+        // 667 — fond pâle OPAQUE du rôle, sans contour (en sombre, le blanc
+        // translucide d'avant donnait un gris).
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              AppColors.paleTint(_roleColor).withValues(alpha: 0.10),
-              AppColors.paleTint(_roleColor).withValues(alpha: 0.03),
-            ],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          borderRadius: BorderRadius.circular(18.r),
-          border: Border.all(
-              color: _roleColor.withValues(alpha: 0.25), width: 1.5),
-          boxShadow: [
-            BoxShadow(
-              color: _roleColor.withValues(alpha: 0.08),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
+          color: D667.tint(context, _roleColor),
+          borderRadius: BorderRadius.circular(D667.rCard),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1399,18 +1318,41 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
                 padding: EdgeInsets.symmetric(
                     horizontal: 12.w, vertical: 10.h),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.5),
-                  borderRadius: BorderRadius.circular(12.r),
+                  color: D667.card(context),
+                  borderRadius: BorderRadius.circular(18),
                 ),
                 child: Column(
                   children: [
+                    // 667 — le prix du service, puis l'animal en plus, une fois
+                    // pour toute la réservation. Rien sans supplément.
+                    if (extra != null) ...[
+                      _buildBreakdownRow(
+                        context,
+                        icon: Icons.event_available_rounded,
+                        iconColor: _roleColor,
+                        label: 'xpet667_service'.tr,
+                        amount: CurrencyHelper.format(shownCur, ((ownerTotal - commission - extra.total) * 100).round() / 100),
+                      ),
+                      SizedBox(height: 8.h),
+                      KeyedSubtree(
+                        key: const ValueKey<String>('xpet667_line'),
+                        child: _buildBreakdownRow(
+                          context,
+                          icon: Icons.pets_rounded,
+                          iconColor: _roleColor,
+                          label: extra.label,
+                          amount: extra.value(shownCur),
+                        ),
+                      ),
+                      SizedBox(height: 8.h),
+                    ],
                     _buildBreakdownRow(
                       context,
                       icon: Icons.check_circle_rounded,
                       iconColor: const Color(0xFF078A3C),
                       label: 'send_request_provider_receives'.tr,
                       amount:
-                          CurrencyHelper.format(currency, providerGross) /* 624 */,
+                          CurrencyHelper.format(shownCur, providerGross) /* 624 */,
                       boldAmount: true,
                     ),
                     SizedBox(height: 8.h),
@@ -1419,9 +1361,9 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
                       icon: Icons.percent_rounded,
                       iconColor: AppColors.textSecondary(context),
                       label: commissionLabel(
-                          'send_request_commission_label'.tr, serverRate),
+                          'send_request_commission_label'.tr, stay?.rate ?? serverRate),
                       amount:
-                          CurrencyHelper.format(currency, commission) /* 624 */,
+                          CurrencyHelper.format(shownCur, commission) /* 624 */,
                     ),
                     SizedBox(height: 6.h),
                     Divider(
@@ -1435,7 +1377,7 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
                       iconColor: _roleColor,
                       label: 'send_request_you_pay'.tr,
                       amount:
-                          CurrencyHelper.format(currency, ownerTotal) /* 624 */,
+                          CurrencyHelper.format(shownCur, ownerTotal) /* 624 */,
                       boldAmount: true,
                       emphasisColor: _roleColor,
                     ),

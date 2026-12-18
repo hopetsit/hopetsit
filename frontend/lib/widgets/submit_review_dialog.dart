@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/data/network/api_client.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/views/profile/widgets/profile_ui_kit.dart';
@@ -35,6 +36,7 @@ class SubmitReviewDialog extends StatefulWidget {
   }) async {
     final result = await showDialog<bool>(
       context: context,
+      barrierColor: D667.veilOf(context), // 667 — voile brun
       builder: (_) =>
           SubmitReviewDialog(revieweeId: revieweeId, bookingId: bookingId),
     );

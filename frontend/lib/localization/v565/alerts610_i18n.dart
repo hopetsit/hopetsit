@@ -26,7 +26,7 @@ const Map<String, Map<String, String>> alerts610I18n =
     'alerts610_lost_locked_msg': "Posting a lost or found pet is for subscribers. In an emergency, the PawMap SOS button alerts members around you for free.",
     'alerts610_see_plans': "See subscriptions",
     'alerts610_close': "Close",
-    'alerts610_samaritan_hint': "If 3 members confirm this danger: Premium for 24 h (Good Samaritan gesture).",
+    'alerts610_samaritan_hint': "If 3 members confirm this danger: Premium for 24 hours (Good Samaritan gesture).",
     'shop610_comfort_unlimited': "Unlimited comfort reports",
     'shop610_danger_free': "Reporting a danger: free for everyone",
     'shop610_comfort_free_limit': "Without a subscription: 1 comfort report per week",

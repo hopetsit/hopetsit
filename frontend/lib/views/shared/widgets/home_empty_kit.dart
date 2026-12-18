@@ -17,7 +17,6 @@
 import 'dart:math' as math;
 import 'package:hopetsit/utils/units657.dart';
 import 'package:flutter/material.dart';
-import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/utils/app_colors.dart';
@@ -25,9 +24,10 @@ import 'package:hopetsit/utils/apply_distance617.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/paw_tab_bar.dart' show PawMapLogo;
 import 'package:hopetsit/views/shared/widgets/home_hero3110.dart';
-import 'package:hopetsit/views/shared/widgets/home640_kit.dart';
 import 'package:hopetsit/views/shared/widgets/provider_home3110.dart';
 import 'package:hopetsit/widgets/status0912.dart';
+import 'package:hopetsit/widgets/ui661.dart' show T661, Primary661;
+import 'package:hopetsit/views/shared/widgets/home667_kit.dart';
 
 /// Illustration de l'état vide : le logo PawMap posé dans un halo teinté à
 /// l'accent du rôle, avec une douce animation de respiration.
@@ -316,74 +316,49 @@ class HomeRadiusHintCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.fromLTRB(14.w, 12.h, 12.w, 12.h),
-      margin: EdgeInsets.only(bottom: 14.h),
-      decoration: BoxDecoration(
-        color: AppColors.softTint(accent, 0.07),
-        borderRadius: BorderRadius.circular(18.r),
-        border: Border.all(color: AppColors.paleTint(accent).withValues(alpha: 0.20), width: 1),
-      ),
-      child: Row(
-        children: <Widget>[
-          Icon(Icons.explore_rounded, size: 20.sp, color: accent),
-          SizedBox(width: 10.w),
-          Expanded(
-            child: Column(
+    // 667 — carte crème : case d'icône, titre, phrase, « Élargir à … » plein.
+    return Padding(
+      padding: EdgeInsets.only(bottom: 14.h),
+      child: Card662(
+        accent: accent,
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Row(
               crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                PoppinsText(
-                  text: Units657.text('home571_nothing_within'
-                      .tr
-                      .replaceAll('{km}', '$currentKm')),
-                  fontSize: 13.sp,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary(context),
-                  maxLines: 2,
-                ),
-                SizedBox(height: 2.h),
-                InterText(
-                  text: 'home571_nothing_within_sub'.tr,
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w400,
-                  color: G662.soft(context),
-                  maxLines: 3,
-                ),
-                if (onExpand != null) ...<Widget>[
-                SizedBox(height: 8.h),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Material(
-                    color: accent,
-                    borderRadius: BorderRadius.circular(999.r),
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      key: const ValueKey<String>('home_expand_radius'),
-                      onTap: onExpand,
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 14.w,
-                          vertical: 8.h,
-                        ),
-                        child: OneLine657(child: InterText(
-                          text: Units657.text('home571_expand_to'
-                              .tr
-                              .replaceAll('{km}', '$suggestedKm')),
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                          maxLines: 1,
-                        )),
+                IconTile667(icon: Icons.explore_rounded, accent: accent, size: 42),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Text(
+                        Units657.text('home571_nothing_within'.tr.replaceAll('{km}', '$currentKm')),
+                        style: T661.title(context, 16),
                       ),
-                    ),
+                      const SizedBox(height: 2),
+                      Text('home571_nothing_within_sub'.tr, style: G662.secondary(context)),
+                    ],
                   ),
                 ),
-                ],
               ],
             ),
-          ),
-        ],
+            if (onExpand != null) ...<Widget>[
+              const SizedBox(height: 12),
+              Primary661(
+                key: const ValueKey<String>('home_expand_radius'),
+                label: Units657.text('home571_expand_to'.tr.replaceAll('{km}', '$suggestedKm')),
+                accent: accent,
+                height: 46,
+                onTap: onExpand,
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -406,30 +381,10 @@ class HomeDistancePill extends StatelessWidget {
       padding: EdgeInsets.only(bottom: 6.h, left: 2.w),
       child: Align(
         alignment: Alignment.centerLeft,
-        child: Container(
-          padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 4.h),
-          decoration: BoxDecoration(
-            color: AppColors.softTint(accent, 0.10),
-            borderRadius: BorderRadius.circular(999.r),
-            border: Border.all(
-              color: AppColors.paleTint(accent).withValues(alpha: 0.22),
-              width: 1,
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Icon(Icons.near_me_rounded, size: 12.sp, color: accent),
-              SizedBox(width: 5.w),
-              OneLine657(child: InterText(
-                text: Units657.text('home571_distance_away'.tr.replaceAll('{km}', '$km')),
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: accent,
-                maxLines: 1,
-              )),
-            ],
-          ),
+        child: DotPill667(
+          accent: accent,
+          icon: Icons.near_me_rounded,
+          label: Units657.text('home571_distance_away'.tr.replaceAll('{km}', '$km')),
         ),
       ),
     );
@@ -449,62 +404,37 @@ class HomeTooFarCard617 extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final int maxKm = applyMaxKm663().round(); // 663 — limite donnée par le serveur (250 km par défaut)
-    return Container(
+    // 667 — carte crème, case d'icône (« position barrée »), titre, phrase.
+    return Padding(
       key: const ValueKey<String>('home617_too_far'),
-      padding: EdgeInsets.fromLTRB(14.w, 12.h, 12.w, 12.h),
-      margin: EdgeInsets.only(bottom: 14.h),
-      decoration: BoxDecoration(
-        color: AppColors.softTint(accent, 0.07),
-        borderRadius: BorderRadius.circular(18.r),
-        border: Border.all(color: AppColors.paleTint(accent).withValues(alpha: 0.20), width: 1),
-      ),
-      child: Row(
-        children: <Widget>[
-          // 640 — l'icône « position barrée » est posée dans un carré pâle.
-          if (kProviderHome640)
-            Container(
+      padding: EdgeInsets.only(bottom: 14.h),
+      child: Card662(
+        accent: accent,
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            KeyedSubtree(
               key: const ValueKey<String>('home640_too_far_tile'),
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: AppColors.softTint(accent, 0.12),
-                borderRadius: BorderRadius.circular(13),
-              ),
-              child: Icon(
-                Icons.near_me_disabled_rounded,
-                size: 20,
-                color: accent,
-              ),
-            )
-          else
-            Icon(Icons.near_me_disabled_rounded, size: 20.sp, color: accent),
-          SizedBox(width: kProviderHome640 ? 12.w : 10.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                PoppinsText(
-                  text: Units657.text('bob617_nothing_within_max'
-                      .tr
-                      .replaceAll('{max}', '$maxKm')),
-                  fontSize: 13.sp,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary(context),
-                  maxLines: 2,
-                ),
-                SizedBox(height: 2.h),
-                InterText(
-                  text: 'bob617_nothing_within_max_sub'.tr,
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w400,
-                  color: G662.soft(context),
-                  maxLines: 4,
-                ),
-              ],
+              child: IconTile667(icon: Icons.near_me_disabled_rounded, accent: accent, size: 42),
             ),
-          ),
-        ],
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(
+                    Units657.text('bob617_nothing_within_max'.tr.replaceAll('{max}', '$maxKm')),
+                    style: T661.title(context, 16),
+                  ),
+                  const SizedBox(height: 2),
+                  Text('bob617_nothing_within_max_sub'.tr, style: G662.secondary(context)),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -16,7 +16,6 @@
 //   v274       icône diagnostic retirée (controller.diagnose() reste dispo)
 import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/controllers/friend_controller.dart';
 import 'package:hopetsit/utils/app_colors.dart';
@@ -28,8 +27,10 @@ import 'package:hopetsit/views/friends/tabs/my_friends_tab.dart';
 import 'package:hopetsit/views/friends/tabs/pending_banner.dart';
 import 'package:hopetsit/views/friends/tabs/requests_tab.dart';
 import 'package:hopetsit/views/profile/widgets/profile_ui_kit.dart';
-import 'package:hopetsit/widgets/app_text.dart';
-import 'package:hopetsit/widgets/paw_pattern_background.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/chat_shared/chat667_kit.dart' show inter667;
+import 'package:hopetsit/views/shared/widgets/bar667.dart';
+import 'package:hopetsit/views/shared/widgets/home667_kit.dart';
 
 class FriendsScreen extends StatefulWidget {
   // v23.1 part 223 — `initialIndex` ouvre directement un onglet (liens
@@ -78,95 +79,125 @@ class _FriendsScreenState extends State<FriendsScreen>
 
   void _goTo(int index) => _tabs.animateTo(index);
 
+  /// Hauteur des pastilles : grandit avec le texte agrandi, jamais coupée.
+  double _tabsHeight(BuildContext context) =>
+      12 + 8 + MediaQuery.textScalerOf(context).scale(44).clamp(44, 60).toDouble();
+
+  /// Un onglet : le libellé réduit (jamais coupé) sur les petits écrans.
+  Widget _tab(BuildContext context, int index, Color accent, Widget child) {
+    final bool on = (_tabs.animation!.value - index).abs() < 0.5;
+    return Tab(
+      height: MediaQuery.textScalerOf(context).scale(44).clamp(44, 60).toDouble(),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        alignment: Alignment.center,
+        margin: const EdgeInsets.symmetric(horizontal: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        decoration: BoxDecoration(
+          color: on ? AppColors.textFor(accent) : D667.card(context),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: DefaultTextStyle.merge(
+          style: TextStyle(color: on ? Colors.white : D667.soft(context)),
+          child: OneLine657(alignment: Alignment.center, child: child),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final accent = currentRoleAccent();
+    // 667 (lot A) — barre du nouveau design (titre Poppins centré, icônes à
+    // l'encre), onglets en pastilles à parts égales au lieu du soulignement,
+    // fond crème à pattes. Mêmes onglets, mêmes actions, même ordre.
+    final Color ink = D667.ink(context);
     return Scaffold(
-      backgroundColor: AppColors.scaffold(context),
-      appBar: AppBar(
-        backgroundColor: AppColors.scaffold(context),
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        surfaceTintColor: Colors.transparent,
-        centerTitle: true,
-        iconTheme: IconThemeData(color: accent),
-        leading: Navigator.of(context).canPop()
-            ? IconButton(
-                icon: Icon(Icons.arrow_back_ios_new_rounded,
-                    size: 20.sp, color: accent),
-                onPressed: () => Navigator.of(context).maybePop(),
-              )
-            : null,
-        title: OneLine657(child: PoppinsText(
-          text: 'friends_screen_title'.tr,
-          fontSize: 17.sp,
-          fontWeight: FontWeight.w700,
-          color: AppColors.textPrimary(context),
-          maxLines: 1,
-        )),
+      backgroundColor: D667.page(context),
+      appBar: bar667(
+        context,
+        'friends_screen_title'.tr,
         actions: [
           // v23.1.174 — accès à la liste des bloqués.
           IconButton(
-            icon: Icon(Icons.block_rounded,
-                color: AppColors.textSecondary(context), size: 21.sp),
+            icon: Icon(Icons.block_rounded, color: ink, size: 22),
             tooltip: 'friend_blocked_list'.tr,
             onPressed: () => Get.to(() => const BlockedUsersScreen()),
           ),
           // v23.1.170 — partage natif du lien d'invitation (id + rôle, v546).
           IconButton(
-            icon: Icon(Icons.ios_share_rounded, color: accent, size: 21.sp),
+            icon: Icon(Icons.ios_share_rounded, color: D667.accent(context, accent), size: 22),
             tooltip: 'friends_invite_link_tooltip'.tr,
             onPressed: shareFriendsInvite,
           ),
-          SizedBox(width: 4.w),
+          const SizedBox(width: 4),
         ],
-        bottom: TabBar(
-          controller: _tabs,
-          isScrollable: true,
-          // v23.1 part 212 — onglets centrés.
-          tabAlignment: TabAlignment.center,
-          labelColor: accent,
-          unselectedLabelColor: AppColors.textSecondary(context),
-          indicatorColor: accent,
-          indicatorWeight: 2.6,
-          indicatorSize: TabBarIndicatorSize.label,
-          dividerColor: AppColors.divider(context),
-          labelPadding: EdgeInsets.symmetric(horizontal: 14.w),
-          labelStyle: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700),
-          unselectedLabelStyle:
-              TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600),
-          tabs: [
-            Tab(height: 42.h, text: 'friends_tab_friends'.tr),
-            // v23.1 part 205 — compteur des demandes REÇUES sur l'onglet
-            // (amis + invitations Famille).
-            Tab(
-              height: 42.h,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text('friends_tab_requests'.tr),
-                  Obx(() {
-                    final n = controller.incomingRequests.length +
-                        controller.incomingFamilyInvitations.length;
-                    if (n == 0) return const SizedBox.shrink();
-                    return Padding(
-                      padding: EdgeInsets.only(left: 6.w),
-                      child: FriendsCountDot(
-                        count: n,
-                        color: const Color(0xFFEB4217),
-                      ),
-                    );
-                  }),
+        bottom: PreferredSize(
+          preferredSize: Size.fromHeight(_tabsHeight(context)),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: D667.card(context),
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: D667.cardShadow(context, accent),
+              ),
+              child: AnimatedBuilder(
+                animation: _tabs.animation!,
+                builder: (context, _) => TabBar(
+                controller: _tabs,
+                isScrollable: false,
+                labelColor: Colors.white,
+                unselectedLabelColor: D667.soft(context),
+                // La pastille pleine est peinte par chaque onglet (lisible par
+                // les contrôles de contraste) ; l'indicateur reste invisible.
+                indicator: const BoxDecoration(),
+                indicatorSize: TabBarIndicatorSize.tab,
+                dividerColor: Colors.transparent,
+                overlayColor: WidgetStatePropertyAll<Color>(D667.tint(context, accent)),
+                splashBorderRadius: BorderRadius.circular(16),
+                labelPadding: EdgeInsets.zero,
+                labelStyle: inter667(size: 13.5, weight: FontWeight.w700),
+                unselectedLabelStyle: inter667(size: 13.5, weight: FontWeight.w600),
+                tabs: [
+                  _tab(context, 0, accent, Text('friends_tab_friends'.tr, maxLines: 1)),
+                  // v23.1 part 205 — compteur des demandes REÇUES sur l'onglet
+                  // (amis + invitations Famille).
+                  _tab(
+                    context,
+                    1,
+                    accent,
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text('friends_tab_requests'.tr, maxLines: 1),
+                        Obx(() {
+                          final n = controller.incomingRequests.length +
+                              controller.incomingFamilyInvitations.length;
+                          if (n == 0) return const SizedBox.shrink();
+                          return Padding(
+                            padding: const EdgeInsets.only(left: 5),
+                            child: FriendsCountDot(
+                              count: n,
+                              color: const Color(0xFFEB4217),
+                            ),
+                          );
+                        }),
+                      ],
+                    ),
+                  ),
+                  _tab(context, 2, accent, Text('friends_tab_add'.tr, maxLines: 1)),
+                  _tab(context, 3, accent, Text('friends_tab_family'.tr, maxLines: 1)),
                 ],
               ),
+              ),
             ),
-            Tab(height: 42.h, text: 'friends_tab_add'.tr),
-            Tab(height: 42.h, text: 'friends_tab_family'.tr),
-          ],
+          ),
         ),
       ),
-      body: PawPatternBackground(
-          color: AppColors.activeRoleAccent(),
+      body: HomeBackdrop667(
+          accent: accent,
           child: Column(
         children: [
           PendingRequestsBanner(

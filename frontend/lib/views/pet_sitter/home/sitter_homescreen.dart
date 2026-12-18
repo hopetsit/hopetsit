@@ -13,6 +13,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/services/perf657.dart';
 import 'package:intl/intl.dart' show DateFormat;
+import 'package:hopetsit/services/pre_meet667.dart' show PreMeetStore667;
+import 'package:hopetsit/views/meet667/meet_home667.dart';
 import 'package:hopetsit/views/shared/photo_nudge644.dart';
 import 'package:hopetsit/utils/commission_rate.dart';
 import 'package:get_storage/get_storage.dart';
@@ -62,6 +64,9 @@ import 'package:hopetsit/services/home_position663.dart'; // 663 — « Autour d
 import 'package:hopetsit/views/shared/widgets/city_picker_sheet.dart';
 import 'package:hopetsit/views/shared/widgets/home_empty_kit.dart';
 import 'package:hopetsit/views/shared/widgets/home_hero3110.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/widgets/ui661.dart' show T661;
+import 'package:hopetsit/views/shared/widgets/home667_kit.dart';
 import 'package:hopetsit/views/shared/widgets/home640_kit.dart';
 import 'package:hopetsit/views/shared/widgets/home0812_kit.dart';
 import 'package:hopetsit/views/shared/widgets/provider_home3110.dart';
@@ -664,7 +669,8 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
         // tableau de bord du site), avec « Un prix t'attend ».
         if (ShortPosts655.on) ...<Widget>[
           MyApplicationsEntry651(role: _isWalkerViewer ? 'walker' : 'sitter'),
-          SizedBox(height: 12.h),
+          // 667 — l'air d'avant le titre de section suivant (vidéo).
+          const SizedBox(height: 24),
         ],
         // 655 (PAM, lot 3) — « Ma présentation vidéo », comme le tableau de
         // bord du site (absent si la fonction est coupée).
@@ -672,7 +678,7 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
           MyVideo655Block(
             key: ValueKey<String>('video655_home_${_isWalkerViewer ? 'walker' : 'sitter'}'),
             role: _isWalkerViewer ? 'walker' : 'sitter',
-            bottomGap: 12.h,
+            bottomGap: 20,
           ),
         ],
         // 622 (PAM) — notifications non autorisées : rappel.
@@ -683,108 +689,87 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
           MyApplicationsEntry651(role: _isWalkerViewer ? 'walker' : 'sitter'),
       ];
 
-  /// 655 — « 🎯 Autour de moi · 1 résultat trouvé » + pastille du rayon.
+  /// 655 — « Autour de moi » + pastille du rayon ; 667 : titre de section,
+  /// compteur en pastilles dessous (« 2 demandes », « 1 libre »).
   Widget _buildAroundMeHeader655(BuildContext context, int count, {int? free}) {
-    return Row(
+    final Color deep = D667.onTint(context, _accent);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Expanded(child: _buildAroundMeResults(context, count, free: free)),
-        SizedBox(width: 8.w),
-        Semantics(
-          button: true,
-          label: 'pamb3110_radius_title'.tr,
-          child: InkWell(
-            key: const ValueKey<String>('radius655_chip'),
-            borderRadius: BorderRadius.circular(16.r),
-            onTap: () => setState(() => _radiusOpen655 = !_radiusOpen655),
-            child: Container(
-              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
-              // 661 (PAM, 2e passe) — puce neutre du kit (plus de vert teinté).
-              decoration: BoxDecoration(
-                // 662 (Daniel 11/12 : sélecteur « 50 km » gris) — pâle du
-                // profil, filet et texte foncés du profil.
-                color: G662.quiet(context, accent: _accent),
-                borderRadius: BorderRadius.circular(16.r),
-                border: Border.all(color: G662.line(context, accent: _accent)),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.radar_rounded, size: 14.sp, color: G662.deep(context, accent: _accent)),
-                  SizedBox(width: 4.w),
-                  InterText(
-                    text: Units657.text('${_radiusKm.round()} km'),
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: G662.deep(context, accent: _accent),
-                  ),
-                  Icon(_radiusOpen655 ? Icons.expand_less_rounded : Icons.expand_more_rounded,
-                      size: 16.sp, color: G662.deep(context, accent: _accent)),
-                ],
+        Row(
+          children: [
+            const SizedBox(width: 4),
+            Expanded(
+              child: OneLine657(
+                child: Text(
+                  'home_around_me'.tr,
+                  key: const ValueKey<String>('home657_around_title'),
+                  maxLines: 1,
+                  style: T661.title(context, 21),
+                ),
               ),
             ),
-          ),
+            const SizedBox(width: 8),
+            Semantics(
+              button: true,
+              label: 'pamb3110_radius_title'.tr,
+              child: InkWell(
+                key: const ValueKey<String>('radius655_chip'),
+                borderRadius: BorderRadius.circular(22),
+                onTap: () => setState(() => _radiusOpen655 = !_radiusOpen655),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 44),
+                  child: Center(
+                    widthFactor: 1,
+                    child: Container(
+                      height: 34,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      decoration: BoxDecoration(
+                        color: D667.tint(context, _accent),
+                        borderRadius: BorderRadius.circular(17),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            Units657.text('${_radiusKm.round()} km'),
+                            style: T661.bodyStrong(context, color: deep)
+                                .copyWith(fontSize: 13.5, fontWeight: FontWeight.w700),
+                          ),
+                          const SizedBox(width: 2),
+                          Icon(_radiusOpen655 ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+                              size: 18, color: deep),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        Padding(
+          padding: const EdgeInsets.only(left: 4),
+          child: _buildAroundMeResults(context, count, free: free),
         ),
       ],
     );
   }
 
-  /// v441 — compteur résultats : « N résultats trouvés » (clé existante
-  /// home_results_found réutilisée). Reflète le nombre d'annonces affichées
-  /// après filtre distance.
+  /// v441 — compteur : « 2 demandes · 1 libre » (clé existante). 667 : deux
+  /// pastilles, la quantité à la couleur du profil, « libre » en jaune doux.
   Widget _buildAroundMeResults(BuildContext context, int count, {int? free}) {
     // Lot 10 (BOB) — l'en-tête ne compte que les demandes encore libres :
     // le compteur dit la même chose (« 2 demandes · 1 libre »).
-    final String countLabel = aroundCountLabel655(count, free);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
+    final List<String> parts = aroundCountLabel655(count, free).split(' · ');
+    return Wrap(
+      key: const ValueKey<String>('home655_results_count'),
+      spacing: 8,
+      runSpacing: 6,
       children: [
-        // ZOE phase 2 (06/12) — pas d'émoji (NORME_DESIGN) : une icône à la couleur du rôle.
-        Icon(Icons.near_me_rounded, size: 15.sp, color: AppColors.accentOn(context, _accent)),
-        SizedBox(width: 6.w),
-        // 657 — « In meiner Nä… » : le titre prend les 3/5 de la ligne (le
-        // compteur est court) et se réduit au lieu d'être coupé.
-        Expanded(
-          flex: 3,
-          child: OneLine657(child: PoppinsText(
-            key: const ValueKey<String>('home657_around_title'),
-            text: 'home_around_me'.tr,
-            fontSize: 13.sp,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary(context),
-            maxLines: 1,
-          )),
-        ),
-        SizedBox(width: 6.w),
-        // 655 : le compteur partage la ligne avec la pastille du rayon ; en
-        // gros caractères il se coupe au lieu de déborder.
-        // 655 (lot 8, BOB) — « 2 résultats trouv… » coupé : libellé court
-        // (« 2 demandes »), et jamais de « … » : il se réduit s'il le faut.
-        Flexible(
-          flex: 2,
-          child: FittedBox(
-            key: const ValueKey<String>('home655_results_count'),
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerRight,
-            // Lot 10 (BOB, vu au simulateur) : « 2 demandes · aucune libre »
-            // sur une ligne rétrécissait la police — la partie « libre »
-            // passe sur une 2e ligne, même taille, jamais réduite à l'écran
-            // de référence.
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                for (final String part in countLabel.split(' · '))
-                  OneLine657(child: InterText(
-                    text: part,
-                    fontSize: 12.sp,
-                    fontWeight: FontWeight.w600,
-                    color: _accent,
-                    maxLines: 1,
-                  )),
-              ],
-            ),
-          ),
-        ),
+        for (int i = 0; i < parts.length; i++)
+          DotPill667(label: parts[i], accent: i == 0 ? _accent : D667.amber.main, dot: false),
       ],
     );
   }
@@ -1455,11 +1440,11 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
         // PAM-B 3110 — maquettes du 31/10 : fond uni de la page, plus
         // d'AppBar (le hero porte nom, rôle, fusée et cloche), plus de motif
         // à pattes. Même RefreshIndicator, même flux de cartes dessous.
-        backgroundColor: tokens3110.pageBackground(context),
+        backgroundColor: D667.page(context),
         // 650f (30/11/2026 — ZOE, vu à l'écran) — le contenu défilait sous
         // l'heure et la batterie du téléphone : un voile de la couleur de la
         // page couvre la zone de la barre d'état dès que l'on défile.
-        body: Backdrop662(child: NotificationListener<ScrollNotification>(
+        body: HomeBackdrop667(accent: _accent, child: NotificationListener<ScrollNotification>(
           onNotification: (n) {
             if (n.depth == 0 && n.metrics.axis == Axis.vertical) {
               _scroll650.value = n.metrics.pixels;
@@ -1477,6 +1462,7 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
               // pas d'estimé du tout si dailyRate était à 0).
               await Future.wait([
                 postsController.refreshPosts(),
+                PreMeetStore667.loadMine(),
                 profileController.loadMyProfile(),
                 _loadPendingApplications(),
                 _loadProviderRates(),
@@ -1565,6 +1551,7 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
                                 : Icons.check_rounded,
                           ),
                         HeroLocationLine3110(
+                          accent: _accent,
                           city: _anchorCityLabel(),
                           radiusKm: _radiusKm.round(),
                           onChange: () => _showAroundMeCityPicker(context),
@@ -1574,8 +1561,9 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
                   ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                    padding: const EdgeInsets.fromLTRB(D667.gutter, 18, D667.gutter, 0),
                     child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                   // v21.1.1 — Quick action bar. Le rôle EST détecté au
                   // runtime depuis GetStorage : SitterHomescreen est aussi
@@ -1596,10 +1584,17 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
                     return ProviderHomeTodo661(
                         role: r == 'walker' ? 'walker' : 'sitter');
                   }(),
+                  // 667 — la rencontre gratuite prévue (ou à répondre).
+                  MeetHome667(
+                    key: ValueKey<String>('meet667_home_${_isWalkerViewer ? 'walker' : 'sitter'}'),
+                    role: _isWalkerViewer ? 'walker' : 'sitter',
+                    accent: _accent,
+                    padding: const EdgeInsets.only(top: D667.gap),
+                  ),
                   // 663 — « N propriétaires t'ont écrit » : la carte quand c'est la première chose à faire.
                   if (messagesMain663)
                     Padding(
-                      padding: const EdgeInsets.only(top: 12),
+                      padding: const EdgeInsets.only(top: D667.gap),
                       child: KeyedSubtree(
                         key: const ValueKey<String>('home663_main_messages'),
                         child: MessagesCard663(
@@ -1612,7 +1607,7 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
                   // 663 — « Aussi en attente » : les autres choses à faire, une ligne chacune.
                   if (lines663.isNotEmpty)
                     Padding(
-                      padding: const EdgeInsets.only(top: 14),
+                      padding: const EdgeInsets.only(top: D667.beforeTitle - 8),
                       child: MoreLines663(
                         lines: lines663,
                         accent: _accent,
@@ -1625,8 +1620,16 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
                     ),
                   // 08/12 (lot D, cahier §2) — rendez-vous en priorité s'il est imminent, disponibilités ·
                   // rayon · Mes gains, et « Voir les demandes proches ».
+                  // 667 — « Tableau de bord » (titre des maquettes).
                   Padding(
-                    padding: const EdgeInsets.only(top: 12),
+                    padding: const EdgeInsets.only(top: D667.beforeTitle - 8),
+                    child: SectionTitle667(
+                      'home667_dashboard'.tr,
+                      textKey: const ValueKey<String>('home667_dashboard_title'),
+                    ),
+                  ),
+                  Padding(
+                    padding: EdgeInsets.zero,
                     child: ProviderGlanceCard0812(
                       role: _isWalkerViewer ? 'walker' : 'sitter',
                       nearbyCount: stats651.total,
@@ -1635,7 +1638,7 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
                       onRadius: _openRadius0812,
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: D667.beforeTitle - 10),
                   // 622 (PAM) — notifications non autorisées : rappel pour
                   // être prévenu des demandes autour, app fermée.
                   // 655 (Daniel : « aucun souci pour trouver les annonces ») —
@@ -1985,6 +1988,7 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
           : null,
       start: post.startDate,
       end: post.endDate,
+      post: post,
     );
     final String gain661 = (priceEstimate != null && !priceEstimate.isZero && priceEstimate.net > 0)
         ? CurrencyHelper.formatCompact(priceEstimate.currency, priceEstimate.net)
@@ -2051,6 +2055,7 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
         onOwnerTap: ownerId.isNotEmpty
             ? () => _openOwnerProfile(post, ownerId)
             : null,
+        ownerVerified: post.owner.identityVerified, // 667 (BOB, point 8)
         // 08/12 (lot C → D) — « Écrire à [prénom] » : le même fil que depuis
         // son profil (refus serveur = l'étape qui manque, expliquée).
         onMessageOwner: ownerId.isNotEmpty
@@ -2061,6 +2066,10 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
                   peerName: post.owner.name,
                   peerAvatar: post.owner.avatar,
                   viewerRole: _isWalkerViewer ? 'walker' : 'sitter',
+                  // 667 (BOB, point 2) — refus « postule d'abord » : « Voir les
+                  // demandes de Camille » ouvre son profil, avec ses demandes
+                  // (avant : bouton jamais proposé, impasse).
+                  onApply: () => _openOwnerProfile(post, ownerId),
                 )
             : null,
         // DEEP WORK — chaque animal de la bande annonce
@@ -2869,7 +2878,7 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
             children: [
               CircularProgressIndicator(
                 valueColor: AlwaysStoppedAnimation<Color>(
-                  AppColors.primaryColor,
+                  AppColors.activeRoleAccent(), // 667 — bleu ou vert, pas rouge
                 ),
               ),
               SizedBox(height: 16.h),
@@ -2900,11 +2909,12 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
       final age = pet.age.isNotEmpty ? pet.age : 'label_not_available'.tr;
       final gender = 'pet_detail_gender_unknown'
           .tr; // Gender not in PetModel, using default
+      // 667 (BOB) — livres et pouces aux États-Unis (Units657).
       final weight = pet.weight.isNotEmpty
-          ? '${pet.weight} kg'
+          ? Units657.weight(pet.weight)
           : 'label_not_available'.tr;
       final height = pet.height.isNotEmpty
-          ? '${pet.height} cm'
+          ? Units657.height(pet.height)
           : 'label_not_available'.tr;
       // v21.1 — `color` (couleur de l'animal) supprimé de PetDetailScreen.
       final description = pet.bio.isNotEmpty

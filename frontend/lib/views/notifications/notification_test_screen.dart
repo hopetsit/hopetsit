@@ -8,6 +8,11 @@
 // Sert de preuve type par type sur un vrai iPhone / Android.
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/chat_shared/chat667_kit.dart' show pop667;
+import 'package:hopetsit/views/shared/widgets/bar667.dart';
+import 'package:hopetsit/views/shared/widgets/home667_kit.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/localization/app_translations.dart';
@@ -18,9 +23,7 @@ import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/widgets/app_dialog_kit.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
-import 'package:hopetsit/widgets/rounded_text_button.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
-import 'package:hopetsit/widgets/paw_pattern_background.dart';
 import 'package:hopetsit/services/app_log655.dart';
 
 class NotificationTestScreen extends StatefulWidget {
@@ -166,20 +169,13 @@ class _NotificationTestScreenState extends State<NotificationTestScreen> {
         _perm == AuthorizationStatus.provisional;
     final tokenOk = (_token ?? '').isNotEmpty;
 
+    // 667 (lot A) — barre du nouveau design, fond crème à pattes, boutons du
+    // kit (mêmes clés, mêmes actions), titres sans capitales.
     return Scaffold(
-      backgroundColor: AppColors.scaffold(context),
-      appBar: AppBar(
-        backgroundColor: AppColors.appBar(context),
-        elevation: 0,
-        iconTheme: IconThemeData(color: AppColors.textPrimary(context)),
-        title: PoppinsText(
-            text: 'notif_test_title'.tr,
-            fontSize: 17.sp,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary(context)),
-      ),
-      body: PawPatternBackground(
-          color: AppColors.activeRoleAccent(),
+      backgroundColor: D667.page(context),
+      appBar: bar667(context, 'notif_test_title'.tr),
+      body: HomeBackdrop667(
+          accent: accent,
           child: _loading
           // v573 — spinner thémé (couleur du rôle) au lieu du spinner nu.
           ? Center(child: AppSpinner(size: 28.w, color: accent))
@@ -191,19 +187,14 @@ class _NotificationTestScreenState extends State<NotificationTestScreen> {
                 Container(
                   padding: EdgeInsets.all(14.w),
                   decoration: BoxDecoration(
-                    color: AppColors.card(context),
-                    // v573 — coins du nouveau design (20 au lieu de 16).
-                    borderRadius: BorderRadius.circular(20.r),
-                    boxShadow: AppColors.cardShadow(context),
+                    color: D667.card(context),
+                    borderRadius: BorderRadius.circular(D667.rCard),
+                    boxShadow: D667.cardShadow(context, accent),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      PoppinsText(
-                          text: 'notif_test_device'.tr,
-                          fontSize: 13.sp,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary(context)),
+                      Text('notif_test_device'.tr, style: pop667(size: 16, color: D667.ink(context))),
                       SizedBox(height: 8.h),
                       _statusRow(context, permOk,
                           permOk ? 'notif_test_perm_granted'.tr : 'notif_test_perm_denied'.tr),
@@ -214,54 +205,40 @@ class _NotificationTestScreenState extends State<NotificationTestScreen> {
                       // v573 — boutons du kit (`CustomButton`) : principal
                       // plein, secondaire contour. Plus d'`ElevatedButton` /
                       // `TextButton` stylés à la main.
-                      CustomButton(
+                      Primary661(
                         key: const ValueKey<String>('notif_test_reregister'),
-                        height: 48.h,
-                        radius: 14.r,
-                        bgColor: accent,
+                        label: 'notif_test_reregister'.tr,
+                        icon: Icons.sync_rounded,
+                        accent: accent,
+                        loading: _busyType == '__register__',
                         onTap: _busyType == null ? _reRegister : null,
-                        child: _busyType == '__register__'
-                            ? const AppSpinner(
-                                size: 20, color: Colors.white, strokeWidth: 2.2)
-                            : _iconLabel(Icons.sync_rounded,
-                                'notif_test_reregister'.tr, Colors.white),
                       ),
                       // v566 — autorisation refusée : le système ne redemande plus,
                       // seul un passage par les Réglages la rétablit.
                       if (!permOk) ...[
                         SizedBox(height: 8.h),
-                        CustomButton(
+                        Secondary661(
                           key: const ValueKey<String>('notif_test_settings'),
-                          height: 48.h,
-                          radius: 14.r,
-                          bgColor: Colors.transparent,
-                          borderColor: AppColors.divider(context),
-                          textColor: AppColors.accentOn(context, accent),
+                          label: 'notif_test_open_settings'.tr,
+                          icon: Icons.settings_outlined,
+                          accent: accent,
                           onTap: () => openAppSettings(),
-                          child: _iconLabel(
-                              Icons.settings_outlined,
-                              'notif_test_open_settings'.tr,
-                              AppColors.accentOn(context, accent)),
                         ),
                       ],
                     ],
                   ),
                 ),
                 SizedBox(height: 14.h),
-                PoppinsText(
+                InterText(
                     text: 'notif_test_hint'.tr,
-                    fontSize: 12.sp,
-                    color: AppColors.textSecondary(context)),
+                    fontSize: 13,
+                    color: D667.soft(context)),
                 SizedBox(height: 8.h),
                 for (final cat in order)
                   if (grouped[cat] != null && grouped[cat]!.isNotEmpty) ...[
                     Padding(
                       padding: EdgeInsets.only(top: 14.h, bottom: 6.h),
-                      child: PoppinsText(
-                          text: 'notif_cat_$cat'.tr.toUpperCase(),
-                          fontSize: 11.sp,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textSecondary(context)),
+                      child: Text('notif_cat_$cat'.tr, style: pop667(size: 16, color: D667.ink(context))),
                     ),
                     for (final t in grouped[cat]!)
                       _typeTile(context, t, accent),
@@ -270,39 +247,16 @@ class _NotificationTestScreenState extends State<NotificationTestScreen> {
                   Padding(
                     padding: EdgeInsets.only(top: 24.h),
                     child: Center(
-                      child: PoppinsText(
+                      child: InterText(
                           text: 'notif_test_fire_err'.tr,
-                          fontSize: 13.sp,
-                          color: AppColors.textSecondary(context)),
+                          fontSize: 13.5,
+                          textAlign: TextAlign.center,
+                          color: D667.soft(context)),
                     ),
                   ),
               ],
             ),
         ),
-    );
-  }
-
-  /// Contenu « icône + libellé » d'un [CustomButton] (jamais de débordement :
-  /// le libellé se réduit avant de déborder, y compris en allemand).
-  Widget _iconLabel(IconData icon, String label, Color color) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Icon(icon, size: 18.sp, color: color),
-        SizedBox(width: 8.w),
-        Flexible(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: InterText(
-              text: label,
-              fontSize: 14.sp,
-              fontWeight: FontWeight.w700,
-              color: color,
-              maxLines: 1,
-            ),
-          ),
-        ),
-      ],
     );
   }
 
@@ -315,8 +269,8 @@ class _NotificationTestScreenState extends State<NotificationTestScreen> {
           size: 18, color: c),
       SizedBox(width: 8.w),
       Expanded(
-        child: PoppinsText(
-            text: label, fontSize: 12.sp, color: AppColors.textPrimary(context)),
+        child: InterText(
+            text: label, fontSize: 13, color: D667.ink(context)),
       ),
     ]);
   }
@@ -325,13 +279,13 @@ class _NotificationTestScreenState extends State<NotificationTestScreen> {
   /// libellé + identifiant technique + pastille d'envoi à l'accent du rôle.
   Widget _typeTile(BuildContext context, String type, Color accent) {
     final busy = _busyType == type;
-    final Color on = AppColors.accentOn(context, accent);
+    final Color on = D667.onTint(context, accent);
     return Container(
       margin: EdgeInsets.only(bottom: 8.h),
       decoration: BoxDecoration(
-        color: AppColors.card(context),
-        borderRadius: BorderRadius.circular(18.r),
-        boxShadow: AppColors.cardShadow(context),
+        color: D667.card(context),
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: D667.cardShadow(context, accent),
       ),
       clipBehavior: Clip.antiAlias,
       child: Material(
@@ -347,20 +301,18 @@ class _NotificationTestScreenState extends State<NotificationTestScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      PoppinsText(
+                      InterText(
                           text: _label(type),
-                          fontSize: 13.sp,
+                          fontSize: 14,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary(context),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis),
+                          color: D667.ink(context),
+                          maxLines: 4),
                       SizedBox(height: 2.h),
                       InterText(
                           text: type,
                           fontSize: 10.sp,
                           color: AppColors.textSecondary(context),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis),
+                          maxLines: 4),
                     ],
                   ),
                 ),
@@ -370,7 +322,7 @@ class _NotificationTestScreenState extends State<NotificationTestScreen> {
                   height: 34.w,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: AppColors.softTint(on, 0.14),
+                    color: D667.tint(context, accent),
                     shape: BoxShape.circle,
                   ),
                   child: busy

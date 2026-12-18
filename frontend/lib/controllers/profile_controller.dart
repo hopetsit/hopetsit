@@ -1,4 +1,5 @@
 import 'package:hopetsit/widgets/paw_pattern_background.dart';
+import 'dart:async' show Timer;
 import 'dart:io';
 
 import 'package:get/get.dart';
@@ -22,6 +23,7 @@ import 'package:hopetsit/models/profile_model.dart';
 import 'package:hopetsit/repositories/owner_repository.dart';
 import 'package:hopetsit/repositories/user_repository.dart';
 import 'package:hopetsit/utils/app_images.dart';
+import 'package:hopetsit/services/app_log655.dart';
 import 'package:hopetsit/utils/logger.dart';
 import 'package:hopetsit/utils/pick_image657.dart';
 import 'package:hopetsit/utils/storage_keys.dart';
@@ -161,8 +163,40 @@ class ProfileController extends GetxController implements ProfileSettingsHost {
     loadMyProfile();
   }
 
+  /// 667 (17/12/2026) — journal de l'app : trois gardiens ont vu le bandeau
+  /// rouge « Erreur » à l'ouverture, profil déjà affiché (réseau lent). Le
+  /// chargement est « de confort » : on réessaie seul, en silence, après 3 s
+  /// puis 10 s ; le bandeau ne sort que si l'écran est resté VIDE.
+  static const List<Duration> quietRetries667 = [
+    Duration(seconds: 3),
+    Duration(seconds: 10),
+  ];
+  Timer? _retry667;
+
+  @override
+  void onClose() {
+    _retry667?.cancel();
+    super.onClose();
+  }
+
+  /// Vrai = le bandeau doit rester muet.
+  bool _quietFailure667(Object error, int attempt) {
+    if (attempt == 0) {
+      AppLog655.warn('LOAD_FAILED',
+          screen: 'profil', route: '/users/me/profile', error: error);
+    }
+    if (attempt < quietRetries667.length) {
+      _retry667?.cancel();
+      _retry667 = Timer(quietRetries667[attempt], () {
+        if (!isClosed) loadMyProfile(attempt667: attempt + 1);
+      });
+      return true;
+    }
+    return userName.value.trim().isNotEmpty;
+  }
+
   /// Loads the current user's profile from the API.
-  Future<void> loadMyProfile() async {
+  Future<void> loadMyProfile({int attempt667 = 0}) async {
     isLoading.value = true;
 
     try {
@@ -214,12 +248,14 @@ class ProfileController extends GetxController implements ProfileSettingsHost {
       }
     } on ApiException catch (error) {
       AppLogger.logError('Failed to load profile', error: error.message);
+      if (_quietFailure667(error, attempt667)) return;
       CustomSnackbar.showError(
         title: 'common_error'.tr,
         message: 'profile_load_error'.tr,
       );
     } catch (error) {
       AppLogger.logError('Failed to load profile', error: error);
+      _quietFailure667(error, attempt667); // réessai seul, jamais de bandeau ici
     } finally {
       isLoading.value = false;
     }

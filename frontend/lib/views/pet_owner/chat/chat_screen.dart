@@ -1,4 +1,3 @@
-import 'package:hopetsit/widgets/paw_pattern_background.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -6,10 +5,11 @@ import 'package:get_storage/get_storage.dart';
 import 'package:hopetsit/controllers/chat_controller.dart';
 import 'package:hopetsit/controllers/profile_controller.dart';
 import 'package:hopetsit/repositories/chat_repository.dart';
-import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/views/friends/friends_screen.dart';
 import 'package:hopetsit/views/pet_owner/chat/individual_chat_screen.dart';
-import 'package:hopetsit/widgets/custom_app_bar.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/chat_shared/chat_list667.dart';
+import 'package:hopetsit/views/shared/widgets/home667_kit.dart' show HomeBackdrop667;
 import 'package:hopetsit/views/chat_shared/chat_list_body.dart';
 import 'package:hopetsit/views/chat_shared/chat_theme.dart';
 import 'package:hopetsit/views/chat_shared/new_conversation_button.dart';
@@ -17,6 +17,9 @@ import 'package:hopetsit/utils/bottom_inset.dart';
 
 class ChatScreen extends StatelessWidget {
   const ChatScreen({super.key});
+
+  /// 667 — recherche ouverte : partagée entre l'en-tête et la liste.
+  static final RxBool _searching667 = false.obs;
 
   @override
   Widget build(BuildContext context) {
@@ -39,26 +42,10 @@ class ChatScreen extends StatelessWidget {
       builder: (controller) {
         return Obx(
           () => Scaffold(
-            appBar: CustomAppBar(
-              // v553 — Daniel : « quand je rentre dans le chat il n'y a pas de
-              // retour ». L'écran est aussi ouvert DEPUIS la PawMap (bouton
-              // « Chat du cercle ») : dans ce cas il est empilé et doit
-              // afficher la flèche. En onglet racine, la pile est vide donc
-              // Flutter n'affiche rien — le comportement reste identique.
-              automaticallyImplyLeading: Navigator.of(context).canPop(),
-              userName: profileController.userName.value.isNotEmpty
-                  ? profileController.userName.value
-                  : 'home_default_user_name'.tr,
-              userImage: profileController.profileImageUrl.value.isNotEmpty
-                  ? profileController.profileImageUrl.value
-                  : '',
-              showNotificationIcon:
-                  false, // Hide notification icon on chat screen
-              onProfileTap: () {
-                // Handle profile tap
-                // debug removed
-              },
-            ),
+            // 667 (PAM, 15/12 — Daniel : « fais dans le même design la page
+            // Chat ») — l'en-tête passe dans le corps : bloc en dégradé du
+            // rôle comme les accueils v2 (portrait, nom, pastille du rôle,
+            // flèche quand l'écran est empilé depuis la PawMap — v553).
             // v23.1 part 244c — Daniel : "dans chat rajote en bas a droite
             // un bouton nouvelle conversation". FAB extended qui ouvre la
             // FriendsScreen sur l'onglet Mes amis (index 0) : l'user pick
@@ -88,29 +75,50 @@ class ChatScreen extends StatelessWidget {
                 onTap: () => Get.to(() => const FriendsScreen()),
               ),
             ),
-            backgroundColor: AppColors.scaffold(context),
+            backgroundColor: D667.page(context),
             // v565 — points 16 + 36 : liste modernisée partagée (avatar +
             // point vert, aperçu, heure, non-lus, glisser pour supprimer,
             // états vide / chargement / erreur) — views/chat_shared/.
-            body: PawPatternBackground(
- color: ChatRoleTheme.forRole(controller.myRole).accent,
- child: SafeArea(
-              child: ChatListBody(
-                session: controller,
-                theme: ChatRoleTheme.forRole(controller.myRole),
-                onNewConversation: () => Get.to(() => const FriendsScreen()),
-                onOpen: (conversation) {
-                  Get.to(
-                    () => IndividualChatScreen(
-                      conversationId: conversation.id,
-                      contactName: conversation.contactName,
-                      contactImage: conversation.contactImage,
+            // 667 — fond crème + motif très pâle des accueils v2.
+            body: HomeBackdrop667(
+              accent: ChatRoleTheme.forRole(controller.myRole).accent,
+              child: Column(
+                children: [
+                  // 667 — maquettes « Messages » : en-tête clair (profil actif,
+                  // demandes d'amis, recherche).
+                  ChatListHeader667(
+                    key: const ValueKey<String>('chat667_header'),
+                    role: ChatRoleTheme.forRole(controller.myRole).role,
+                    showBack: Navigator.of(context).canPop(),
+                    name: profileController.userName.value.isNotEmpty
+                        ? profileController.userName.value
+                        : 'home_default_user_name'.tr,
+                    avatarUrl: profileController.profileImageUrl.value,
+                    searching: _searching667,
+                  ),
+                  Expanded(
+                    child: SafeArea(
+                      top: false,
+                      child: ChatListBody(
+                        session: controller,
+                        theme: ChatRoleTheme.forRole(controller.myRole),
+                        searching: _searching667,
+                        onNewConversation: () => Get.to(() => const FriendsScreen()),
+                        onOpen: (conversation) {
+                          Get.to(
+                            () => IndividualChatScreen(
+                              conversationId: conversation.id,
+                              contactName: conversation.contactName,
+                              contactImage: conversation.contactImage,
+                            ),
+                          );
+                        },
+                      ),
                     ),
-                  );
-                },
+                  ),
+                ],
               ),
             ),
-),
           ),
         );
       },

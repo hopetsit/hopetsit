@@ -3,6 +3,7 @@
 // avec confirmation, bandeau clair quand l'abonnement Famille est requis
 // (→ boutique). Violet = code couleur Famille (halo PawMap, 4e orteil du logo).
 import 'package:flutter/material.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -16,6 +17,7 @@ import 'package:hopetsit/views/profile/widgets/profile_ui_kit.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
+import 'package:hopetsit/utils/de_nom667.dart';
 
 const int _kFamilyMax = 5;
 
@@ -225,7 +227,7 @@ class _PlanRequiredCard extends StatelessWidget {
       padding: EdgeInsets.all(20.w),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFFFC4076), Color(0xFFE02F68)],
+          colors: [Color(0xFFD42A5F), Color(0xFFB3134A)], // 667 — blanc lisible (4,9 et plus)
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
         ),
@@ -269,7 +271,7 @@ class _PlanRequiredCard extends StatelessWidget {
           InterText(
             text: 'family_no_plan_desc'.tr,
             fontSize: 12.5.sp,
-            color: Colors.white.withValues(alpha: 0.92),
+            color: Colors.white,
             height: 1.4,
             maxLines: 8,
           ),
@@ -289,14 +291,14 @@ class _PlanRequiredCard extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(Icons.shopping_bag_rounded,
-                        color: kFamilyViolet, size: 18.sp),
+                        color: const Color(0xFFB3134A), size: 18.sp),
                     SizedBox(width: 8.w),
                     Flexible(
                       child: OneLine657(child: PoppinsText(
                         text: 'family_no_plan_cta'.tr,
                         fontSize: 14.sp,
                         fontWeight: FontWeight.w700,
-                        color: kFamilyViolet,
+                        color: const Color(0xFFB3134A),
                         maxLines: 1,
                       )),
                     ),
@@ -333,7 +335,7 @@ class _FamilyHeroCard extends StatelessWidget {
                 height: 46.w,
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [Color(0xFFFC4076), Color(0xFFE02F68)],
+                    colors: [Color(0xFFD42A5F), Color(0xFFB3134A)],
                     begin: Alignment.centerLeft,
                     end: Alignment.centerRight,
                   ),
@@ -351,7 +353,7 @@ class _FamilyHeroCard extends StatelessWidget {
                       text: 'family_active_title'.tr,
                       fontSize: 15.sp,
                       fontWeight: FontWeight.w700,
-                      color: kFamilyViolet,
+                      color: D667.onTint(context, kFamilyViolet),
                       maxLines: 2,
                     ),
                     SizedBox(height: 2.h),
@@ -378,7 +380,7 @@ class _FamilyHeroCard extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: i < n
                           ? kFamilyViolet
-                          : AppColors.paleTint(kFamilyViolet).withValues(alpha: 0.14),
+                          : D667.tint(context, kFamilyViolet),
                       borderRadius: BorderRadius.circular(999),
                     ),
                   ),
@@ -454,7 +456,7 @@ class _MemberOfCardState extends State<_MemberOfCard> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Icon(Icons.info_outline_rounded,
-                  color: kFamilyViolet, size: 20.sp),
+                  color: D667.onTint(context, kFamilyViolet), size: 20.sp),
               SizedBox(width: 10.w),
               Expanded(
                 child: Column(
@@ -464,10 +466,10 @@ class _MemberOfCardState extends State<_MemberOfCard> {
                       text: widget.holderName.isEmpty
                           ? 'family_you_are_member_generic'.tr
                           : 'family_you_are_member'
-                              .trParams({'name': widget.holderName}),
+                              .trParamsNom667({'name': widget.holderName}),
                       fontSize: 14.sp,
                       fontWeight: FontWeight.w700,
-                      color: kFamilyViolet,
+                      color: D667.onTint(context, kFamilyViolet),
                       maxLines: 3,
                     ),
                     SizedBox(height: 4.h),
@@ -544,7 +546,7 @@ class _FamilyMemberCardState extends State<FamilyMemberCard> {
       message: (isPending
               ? 'friends566_family_cancel_invite_desc'
               : 'friends566_family_remove_desc')
-          .trParams({'name': _displayName}),
+          .trParamsNom667({'name': _displayName}),
       confirmLabel: isPending
           ? 'friends566_family_cancel_invite'.tr
           : 'family_remove_member_tooltip'.tr,
@@ -658,8 +660,7 @@ class _FamilyMemberCardState extends State<FamilyMemberCard> {
                             fontSize: 15.sp,
                             fontWeight: FontWeight.w700,
                             color: AppColors.textPrimary(context),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                            maxLines: 2, // 667 — jamais coupé
                           ),
                         ),
                         if (m['isPremium'] == true) ...[
@@ -859,7 +860,7 @@ class _FamilyPickFriendSheetState extends State<_FamilyPickFriendSheet> {
                 hintStyle:
                     TextStyle(fontSize: 13.5.sp, color: AppColors.textSecondary(context)),
                 prefixIcon: Icon(Icons.search_rounded,
-                    color: kFamilyViolet, size: 20.sp),
+                    color: D667.onTint(context, kFamilyViolet), size: 20.sp),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(16.r),
                   borderSide: BorderSide.none,

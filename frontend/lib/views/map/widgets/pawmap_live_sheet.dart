@@ -22,10 +22,10 @@ import 'package:get/get.dart';
 
 import '../../../services/live_map_service.dart';
 import '../../../services/live_share_starter.dart';
-import '../../../utils/app_colors.dart';
 import '../../../utils/pawmap_theme.dart';
-import 'pawmap_buttons.dart';
+import 'pawmap_chrome667.dart';
 import 'pawmap_jewel.dart';
+import 'pawmap_line667.dart';
 import 'pawmap_pins.dart';
 import 'pawmap_sheets.dart';
 import 'pawmap_friends610.dart' show PawPersonTile610;
@@ -60,6 +60,10 @@ Future<void> showPawLiveSheet(
   // sur cette section (pastille « 1 te suit » de la pilule).
   void Function(PawFollower610 follower)? onOpenFollower,
   bool focusFollowers = false,
+  // 667 — depuis la carte : les prestations réservées en tête, et « Mes
+  // réglages » (Qui me voit ? · Ce que je vois) en pied.
+  Widget? booked,
+  List<Widget> settings = const <Widget>[],
 }) {
   final LiveMapService live = Get.isRegistered<LiveMapService>()
       ? Get.find<LiveMapService>()
@@ -73,6 +77,8 @@ Future<void> showPawLiveSheet(
       chatFollow: chatFollow,
       onOpenFollower: onOpenFollower,
       focusFollowers: focusFollowers,
+      booked: booked,
+      settings: settings,
     ),
   );
 }
@@ -115,7 +121,15 @@ class PawLiveSheet extends StatefulWidget {
     this.onOpenFollower,
     this.focusFollowers = false,
     this.onTakeOver,
+    this.booked,
+    this.settings = const <Widget>[],
   });
+
+  /// 667 — cartes des prestations réservées (carte seulement).
+  final Widget? booked;
+
+  /// 667 — lignes « Mes réglages » (carte seulement).
+  final List<Widget> settings;
 
   /// 611 — « Passer en direct sur ce téléphone » (par défaut :
   /// `LiveShareStarter.takeOverHereWithFeedback`).
@@ -246,8 +260,8 @@ class _PawLiveSheetState extends State<PawLiveSheet> {
         ].join(' · ');
         rows.add(_LiveRow(
           key: const ValueKey<String>('live_sheet_my_walk'),
-          icon: PawSymbols.walk,
-          tone: const Color(0xFF078A3C),
+          icon: PawLine667.footprints,
+          tone: PawTone667.green,
           title: 'pm605_live_my_walk'.tr,
           subtitle: sub,
           actionLabel: 'pm605_live_stop'.tr,
@@ -275,11 +289,11 @@ class _PawLiveSheetState extends State<PawLiveSheet> {
                 ),
               ]),
               SizedBox(height: 8.h),
-              PawSignatureButton(
+              PawAct667(
                 key: const ValueKey<String>('live_sheet_takeover'),
                 label: 'pm611_takeover_btn'.tr,
-                icon: Icons.swap_horiz_rounded,
-                color: const Color(0xFF078A3C),
+                icon: PawLine667.refresh,
+                color: PawChrome667.start,
                 loading: _busy,
                 onTap: _busy ? null : _takeOver,
               ),
@@ -297,8 +311,8 @@ class _PawLiveSheetState extends State<PawLiveSheet> {
       if (followId != null) {
         rows.add(_LiveRow(
           key: ValueKey<String>('live_sheet_following_$followId'),
-          icon: Icons.visibility_rounded,
-          tone: PawMapLegend.pawFollow,
+          icon: PawLine667.eye,
+          tone: PawTone667.pink,
           title: 'pm605_live_you_follow'.trParams({'name': _nameOf(followId)}),
           subtitle: '',
           actionLabel: 'pm605_live_stop_follow'.tr,
@@ -309,8 +323,8 @@ class _PawLiveSheetState extends State<PawLiveSheet> {
       if (chatRow) {
         rows.add(_LiveRow(
           key: ValueKey<String>('live_sheet_following_${chat.userId}'),
-          icon: Icons.visibility_rounded,
-          tone: PawMapLegend.pawFollow,
+          icon: PawLine667.eye,
+          tone: PawTone667.pink,
           title: 'pm605_live_you_follow'.trParams({
             'name': chat.name.trim().isEmpty
                 ? 'pawmap_following_default'.tr
@@ -359,8 +373,8 @@ class _PawLiveSheetState extends State<PawLiveSheet> {
       } else if (meLive && names.isNotEmpty) {
         rows.add(_LiveRow(
           key: _followersKey,
-          icon: Icons.groups_rounded,
-          tone: const Color(0xFF078A3C),
+          icon: PawLine667.users,
+          tone: PawTone667.green,
           title: pawLiveFollowersLabel(followers, names),
           subtitle: '',
         ));
@@ -371,8 +385,8 @@ class _PawLiveSheetState extends State<PawLiveSheet> {
             : fp.name.trim();
         rows.add(_LiveRow(
           key: ValueKey<String>('live_sheet_friend_${fp.userId}'),
-          icon: Icons.sensors_rounded,
-          tone: PawMapLegend.friend,
+          icon: PawLine667.heart,
+          tone: PawTone667.pink,
           title: 'pm605_live_friend_live'.trParams({'name': n}),
           subtitle: '',
           actionLabel: widget.onFollowFriend == null ? null : 'pm605_live_follow'.tr,
@@ -387,111 +401,91 @@ class _PawLiveSheetState extends State<PawLiveSheet> {
         ));
       }
 
+      final bool dark = PawMapTheme.isDark(context);
       return SingleChildScrollView(
         key: const ValueKey<String>('pawmap_live_sheet'),
-        padding: EdgeInsets.fromLTRB(18.w, 12.h, 18.w, 16.h),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                _TitleJewel(sharing: meLive, following: followId != null || chatRow),
-                SizedBox(width: 10.w),
-                Expanded(
-                  child: Text(
-                    'pm605_live_title'.tr,
-                    style: PawMapTheme.fontOn(context,
-                        size: 18.sp, weight: FontWeight.w800),
-                  ),
-                ),
-              ],
-            ),
-            SizedBox(height: 6.h),
+            PawSheetHead667(title: 'pm605_live_title'.tr),
+            const SizedBox(height: 4),
             Text(
               'pm605_live_hint'.tr,
-              style: PawMapTheme.fontOn(context,
-                  size: 12.sp,
-                  weight: FontWeight.w500,
-                  color: PawMapTheme.subOn(context),
-                  height: 1.35),
+              style: PawChrome667.text(dark, 12.5,
+                  color: PawChrome667.sub(dark), height: 1.4),
             ),
-            SizedBox(height: 12.h),
+            const SizedBox(height: 12),
+            if (widget.booked != null) widget.booked!,
             // 607 (PAM, vu au simulateur) — « Rien en direct pour le moment »
             // s'affichait AU-DESSUS de « Test Walker est en direct ».
-            if (nothing && othersLive.isEmpty)
+            // 667 — ma balade à l'arrêt = une carte avec son bouton.
+            if (!meLive && widget.onStartWalk != null) ...[
+              PawCard667(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        PawFlag667('pawmap590_direct_off'.tr, PawTone667.orange),
+                        const SizedBox(height: 9),
+                        Text('pm605_live_my_walk'.tr, style: PawChrome667.title(dark, 17)),
+                        const SizedBox(height: 4),
+                        Text('pm667_hub_off'.tr,
+                            style: PawChrome667.text(dark, 13,
+                                color: PawChrome667.sub(dark), height: 1.4)),
+                      ]),
+                    ),
+                    const SizedBox(width: 8),
+                    Image.asset(kRex667, width: 56, height: 56, excludeFromSemantics: true),
+                  ]),
+                  const SizedBox(height: 12),
+                  // 607 (PAM) — en SUIVANT quelqu'un sans être en balade, la
+                  // feuille doit permettre de démarrer MA balade.
+                  PawAct667(
+                    key: const ValueKey<String>('live_sheet_start_walk'),
+                    label: 'pm605_live_start'.tr,
+                    icon: PawLine667.radio,
+                    color: PawChrome667.start,
+                    onTap: _busy
+                        ? null
+                        : () {
+                            Navigator.of(context).maybePop();
+                            widget.onStartWalk!();
+                          },
+                  ),
+                ]),
+              ),
+              const SizedBox(height: 10),
+            ],
+            for (int i = 0; i < rows.length; i++) ...[
+              if (i > 0) const SizedBox(height: 9),
+              rows[i],
+            ],
+            // 667 — depuis la carte, la carte « Direct coupé » le dit déjà, et
+            // une prestation réservée peut être en direct juste au-dessus.
+            if (nothing && othersLive.isEmpty && widget.booked == null)
               Padding(
-                padding: EdgeInsets.only(bottom: 10.h),
+                padding: const EdgeInsets.only(top: 2, bottom: 6),
                 child: Text(
                   'pm605_live_nothing'.tr,
                   key: const ValueKey<String>('live_sheet_nothing'),
-                  style: PawMapTheme.fontOn(context,
-                      size: 14.sp, weight: FontWeight.w700),
+                  style: PawChrome667.text(dark, 13.5, weight: FontWeight.w700),
                 ),
               ),
-            for (int i = 0; i < rows.length; i++) ...[
-              if (i > 0) SizedBox(height: 8.h),
-              rows[i],
-            ],
-            // 607 (PAM, vu au simulateur) — en SUIVANT quelqu'un sans être
-            // en balade, la feuille n'offrait aucun moyen de démarrer MA
-            // balade (le bouton Balade ouvre cette feuille dès qu'on suit) :
-            // impossible de faire « A suit B, puis B se met en direct ».
-            if (!meLive && widget.onStartWalk != null) ...[
-              SizedBox(height: 12.h),
-              PawSignatureButton(
-                key: const ValueKey<String>('live_sheet_start_walk'),
-                label: 'pm605_live_start'.tr,
-                icon: PawSymbols.walk,
-                color: const Color(0xFF078A3C),
-                onTap: _busy
-                    ? null
-                    : () {
-                        Navigator.of(context).maybePop();
-                        widget.onStartWalk!();
-                      },
-              ),
+            if (widget.settings.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              Text('pm667_hub_settings'.tr, style: PawChrome667.title(dark, 15)),
+              const SizedBox(height: 9),
+              for (int i = 0; i < widget.settings.length; i++) ...[
+                if (i > 0) const SizedBox(height: 9),
+                widget.settings[i],
+              ],
             ],
           ],
         ),
       );
     });
-  }
-}
-
-/// Pastille du titre : l'état du bouton Balade en petit (vert / violet /
-/// vert + point violet / noir).
-class _TitleJewel extends StatelessWidget {
-  const _TitleJewel({required this.sharing, required this.following});
-
-  final bool sharing;
-  final bool following;
-
-  @override
-  Widget build(BuildContext context) {
-    final state = pawLiveButtonState(meLive: sharing, following: following);
-    final pal = pawLiveJewelPalette(state);
-    return SizedBox(
-      width: 38.w,
-      height: 38.w,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Container(
-            width: 38.w,
-            height: 38.w,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: pal.gradient,
-              border: Border.all(color: Colors.white, width: 2),
-            ),
-            child: Icon(PawSymbols.walk, color: Colors.white, size: 20.sp),
-          ),
-          if (state == PawLiveButtonState.both)
-            const Positioned(right: -2, top: -2, child: PawFollowingDot()),
-        ],
-      ),
-    );
   }
 }
 
@@ -549,8 +543,8 @@ class _LiveRow extends StatelessWidget {
     this.actionSecondary = false,
   });
 
-  final IconData icon;
-  final Color tone;
+  final String icon;
+  final PawTone667 tone;
   final String title;
   final String subtitle;
   final String? actionLabel;
@@ -561,72 +555,40 @@ class _LiveRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool dark = PawMapTheme.isDark(context);
-    return Container(
-      padding: EdgeInsets.fromLTRB(12.w, 10.h, 10.w, 10.h),
-      decoration: BoxDecoration(
-        color: dark
-            ? Color.lerp(const Color(0xFF210702), tone, 0.16)
-            : AppColors.wash(tone, 0.08),
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: tone.withValues(alpha: dark ? 0.55 : 0.35)),
-      ),
-      child: Row(
+    return PawCard667(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 36.w,
-            height: 36.w,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [PawMapLegend.lighten(tone, 0.12), PawMapLegend.darken(tone, 0.12)],
-              ),
-            ),
-            child: Icon(icon, color: Colors.white, size: 19.sp),
-          ),
-          SizedBox(width: 10.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: PawMapTheme.fontOn(context,
-                      size: 14.sp, weight: FontWeight.w800),
-                ),
-                if (subtitle.isNotEmpty) ...[
-                  SizedBox(height: 2.h),
-                  Text(
-                    subtitle,
-                    // 631 (ZOE) : « sur ton autre téléphone · 0 min » tenait
-                    // sur 3 lignes à côté du bouton Arrêter (coupé « 0 … »).
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: PawMapTheme.font(
-                        size: 12.sp,
-                        weight: FontWeight.w700,
-                        color: AppColors.accentOn(context, tone)),
-                  ),
+          Row(children: [
+            PawIconTile667(icon, tone),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(title, style: PawChrome667.title(dark, 14.5, height: 1.25)),
+                  if (subtitle.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(subtitle,
+                        style: PawChrome667.text(dark, 12.5,
+                            weight: FontWeight.w600,
+                            color: PawChrome667.sub(dark),
+                            height: 1.35)),
+                  ],
                 ],
-              ],
-            ),
-          ),
-          if (actionLabel != null) ...[
-            SizedBox(width: 8.w),
-            ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: 150.w),
-              child: PawSignatureButton(
-                key: actionKey,
-                kind: actionSecondary ? PawButtonKind.secondary : PawButtonKind.primary,
-                label: actionLabel!,
-                color: actionSecondary ? tone : const Color(0xFFC22323),
-                expand: false,
-                onTap: onAction,
               ),
+            ),
+          ]),
+          if (actionLabel != null) ...[
+            const SizedBox(height: 10),
+            PawAct667(
+              key: actionKey,
+              label: actionLabel!,
+              icon: actionSecondary ? null : PawLine667.stop,
+              color: actionSecondary ? PawChrome667.follow : PawChrome667.stop,
+              onTap: onAction,
             ),
           ],
         ],
