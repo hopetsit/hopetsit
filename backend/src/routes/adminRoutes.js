@@ -3927,56 +3927,8 @@ const Conversation = require('../models/Conversation');
 router.get('/conversations', requireAdmin, async (req, res) => {
   try {
     const limit = Math.min(parseInt(req.query.limit, 10) || 100, 500);
-    const rows = await Conversation.find({})
-      .sort({ lastMessageAt: -1, updatedAt: -1 })
-      .limit(limit)
-      .lean();
-    // v286 — Daniel : "dans le chat admin on ne voit pas les noms". On résout
-    // les noms des participants (owner + prestataire) en batch pour les
-    // afficher au lieu de simples IDs.
-    const ownerIds = [], sitterIds = [], walkerIds = [];
-    for (const c of rows) {
-      if (c.ownerId) ownerIds.push(c.ownerId);
-      if (c.sitterId) sitterIds.push(c.sitterId);
-      if (c.walkerId) walkerIds.push(c.walkerId);
-    }
-    const nameOf = (u) =>
-      [u.firstName, u.lastName].filter(Boolean).join(' ').trim() ||
-      (u.email ? String(u.email).split('@')[0] : '') ||
-      String(u._id);
-    const [owners, sitters, walkers] = await Promise.all([
-      Owner.find({ _id: { $in: ownerIds } }).select('firstName lastName email').lean(),
-      Sitter.find({ _id: { $in: sitterIds } }).select('firstName lastName email').lean(),
-      Walker.find({ _id: { $in: walkerIds } }).select('firstName lastName email').lean(),
-    ]);
-    const oMap = new Map(owners.map((u) => [String(u._id), nameOf(u)]));
-    const sMap = new Map(sitters.map((u) => [String(u._id), nameOf(u)]));
-    const wMap = new Map(walkers.map((u) => [String(u._id), nameOf(u)]));
-    // 05/12 (BOB, Daniel) — un fil ouvert d'office à la candidature n'a aucun message : l'admin le range à part.
-    const withMsg = new Set((await Message.distinct('conversationId', { conversationId: { $in: rows.map((c) => c._id) } })).map(String));
-    res.json({
-      conversations: rows.map((c) => {
-        const providerRole = c.walkerId ? 'walker' : (c.sitterId ? 'sitter' : null);
-        const providerName = c.walkerId
-          ? (wMap.get(String(c.walkerId)) || null)
-          : (c.sitterId ? (sMap.get(String(c.sitterId)) || null) : null);
-        return {
-          id: c._id.toString(),
-          ownerId: c.ownerId ? c.ownerId.toString() : null,
-          sitterId: c.sitterId ? c.sitterId.toString() : null,
-          walkerId: c.walkerId ? c.walkerId.toString() : null,
-          ownerName: c.ownerId ? (oMap.get(String(c.ownerId)) || null) : null,
-          providerName,
-          providerRole,
-          lastMessage: c.lastMessage || '',
-          hasMessages: withMsg.has(String(c._id)),
-          lastMessageAt: c.lastMessageAt || c.updatedAt,
-          ownerUnreadCount: c.ownerUnreadCount || 0,
-          sitterUnreadCount: c.sitterUnreadCount || 0,
-          walkerUnreadCount: c.walkerUnreadCount || 0,
-        };
-      }),
-    });
+    // 18/12 — noms, photos, qui doit répondre : services/adminConversations1812.
+    res.json({ conversations: await require('../services/adminConversations1812').listConversations(limit) });
   } catch (e) {
     logger.error('[admin/conversations]', e);
     res.status(500).json({ error: e.message });
@@ -4000,6 +3952,7 @@ router.get('/conversations/:id/messages', requireAdmin, async (req, res) => {
         body: m.body || '',
         attachments: m.attachments || [],
         type: m.type || 'text',
+        replyTo: m.replyTo || null,
         createdAt: m.createdAt,
         deletedAt: m.deletedAt || null,
         deletedBy: m.deletedBy || null,
