@@ -330,6 +330,46 @@ async function reverseCity663(lat, lng, { lang = 'en' } = {}) {
   return v;
 }
 
+/**
+ * 19/12/2026 (BOB, capture de Daniel : « Rencontre gratuite proposée : …, Unnamed ») — nom lisible d'un lieu PUBLIC choisi
+ * sur la carte et qui n'a pas de nom : le parc ou la place, sinon la rue, avec la ville. '' si rien (jamais d'erreur).
+ * Réservé aux lieux publics : le point part exact, donc jamais avec la position d'une personne.
+ */
+function pickPublicPlace1912(row) {
+  const a = (row && row.address) || {};
+  const one = (...keys) => keys.map((k) => String(a[k] || '').trim()).find(Boolean) || '';
+  const spot = one('leisure', 'park', 'tourism', 'square', 'natural') || one('road', 'pedestrian', 'footway', 'path');
+  const town = one('city', 'town', 'village', 'municipality', 'suburb');
+  if (!spot) return '';
+  return (town && town !== spot ? `${spot}, ${town}` : spot).slice(0, 140);
+}
+async function publicPlaceName1912(lat, lng, lang = 'en') {
+  const la = Number(lat); const lo = Number(lng);
+  if (lat == null || lng == null || !validLngLat([lo, la])) return '';
+  if (!_reverseImpl && process.env.NODE_ENV === 'test') return '';
+  const l = REVERSE_LANGS.has(String(lang)) ? lang : 'en';
+  const run = async () => {
+    const wait = _lastAt + MIN_GAP_MS - Date.now();
+    if (wait > 0) await _sleep(wait);
+    _lastAt = Date.now();
+    if (_reverseImpl) return _reverseImpl(la, lo, l);
+    const r = await fetch(`${NOMINATIM_REVERSE}?format=jsonv2&zoom=17&addressdetails=1&accept-language=${l}&lat=${la}&lon=${lo}`, {
+      headers: { 'User-Agent': UA, Accept: 'application/json' }, signal: AbortSignal.timeout(4000),
+    });
+    if (!r.ok) throw new Error(`http ${r.status}`);
+    return r.json();
+  };
+  try {
+    const p = _queue.then(run, run);
+    _queue = p.catch(() => {});
+    // La personne attend que sa proposition parte : 6 s au plus, file comprise.
+    return pickPublicPlace1912(await Promise.race([p, _sleep(6000)]));
+  } catch (e) {
+    logger.warn(`[cityPosition616] lieu public sans nom : ${e && e.message ? e.message : e}`);
+    return '';
+  }
+}
+
 // ── Écriture ─────────────────────────────────────────────────────────────────
 const MODELS = () => ({
   Owner: require('../models/Owner'),
@@ -573,6 +613,7 @@ module.exports = {
   attachCityPositionHooks,
   NO_POSITION,
   reverseCity663,
+  publicPlaceName1912,
   pickReverseCity663,
   _test,
 };

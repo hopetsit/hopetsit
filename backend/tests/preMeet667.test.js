@@ -240,3 +240,28 @@ describe('interrupteur, textes, liens', () => {
     expect(c).toMatchObject({ side: 'owner', canPropose: false, context: { petNames: ['Rex'], price: { amount: 120, currency: 'USD' } } });
   });
 });
+
+// 19/12/2026 — capture de Daniel : « Rencontre gratuite proposée : sam. 19 déc., 18:00, Unnamed ».
+describe('lieu de la carte sans nom', () => {
+  const city = require('../src/utils/cityPosition616');
+  afterEach(() => city._test.setReverse(null));
+  test('le parc ou la rue remplacent « Unnamed » ; un vrai nom n\'est jamais touché', async () => {
+    city._test.setReverse(async () => ({ address: { road: 'Shoreline Boulevard', leisure: 'Shoreline Dog Park', city: 'Mountain View' } }));
+    const w = await world();
+    const { meet } = await svc.propose(w.conversationId, w.owner, slot({ placeLabel: 'Unnamed' }));
+    expect(meet.placeLabel).toBe('Shoreline Dog Park, Mountain View');
+    const w2 = await world();
+    expect((await svc.propose(w2.conversationId, w2.owner, slot())).meet.placeLabel).toBe('Klyde Warren Park');
+  });
+  test('rien trouvé, ou panne : mots simples dans la langue de celui qui lit, la proposition part quand même', async () => {
+    for (const impl of [async () => ({ address: {} }), async () => { throw new Error('panne'); }]) {
+      city._test.setReverse(impl); mockSent.length = 0;
+      const w = await world(); // gardien en français
+      await svc.propose(w.conversationId, w.owner, slot({ placeLabel: 'Unnamed' }));
+      const msg = await C('Message').findOne({ conversationId: w.conversationId }).lean();
+      expect(msg.body).toMatch(/lieu indiqué sur la carte/);
+      expect(msg.body).not.toMatch(/Unnamed/);
+      expect(JSON.stringify(mockSent)).not.toMatch(/Unnamed/);
+    }
+  });
+});

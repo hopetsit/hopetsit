@@ -169,10 +169,22 @@ const PLAIN = {
   ja: { p: '無料の顔合わせの提案：{w}、{l}。ここで返信するには HoPetSit を更新してください。', a: '無料の顔合わせが決まりました：{w}、{l}。', x: '無料の顔合わせは行われません。' },
   pl: { p: 'Propozycja bezpłatnego spotkania: {w}, {l}. Zaktualizuj HoPetSit, aby tu odpowiedzieć.', a: 'Bezpłatne spotkanie potwierdzone: {w}, {l}.', x: 'Bezpłatne spotkanie się nie odbędzie.' },
 };
+// 19/12 — lieu de la carte sans nom propre : OpenStreetMap n'en connaît pas, notre base écrit « Unnamed ».
+const NO_NAME = /^(unnamed|unknown|sans nom)$/i;
+const ON_MAP = { fr: 'lieu indiqué sur la carte', en: 'place shown on the map', es: 'lugar indicado en el mapa', de: 'auf der Karte markierter Ort', it: 'luogo indicato sulla mappa', pt: 'local indicado no mapa', ko: '지도에 표시된 장소', ja: '地図に表示された場所', pl: 'miejsce zaznaczone na mapie' };
+const placeIn = (label, lang) => (NO_NAME.test(label || '') ? ON_MAP[lang] || ON_MAP.en : label);
+/** Remplace « Unnamed » par le parc ou la rue du point choisi, si on les trouve. */
+async function nameThePlace(slot, side, parties) {
+  if (!NO_NAME.test(slot.placeLabel)) return slot;
+  const lang = await langOf(side === 'owner' ? 'owner' : parties.providerRole, side === 'owner' ? parties.ownerId : parties.providerId);
+  const found = await require('../utils/cityPosition616').publicPlaceName1912(slot.lat, slot.lng, lang);
+  return found ? { ...slot, placeLabel: found } : slot;
+}
+
 function plainText(m, lang) {
   const t = PLAIN[lang] || PLAIN.en;
   const k = OPEN.includes(m.status) ? 'p' : (m.status === 'ACCEPTED' || m.status === 'COMPLETED' ? 'a' : 'x');
-  return t[k].replace('{w}', when(new Date(m.startAt), m.tz, lang)).replace('{l}', m.placeLabel);
+  return t[k].replace('{w}', when(new Date(m.startAt), m.tz, lang)).replace('{l}', placeIn(m.placeLabel, lang));
 }
 
 /** Crée ou met à jour LA carte du fil, puis prévient les deux écrans. */
@@ -228,7 +240,7 @@ async function notify(m, toSide, type) {
     const withPet = type.startsWith('pre_meet_after') && who.pet ? `${type}_pet` : type;
     await require('./notificationSender').sendNotification({
       userId, role, type: withPet,
-      data: { conversationId: String(m.conversationId), meetId: String(m._id), name: otherName, pet: who.pet, when: when(new Date(m.startAt), m.tz, lang), place: m.placeLabel },
+      data: { conversationId: String(m.conversationId), meetId: String(m._id), name: otherName, pet: who.pet, when: when(new Date(m.startAt), m.tz, lang), place: placeIn(m.placeLabel, lang) },
       actor: { role: roleOf(m, other(toSide)), id: idFor(m, other(toSide)) },
     });
     return true;
@@ -251,7 +263,7 @@ async function propose(conversationId, user, input, now = new Date()) {
     await PreMeet.updateOne({ _id: cur._id, active: true }, { $set: { active: false, ...(OPEN.includes(cur.status) ? { status: 'EXPIRED' } : {}) } });
   }
   const tz = await timeZoneFor(ctx.context, ctx.parties);
-  const slot = readSlot(input || {}, tz, now);
+  const slot = await nameThePlace(readSlot(input || {}, tz, now), ctx.side, ctx.parties);
   const { maskContactInfoInText } = require('../utils/phoneMask');
   let m;
   try {
@@ -294,7 +306,7 @@ async function act(meetId, user, action, input = {}, now = new Date()) {
   else if (action === 'cancel') { set = { status: 'CANCELLED', turn: '', active: false, endedBy: side }; type = 'pre_meet_cancelled'; }
   else if (action === 'reschedule') {
     await assertAllowed({ parties: { ownerId: String(m.ownerId), providerId: String(m.providerId) }, side });
-    const slot = readSlot({ placeLabel: m.placeLabel, lat: m.lat, lng: m.lng, durationMin: m.durationMin, ...input }, m.tz, now);
+    const slot = await nameThePlace(readSlot({ placeLabel: m.placeLabel, lat: m.lat, lng: m.lng, durationMin: m.durationMin, ...input }, m.tz, now), side, m);
     set = { ...slot, status: 'RESCHEDULE_PROPOSED', turn: other(side), acceptedAt: null, reminders: { h24: null, h1: null, a30: null, a24: null, a48: null } };
     push = { history: { ...slot, by: side, at: now } }; type = 'pre_meet_rescheduled';
   } else { // outcome
