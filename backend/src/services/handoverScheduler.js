@@ -106,17 +106,83 @@ async function claim(Booking, bookingId, field, extraSet = {}) {
       $or: [{ [`handover.${field}`]: null }, { [`handover.${field}`]: { $exists: false } }],
     },
     { $set: { [`handover.${field}`]: now, ...extraSet } },
-    { new: true },
+    { new: true, strict: false }, // 668 — `autoNotify668` n'est pas dans le modèle
   ).select('_id');
   return !!doc;
 }
 
-const _baseFilter = (now, statuses) => ({
-  paymentStatus: 'paid',
-  status: 'paid',
-  confirmationStatus: { $in: statuses },
-  paidAt: { $gte: new Date(now.getTime() - LOOKBACK_PAID_MS) },
-});
+// 668 — payée il y a moins de 60 jours OU service encore d'actualité (début ou fin il y a moins de 7 jours, ou à venir) :
+// une garde payée 70 jours à l'avance recevait zéro rappel. Dates de réservation = textes ISO, comparés comme tels.
+const _baseFilter = (now, statuses) => {
+  const since = new Date(now.getTime() - LEGACY_MAX_AGE_MS).toISOString();
+  return {
+    paymentStatus: 'paid',
+    status: 'paid',
+    confirmationStatus: { $in: statuses },
+    $and: [{
+      $or: [
+        { paidAt: { $gte: new Date(now.getTime() - LOOKBACK_PAID_MS) } },
+        { startDate: { $gte: since } }, { endDate: { $gte: since } }, { date: { $gte: since } },
+      ],
+    }],
+  };
+};
+/** 668 — âge maximal d'un jalon notifié : 7 jours comme avant ; 6 h pour une réservation payée il y a plus de 60 jours
+ *  (nouvellement suivie : aucun rattrapage d'anciens rendez-vous au premier passage après la mise en ligne). */
+const _maxAge = (b, t) => (b.paidAt && t - new Date(b.paidAt).getTime() > LOOKBACK_PAID_MS ? 6 * 60 * ONE_MINUTE_MS : LEGACY_MAX_AGE_MS);
+
+// ── 668 — confirmations automatiques tombées la nuit (22 h – 8 h, heure du lieu) ─────────────────────────────
+// La confirmation (et le versement) garde son heure exacte ; SEULE l'annonce attend 8 h. L'heure de l'annonce est rangée
+// sur la réservation (`autoNotify668.pickup` / `.return`), puis réclamée atomiquement : jamais deux fois.
+const AUTO_NOTICES_668 = { pickup: ['pickupAutoConfirmedAt', 'handover_pickup_auto'], return: ['returnAutoConfirmedAt', 'handover_return_auto'] };
+
+/** Prochain 8 h du lieu si `now` tombe la nuit, sinon null (annoncer tout de suite). */
+async function _morningIfNight(b, now) {
+  try {
+    const r615 = require('./applicationReminder615');
+    const rdv = require('../utils/rdvDay661');
+    const owner = b.ownerId ? await require('../models/Owner').findById(b.ownerId._id || b.ownerId).select('location country').lean() : null;
+    const tz = rdv.bookingTimeZone(b, owner);
+    if (!r615.isNight(tz, now.getTime())) return null;
+    const { localDay } = require('../utils/slotWindow663');
+    const day = localDay(now, tz);
+    const today = rdv.localAt(day, rdv.MORNING_NOTIFY_HOUR, tz);
+    if (today > now) return today;
+    return rdv.localAt(new Date(Date.parse(`${day}T12:00:00Z`) + 24 * 60 * ONE_MINUTE_MS).toISOString().slice(0, 10), rdv.MORNING_NOTIFY_HOUR, tz);
+  } catch (_) { return null; }
+}
+
+/** Pose le jalon maintenant, annonce maintenant ou à 8 h. Renvoie 1 si l'annonce vient de partir. */
+async function _autoConfirm668(Booking, b, kind, now, sinceMs) {
+  const [field, type] = AUTO_NOTICES_668[kind];
+  const max = _maxAge(b, now.getTime());
+  // Le retour est confirmé 48 h après le « rendu » : le délai de 6 h se compte à partir de là.
+  const tooOld = sinceMs > (kind === 'return' && max < LEGACY_MAX_AGE_MS ? max + 48 * 60 * ONE_MINUTE_MS : max);
+  const later = tooOld ? null : await _morningIfNight(b, now);
+  if (!(await claim(Booking, b._id, field, later ? { [`autoNotify668.${kind}`]: later } : {}))) return 0;
+  if (tooOld || later) return 0;
+  await notifyBoth(b, type);
+  return 1;
+}
+
+/** Annonces gardées pour le matin, arrivées à leur heure. */
+async function _sendMorningNotices668(Booking, now, statuses, kind) {
+  const key = `autoNotify668.${kind}`;
+  let n = 0;
+  const due = await Booking.find({ paymentStatus: 'paid', status: 'paid', confirmationStatus: { $in: statuses }, [key]: { $lte: now } })
+    .setOptions({ strictQuery: false }).limit(BATCH_LIMIT);
+  for (const b of due) {
+    // Réclamée AVANT l'envoi ; serveur arrêté plus d'un jour : effacée sans bruit.
+    // eslint-disable-next-line no-await-in-loop
+    const was = await Booking.findOneAndUpdate({ _id: b._id, [key]: { $lte: now } }, { $unset: { [key]: 1 } }, { strict: false, strictQuery: false, new: false }).lean();
+    const at = was && was.autoNotify668 && was.autoNotify668[kind];
+    if (!at || now.getTime() - new Date(at).getTime() > 24 * 60 * ONE_MINUTE_MS) continue;
+    // eslint-disable-next-line no-await-in-loop
+    await notifyBoth(b, AUTO_NOTICES_668[kind][1]);
+    n += 1;
+  }
+  return n;
+}
 
 async function processHandoverMilestones() {
   const Booking = require('../models/Booking');
@@ -161,7 +227,7 @@ async function processHandoverMilestones() {
         // Retard : 1 h après le début sans « récupéré ». 661 — jour seul : à 21 h heure locale du jour (notifié).
         if (!h.pickupOverdueAt && t >= overdueAt) {
           if (await claim(Booking, b._id, 'pickupOverdueAt')) {
-            if (t - s <= LEGACY_MAX_AGE_MS) {
+            if (t - s <= _maxAge(b, t)) {
               await notifyBoth(b, 'handover_pickup_overdue');
               counts.pickupOverdue += 1;
             }
@@ -187,19 +253,19 @@ async function processHandoverMilestones() {
     }).limit(BATCH_LIMIT);
     for (const b of candidates) {
       try {
-        if (await claim(Booking, b._id, 'pickupAutoConfirmedAt')) {
-          const since = t - new Date(b.handover.pickupProviderAt).getTime();
-          if (since <= LEGACY_MAX_AGE_MS) {
-            await notifyBoth(b, 'handover_pickup_auto');
-            counts.pickupAuto += 1;
-          }
-        }
+        counts.pickupAuto += await _autoConfirm668(Booking, b, 'pickup', now, t - new Date(b.handover.pickupProviderAt).getTime());
       } catch (e) {
         logger.warn(`[handover] pickup auto-confirm failed booking=${b._id}: ${e?.message || e}`);
       }
     }
   } catch (e) {
     logger.error('[handover] pickup auto query failed', e);
+  }
+  try {
+    counts.pickupAuto += await _sendMorningNotices668(Booking, now, ['in_progress', 'awaiting_confirmation', 'confirmed'], 'pickup');
+    counts.returnAuto += await _sendMorningNotices668(Booking, now, ['confirmed'], 'return');
+  } catch (e) {
+    logger.error('[handover] annonces du matin 668 : échec', e);
   }
 
   // ── 3) Rappel T-30 min avant la fin (service en cours) ─────────────────────
@@ -221,7 +287,8 @@ async function processHandoverMilestones() {
         const e = endAt.getTime();
         if (t < e - REMINDER_LEAD_MS) continue;
         if (await claim(Booking, b._id, 'returnReminderAt')) {
-          if (t - e <= LEGACY_MAX_AGE_MS && !dayOnlyNoHour661(b)) {
+          // 668 — fin déjà passée (code saisi en retard, serveur arrêté) : « retour dans 30 min » serait faux → jalon seul.
+          if (t <= e && !dayOnlyNoHour661(b)) {
             await notifyBoth(b, 'handover_return_soon');
             counts.returnSoon += 1;
           }
@@ -247,13 +314,7 @@ async function processHandoverMilestones() {
     }).limit(BATCH_LIMIT);
     for (const b of candidates) {
       try {
-        if (await claim(Booking, b._id, 'returnAutoConfirmedAt')) {
-          const since = t - new Date(b.handover.returnProviderAt).getTime();
-          if (since <= LEGACY_MAX_AGE_MS) {
-            await notifyBoth(b, 'handover_return_auto');
-            counts.returnAuto += 1;
-          }
-        }
+        counts.returnAuto += await _autoConfirm668(Booking, b, 'return', now, t - new Date(b.handover.returnProviderAt).getTime());
       } catch (e) {
         logger.warn(`[handover] return auto-confirm failed booking=${b._id}: ${e?.message || e}`);
       }

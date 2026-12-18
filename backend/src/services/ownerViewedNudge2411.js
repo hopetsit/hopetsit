@@ -37,19 +37,16 @@ const enabled = () => !/^(off|0|false|no)$/i.test(String(process.env.OWNER_VIEWE
 const dbReady = () => mongoose.connection && mongoose.connection.readyState === 1;
 const idOf = (v) => (v ? String(v._id || v.id || v) : '');
 const firstName = (doc) => String((doc && (doc.firstName || doc.name)) || '').trim().split(/\s+/)[0] || '';
-const parisHour = (now) => Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hour12: false, timeZone: 'Europe/Paris' }).format(new Date(now)));
-const parisMinutes = (now) => {
-  const p = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Europe/Paris' }).format(new Date(now)).split(':');
-  return Number(p[0]) * 60 + Number(p[1]);
+const nightFor = (provider, now) => {
+  const r615 = require('./applicationReminder615');
+  return r615.isNight(r615.ownerTimeZone(null, provider), new Date(now).getTime());
 };
-const daytime = (now) => { const m = parisMinutes(now); return m >= 8 * 60 && m <= 21 * 60 + 30; };
 
 const runOnce = async ({ now = Date.now(), dryRun = false, send } = {}) => {
   const out = { dryRun, examined: 0, sent: 0, wouldSend: 0, skipped: {} };
   const skip = (why) => { out.skipped[why] = (out.skipped[why] || 0) + 1; };
   if (!enabled()) return { ...out, reason: 'off' };
   if (!dbReady()) return { ...out, reason: 'db' };
-  if (!daytime(now)) return { ...out, reason: 'night', parisHour: parisHour(now) };
   if (running) return { ...out, reason: 'busy' };
   running = true;
   try {
@@ -100,7 +97,7 @@ const runOnce = async ({ now = Date.now(), dryRun = false, send } = {}) => {
         try { const k = dist.distanceKm(post, p); km = typeof k === 'number' && Number.isFinite(k) ? k : null; } catch (_) { km = null; }
         const max = dist.autoMessageMaxKm(); // 663 — plafonné au rayon d'alerte (100 km)
         if (max > 0 && typeof km === 'number' && km > max) { skip('too_far'); continue; }
-        rows.push({ a, role, pid, km });
+        rows.push({ a, role, pid, km, p });
       }
       rows.sort((x, y) => (x.km == null ? 1e9 : x.km) - (y.km == null ? 1e9 : y.km));
       let perPost = 0;
@@ -116,6 +113,8 @@ const runOnce = async ({ now = Date.now(), dryRun = false, send } = {}) => {
         // eslint-disable-next-line no-await-in-loop
         const recent = await Nudge.countDocuments({ providerId: r.pid, status: 'sent', createdAt: { $gte: new Date(now - WINDOW_MS) } });
         if (recent >= MAX_PER_PROVIDER_DAY) { skip('provider_cap'); continue; }
+        // 668 — heures calmes du PRESTATAIRE (22 h – 8 h chez lui ; avant : l'heure de Paris pour tout le monde) ; il repasse au matin.
+        if (nightFor(r.p, now)) { skip('night'); continue; }
         perPost += 1;
         if (dryRun) { out.wouldSend += 1; budget -= 1; continue; }
         let row;
@@ -148,6 +147,7 @@ const runOnce = async ({ now = Date.now(), dryRun = false, send } = {}) => {
         }
       }
     }
+    if (!out.sent && !out.wouldSend && out.skipped.night) out.reason = 'night';
     if (out.sent || out.wouldSend) logger.info(`[ownerViewed2411] ${dryRun ? 'simulation' : 'envoi'} : ${JSON.stringify(out)}`);
   } catch (e) {
     out.reason = 'error';

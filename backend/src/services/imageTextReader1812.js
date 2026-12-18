@@ -35,6 +35,8 @@ function getWorker() {
       cacheMethod: 'none',
       errorHandler: (e) => logger.warn(`[imageText1812] lecteur : ${e && e.message ? e.message : e}`),
     });
+    // 18/12 (essai 668) — 3 = mise en page complète : le mode par défaut lisait un seul bloc et sautait un numéro écrit en grand.
+    workerPromise = workerPromise.then(async (w) => { await w.setParameters({ tessedit_pageseg_mode: '3' }); return w; });
     workerPromise.catch(() => { workerPromise = null; });
   }
   return workerPromise;

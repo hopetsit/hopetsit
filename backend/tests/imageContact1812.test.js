@@ -18,6 +18,11 @@ describe('decide (18/12, affiches avec coordonnées)', () => {
     expect(decide({ text: `${POSTER} 0612345678`, senderRole: 'owner' }).action).toBe('retenir');
     expect(decide({ qr: 'https://instagram.com/x', senderRole: 'owner' }).action).toBe('retenir');
   });
+  test('pseudo dont le @ est mal lu : photo retenue, jamais un blocage ; nom de fichier : ok', () => {
+    expect(decide({ text: 'GNOM_PET_SITTER', senderRole: 'sitter' }).action).toBe('retenir');
+    expect(decide({ text: `${POSTER} NOM_PET_SITTER`, senderRole: 'sitter' }).action).toBe('retenir');
+    expect(decide({ text: 'IMG_2034 DSC_0012.JPG', senderRole: 'sitter' }).action).toBe('ok');
+  });
   test('photo normale, affiche sans coordonnées, dates : ok', () => {
     for (const text of ['', '| a ‘ > 2455 = 1105 fj', POSTER, `${POSTER} du 24.12.2026 au 26.12.2026`]) {
       expect(decide({ text, senderRole: 'sitter' })).toEqual({ action: 'ok', contacts: [] });
@@ -31,6 +36,11 @@ describe('lecture réelle (sharp + tesseract + jsqr)', () => {
   beforeAll(() => { process.env.IMAGE_READ_MAX_RSS_MB = '8000'; });
   afterAll(async () => { delete process.env.IMAGE_READ_MAX_RSS_MB; await closeWorker(); });
   const image = (lines) => require('sharp')(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="900" height="600"><rect width="900" height="600" fill="#f5a9c5"/>${lines.map((l, i) => `<text x="40" y="${80 + i * 70}" font-family="Arial" font-size="38">${l}</text>`).join('')}</svg>`)).jpeg().toBuffer();
+  test('numéro écrit très gros sous une photo (essai 668)', async () => {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1100"><rect width="900" height="1100" fill="#fff4e0"/><rect y="120" width="900" height="560" fill="#8fb08f"/><text x="60" y="80" font-family="Arial" font-size="52">GARDE D ANIMAUX</text><text x="60" y="760" font-family="Arial" font-size="34">Chiens et chats toute la semaine</text><text x="60" y="820" font-family="Arial" font-size="34">Promenades visites et vacances</text><text x="60" y="980" font-family="Arial" font-weight="bold" font-size="104" fill="#c00">06 00 00 00 00</text></svg>';
+    const seen = await readImage(await require('sharp')(Buffer.from(svg)).jpeg().toBuffer());
+    expect(decide({ ...seen, senderRole: 'sitter' }).action).toBe('bloquer');
+  }, 30000);
   test('le numéro d\'une affiche est lu ; un fichier cassé rend null sans erreur', async () => {
     const seen = await readImage(await image(['Garde familiale pour votre compagnon', 'Jardin ferme, soins et promenades', 'Contact 06 12 34 56 78']));
     expect(decide({ ...seen, senderRole: 'sitter' }).action).toBe('bloquer');

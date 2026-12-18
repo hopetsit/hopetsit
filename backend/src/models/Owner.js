@@ -54,7 +54,7 @@ const ownerSchema = new mongoose.Schema(
         type: String,
         // v565 — Daniel : grenouille par défaut ; 'tweet' = hibou depuis le 18/09.
         enum: ['default', 'frog', 'bark', 'meow', 'tweet', 'vibrate', 'silent'],
-        default: 'frog',
+        default: 'default', // 18/12 — Daniel : son HoPetSit par défaut (avant : grenouille)
       },
       categories: {
         messages: { type: Boolean, default: true },

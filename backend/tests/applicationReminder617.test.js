@@ -240,7 +240,8 @@ describe('(b) rappel au propriétaire 48 h avant l’expiration', () => {
     // Sans endDate : expiration = début 18 h 30 Paris = 16:30Z → x48 dû dès 21/10 16:30Z.
     await twoFresh(O.nicola, { endDate: null });
     expect((await run('2026-10-21T16:00:00')).skipped.not_due).toBeGreaterThanOrEqual(1);
-    expect((await run('2026-10-21T16:35:00')).sent).toEqual([expect.objectContaining({ slot: 'x48' })]);
+    expect((await run('2026-10-21T16:35:00')).sent).toEqual([]); // 668 : jamais moins de 2 h après le 1er candidat (15 h 30Z)
+    expect((await run('2026-10-21T17:35:00')).sent).toEqual([expect.objectContaining({ slot: 'x48' })]);
     await Reminder.deleteMany({});
     expect((await run('2026-10-23T16:15:00')).skipped.too_late).toBe(1);
   });

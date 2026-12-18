@@ -300,11 +300,14 @@ const findNearbySitters = async (req, res) => {
     // laissait passer les comptes de test. Un ami (ou moi) garde l'exact ;
     // tout autre lecteur reçoit une position floutée à ~1 km ; un gardien
     // masqué n'apparaît que pour ses amis ; test / staff / masqués jamais.
+    // 18/12 — comptes bloqués par l'admin et personnes bloquées entre elles : jamais proposés.
+    const { isClosedAccount, blockedPeople } = require('../utils/nearbyHidden1812');
+    const blocked1812 = await blockedPeople(selfIds);
     const friendIdsForPrivacy = req.user?.id
       ? await mapVisibility.friendIdsOf(req.user.id)
       : new Set();
     const sitters = mapVisibility.applyPublicPrivacy(
-      Array.from(sittersById.values()).filter((s) => !selfIds.has(String(s._id))),
+      Array.from(sittersById.values()).filter((s) => !selfIds.has(String(s._id)) && !isClosedAccount(s) && !blocked1812.has(String(s._id))),
       { viewerIds: selfIds, friendIds: friendIdsForPrivacy },
     );
 

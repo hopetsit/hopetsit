@@ -560,21 +560,30 @@ const createBooking = async (req, res) => {
       description: normalizeText(trimmedDescription),
     });
 
+    // 668 — le filtre cherchait toujours `sitterId` : une promenade (walkerId) passait en double à chaque renvoi. Et un
+    // détail différent (description retapée) contournait l'empreinte : même prestataire, mêmes animaux,
+    // mêmes heures, même service et même prix dans les 10 dernières minutes = la même demande renvoyée.
+    const resent668 = await require('../utils/resentBooking668').findResentBooking(Booking, {
+      ownerId, providerType, providerId, petIds: uniquePetIds, serviceType, timeSlot: trimmedTimeSlot,
+      startDate: normalizedStartDate || normalizedDate, endDate: normalizedEndDate, totalPrice: pricingBreakdown.totalPrice,
+    });
     const duplicateOpenBooking = await Booking.findOne({
       ownerId,
-      sitterId,
+      ...(providerType === 'walker' ? { walkerId: providerId } : { sitterId: providerId }),
       status: { $in: ['pending', 'accepted', 'agreed'] },
-      requestFingerprint,
+      ...(resent668 ? { _id: resent668 } : { requestFingerprint }),
     })
       .sort({ createdAt: -1 })
       .populate('ownerId')
       .populate('sitterId')
+      .populate('walkerId')
       .populate('petIds');
 
     if (duplicateOpenBooking) {
       return res.status(200).json({
         booking: sanitizeBooking(duplicateOpenBooking),
         duplicatePrevented: true,
+        duplicate: true, // 668 — l'app le traite comme une réussite
         message: 'Identical open booking request already exists.',
       });
     }
@@ -7010,6 +7019,11 @@ const processServiceStartT72hReminders = async () => {
         // Fenêtre : début dans le FUTUR (> maintenant) ET à 72h ou moins.
         if (startAt.getTime() <= now.getTime()) continue;
         if (startAt.getTime() > horizon.getTime()) continue;
+        // 668 — « Service dans 72h » n'a plus de sens à moins de 24 h (réservation de dernière minute) ; et jamais la
+        // nuit (22 h – 8 h, heure du lieu) : le rappel attend le matin.
+        if (startAt.getTime() - now.getTime() < 24 * 60 * 60 * 1000) continue;
+        const owner668 = booking.ownerId ? await Owner.findById(booking.ownerId).select('location country').lean() : null;
+        if (require('../services/applicationReminder615').isNight(rdvDay661.bookingTimeZone(booking, owner668), now.getTime())) continue;
         const claimed = await Booking.findOneAndUpdate(
           { _id: booking._id, startServiceT72hReminderSentAt: null },
           { $set: { startServiceT72hReminderSentAt: now } },
@@ -7056,7 +7070,7 @@ const processServiceStartT72hReminders = async () => {
  */
 // v23.1.357 — Daniel : 5 min avant la fin (et plus 30).
 const SERVICE_END_REMINDER_LEAD_MS = 5 * 60 * 1000;
-const SERVICE_END_REMINDER_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+const SERVICE_END_REMINDER_GRACE_MS = 5 * 60 * 1000;
 const processServiceEndReminders = async () => {
   const now = new Date();
   let sent = 0;
@@ -7086,8 +7100,8 @@ const processServiceEndReminders = async () => {
           { new: true },
         );
         if (!claimed) continue;
-        // Anti-spam legacy : fin passée depuis plus de 7 jours → marque sans notifier.
-        if (now.getTime() - endAt.getTime() > SERVICE_END_REMINDER_MAX_AGE_MS) continue;
+        // 668 — fin déjà passée (code saisi en retard) : « se termine dans 5 minutes » serait faux. Un passage (5 min) de marge.
+        if (now.getTime() - endAt.getTime() > SERVICE_END_REMINDER_GRACE_MS) continue;
         const provider = _resolveConfirmProvider(booking);
         if (!provider.id || !provider.role) continue;
         const { sendNotification } = require('../services/notificationSender');

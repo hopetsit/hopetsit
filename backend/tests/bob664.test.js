@@ -16,7 +16,7 @@ describe('664 — push iPhone « time-sensitive »', () => {
       expect(apsUrgency664(t)).toEqual({});
     });
   test('chaque type urgent existe vraiment dans les textes envoyés (ou est émis en dur)', () => {
-    const keys = new Set(Object.keys(require('../src/locales/fr/notifications.json')).map((k) => k.toLowerCase()));
+    const keys = new Set(Object.keys({ ...require('../src/locales/fr/notifications.json'), ...require('../src/utils/preMeetText667').catalogFor('fr') }).map((k) => k.toLowerCase()));
     const missing = [...URGENT_TYPES_664].filter((t) => !keys.has(t) && !['price_offer_2211', 'payment_failed'].includes(t));
     expect(missing).toEqual([]);
   });

@@ -120,7 +120,10 @@ describe('2411 — « le propriétaire a regardé ta proposition »', () => {
 
   test('la nuit et interrupteur coupé : rien ; la simulation compte sans envoyer', async () => {
     await view(30);
-    expect(await svc.runOnce({ now: NIGHT })).toMatchObject({ sent: 0, reason: 'night' });
+    // 668 : la nuit se juge chez chaque prestataire → il faut une consultation à ce moment-là (30 min avant 3 h).
+    const atNight = await CandidatesView.create({ postId: String(S.post.id), ownerId: String(S.owner._id), at: new Date(NIGHT - 30 * MIN), channel: 'web', source: 'email', origin: 'web' });
+    expect(await svc.runOnce({ now: NIGHT })).toMatchObject({ sent: 0, reason: 'night', skipped: { night: 1 } });
+    await CandidatesView.deleteOne({ _id: atNight._id });
     process.env.OWNER_VIEWED_2411 = 'off';
     expect(await svc.runOnce({ now: DAY })).toMatchObject({ sent: 0, reason: 'off' });
     delete process.env.OWNER_VIEWED_2411;

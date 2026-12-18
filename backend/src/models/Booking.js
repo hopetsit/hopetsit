@@ -22,6 +22,8 @@ const bookingSchema = new mongoose.Schema(
     serviceDay: { type: String, default: '' },
     endDay: { type: String, default: '' },
     dayOnly: { type: Boolean, default: null },
+    // 668 (ZOE) — remise ou retour confirmé seul la nuit : heure (8 h locale) où l'annoncer. Vide ensuite.
+    autoNotify668: { type: mongoose.Schema.Types.Mixed, default: undefined },
     // 661 (11/12) — fuseau IANA du lieu du service (« Europe/Paris », « America/Chicago »), posé à la création pour
     // un rendez-vous « dans la journée » (utils/rdvDay661.js : sa journée va de 7 h à 22 h heure LOCALE). '' = inconnu
     // (réservation plus ancienne : rempli à la première lecture, sinon repli propriétaire / devise / Paris).
@@ -428,8 +430,21 @@ bookingSchema.pre('save', function (next) {
     if (this.paymentStatus === 'paid' && (this.isNew || this.isModified('paymentStatus'))) {
       this.$locals.paymentAlertPaid = true;
     }
+    // 18/12 — réservation directe : sa demande publiée se ferme au paiement, rouvre si elle est annulée.
+    if (this.paymentStatus === 'paid' && (this.isNew || this.isModified('paymentStatus'))) this.$locals.direct1812 = 'paid';
+    else if (!this.isNew && ((this.isModified('status') && ['cancelled', 'refunded'].includes(this.status))
+      || (this.isModified('paymentStatus') && ['cancelled', 'refunded'].includes(this.paymentStatus)))) this.$locals.direct1812 = 'cancelled';
   } catch (_) { /* jamais bloquant */ }
   next();
+});
+bookingSchema.post('save', function (doc) {
+  try {
+    const step = doc && doc.$locals && doc.$locals.direct1812;
+    if (!step) return;
+    doc.$locals.direct1812 = null;
+    const svc = require('../services/directBookingClosesRequest1812');
+    (step === 'paid' ? svc.onDirectBookingPaid(doc) : svc.onDirectBookingCancelled(doc)).catch(() => {});
+  } catch (_) { /* jamais bloquant */ }
 });
 bookingSchema.post('save', function (doc) {
   try {

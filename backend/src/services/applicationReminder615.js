@@ -71,7 +71,8 @@ const timeZoneForCoords = (lat, lng) => {
     try { return require('./plushService607').timeZoneFor(lat, lng); } catch (__) { return null; }
   }
 };
-const COUNTRY_TZ = { US: 'America/Chicago', GB: 'Europe/London', IE: 'Europe/London', PT: 'Europe/Lisbon' };
+// 668 — même table que sitterInvite1610 : sans position enregistrée, un propriétaire de Séoul n'est plus à l'heure de Paris.
+const COUNTRY_TZ = { US: 'America/Chicago', GB: 'Europe/London', IE: 'Europe/London', PT: 'Europe/Lisbon', CA: 'America/Toronto', BR: 'America/Sao_Paulo', JP: 'Asia/Tokyo', KR: 'Asia/Seoul' };
 const pickCoords = (loc) => {
   if (!loc || typeof loc !== 'object') return null;
   const c = Array.isArray(loc.coordinates) && loc.coordinates.length >= 2
@@ -291,7 +292,10 @@ const runApplicationReminders = async (opts = {}) => {
         throw e;
       }
 
-      const wall = post.startDate ? new Date(post.startDate) : null;
+      // 668 — date AVEC heure = instant réel : on écrit l'heure DU LIEU (balade de 19 h à Paris = « 19 h », plus « 18 h »).
+      const wall = sw663 && sw663.realHour && sw663.start
+        ? new Date(sw663.start.getTime() + tzOffsetMs(tz, sw663.start.getTime()))
+        : (post.startDate ? new Date(post.startDate) : null);
       const hasTime = !!(wall && (wall.getUTCHours() !== 0 || wall.getUTCMinutes() !== 0));
       // 30/11/2026 (build 650) — jour local de la demande (startDay) quand il est connu, sinon le jour de l'heure murale.
       const startDay650 = require('../utils/serviceDay650').postDays(post).startDay;

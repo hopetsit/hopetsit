@@ -15,6 +15,7 @@
 const URGENT_TYPES_664 = new Set([
   // quelqu'un attend ma réponse
   'application_new', 'price_offer_2211', 'application_accepted', 'booking_new', 'booking_accepted', 'booking_mutually_accepted',
+  'pre_meet_proposed', 'pre_meet_rescheduled', 'pre_meet_h1', // 668 — rencontre gratuite (pas les relances d'après)
   // l'argent du dossier
   'booking_paid', 'booking_paid_owner', 'payment_failed',
   // le jour J

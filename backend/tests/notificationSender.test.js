@@ -69,7 +69,7 @@ beforeEach(() => {
 });
 
 describe('sendNotification', () => {
-  test('3 canaux, langue du compte (appLocale), lien www, son grenouille par défaut', async () => {
+  test('3 canaux, langue du compte (appLocale), lien www, son HoPetSit par défaut', async () => {
     await sendNotification({
       userId: mockUser._id, role: 'owner', type: 'NEW_MESSAGE',
       data: { conversationId: CONV, senderName: 'Alex', preview: 'Hallo' },
@@ -81,10 +81,10 @@ describe('sendNotification', () => {
     expect(msg.notification.title).not.toMatch(/Nouveau message/); // allemand, pas le repli fr
     expect(msg.data.route).toBe(`/chat/${CONV}`);
     expect(msg.data.notificationId).toBe('64b0000000000000000000aa');
-    expect(msg.data.sound).toBe('frog');
+    expect(msg.data.sound).toBe('default');
     expect(msg.android.priority).toBe('high');
-    expect(msg.android.notification.channelId).toBe('hopetsit_frog_v2');
-    expect(msg.apns.payload.aps.sound).toBe('frog.caf');
+    expect(msg.android.notification.channelId).toBe('hopetsit_default_v2');
+    expect(msg.apns.payload.aps.sound).toBe('chime.caf');
     expect(msg.apns.headers['apns-priority']).toBe('10');
     // v599 (29/09 08 h) — message de chat : AUCUN e-mail immédiat, une attente
     // de 15 min posée pour ce fil ; l'e-mail rendu à l'échéance garde le
@@ -241,7 +241,7 @@ describe('badge chiffré iOS (build ≥ 566 seulement)', () => {
     const without = calls.find((m) => m.apns.payload.aps.badge === undefined);
     expect(withBadge.tokens).toEqual(['ios-566']);
     expect(withBadge.apns.payload.aps.badge).toBe(4);
-    expect(withBadge.apns.payload.aps.sound).toBe('frog.caf');
+    expect(withBadge.apns.payload.aps.sound).toBe('chime.caf');
     expect(without.tokens.sort()).toEqual(['android-566', 'ios-565', 'legacy']);
   });
 

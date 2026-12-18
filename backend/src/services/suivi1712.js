@@ -16,16 +16,16 @@ const REFUND = new Set(['refunded', 'refund']);
 // Calendrier des relances de paiement (copie des réglages de services/paymentReminder2910 et payLater2211,
 // vérifiée par tests/suivi1712.test.js) : réservation ordinaire = 1 h après le choix puis 24 h après la 1re ;
 // « payer plus tard » = à la moitié puis à 44/48 du délai. Pas d'envoi de 21 h à 9 h chez le propriétaire
-// (heure de New York pour un compte en dollars) : la relance part alors au matin, ou juste avant la nuit
+// (son fuseau ; à défaut, New York pour un compte en dollars) : la relance part alors au matin, ou juste avant la nuit
 // si l'échéance tombe avant 9 h. Le balayage passe toutes les 30 min : l'heure affichée est approximative.
 const R1_DELAY = 60 * 60 * 1000;
 const R2_DELAY = 24 * 60 * 60 * 1000;
 const PL_R1 = 0.5;
 const PL_R2 = 44 / 48;
-function nightAt(currency, d) {
-  const tz = String(currency || 'EUR').toUpperCase() === 'USD' ? 'America/New_York' : 'Europe/Paris';
-  const h = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hour12: false, timeZone: tz }).format(d));
-  return h >= 21 || h < 9;
+// 668 — même règle que l'envoi (fuseau du propriétaire, sinon la devise) : une seule fonction, jamais deux copies.
+function nightAt(b, currency, d) {
+  const pr = require('./paymentReminder2910');
+  return pr.isNight(pr.ownerZone668(b.ownerId && typeof b.ownerId === 'object' ? b.ownerId : null, currency), d);
 }
 /** Relances envoyées et prévues d'une réservation à payer. */
 function remindersOf(b, now = Date.now()) {
@@ -46,7 +46,7 @@ function remindersOf(b, now = Date.now()) {
     }
     (times || []).slice(sent.length).forEach((ms, i) => {
       const d = new Date(Math.max(ms, now));
-      planned.push({ slot: 'r' + (sent.length + i + 1), at: d.toISOString(), night: nightAt(cur, d) });
+      planned.push({ slot: 'r' + (sent.length + i + 1), at: d.toISOString(), night: nightAt(b, cur, d) });
     });
   }
   return { sent, planned, max: 2 };

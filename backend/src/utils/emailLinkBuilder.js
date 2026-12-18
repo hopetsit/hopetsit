@@ -72,6 +72,9 @@ const buildAppRoute = (notifType, data = {}) => {
   // 09/12 — « mets à jour l'app » : la PawMap (la fenêtre de mise à jour s'ouvre à l'ouverture de l'app).
   if (t === 'app_update_0912') return '/pawmap';
   if (t === 'app_update_664') return '/notifications'; // 664 — la fenêtre « Nouvelle version » s'ouvre au lancement
+  // 668 — « Es-tu toujours libre ? » : la demande concernée (avant : la simple liste des notifications). Push seulement :
+  // l'e-mail garde ses boutons Oui / Non.
+  if (t === 'still_free_1011') return postPath;
   // Annonces
   if (t === 'new_request_nearby' || t === 'new_request_for_you' || t === 'post_new' ||
       t === 'post_application_eligible' ||

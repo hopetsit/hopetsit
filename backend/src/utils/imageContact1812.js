@@ -28,6 +28,8 @@ function findContacts(text, qr) {
   const found = [];
   if (maskContactInfoInText(String(text || '')).includes(MASK)) found.push('telephone_ou_email');
   if (/(?:^|\s)@[a-z0-9_.]{6,30}\b/i.test(String(text || '')) && !found.length) found.push('reseau_social');
+  // « @nom_prenom » dont le @ est mal lu (« Gnom_prenom ») : indice faible, la photo est retenue, jamais le compte bloqué.
+  if (!found.length && /(?:^|\s)[a-z]{3,}(?:_[a-z]{2,})+(?=\s|$)/i.test(String(text || ''))) found.push('pseudo_probable');
   if (qr && SOCIAL_URL.test(qr)) found.push('qr_reseau_social');
   else if (qr && CONTACT_URL.test(qr)) found.push('qr_contact');
   return found;
@@ -39,6 +41,7 @@ function decide({ text = '', qr = '', senderRole = '' } = {}) {
   const provider = senderRole === 'sitter' || senderRole === 'walker';
   if (!provider) return { action: 'retenir', contacts };
   if (contacts.some((c) => c.startsWith('qr_'))) return { action: 'bloquer', contacts };
+  if (contacts.every((c) => c === 'pseudo_probable')) return { action: 'retenir', contacts };
   if (DOCUMENT.test(text)) return { action: 'retenir', contacts };
   return { action: wordCount(text) >= POSTER_WORDS ? 'bloquer' : 'retenir', contacts };
 }

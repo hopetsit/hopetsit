@@ -308,8 +308,11 @@ const findNearbyWalkers = async (req, res) => {
     const friendIdsForPrivacy = req.user?.id
       ? await mapVisibility.friendIdsOf(req.user.id)
       : new Set();
+    // 18/12 — même règle que les gardiens : comptes bloqués et personnes bloquées entre elles jamais proposés.
+    const { isClosedAccount, blockedPeople } = require('../utils/nearbyHidden1812');
+    const blocked1812 = await blockedPeople(selfIds);
     const walkers = mapVisibility.applyPublicPrivacy(
-      Array.from(byId.values()).filter((w) => !selfIds.has(String(w._id))),
+      Array.from(byId.values()).filter((w) => !selfIds.has(String(w._id)) && !isClosedAccount(w) && !blocked1812.has(String(w._id))),
       { viewerIds: selfIds, friendIds: friendIdsForPrivacy },
     )
       .map((w) => {

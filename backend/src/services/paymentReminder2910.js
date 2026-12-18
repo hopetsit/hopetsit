@@ -7,8 +7,8 @@
  *
  *   · r1 : 1 h après le choix ; r2 : 24 h après r1 ; 2 au maximum, jamais 2 fois le même créneau ;
  *   · arrêt dès que la réservation est payée, annulée, refusée, ou que le service a commencé ;
- *   · jamais la nuit (21 h → 9 h, fuseau du propriétaire : New York pour une réservation en USD,
- *     Paris sinon) ; comptes test et staff exclus ;
+ *   · jamais la nuit (21 h → 9 h, fuseau du propriétaire : sa position, sinon son pays, sinon la devise :
+ *     New York en USD, Paris sinon) ; comptes test et staff exclus ;
  *   · contenu = la notification existante `booking_accepted` (« Réservation acceptée · procède au
  *     paiement », bouton Payer → /bookings/<id>), dans la langue du compte, par les 3 canaux du
  *     notificationSender (e-mail, cloche, téléphone si l'app est installée).
@@ -33,9 +33,18 @@ const plainEmail = (stored) => {
   return typeof e === 'string' ? e.trim().toLowerCase() : '';
 };
 
-/** Heure locale du propriétaire : 21 h → 9 h = nuit. */
-function isNight(currency, now) {
-  const tz = String(currency || 'EUR').toUpperCase() === 'USD' ? 'America/New_York' : 'Europe/Paris';
+/** 668 — fuseau du propriétaire : sa position, sinon son pays, sinon (rien de connu) la devise de la réservation. */
+function ownerZone668(owner, currency) {
+  const o = owner || {};
+  const c = o.location && (Array.isArray(o.location.coordinates) ? o.location.coordinates : [o.location.lng, o.location.lat]);
+  const placed = !!c && Number.isFinite(Number(c[0])) && Number.isFinite(Number(c[1])) && !(Number(c[0]) === 0 && Number(c[1]) === 0) && c[0] != null && c[1] != null;
+  if (!placed && !o.country) return currency;
+  try { return require('./applicationReminder615').ownerTimeZone(null, o) || currency; } catch (_) { return currency; }
+}
+
+/** 21 h → 9 h = nuit, heure locale. `zone` = fuseau (« Asia/Seoul ») ou, à défaut, devise (USD = New York, sinon Paris). */
+function isNight(zone, now) {
+  const tz = String(zone || '').includes('/') ? String(zone) : (String(zone || 'EUR').toUpperCase() === 'USD' ? 'America/New_York' : 'Europe/Paris');
   try {
     const h = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hour12: false, timeZone: tz }).format(now));
     return h >= 21 || h < 9;
@@ -145,17 +154,18 @@ async function runPaymentReminders(opts = {}) {
       // 0412 (B7) — relance « payer plus tard » dont l'heure tombe la nuit, échéance avant 9 h : elle part juste
       // avant le début des heures calmes au lieu de ne jamais partir.
       let early0412 = false;
+      const currency = (b.pricing && b.pricing.currency) || 'EUR';
+      const owner = slot || later ? await Owner.findById(b.ownerId).select('email isStaff location country').lean() : null;
+      const zone = ownerZone668(owner, currency);
       if (!slot && later) {
-        slot = earlySlotBeforeNight0412(later, sentSoFar, now, (b.pricing && b.pricing.currency) || 'EUR');
+        slot = earlySlotBeforeNight0412(later, sentSoFar, now, zone);
         early0412 = !!slot;
       }
       if (!slot) { skip('not_due'); continue; }
-      const owner = await Owner.findById(b.ownerId).select('email isStaff').lean();
       if (!owner) { skip('no_owner'); continue; }
       const oe = plainEmail(owner.email);
       if (owner.isStaff || !oe || TEST_EMAIL_RE.test(oe)) { skip('test'); continue; }
-      const currency = (b.pricing && b.pricing.currency) || 'EUR';
-      if (isNight(currency, now)) { skip('night'); continue; }
+      if (isNight(zone, now)) { skip('night'); continue; }
       const line = { bookingId: String(b._id), slot, amount: b.pricing && b.pricing.totalPrice, currency, ...(early0412 ? { beforeNight0412: true } : {}) };
       if (dryRun) { report.wouldSend.push(line); continue; }
       const ns = require('./notificationSender');
@@ -211,4 +221,4 @@ const startPaymentReminderScheduler = (opts = {}) => {
 };
 const stopPaymentReminderScheduler = () => { if (timer) { clearInterval(timer); timer = null; } };
 
-module.exports = { enabled, dueSlot, isNight, earlySlotBeforeNight0412, deliveredChannels0412, runPaymentReminders, startPaymentReminderScheduler, stopPaymentReminderScheduler, R1_DELAY, R2_DELAY, MAX };
+module.exports = { enabled, dueSlot, isNight, ownerZone668, earlySlotBeforeNight0412, deliveredChannels0412, runPaymentReminders, startPaymentReminderScheduler, stopPaymentReminderScheduler, R1_DELAY, R2_DELAY, MAX };

@@ -36,12 +36,12 @@ const FALLBACK_LOCALE = 'fr';
 // docs de la personne ; catégorie désactivée → PAS de push ni d'e-mail (la
 // notification in-app reste créée) ; son → APNs `aps.sound`, canal Android
 // `hopetsit_<son>` + `data.sound` pour l'affichage au premier plan.
-const NOTIFICATION_SOUNDS = ['default', 'frog', 'bark', 'meow', 'tweet', 'vibrate', 'silent']; // v565 — frog = défaut, tweet = hibou
+const NOTIFICATION_SOUNDS = ['default', 'frog', 'bark', 'meow', 'tweet', 'vibrate', 'silent']; // tweet = hibou
 const NOTIFICATION_CATEGORIES = [
   'messages', 'bookings', 'payments', 'friends', 'pawmap', 'live', 'reviews', 'subscriptions',
 ];
 const defaultNotificationPrefs = () => ({
-  sound: 'frog', // v565 — Daniel : son grenouille par défaut
+  sound: 'default', // 18/12 — Daniel : « Oui, nouveau son » = son HoPetSit par défaut (avant : grenouille)
   categories: Object.fromEntries(NOTIFICATION_CATEGORIES.map((c) => [c, true])),
   // 664 (Daniel, 13/12 : « rajoute la ligne e-mail, oui ou non ») — recevoir AUSSI les notifications par e-mail.
   // Coupé : plus aucun e-mail de notification, de relance ou de conseil ; la cloche et le push restent. Les e-mails de

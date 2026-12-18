@@ -201,8 +201,8 @@ describe('A + C + D + E — l’essai de Daniel rejoué', () => {
     expect(p.notification.body).toMatch(/^Départ dans (30|25|35) min · .+ cherche un promeneur · .+\. Postule maintenant\.$/);
     expect(p.data.route).toBe(`/post/${post._id}`);
     expect(p.data.recipientRole).toBe('walker');
-    expect(p.apns.payload.aps.sound).toBe('frog.caf');
-    expect(p.android.notification.channelId).toBe('hopetsit_frog_v2');
+    expect(p.apns.payload.aps.sound).toBe('chime.caf');
+    expect(p.android.notification.channelId).toBe('hopetsit_default_v2');
   });
 
   test('cloche relue : même gabarit, heure ABSOLUE (jamais « dans 30 min » périmé)', async () => {

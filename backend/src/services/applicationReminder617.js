@@ -13,7 +13,7 @@
  *       16/10) quand ≥ 1 candidat attend : « Ta demande expire dans 2 jours et N
  *       gardien(s) attendent ta réponse : choisis-en un maintenant. » Une fois par
  *       demande. Type `application_new` + applicationId d'un candidat en attente
- *       (comme 615 : l'app ouvre Choisir → Payer). Pas si un rappel 615 (r1/r2) est
+ *       (comme 615 : l'app ouvre Choisir → Payer). 668 : entre 48 h et 24 h avant, ≥ 2 h après le 1er candidat. Pas si un rappel 615 (r1/r2) est
  *       parti il y a moins de 2 h. Texte : gabarit `request_expiry_617`.
  *
  * RÈGLES COMMUNES (testées dans tests/applicationReminder617.test.js) :
@@ -36,6 +36,10 @@ const r615 = require('./applicationReminder615');
 const HOUR = 60 * 60 * 1000;
 const P24_DELAY_MS = 24 * HOUR;
 const X48_LEAD_MS = 48 * HOUR;
+// 668 — le texte dit « dans 2 jours » : envoyé seulement entre 48 h et 24 h avant la fin. Plus tard, le rappel 615
+// (2 h après le 1er candidat, puis 2 h ou 24 h avant) prend le relais. Jamais moins de 2 h après le 1er candidat.
+const X48_MIN_LEFT_MS = 24 * HOUR;
+const X48_AFTER_FIRST_APP_MS = 2 * HOUR;
 const MIN_BEFORE_EXPIRY_MS = 30 * 60 * 1000;
 const GAP_615_MS = 2 * HOUR;
 const MAX_PER_RUN = 300;
@@ -119,13 +123,15 @@ const decideProvider = ({ now, appliedAt, sent = [], tz }) => {
  * @param {Array<{createdAt:Date}>} sent615 rappels 615 déjà partis sur cette demande
  * @returns {{slot:'x48'|null, why:string}}
  */
-const decideOwnerExpiry = ({ now, expiresAt, sent = [], sent615 = [], tz }) => {
+const decideOwnerExpiry = ({ now, expiresAt, sent = [], sent615 = [], firstAppAt = null, tz }) => {
   if (sent.some((r) => r.slot === 'x48')) return { slot: null, why: 'done' };
   if (!expiresAt) return { slot: null, why: 'no_date' };
   const nowMs = now.getTime();
   const expMs = expiresAt.getTime();
   if (expMs - nowMs <= MIN_BEFORE_EXPIRY_MS) return { slot: null, why: 'too_late' };
   if (nowMs < expMs - X48_LEAD_MS) return { slot: null, why: 'not_due' };
+  if (expMs - nowMs < X48_MIN_LEFT_MS) return { slot: null, why: 'too_late' };
+  if (firstAppAt && nowMs - new Date(firstAppAt).getTime() < X48_AFTER_FIRST_APP_MS) return { slot: null, why: 'gap' };
   const recent615 = sent615.some((r) => nowMs - new Date(r.createdAt).getTime() < GAP_615_MS);
   if (recent615) return { slot: null, why: 'gap' };
   if (r615.isNight(tz, nowMs)) return { slot: null, why: 'night' };
@@ -293,7 +299,7 @@ const runOwnerExpiryReminders = async ({ now, send, report }) => {
         Reminder.find({ postId, slot: 'x48' }).select('slot').lean(),
         Reminder615.find({ postId }).select('slot createdAt').lean(),
       ]);
-      const d = decideOwnerExpiry({ now, expiresAt: expiryInstant(post, tz), sent, sent615, tz });
+      const d = decideOwnerExpiry({ now, expiresAt: expiryInstant(post, tz), sent, sent615, firstAppAt: valid[0].createdAt, tz });
       if (!d.slot) { skip(d.why); continue; }
       const latest = valid[valid.length - 1];
       // eslint-disable-next-line no-await-in-loop

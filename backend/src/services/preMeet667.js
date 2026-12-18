@@ -100,10 +100,13 @@ async function realParties(parties, context) {
   return { ownerId: String(d.ownerId), providerId: String(d.sitterId || d.walkerId), providerRole: d.sitterId ? 'sitter' : 'walker' };
 }
 
+/** L'un des deux a-t-il bloqué l'autre (n'importe lequel de leurs profils) ? */
+async function isBlocked(parties) {
+  const A = [...(await identity599.identityIds(String(parties.ownerId)))]; const B = [...(await identity599.identityIds(String(parties.providerId)))];
+  return !!(await require('../models/Block').exists({ $or: [{ blockerId: { $in: A }, blockedId: { $in: B } }, { blockerId: { $in: B }, blockedId: { $in: A } }] }));
+}
 async function assertAllowed({ parties, context, side }) {
-  const Block = require('../models/Block');
-  const A = [...(await identity599.identityIds(parties.ownerId))]; const B = [...(await identity599.identityIds(parties.providerId))];
-  if (await Block.exists({ $or: [{ blockerId: { $in: A }, blockedId: { $in: B } }, { blockerId: { $in: B }, blockedId: { $in: A } }] })) {
+  if (await isBlocked(parties)) {
     fail(403, 'MEET_BLOCKED', 'You can no longer contact this person.');
   }
   if (context && ['booking_paid', 'booking_done'].includes(context.state)) fail(409, 'MEET_ALREADY_BOOKED', 'This booking is already paid.');
@@ -354,6 +357,7 @@ async function stopReason(m, now) {
   // Une seule réponse négative, d'un côté ou de l'autre, arrête les relances (jamais « le courant est bien passé ? »).
   const no = [m.outcomes && m.outcomes.owner, m.outcomes && m.outcomes.provider, m.outcome].find((o) => ['postponed', 'not_happened', 'stop'].includes(o));
   if (no) return no;
+  if (await isBlocked(m)) return 'blocked'; // 668
   const Booking = require('../models/Booking');
   const A = [...(await identity599.identityIds(String(m.ownerId)))]; const B = [...(await identity599.identityIds(String(m.providerId)))];
   if (await Booking.exists({ ownerId: { $in: A }, $or: [{ sitterId: { $in: B } }, { walkerId: { $in: B } }], createdAt: { $gte: new Date(m.createdAt - 30 * DAY) }, paymentStatus: 'paid' })) return 'paid';
@@ -371,12 +375,17 @@ async function stopReason(m, now) {
 const isQuiet = (now, tz) => {
   try { const h = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hour12: false, timeZone: tz }).format(now)) % 24; return h >= 22 || h < 8; } catch (_) { return false; }
 };
+const sameLocalDay = (a, b, tz) => {
+  if (!tz) return false;
+  try { const f = new Intl.DateTimeFormat('en-CA', { timeZone: tz }); return f.format(a) === f.format(b); } catch (_) { return false; }
+};
 /** Le rappel dû maintenant pour cette rencontre ('' = aucun). Pure. Un seul à la fois, jamais de rattrapage en rafale. */
 function dueStep(m, now) {
   const t = now.getTime(); const start = new Date(m.startAt).getTime(); const end = start + (m.durationMin || 30) * MIN; const r = m.reminders || {};
   if (m.status === 'ACCEPTED' && t < start) {
     if (!r.h1 && t >= start - HOUR) return 'h1';
-    if (!r.h24 && !r.h1 && t >= start - DAY && t < start - 2 * HOUR) return 'h24';
+    // 668 — le texte dit « Demain » : jamais le jour même (rencontre à 22 h 30, rappel retenu la nuit jusqu'à 8 h).
+    if (!r.h24 && !r.h1 && t >= start - DAY && t < start - 2 * HOUR && !sameLocalDay(t, start, m.tz)) return 'h24';
     return '';
   }
   if (t < end) return '';
@@ -409,6 +418,8 @@ async function tick(now = new Date()) {
       // Réservé AVANT l'envoi : deux serveurs ne peuvent pas envoyer le même rappel.
       const mineNow = await PreMeet.findOneAndUpdate({ _id: m._id, status: m.status, [`reminders.${step}`]: null }, { $set: { [`reminders.${step}`]: now, ...(step === 'a48' ? { active: false } : {}) } }, { returnDocument: 'after' });
       if (!mineNow) continue;
+      // 668 — l'un a bloqué l'autre : rappel consommé sans bruit (il ne repart pas en retard si le blocage est levé).
+      if (!after && await isBlocked(m)) { rep.stopped += 1; continue; }
       if (!after) { await notify(m, 'owner', `pre_meet_${step}`); await notify(m, 'provider', `pre_meet_${step}`); }
       else {
         await notify(m, 'owner', 'pre_meet_after_owner');
