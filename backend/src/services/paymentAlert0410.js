@@ -399,6 +399,8 @@ function alertBookingPaid(booking, extra = {}) {
         ['Commission HoPetSit', money(pricing.commission, currency)],
         ['Pour le prestataire', money(pricing.netPayout, currency)],
       ];
+      const extra667 = require('../utils/directPrice667').extraPetsView(pricing); // 667 — supplément par animal
+      if (extra667) rows.push([`Dont animal supplémentaire × ${extra667.count}`, money(extra667.total, currency)]);
       if (charged !== null && num(pricing.totalPrice) !== null && Math.abs(charged - pricing.totalPrice) > 0.009) {
         rows.push(['Prix de la réservation', `${money(pricing.totalPrice, currency)} (remise appliquée)`]);
       }

@@ -177,7 +177,7 @@ describe('1. candidature stale + le gardien ajoute son tarif → recalcul + 2 no
     const ns = await bell(S.sohane._id);
     expect(ns).toHaveLength(2);
     expect(ns[0].title).toBe('Your rate is saved');
-    expect(ns.map((x) => x.body).sort()).toEqual(['Your application (Home visit) was recalculated: €15.00 per visit', 'Your application (Home visit) was recalculated: €54.00'].sort());
+    expect(ns.map((x) => x.body).sort()).toEqual(['Your application (Home visit) was recalculated: €15.00 per visit', 'Your application (Home visit) was recalculated: €45.00'].sort()); // 667 : son net, pas les 54 € du propriétaire
     // la CLOCHE (GET /notifications/my re-rend le texte à la lecture) montre le bon gabarit, pas « Tes dates sont posées »
     const cl = await request(app).get('/notifications/my?limit=10').set(hdr(S.owner._id, 'owner'));
     expect(cl.status).toBe(200);
@@ -283,7 +283,7 @@ describe('5. promeneur : PUT /walkers/me/rates recalcule sa candidature « tarif
     expect(no[0].data).toMatchObject({ postId: S.postW.id, applicationId: String(S.appWalker), serviceKey: 'dog_walking' });
     const nw = await bell(S.walker._id);
     expect(nw).toHaveLength(1);
-    expect(nw[0].body).toMatch(/14,40.€/);
+    expect(nw[0].body).toMatch(/12,00.€/); // 667 : ce que le promeneur touche (14,40 € = total du propriétaire)
     // second PUT identique → rien
     const w2 = await request(app).put('/walkers/me/rates').set(hdr(S.walker._id, 'walker')).send({ walkRates: [{ durationMinutes: 30, basePrice: 12, currency: 'EUR' }] });
     expect(w2.status).toBe(200);

@@ -93,6 +93,7 @@ async function startServer() {
     // 618 (SAM, 17/10) — Daniel : la devise suit le pays (79 comptes sans pays, devises alignées). UNE fois, non bloquant.
     await require('./scripts/fixCountryCurrency618').runFixCountryCurrency618(mongoose.connection.db, logger);
     await require('./scripts/fixCountryCurrency618').runFixNewYork618b(mongoose.connection.db, logger);
+    await require('./scripts/fixCountryCurrency618').runFixUsEuro1712(mongoose.connection.db, logger);
     // 640 (BOB, 10/11, accord de Daniel) — position posée UNE fois sur la demande de São Paulo publiée sans position. Non bloquant, coupe-circuit FIX_REQUEST_COORDS_640=off.
     await require('./scripts/fixRequestCoords640').runFixRequestCoords640(mongoose.connection.db, logger);
     // v404 — charge les mots interdits admin (BannedWord) dans le service de
@@ -201,6 +202,8 @@ async function startServer() {
     require('./services/boostSync2910').startBoostSyncScheduler();
     // 2910 (BOB, Daniel « qu'ils paient ») — relance de paiement : réservation choisie mais non payée → r1 +1 h, r2 +24 h. PAYMENT_REMINDER_2910=off pour couper.
     require('./services/paymentReminder2910').startPaymentReminderScheduler();
+    // 667 — rappels de la rencontre gratuite (−24 h, −1 h, +30 min, +24 h, +48 h). Muet tant que PRE_MEET_667 n'est pas « on ».
+    require('./services/preMeet667').startPreMeetScheduler();
     // 1011 (BOB, constat ZOE) — les autres candidats restent en attente jusqu'au paiement, puis sont prévenus. SIBLINGS_KEEP_1011=off pour revenir à l'ancien comportement.
     require('./services/siblings1011').startSiblingsScheduler();
     // 2211 — « Réserver, payer plus tard » : réservation choisie sans carte, libérée si elle n'est pas payée à l'échéance (48 h). PAY_LATER_2211=off refuse l'option ; le balayage continue pour celles déjà faites.

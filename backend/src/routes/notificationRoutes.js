@@ -44,7 +44,7 @@ const TEST_SAMPLE_DATA = {
   code: '1234', count: '1',
   // v566 — audit : variables de gabarit qui manquaient (textes troués pendant le test).
   comment: 'Super prestation, merci !', photoCount: '3', mood: '😊', avgRating: '4,9',
-  autoConfirmHours: '2', bookingId: 'TEST',
+  autoConfirmHours: '48', bookingId: 'TEST',
 };
 const _testFireHits = new Map();
 router.post('/test-fire', requireAuth, async (req, res) => {

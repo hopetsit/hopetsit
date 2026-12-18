@@ -12,7 +12,7 @@ const { identityGroup, selfIdSet } = require('../utils/identityGroup');
 const { isValidWalkDuration } = require('../utils/walkDuration');
 const { resolveServiceLocation, placeChosen667 } = require('../utils/serviceLocation587');
 // v587 (budget, option A de Daniel) — « Mon budget » facultatif.
-const { resolveBudget, publicBudget } = require('../utils/postBudget587');
+const { resolveBudget667, publicBudget } = require('../utils/postBudget587');
 const { resolveExtras, publicExtras } = require('../utils/postExtras1011');
 const { resolveTargetProvider } = require('../utils/targetProvider2809');
 
@@ -695,9 +695,11 @@ const createPost = async (req, res) => {
     }));
     postPayload.placeChosen667 = placeChosen667({ serviceTypes: normalizedServices, serviceLocation, houseSittingVenue, placeChosen: req.body?.placeChosen });
     // v587 — budget facultatif (devise du propriétaire par défaut).
-    Object.assign(postPayload, resolveBudget(req.body, owner && owner.currency));
+    // 667 — devise du budget = pays de la garde (règle unique) ; un montant dans une autre devise reste indicatif.
+    const budget667 = resolveBudget667(req.body, { owner, place: postPayload.location });
+    Object.assign(postPayload, budget667.fields);
     // 661 — « Prix de la prestation » confirmé par le propriétaire : il fera foi pour les candidatures.
-    Object.assign(postPayload, require('../utils/ownerPrice661').resolveFlag(req.body, postPayload.budget));
+    Object.assign(postPayload, require('../utils/ownerPrice661').resolveFlag(req.body, budget667.fixable ? postPayload.budget : 0));
     // 1011 — heures et « sans voiture », facultatifs. 30/11/2026 (build 650) — + startDay / endDay, validés contre
     // les dates déjà posées sur postPayload.
     Object.assign(postPayload, resolveExtras(req.body, postPayload));
@@ -2287,8 +2289,9 @@ const createPostWithMedia = async (req, res) => {
       }));
       postPayload.placeChosen667 = placeChosen667({ serviceTypes: normalizedServices, serviceLocation, houseSittingVenue, placeChosen: req.body?.placeChosen });
       // v587 — budget facultatif, aussi avec photo.
-      Object.assign(postPayload, resolveBudget(req.body, owner && owner.currency));
-      Object.assign(postPayload, require('../utils/ownerPrice661').resolveFlag(req.body, postPayload.budget)); // 661
+      const budget667 = resolveBudget667(req.body, { owner, place: postPayload.location }); // 667 — règle de devise unique
+      Object.assign(postPayload, budget667.fields);
+      Object.assign(postPayload, require('../utils/ownerPrice661').resolveFlag(req.body, budget667.fixable ? postPayload.budget : 0)); // 661
       // 1011 — heures et « sans voiture », aussi avec photo (650 : + startDay / endDay).
       Object.assign(postPayload, resolveExtras(req.body, postPayload));
       // 28/09 (NEO) — prestataire ciblé (chaîne JSON en multipart).
@@ -2419,6 +2422,11 @@ const updatePost = async (req, res) => {
 
     // 29/09/2026 (600) — l'app envoie animalCount / animalTypes aussi en
     // modification (demande sans fiche animal) : mêmes règles qu'à la création.
+    // 667 — nombre d'animaux AVANT : s'il change vraiment, chaque candidat est prévenu (comme pour les dates).
+    // 18/12 (essai iPhone) — nombre inconnu (0, anciennes demandes) : animaux liés à la demande, sinon 1 : ce que
+    // l'app affiche au départ du compteur. Sans cela, passer de « 1 » à 3 ne prévenait personne.
+    const linked667 = Array.isArray(post.petIds) && post.petIds.length ? post.petIds.length : (post.petId ? 1 : 0);
+    const animalsBefore667 = Number(post.animalCount) > 0 ? Number(post.animalCount) : Math.max(linked667, 1);
     applyAnimalFields(post, req.body?.animalCount, req.body?.animalTypes);
 
     if (typeof body === 'string') {
@@ -2550,15 +2558,22 @@ const updatePost = async (req, res) => {
     }
 
     // v587 — budget : envoyé = modifié (vide = effacé), absent = inchangé.
+    let fixable667 = true;
     {
-      const b = resolveBudget(req.body, post.budgetCurrency || undefined);
+      // 667 — même règle qu'à la création ; sans devise envoyée, celle déjà écrite sur la demande est gardée.
+      const body667 = { ...(req.body || {}) };
+      if (!body667.budgetCurrency && post.budgetCurrency) body667.budgetCurrency = post.budgetCurrency;
+      const owner667 = 'budget' in body667 ? await Owner.findById(ownerId).select('currency country countryCode location').lean() : null;
+      const r667 = resolveBudget667(body667, { owner: owner667, place: post.location });
+      const b = r667.fields;
+      fixable667 = r667.fixable;
       if ('budget' in b) {
         post.budget = b.budget;
         post.budgetCurrency = b.budgetCurrency;
         if (!(Number(b.budget) > 0)) post.ownerPriceFixed661 = false; // 661 — plus de prix : plus de prix fixé
       }
     }
-    Object.assign(post, require('../utils/ownerPrice661').resolveFlag(req.body, post.budget)); // 661 — envoyé = modifié
+    Object.assign(post, require('../utils/ownerPrice661').resolveFlag(req.body, fixable667 ? post.budget : 0)); // 661 — envoyé = modifié
     // 1011 — heures et « sans voiture » : envoyé = modifié, absent = inchangé.
     // 30/11/2026 (build 650) — + startDay / endDay, validés contre les dates (nouvelles ou gardées) de la demande.
     Object.assign(post, resolveExtras(req.body, post));
@@ -2590,6 +2605,23 @@ const updatePost = async (req, res) => {
       }
     }
 
+    // 667 — candidat déjà choisi et paiement EN COURS : on ne change ni dates ni service sous ses pieds (409, rien d'écrit).
+    const dates667 = require('../services/datesChanged667');
+    const moved667 = datesKey1612(post) !== datesBefore1612
+      || require('../services/applicationRepricing620').serviceFingerprint(post) !== serviceBefore620b;
+    // 667 — « 2 jours partout » : le propriétaire change lui-même ses dates → règle des jours d'aujourd'hui, et on le dit.
+    // Une correction faite par l'admin garde le compte de la demande.
+    const days667 = require('../utils/dayRule667');
+    const ruleBefore667 = days667.ruleOf(post);
+    if (datesKey1612(post) !== datesBefore1612 && req.adminFix1612 !== true && days667.active()) post.dayRuleAt667 = new Date();
+    const engine667 = require('../utils/pricingEngine620');
+    const newRule667 = ruleBefore667 !== days667.ruleOf(post) && !wasTbd620 && engine667.effectiveDateMode(post) !== 'tbd'
+      && engine667.isStay(engine667.mainService(post)) ? qty1612(post) : null;
+    if (moved667) {
+      const pre667 = await dates667.preflight(post._id);
+      if (!pre667.ok) return res.status(pre667.status).json(pre667.body);
+    }
+
     await post.save();
     // 620 — la demande vient de recevoir ses dates (tbd → exact | approx) : les
     // candidatures en attente passent de « tarif unitaire » à « prix réel » et le
@@ -2599,8 +2631,9 @@ const updatePost = async (req, res) => {
     // 2211 — « Proposer mon prix » : si les dates, le service ou les visites ont changé, toute
     // proposition en attente et tout prix négocié de cette demande sont annulés (le prix redevient
     // celui du moteur). Une modification qui ne touche ni dates ni service ne change rien. Jamais bloquant.
+    let dropped667 = []; // 667 — accords de prix tombés avec les anciennes dates : dit au prestataire et au propriétaire
     try {
-      await require('../services/priceOffer2211').onRequestChanged(post);
+      dropped667 = (await require('../services/priceOffer2211').onRequestChanged(post)).cancelled || [];
     } catch (e) {
       logger.warn(`[updatePost] proposition de prix 2211 : ${e && e.message ? e.message : e}`);
     }
@@ -2617,11 +2650,32 @@ const updatePost = async (req, res) => {
         repriced620 = await svc.repriceApplicationsForPost(post, {
           onlyIndicative: !wasTbd620 && !datesChanged1612,
           // Le propriétaire est prévenu quand les prix changent, pas pour une heure décalée ; jamais pour une correction de l'admin.
-          notify: req.adminFix1612 !== true && (!datesChanged1612 || wasTbd620 || qty1612(post) !== qtyBefore1612),
+          notify: req.adminFix1612 !== true && newRule667 === null && (!datesChanged1612 || wasTbd620 || qty1612(post) !== qtyBefore1612),
         });
       }
     } catch (e) {
       logger.warn(`[updatePost] recalcul 620 : ${e && e.message ? e.message : e}`);
+    }
+    // 667 — le candidat CHOISI mais pas encore payé suit aussi : même prix sur la candidature, la réservation et le
+    // paiement. Puis chaque prestataire concerné est prévenu des nouvelles dates (jamais pour une correction de l'admin).
+    const chosen667 = moved667 ? await dates667.repriceChosen(post) : null;
+    // 667 — nombre d'animaux changé : dit dans le MÊME message que les dates si elles changent aussi, sinon seul.
+    // Le prix des candidats ne bouge pas ; jamais pour une correction de l'admin.
+    const animalsAfter667 = Number(post.animalCount) || 0;
+    const animals667 = animalsBefore667 > 0 && animalsAfter667 > 0 && animalsAfter667 !== animalsBefore667
+      ? { before: animalsBefore667, after: animalsAfter667 } : null;
+    let animalsTold667 = false;
+    if (moved667 && req.adminFix1612 !== true && datesKey1612(post) !== datesBefore1612 && !serviceChanged620b && datesBefore1612 !== '0|0') {
+      animalsTold667 = !!animals667;
+      const ids667 = [...((repriced620 && repriced620.repriced) || []), ...(chosen667 && chosen667.state === 'ok' ? [chosen667.applicationId] : [])];
+      const droppedIds = [...dropped667, ...(chosen667 && chosen667.negotiationDropped ? [chosen667.applicationId] : [])];
+      dates667.tellProviders(post.toObject(), { applicationIds: ids667, droppedIds, newDays: newRule667, animals: animals667 }).catch(() => {});
+      if (newRule667 !== null && ids667.length) dates667.tellOwnerNewRule(post.toObject(), { days: newRule667, applicationId: ids667[0] }).catch(() => {});
+    }
+    if (animals667 && !animalsTold667 && req.adminFix1612 !== true) {
+      dates667.openApplicationIds(post._id)
+        .then((ids) => dates667.tellProviders(post.toObject(), { applicationIds: ids, animals: animals667, datesChanged: false }))
+        .catch((e) => logger.warn(`[updatePost] nombre d'animaux 667 : ${e && e.message ? e.message : e}`));
     }
     await post.populate('ownerId');
 
@@ -2629,6 +2683,11 @@ const updatePost = async (req, res) => {
       message: 'Post updated successfully.',
       post: sanitizePost(post, { exact: true, self: true }),
       ...(repriced620 && repriced620.repriced.length ? { repricedApplications: repriced620.repriced.length } : {}),
+      // 667 — candidat déjà choisi : ancien et nouveau total, à montrer avant de payer ; accords de prix tombés.
+      ...(chosen667 ? { chosenRepriced667: { applicationId: chosen667.applicationId, bookingId: chosen667.bookingId, before: chosen667.before, after: chosen667.after, released: chosen667.released, updated: chosen667.state === 'ok' } } : {}),
+      // 667 — demande d'avant la règle des 24 h, dates changées : le nouveau compte, en une phrase prête à afficher.
+      ...(newRule667 !== null ? { dayRuleChanged667: { days: newRule667, message: dates667.ruleSentence(dates667.ownerLang(post.ownerId), newRule667) } } : {}),
+      ...(dropped667.length || (chosen667 && chosen667.negotiationDropped) ? { negotiationsCancelled667: dropped667.length + (chosen667 && chosen667.negotiationDropped ? 1 : 0) } : {}),
       ...(serviceChanged620b ? { serviceChanged: { repriced: serviceChanged620b.repriced.length, stale: serviceChanged620b.stale.length, aligned: serviceChanged620b.aligned.length } } : {}),
     });
   } catch (error) {

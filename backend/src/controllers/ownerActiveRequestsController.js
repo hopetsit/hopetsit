@@ -167,7 +167,8 @@ const getOwnerActiveRequests = async (req, res) => {
         ...(rd655 ? { distanceKm655: rd655(p) } : {}),
         // v587 — budget saisi par le propriétaire (0 / '' sans budget).
         ...require('../utils/postBudget587').publicBudget(p, owner?.currency),
-        currency: String(owner?.currency || 'EUR'),
+        // 667 — devise de CETTE garde (pays du lieu), sinon celle du compte ; jamais l'EUR par défaut.
+        currency: require('../utils/serviceCurrency667').currencyOfPlace(p.location) || require('../utils/serviceCurrency667').currencyOfProfile(owner),
         petIds: ids,
         // 655 (06/12, « l'animal est essentiel dans l'annonce ») — `id`, `name`, `category` inchangés (app 654) ; la fiche
         // complète s'AJOUTE (utils/petCard655 : textes libres nettoyés, le lecteur n'est jamais le propriétaire ici).

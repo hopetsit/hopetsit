@@ -159,7 +159,7 @@ describe('A. demande DATÉE : garde à domicile (3 jours) → visites à domicil
     expect(nh[0].data).toMatchObject({ postId: S.post.id, applicationId: String(S.appHanene), serviceChanged: '1', serviceKey: 'home_visit' });
     expect(nh[0].title).toBe('La demande a changé de service');
     expect(nh[0].body).toContain('Visite à domicile');
-    expect(nh[0].body).toMatch(/43,20.€/);
+    expect(nh[0].body).toMatch(/36,00.€/); // 667 : ce que la gardienne TOUCHE (43,20 € = total payé par le propriétaire)
     const ns = await bell(S.sohane._id, 'application_service_changed');
     expect(ns.length).toBe(1);
     expect(ns[0].title).toBe('The request changed service');

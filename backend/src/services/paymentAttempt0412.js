@@ -50,7 +50,8 @@ const record = async (entry = {}) => {
         }
       } catch (_) { /* la ligne part sans montant */ }
     }
-    return await Model.create({
+    const at = entry.at ? new Date(entry.at) : null;
+    const line = {
       step,
       code: clip(entry.code || 'UNKNOWN', 80) || 'UNKNOWN',
       httpStatus: num(entry.httpStatus),
@@ -62,8 +63,17 @@ const record = async (entry = {}) => {
       currency: clip(currency, 8).toUpperCase(),
       amount: num(amount),
       channel: ['web', 'ios', 'android'].includes(entry.channel) ? entry.channel : '',
-    });
+      ...(at && !Number.isNaN(at.getTime()) ? { createdAt: at } : {}),
+    };
+    // 667 — essai de carte identifié : une seule ligne, quel que soit le chemin par lequel on l'apprend.
+    const attemptId = clip(entry.attemptId, 80);
+    if (attemptId) {
+      const w = await Model.updateOne({ attemptId }, { $setOnInsert: { createdAt: new Date(), ...line, attemptId } }, { upsert: true });
+      return w && w.upsertedCount ? { ...line, attemptId } : null;
+    }
+    return await Model.create(line);
   } catch (e) {
+    if (e && e.code === 11000) return null; // 667 — déjà écrit par un appel simultané
     logger.warn(`[paymentAttempt0412] ligne non écrite : ${e?.message || e}`);
     return null;
   }
@@ -137,6 +147,7 @@ const adminSummary = async ({ days = 30, limit = 100 } = {}) => {
       applicationId: r.applicationId ? String(r.applicationId) : null,
       ownerId: r.ownerId ? String(r.ownerId) : null,
       paymentIntentId: r.paymentIntentId || null,
+      attemptId: r.attemptId || null, // 667 — essai de carte refusé
       currency: r.currency || null, amount: r.amount, channel: r.channel || null,
     })),
   };

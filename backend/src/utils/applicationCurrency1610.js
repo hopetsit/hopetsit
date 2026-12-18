@@ -41,17 +41,15 @@ function currencyOf(doc) {
 // géocodée). Déduction dans la zone euro ou inconnue → EUR (même résultat).
 // Mesuré en prod : 51 gardiens en EUR sans pays ; Nieheem (New York) = EUR,
 // pays vide, indicatif +1 → USD.
-const EURO_COUNTRIES = new Set(['AT', 'BE', 'CY', 'DE', 'EE', 'ES', 'FI', 'FR', 'GR', 'HR', 'IE', 'IT', 'LT', 'LU', 'LV', 'MC', 'MT', 'NL', 'PT', 'SI', 'SK', 'AD', 'SM', 'VA', 'ME', 'XK', 'BG']);
-const COUNTRY_CURRENCY = { US: 'USD', PR: 'USD', GB: 'GBP', UK: 'GBP', CH: 'CHF', LI: 'CHF', KR: 'KRW', JP: 'JPY' };
+// 667 — les tables pays → devise et position → devise vivent à UN seul endroit : utils/serviceCurrency667.
 const PHONE_CURRENCY = { '+1': 'USD', '+44': 'GBP', '+41': 'CHF', '+82': 'KRW', '+81': 'JPY' };
 const EURO_PHONES = new Set(['+33', '+49', '+34', '+39', '+351', '+32', '+31', '+43', '+353', '+358', '+30', '+352', '+370', '+371', '+372', '+386', '+421', '+385', '+356', '+357', '+377']);
-const TZ_CURRENCY = { 'America/New_York': 'USD', 'America/Chicago': 'USD', 'America/Denver': 'USD', 'America/Los_Angeles': 'USD', 'Europe/London': 'GBP', 'Europe/Paris': 'EUR', 'Europe/Athens': 'EUR' };
 
 function currencyFromCountry(doc) {
   const iso = String((doc && doc.country) || '').trim().toUpperCase();
   if (iso) {
-    if (COUNTRY_CURRENCY[iso]) return COUNTRY_CURRENCY[iso];
-    if (EURO_COUNTRIES.has(iso)) return 'EUR';
+    const c = require('./serviceCurrency667').currencyOfCountry(iso);
+    if (c) return c;
   }
   const phone = String((doc && doc.countryCode) || '').trim().replace(/\s+/g, '');
   if (phone) {
@@ -61,10 +59,8 @@ function currencyFromCountry(doc) {
   return null;
 }
 function currencyFromCoords(lat, lng) {
-  try {
-    const tz = require('../services/plushService607').timeZoneFor(lat, lng);
-    return (tz && TZ_CURRENCY[tz]) || null;
-  } catch (_) { return null; }
+  // 667 — table mondiale des fuseaux : avant, quatre rectangles (Lisbonne et Dublin → livres, Genève → euros, Toronto → dollars).
+  try { return require('./serviceCurrency667').currencyOfPoint(lat, lng); } catch (_) { return null; }
 }
 
 /**

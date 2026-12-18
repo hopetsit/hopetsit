@@ -1256,11 +1256,11 @@ const switchRole = async (req, res) => {
       newUserData.reviewsCount = 0;
       newUserData.feedback = [];
       newUserData.servicePricing = {
-        homeVisit: { basePrice: null, currency: DEFAULT_CURRENCY },
-        dogWalking30: { basePrice: null, currency: DEFAULT_CURRENCY },
-        dogWalking60: { basePrice: null, currency: DEFAULT_CURRENCY },
-        overnightStay: { basePrice: null, currency: DEFAULT_CURRENCY },
-        longStay: { basePrice: null, currency: DEFAULT_CURRENCY },
+        homeVisit: { basePrice: null, currency: newUserData.currency || DEFAULT_CURRENCY },
+        dogWalking30: { basePrice: null, currency: newUserData.currency || DEFAULT_CURRENCY },
+        dogWalking60: { basePrice: null, currency: newUserData.currency || DEFAULT_CURRENCY },
+        overnightStay: { basePrice: null, currency: newUserData.currency || DEFAULT_CURRENCY },
+        longStay: { basePrice: null, currency: newUserData.currency || DEFAULT_CURRENCY },
       };
       newUserData.stripeConnectAccountId = null;
       newUserData.stripeConnectAccountStatus = 'not_connected';

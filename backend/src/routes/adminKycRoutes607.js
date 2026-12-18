@@ -33,7 +33,7 @@ const plainEmail = (stored) => {
 };
 
 const FIELDS = 'name email city location.city coverageCity kycStatus kycPaidAt kycVerifiedAt '
-  + 'kycApplicantId kycPaymentIntentId identityVerification.status identityVerification.reviewedAt';
+  + 'kycApplicantId kycPaymentIntentId kycPaidAmount kycPaidCurrency identityVerification.status identityVerification.reviewedAt';
 
 router.get('/', requireAdmin, async (req, res) => {
   try {
@@ -58,6 +58,7 @@ router.get('/', requireAdmin, async (req, res) => {
       Owner.find(filter).select(FIELDS).lean(),
       Owner.find({}).select('email').lean(), Sitter.find({}).select('email').lean(), Walker.find({}).select('email').lean(),
     ]);
+    await require('../utils/kycAmount667').preload([...sitters, ...walkers]); // 667 — montants des anciens paiements, relus
     const now = new Date();
     const keyOf = (d) => String(plainEmail(d.email) || '').trim().toLowerCase() || `id:${d._id}`;
     const isInternal = (d) => isInternalEmail(plainEmail(d.email));

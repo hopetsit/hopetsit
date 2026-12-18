@@ -25,7 +25,7 @@ const path = require('path');
 /** Premier build de l'app qui affiche la case du mandat. */
 const BILLING_MANDATE_MIN_BUILD = 616;
 
-const FALLBACK_TERMS_VERSION = '2.4';
+const FALLBACK_TERMS_VERSION = '2.5'; // 667 — à tenir égal à `termsVersion` de l'app (test termsVersion667)
 const TERMS_DART = path.resolve(__dirname, '../../../frontend/lib/data/static/terms_of_service.dart');
 
 function readTermsVersionFromCode() {

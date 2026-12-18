@@ -284,7 +284,7 @@ const openEstimate620 = async ({ req, body, post, serviceType, unit, duration, c
   let me = null;
   if (/^[0-9a-fA-F]{24}$/.test(uid)) {
     const Model = role === 'walker' ? require('../models/Walker') : role === 'sitter' ? require('../models/Sitter') : require('../models/Owner');
-    try { me = await Model.findById(uid).select('email currency city location').lean(); } catch (_) { me = null; }
+    try { me = await Model.findById(uid).select('email currency country countryCode city location').lean(); } catch (_) { me = null; }
   }
   const loc = (post && post.location) || (body.location && typeof body.location === 'object' ? body.location : null)
     || ((body.lat != null || body.lng != null || body.city) ? { lat: body.lat, lng: body.lng, city: body.city } : null);
@@ -294,7 +294,10 @@ const openEstimate620 = async ({ req, body, post, serviceType, unit, duration, c
     center = fromRate620.centerOf(me.location);
     city = String(me.city || (me.location && me.location.city) || '').trim();
   }
-  const cur = normalizeCurrency(currency || (me && me.currency) || 'EUR');
+  // 667 — devise de l'estimation = celle du paiement : pays de la garde, sinon devise demandée, sinon celle du compte
+  // (jamais l'EUR par défaut d'un compte Google / Apple).
+  const rule667 = require('../utils/serviceCurrency667');
+  const cur = normalizeCurrency(rule667.currencyOfPlace(loc) || currency || (me && rule667.currencyOfProfile(me)) || DEFAULT_CURRENCY);
   const ownerIsTest = !!(me && require('../utils/testAccount2809').isTestAccountEmail(me.email));
   const selfIds = new Set(uid ? [uid] : []);
   try {
@@ -308,8 +311,9 @@ const openEstimate620 = async ({ req, body, post, serviceType, unit, duration, c
   const mode = engine.effectiveDateMode(post || {});
   const outUnit = unit || q.unit;
   const quantity = mode === 'tbd' ? null : q.quantity;
+  // 667 — « à partir de » : même formule que le prix payé (frais arrondis au centime, à l'unité pour le won et le yen).
   const ownerTotalFrom = market.fromRate && quantity
-    ? engine.round2(engine.round2(market.fromRate * quantity) * (1 + commissionRate))
+    ? require('../utils/pricing').calculateTotalWithAddOns(engine.round2(market.fromRate * quantity), [], cur, commissionRate).totalPrice
     : null;
   return {
     serviceType,
@@ -341,10 +345,20 @@ const estimatePricing620 = async (req, res) => {
     let post = body.post && typeof body.post === 'object' ? body.post : null;
     if (!post && typeof body.postId === 'string' && /^[0-9a-fA-F]{24}$/.test(body.postId)) {
       post = await require('../models/Post').findById(body.postId)
-        .select('dateMode startDate endDate startDay endDay dayOnly visitsPerDay houseSittingVenue serviceLocation serviceTypes walkDurationMinutes location budget budgetCurrency ownerPriceFixed661').lean(); // 650 : + jours locaux ; 661 : + prix fixé
+        .select(`${require('../utils/dayRule667').POST_FIELDS} visitsPerDay houseSittingVenue serviceLocation serviceTypes walkDurationMinutes budget budgetCurrency ownerPriceFixed661`).lean(); // 650 : + jours locaux ; 661 : + prix fixé ; 667 : + règle des jours
       if (!post) return res.status(404).json({ error: 'Post not found.' });
     }
     post = post || {};
+    // 667 — brouillon sans position (estimation avant publication) : l'heure du lieu est celle du profil de l'appelant.
+    const rule667 = require('../utils/dayRule667');
+    if (!post._id && rule667.active() && !rule667.zoneOf(post.location) && req.user && /^[0-9a-fA-F]{24}$/.test(String(req.user.id || ''))) {
+      try {
+        const Me667 = req.user.role === 'walker' ? require('../models/Walker') : req.user.role === 'sitter' ? require('../models/Sitter') : require('../models/Owner');
+        const me667 = await Me667.findById(req.user.id).select('location country').lean();
+        const tz667 = me667 && rule667.zoneOf(me667.location, me667.country);
+        if (tz667) post = { ...post, timeZone667: tz667 };
+      } catch (_) { /* fuseau inconnu : repli de la règle */ }
+    }
     const serviceType = engine.serviceKey(body.serviceType) || engine.mainService(post);
     if (!serviceType) return res.status(400).json({ error: 'serviceType is required.', code: 'SERVICE_REQUIRED' });
     const unit = body.unit ? String(body.unit) : undefined;
@@ -361,6 +375,44 @@ const estimatePricing620 = async (req, res) => {
     if (!providerId && !(rate > 0) && req.user && (req.user.role === 'sitter' || req.user.role === 'walker')) {
       providerId = String(req.user.id);
       providerRole = req.user.role;
+    }
+    // 667 — `direct: true` : aperçu d'une RÉSERVATION DIRECTE (bouton « Réserver » d'une fiche, gardien ou promeneur). Le
+    // calcul est celui de la réservation enregistrée (utils/directPrice667) : semaine, mois, visite, garderie à l'heure, et
+    // le supplément par animal (`petCount`, 1 par défaut).
+    if (body.direct === true && providerId) {
+      const direct667 = require('../utils/directPrice667');
+      const walker667 = providerRole === 'walker';
+      const pd667 = await (walker667 ? require('../models/Walker') : require('../models/Sitter')).findById(providerId)
+        .select('hourlyRate dailyRate weeklyRate monthlyRate visitRate visitDurationMinutes extraPetRate walkRates currency country countryCode location isTopSitter isTopWalker').lean();
+      if (!pd667) return res.status(404).json({ error: 'Provider not found.' });
+      const me667 = req.user && req.user.role === 'owner' ? await require('../models/Owner').findById(req.user.id).select('location country').lean() : null;
+      const cur667 = require('../utils/serviceCurrency667').currencyOfProfile(pd667);
+      const top667 = commissionRateForProvider(walker667 ? pd667.isTopWalker === true : pd667.isTopSitter === true);
+      const base667 = { serviceType, dateMode: 'exact', direct: true, unit: engine.isStay(serviceType) && post.houseSittingVenue === 'sitters_home' ? 'night' : engine.unitFor(serviceType), commissionRate: top667, currency: cur667, durationMinutes, rateSource: 'direct' };
+      let t667 = null;
+      if (post.startDate || post.serviceDate) {
+        try {
+          t667 = direct667.directTier({
+            provider: walker667 ? direct667.walkerRates(pd667, duration) : pd667, providerType: walker667 ? 'walker' : 'sitter',
+            owner: me667, serviceType, houseSittingVenue: post.houseSittingVenue, serviceLocation: post.serviceLocation,
+            startDate: post.startDate, endDate: post.endDate, serviceDate: post.serviceDate || post.startDate,
+            startDay: post.startDay || post.serviceDay, endDay: post.endDay, dayOnly: post.dayOnly, durationMinutes: duration,
+          });
+        } catch (_) { t667 = null; } // aucun tarif ou date illisible : la réservation serait refusée aussi
+      }
+      if (!t667) return res.json({ ...base667, indicative: true, quantity: null, unitRate: 0, unitTotal: null, commission: null, ownerTotal: null, providerTotal: null, extraPets: null });
+      const b667 = direct667.directTotals({
+        basePrice: t667.basePrice, currency: cur667, commissionRate: top667,
+        extraPets: direct667.extraPetsFor({ provider: pd667, petCount: body.petCount === undefined ? 1 : body.petCount, currency: cur667 }),
+      });
+      return res.json({
+        ...base667, indicative: false, quantity: t667.quantity, days: t667.totalDays,
+        pricingTier: t667.pricingTier, unitRate: t667.appliedRate, unitTotal: b667.basePrice,
+        weeklyApplied: t667.pricingTier === 'weekly', weeks: t667.weeks || null,
+        monthlyApplied: t667.pricingTier === 'monthly', months: t667.months || null,
+        extraPets: b667.extraPets, providerTotal: b667.netPayout,
+        commission: b667.commission, ownerTotal: b667.totalPrice, commissionRate: b667.commissionRate, currency: b667.currency,
+      });
     }
     // 661 — demande ENREGISTRÉE dont le prix est FIXÉ par le propriétaire : l'estimation (« tu touches », total du
     // propriétaire) vient de CE prix, jamais du tarif de profil du prestataire. Même calcul que la candidature.
@@ -385,17 +437,29 @@ const estimatePricing620 = async (req, res) => {
         commissionRate: b661.commissionRate, currency: b661.currency, durationMinutes, rateSource: 'owner_price', ownerPriceFixed: true,
       });
     }
+    // 667 — tarif donné ET prestataire précisé (aperçu « nouveau total » au tarif ANNONCÉ dans la candidature) : le vrai taux
+    // de frais (15 % pour un Top, avant : toujours 20 %) et son tarif semaine, exactement comme priceApplication.
+    if (rate > 0 && providerId) {
+      const Model667 = providerRole === 'walker' ? require('../models/Walker') : require('../models/Sitter');
+      const pv667 = await Model667.findById(providerId).select('weeklyRate currency country countryCode location isTopSitter isTopWalker').lean();
+      if (pv667) {
+        commissionRate = commissionRateForProvider(providerRole === 'walker' ? pv667.isTopWalker === true : pv667.isTopSitter === true);
+        weeklyRate = Number(pv667.weeklyRate) > 0 ? Number(pv667.weeklyRate) : null;
+        if (!String(body.currency || '').trim()) currency = require('../utils/serviceCurrency667').currencyOfProfile(pv667);
+      }
+    }
     if (!(rate > 0) && providerId) {
       const Model = providerRole === 'walker' ? require('../models/Walker') : require('../models/Sitter');
       const provider = await Model.findById(providerId)
-        .select('hourlyRate dailyRate weeklyRate monthlyRate visitRate visitDurationMinutes walkRates currency isTopSitter isTopWalker').lean();
+        .select('hourlyRate dailyRate weeklyRate monthlyRate visitRate visitDurationMinutes walkRates currency country countryCode location isTopSitter isTopWalker').lean();
       if (!provider) return res.status(404).json({ error: 'Provider not found.' });
+      const providerCurrency667 = require('../utils/serviceCurrency667').currencyOfProfile(provider); // 667 : devise du paiement
       const r = engine.rateFor(provider, serviceType, { durationMinutes: duration, unit });
       if (!r) {
         return res.status(200).json({
           serviceType, dateMode: engine.effectiveDateMode(post), indicative: true, quantity: null,
           unit: unit || engine.unitFor(serviceType), unitRate: 0, unitTotal: null, commission: null,
-          ownerTotal: null, commissionRate, currency: provider.currency || currency, durationMinutes: null,
+          ownerTotal: null, commissionRate, currency: providerCurrency667, durationMinutes: null,
           rateSource: 'none', code: 'NO_RATE',
         });
       }
@@ -403,7 +467,7 @@ const estimatePricing620 = async (req, res) => {
       weeklyRate = Number(provider.weeklyRate) > 0 ? Number(provider.weeklyRate) : null;
       durationMinutes = r.durationMinutes || durationMinutes;
       rateSource = r.source;
-      currency = provider.currency || currency;
+      currency = providerCurrency667;
       commissionRate = commissionRateForProvider(providerRole === 'walker' ? provider.isTopWalker === true : provider.isTopSitter === true);
     }
     if (!(rate > 0)) {
@@ -459,8 +523,10 @@ const estimatePublic620 = async (req, res) => {
     const hasCoords = Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && !(lat === 0 && lng === 0);
     if (!hasCoords) { lat = undefined; lng = undefined; }
     const bodyCurrency = str(body.currency, 3).toUpperCase();
-    const currency = country ? countryToCurrency(country)
-      : (Object.values(COUNTRY_CURRENCY).includes(bodyCurrency) ? bodyCurrency : DEFAULT_CURRENCY);
+    // 667 — pays, sinon position, sinon devise envoyée ; EUR seulement quand rien n'est connu.
+    const currency = (country && countryToCurrency(country))
+      || (hasCoords && require('../utils/serviceCurrency667').currencyOfPoint(lat, lng))
+      || (Object.values(COUNTRY_CURRENCY).includes(bodyCurrency) ? bodyCurrency : DEFAULT_CURRENCY);
     const dates = engine.resolveDates({ startDate: body.startDate, endDate: body.endDate, visitsPerDay: body.visitsPerDay });
     const d = dates.ok ? dates : { dateMode: 'tbd', startDate: null, endDate: null, visitsPerDay: null };
     // 30/11/2026 (build 650) — jours LOCAUX facultatifs (« YYYY-MM-DD ») : le compte des jours les préfère aux jours UTC
@@ -473,7 +539,8 @@ const estimatePublic620 = async (req, res) => {
 
     const key = [serviceType, country, currency, postalCode, city.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''),
       hasCoords ? `${lat.toFixed(2)},${lng.toFixed(2)}` : '', d.dateMode,
-      d.startDate ? d.startDate.toISOString().slice(0, 10) : '', d.endDate ? d.endDate.toISOString().slice(0, 10) : '',
+      // 667 — date ET heure : 18 → 20 à 10 h et à 18 h ne font pas le même nombre de jours.
+      d.startDate ? d.startDate.toISOString() : '', d.endDate ? d.endDate.toISOString() : '', require('../utils/dayRule667').active() ? 'j667' : '',
       d.visitsPerDay || '', duration || '', startDay650, endDay650].join('|');
     const now = Date.now();
     const hit = publicCache.get(key);
@@ -489,7 +556,7 @@ const estimatePublic620 = async (req, res) => {
     }
     if (!location && city) { location = { city }; positionSource = 'city'; }
 
-    const post = { dateMode: d.dateMode, startDate: d.startDate, endDate: d.endDate, startDay: startDay650, endDay: endDay650, visitsPerDay: d.visitsPerDay, walkDurationMinutes: duration, location };
+    const post = { ...(typeof body.dayOnly === 'boolean' ? { dayOnly: body.dayOnly } : {}), timeZone667: require('../utils/dayRule667').zoneOf(location, country), dateMode: d.dateMode, startDate: d.startDate, endDate: d.endDate, startDay: startDay650, endDay: endDay650, visitsPerDay: d.visitsPerDay, walkDurationMinutes: duration, location };
     const out = await openEstimate620({
       req: {}, body: {}, post, serviceType, unit: undefined, duration, currency, commissionRate: PLATFORM_COMMISSION_RATE,
     });

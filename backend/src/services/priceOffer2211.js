@@ -173,7 +173,7 @@ const offerView = (pricing, offer) => {
   const currentTotal = offer.status === 'pending' ? Number(p.totalPrice) || 0 : Number(offer.originalTotal) || 0;
   return {
     amount: n.totalPrice, currency: String(offer.currency || p.currency || 'EUR').toUpperCase(), newNet: n.netPayout, commission: n.commission,
-    currentTotal, currentNet: round2(currentTotal / (1 + n.commissionRate)),
+    currentTotal, currentNet: roundMajor(currentTotal / (1 + n.commissionRate), p.currency || offer.currency || 'EUR'), // 667 : won / yen à l'unité
   };
 };
 
@@ -1072,7 +1072,7 @@ module.exports = {
   enabled, signOfferLink, verifyOfferLink, offerUrl, requestKey, negotiatedPricing, negotiatedState, isNegotiatedValid, dropNegotiated, guardNegotiated,
   effectiveStatus, ownerView, offerView, minAmountFor, maxAmountFor, createOffer, loadForAnswer, respond, onRequestChanged, adminSummary,
   // 663
-  enabled663, ownerViews663, paymentState663, chosenState663, answerableStatus663, split663,
+  enabled663, ownerViews663, paymentState663, chosenState663, underPaymentLock663, answerableStatus663, split663,
   effects: () => lastEffects,
   _sendChatDefault661: sendChatDefault, // 661 — tests : le message de la proposition part SANS « Nouveau message »
   TYPE_OFFER, MIN_RATIO, MAX_RATIO_UP, MAX_OFFERS, OFFER_TTL, LINK_TTL,

@@ -73,6 +73,11 @@ const invoiceSchema = new mongoose.Schema(
     commission: { type: Number, default: 0 }, // 20% platform fee
     netPayout: { type: Number, default: 0 }, // 80% to provider
     currency: { type: String, default: 'EUR' },
+    // 667 — supplément par animal compris dans netPayout (réservation directe) ; null = aucun.
+    extraPets: {
+      type: new mongoose.Schema({ count: { type: Number, default: 0 }, rate: { type: Number, default: 0 }, total: { type: Number, default: 0 } }, { _id: false }),
+      default: null,
+    },
 
     // Status: 'paid' (owner has paid) | 'refunded' (cancellation refund issued).
     status: {

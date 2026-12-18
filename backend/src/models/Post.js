@@ -188,6 +188,9 @@ const postSchema = new mongoose.Schema(
     // portent une VRAIE heure (à envoyer par le formulaire complet dès le build 651) ; null = inconnu (demande ancienne,
     // ou dates modifiées sans le préciser) → l'app garde sa déduction.
     dayOnly: { type: Boolean, default: null },
+    // 667 — dates posées ou changées par le propriétaire à cette date : règle des jours en vigueur ce jour-là
+    // (utils/dayRule667). null = jamais changées depuis la publication.
+    dayRuleAt667: { type: Date, default: null },
     // 30/11/2026 (build 650) — JOURS LOCAUX choisis par le propriétaire (« YYYY-MM-DD »), à côté des instants
     // startDate / endDate : une garde à 19 h à Dallas le 15 tombe le 16 en UTC. '' = inconnu (demande ancienne, app
     // ≤ 649, dates modifiées sans eux). Écrits par utils/postExtras1011.js (validation utils/serviceDay650.js).

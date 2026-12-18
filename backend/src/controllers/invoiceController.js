@@ -318,6 +318,7 @@ async function createInvoiceForBooking(booking) {
     commission,
     netPayout,
     currency,
+    extraPets: require('../utils/directPrice667').extraPetsView(booking.pricing), // 667 — supplément par animal
     status: 'paid',
     paidAt: booking.paidAt || new Date(),
   });
@@ -458,8 +459,9 @@ const renderInvoiceHtml = async (req, res) => {
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
     const fmt = (d) => (d ? new Date(d).toISOString().slice(0, 10) : '—');
+    const extra667 = require('../utils/directPrice667').extraPetsView({ extraPets: inv.extraPets });
     const money = (n) =>
-      `${(Number(n) || 0).toFixed(2)} ${(inv.currency || 'EUR').toUpperCase()}`;
+      `${(Number(n) || 0).toFixed(require('../utils/currency').isZeroDecimal(inv.currency) ? 0 : 2)} ${(inv.currency || 'EUR').toUpperCase()}`; // 667 — won et yen : jamais de décimale
 
     // v23.1.162 — Daniel : "Facture HoPetSit" + "Télécharger PDF" affichés
     // en FR sur UI espagnole. La page HTML de la facture est servie par
@@ -778,8 +780,12 @@ const renderInvoiceHtml = async (req, res) => {
             <td>${serviceLabelHtml(inv.serviceType)}</td>
             <td>${fmt(inv.serviceDate || inv.startDate)}${inv.endDay ? ' → ' + esc(inv.endDay) : (inv.endDate ? ' → ' + fmt(inv.endDate) : '')}</td>
             <td>${(inv.petNames && inv.petNames.length ? esc(inv.petNames.join(', ')) : '—')}</td>
-            <td>${money(inv.netPayout)}</td>
-          </tr>
+            <td>${money(extra667 ? inv.netPayout - extra667.total : inv.netPayout)}</td>
+          </tr>${extra667 ? `
+          <tr>
+            <td colspan="3">${esc(T.extraPet.replace('{count}', String(extra667.count)))}</td>
+            <td>${money(extra667.total)}</td>
+          </tr>` : ''}
         </tbody>
       </table>
       <p class="note">${esc(providerIsBusiness ? T.vatBusiness : T.vatIndividual)}</p>

@@ -23,6 +23,7 @@ const paymentAttempt0412Schema = new mongoose.Schema(
     applicationId: { type: mongoose.Schema.Types.ObjectId, default: null },
     ownerId: { type: mongoose.Schema.Types.ObjectId, default: null, index: true },
     paymentIntentId: { type: String, default: '' },
+    attemptId: { type: String, default: '' }, // 667 — essai de carte chez Airwallex (att_…) : une seule ligne par essai
     currency: { type: String, default: '' },
     amount: { type: Number, default: null }, // unités majeures (12.5 = 12,50)
     channel: { type: String, enum: ['web', 'ios', 'android', ''], default: '' }, // '' = inconnu, rien n'est inventé
@@ -30,6 +31,9 @@ const paymentAttempt0412Schema = new mongoose.Schema(
   },
   { versionKey: false },
 );
+
+// 667 — le même refus arrive par le webhook, la relecture de l'intention et la liste des essais : une seule ligne.
+paymentAttempt0412Schema.index({ attemptId: 1 }, { unique: true, partialFilterExpression: { attemptId: { $gt: '' } } });
 
 module.exports = mongoose.model('PaymentAttempt0412', paymentAttempt0412Schema);
 module.exports.STEPS = STEPS;

@@ -73,8 +73,6 @@ const fmtAmount = (n, currency, locale = 'fr') => {
   }
 };
 
-const round2 = (x) => Math.round((Number(x) || 0) * 100) / 100;
-
 /**
  * 2610 (ZOE, test de FLO) — tarif unitaire FRAIS COMPRIS, celui que le propriétaire paiera
  * (« 24 €/jour » pour un gardien à 20 €/jour avec 20 % de frais ; 15 % pour un Top).
@@ -84,7 +82,10 @@ const ownerUnitRate = (pricing) => {
   const rate = Number(p.appliedRate);
   if (!(rate > 0)) return 0;
   const c = Number(p.commissionRate);
-  return round2(rate * (1 + (Number.isFinite(c) && c >= 0 && c < 1 ? c : 0.2)));
+  // 667 — même formule que le prix payé (won et yen à l'unité).
+  const cur = String(p.currency || 'EUR').toUpperCase();
+  const base = require('./currency').roundMajor(rate, cur);
+  return require('./currency').roundMajor(base + require('./pricing').commissionOf(base, Number.isFinite(c) && c >= 0 && c < 1 ? c : 0.2, cur), cur);
 };
 
 const priceData620 = (pricing) => {

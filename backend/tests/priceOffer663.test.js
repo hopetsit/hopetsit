@@ -231,6 +231,22 @@ describe('A. Cause racine : instant réel ou heure murale (fonctions pures)', ()
     expect(iso(slot().slotWindow(post, 'America/Chicago').end)).toBe('2026-12-12T17:00:00.000Z');
   });
 
+  test('18/12 — promenade qui passe minuit (UTC ou heure du lieu) : fin = fin du créneau, jamais fin du lendemain', () => {
+    const s = new Date('2026-12-17T23:30:00.000Z'); const e = new Date('2026-12-18T00:30:00.000Z');
+    // Dallas 17 h 30 – 18 h 30, jours locaux (app), jours UTC (comme les tests), ou sans jours
+    for (const days of [{ startDay: '2026-12-17', endDay: '2026-12-17' }, { startDay: '2026-12-17', endDay: '2026-12-18' }, {}]) {
+      expect(iso(slot().slotWindow(walk({ startDate: s, endDate: e, dayOnly: false, ...days }), 'America/Chicago').end)).toBe(iso(e));
+    }
+    // Paris 0 h 30 – 1 h 30 (jours UTC 17 → 18) et 23 h 30 – 0 h 30 heure de Paris (jours locaux 17 → 18)
+    expect(iso(slot().slotWindow(walk({ startDate: s, endDate: e, dayOnly: false, startDay: '2026-12-17', endDay: '2026-12-18' }), 'Europe/Paris').end)).toBe(iso(e));
+    const s2 = new Date('2026-12-17T22:30:00.000Z'); const e2 = new Date('2026-12-17T23:30:00.000Z');
+    expect(iso(slot().slotWindow(walk({ startDate: s2, endDate: e2, dayOnly: false, startDay: '2026-12-17', endDay: '2026-12-18' }), 'Europe/Paris').end)).toBe(iso(e2));
+    // midi : inchangé ; garde de plusieurs jours : toujours la fin du dernier jour
+    const s3 = new Date('2026-12-17T12:00:00.000Z');
+    expect(iso(slot().slotWindow(walk({ startDate: s3, endDate: new Date('2026-12-17T13:00:00.000Z'), dayOnly: false, startDay: '2026-12-17', endDay: '2026-12-17' }), 'Europe/Paris').end)).toBe('2026-12-17T13:00:00.000Z');
+    expect(iso(slot().slotWindow(walk({ startDate: s3, endDate: new Date('2026-12-19T12:00:00.000Z'), dayOnly: false, startDay: '2026-12-17', endDay: '2026-12-19' }), 'Europe/Paris').end)).toBe('2026-12-19T22:59:59.000Z');
+  });
+
   test('site, promenade (`dayOnly` absent, heure ≠ minuit UTC) : instant réel aussi', () => {
     const post = walk({ startDate: new Date('2026-12-15T09:30:00.000Z'), endDate: new Date('2026-12-15T10:30:00.000Z'), walkDurationMinutes: null });
     const w = slot().slotWindow(post, 'Europe/Paris');

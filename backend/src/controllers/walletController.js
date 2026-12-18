@@ -84,10 +84,18 @@ exports.getWallet = async (req, res) => {
           status: { $nin: ['cancelled', 'refunded'] },
         },
       },
-      { $group: { _id: null, total: { $sum: '$pricing.netPayout' } } },
+      // 667 — par DEVISE : 50 € et 160 $ bloqués ne font pas « 210 ».
+      { $group: { _id: '$pricing.currency', total: { $sum: '$pricing.netPayout' } } },
     ]).catch(() => []);
-    const pendingEscrowTotal =
-      Math.round(((escrowAgg[0]?.total || 0)) * 100) / 100;
+    const escrow667 = {};
+    for (const x of escrowAgg) {
+      const c = String(x._id || 'EUR').toUpperCase();
+      escrow667[c] = Math.round(((escrow667[c] || 0) + (x.total || 0)) * 100) / 100;
+    }
+    // Portefeuille vide et argent bloqué dans une seule devise : c'est cette devise-là qu'on affiche.
+    const only667 = Object.keys(escrow667);
+    if (!(Number(data.balance) > 0) && only667.length === 1) [data.currency] = only667;
+    const pendingEscrowTotal = escrow667[data.currency] || 0;
 
     // 616 (FLO) — état du mandat de facturation, pour que l'app sache si la
     // case doit être cochée (jamais acceptée) ou seulement rappelée.
@@ -102,7 +110,8 @@ exports.getWallet = async (req, res) => {
       ...billingMandateView(mandateDoc),
       pendingAmount: pendingAmount[0]?.total || 0,
       // v23.1.349 — montant bloqué (séquestre) affiché dans le bandeau cadenas.
-      pendingEscrowTotal,
+      pendingEscrowTotal, // dans `currency`
+      ...(only667.some((c) => c !== data.currency) ? { pendingEscrowByCurrency: escrow667 } : {}), // 667 — autres devises
       minWithdrawal: MIN_WITHDRAWAL,
     });
   } catch (e) {

@@ -413,9 +413,9 @@
   },
   "handover_return_auto": {
     "title": "Rückkehr automatisch bestätigt ✅",
-    "body": "Die Rückkehr des Tieres wurde automatisch bestätigt und die Zahlung an das Wallet des Betreuers freigegeben.",
+    "body": "Ohne Antwort des Besitzers innerhalb von 48 Std. wurde die Rückkehr des Tieres automatisch bestätigt und die Zahlung an das Wallet des Betreuers freigegeben.",
     "emailSubject": "Rückkehr automatisch bestätigt — Zahlung freigegeben",
-    "emailBody": "<p>Der Besitzer hat nicht rechtzeitig auf „Rückkehr bestätigen“ getippt: Die Rückkehr wurde automatisch bestätigt, mit dem gespeicherten Foto oder Standort als Nachweis, und die treuhänderisch verwahrte Zahlung wurde an das Wallet des Betreuers freigegeben.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Buchung ansehen</a></p><p style=\"color:#666;font-size:12px;\">Falls der Button nicht funktioniert, kopiere diesen Link: {{emailLink}}</p>"
+    "emailBody": "<p>Der Besitzer hat nicht innerhalb von 48 Stunden auf „Rückkehr bestätigen“ getippt und es wurde kein Problem gemeldet: Die Rückkehr wurde automatisch bestätigt und die bis dahin verwahrte Zahlung an das Wallet des Betreuers freigegeben.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Buchung ansehen</a></p><p style=\"color:#666;font-size:12px;\">Falls der Button nicht funktioniert, kopiere diesen Link: {{emailLink}}</p>"
   },
   "handover_picked_up": {
     "title": "Übergabe bestätigen",

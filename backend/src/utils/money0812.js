@@ -61,6 +61,8 @@ function buildPriceSummary0812(booking, post = null) {
     agreed,
     netPayout: netPayout !== null ? round2(netPayout) : null,
     addOnsTotal: num(p.addOnsTotal) !== null ? round2(p.addOnsTotal) : 0,
+    // 667 — supplément par animal, compris dans `agreed` et `netPayout` ; null si aucun.
+    extraPets: require('./directPrice667').extraPetsView(p),
     consistent,
     budget,
     budgetCurrency,

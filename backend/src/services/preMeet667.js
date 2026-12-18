@@ -1,0 +1,420 @@
+/**
+ * 667 (17/12/2026, consigne de Daniel) — RENCONTRE GRATUITE avant de réserver.
+ *
+ *   · proposer (propriétaire OU prestataire) → accepter / autre créneau / refuser → annuler à tout moment ;
+ *   · une carte dans la conversation, mise à jour sur place ; un texte lisible pour les anciennes apps ;
+ *   · rappels : −24 h et −1 h ; après la fin prévue : +30 min, +24 h, +48 h (propriétaire), +30 min (prestataire),
+ *     arrêtés dès que c'est payé, annulé, reporté, refusé, qu'un autre est choisi ou que les dates sont passées.
+ *     Jamais d'e-mail (NO_EMAIL_TYPES). On ne suppose JAMAIS que la rencontre a eu lieu ;
+ *   · aucune écriture dans une réservation, une candidature ou un paiement : réserver sans rencontre reste possible.
+ *
+ * Le serveur est seul juge : droits (les deux personnes du fil), à qui de répondre, créneau passé, blocage, doubles
+ * appuis (transitions conditionnelles). Coordonnées masquées dans le lieu et le message, comme dans le chat.
+ * INTERRUPTEUR : PRE_MEET_667=on (ÉTEINT par défaut). Éteint : 404 PRE_MEET_OFF, aucun rappel, rien ne s'affiche.
+ */
+const mongoose = require('mongoose');
+const logger = require('../utils/logger');
+const identity599 = require('../utils/conversationIdentity599');
+
+const enabled = () => String(process.env.PRE_MEET_667 || '').trim().toLowerCase() === 'on';
+const MIN = 60 * 1000; const HOUR = 60 * MIN; const DAY = 24 * HOUR;
+const MIN_LEAD = 15 * MIN; const MAX_AHEAD = 60 * DAY;
+const DURATIONS = [15, 30, 45, 60];
+const OPEN = ['PENDING', 'RESCHEDULE_PROPOSED'];
+const KIND = 'pre_meet_667';
+
+class MeetError extends Error { constructor(status, code, message) { super(message); this.status = status; this.code = code; } }
+const fail = (status, code, message) => { throw new MeetError(status, code, message); };
+const other = (side) => (side === 'owner' ? 'provider' : 'owner');
+const str = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
+
+// ───────────────────────────── dates ─────────────────────────────
+const YMD = /^\d{4}-\d{2}-\d{2}$/; const HM = /^([01]\d|2[0-3]):[0-5]\d$/;
+const tzOk = (tz) => { try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); return !!tz; } catch (_) { return false; } };
+/** Jour + heure affichés (heure du lieu) → instant réel. Exact aussi les jours de changement d'heure. */
+function toInstant(day, time, tz) {
+  const { wallToInstant } = require('./applicationReminder615');
+  const d = wallToInstant(new Date(`${day}T${time}:00Z`), tz);
+  return d ? new Date(d) : null;
+}
+const INTL = { fr: 'fr-FR', en: 'en-US', es: 'es-ES', de: 'de-DE', it: 'it-IT', pt: 'pt-PT', ko: 'ko-KR', ja: 'ja-JP', pl: 'pl-PL' };
+const when = (d, tz, lang) => {
+  const l = INTL[lang] || INTL.en;
+  try { return new Intl.DateTimeFormat(l, { timeZone: tz, weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(d); } catch (_) { return new Date(d).toISOString(); }
+};
+
+function readSlot(input, tz, now) {
+  const day = str(input && input.day, 10); const time = str(input && input.time, 5);
+  if (!YMD.test(day) || !HM.test(time)) fail(400, 'MEET_DATE_INVALID', 'Choose a day and a time.');
+  const startAt = toInstant(day, time, tz);
+  if (!startAt || Number.isNaN(startAt.getTime())) fail(400, 'MEET_DATE_INVALID', 'Choose a day and a time.');
+  if (startAt.getTime() < now.getTime() + MIN_LEAD) fail(400, 'MEET_DATE_PAST', 'Choose a later time.');
+  if (startAt.getTime() > now.getTime() + MAX_AHEAD) fail(400, 'MEET_DATE_FAR', 'Choose a date within 60 days.');
+  const durationMin = DURATIONS.includes(Number(input.durationMin)) ? Number(input.durationMin) : 30;
+  const { maskContactInfoInText } = require('../utils/phoneMask');
+  const placeLabel = str(maskContactInfoInText(str(input.placeLabel, 140)), 140);
+  if (!placeLabel) fail(400, 'MEET_PLACE_REQUIRED', 'Choose a public place.');
+  const lat = Number(input.lat); const lng = Number(input.lng);
+  const geo = input.lat != null && input.lng != null && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && !(lat === 0 && lng === 0);
+  return { startAt, durationMin, tz, placeLabel, lat: geo ? lat : null, lng: geo ? lng : null };
+}
+
+// ───────────────────────────── qui est qui dans ce fil ─────────────────────────────
+const MODEL = { Owner: 'owner', Sitter: 'sitter', Walker: 'walker' };
+function partiesOf(conv) {
+  if (conv.friendChat === true) {
+    const p = (conv.participants || []).map((x) => ({ id: String(x.userId), role: MODEL[x.userModel] }));
+    const owner = p.find((x) => x.role === 'owner'); const prov = p.find((x) => x.role === 'sitter' || x.role === 'walker');
+    return owner && prov ? { ownerId: owner.id, providerId: prov.id, providerRole: prov.role } : null;
+  }
+  if (!conv.ownerId || !(conv.sitterId || conv.walkerId)) return null;
+  return { ownerId: String(conv.ownerId), providerId: String(conv.sitterId || conv.walkerId), providerRole: conv.sitterId ? 'sitter' : 'walker' };
+}
+
+async function load(conversationId, user) {
+  if (!mongoose.Types.ObjectId.isValid(String(conversationId))) fail(400, 'MEET_BAD_ID', 'Invalid conversation.');
+  const conv = await identity599.resolveConversation(String(conversationId));
+  if (!conv) fail(404, 'MEET_NO_CONVERSATION', 'Conversation not found.');
+  const viewerId = String((user && user.id) || '');
+  const mine = new Set([...(await identity599.identityIds(viewerId))].map(String));
+  if (!identity599.sideOf(conv, mine).side) fail(403, 'MEET_FORBIDDEN', 'You are not part of this conversation.');
+  const { context } = await require('./chatContext0812').contextFor({ conversation: conv, viewerId, viewerRole: String((user && user.role) || '') });
+  const parties = partiesOf(conv);
+  if (!parties) fail(409, 'MEET_NOT_AVAILABLE', 'A meeting needs a pet owner and a sitter or walker.');
+  let side = mine.has(parties.ownerId) ? 'owner' : (mine.has(parties.providerId) ? 'provider' : null);
+  // Les deux personnes peuvent avoir plusieurs profils : la demande dit qui est le propriétaire cette fois-ci.
+  if (context && context.viewerSide) side = context.viewerSide;
+  if (!side) fail(403, 'MEET_FORBIDDEN', 'You are not part of this conversation.');
+  return { conv, parties: await realParties(parties, context), context, side, viewerId, mine };
+}
+
+/** La candidature ou la réservation en cours fait foi sur les identifiants (une personne peut avoir 3 profils). */
+async function realParties(parties, context) {
+  const ref = context && (context.applicationId || context.bookingId);
+  if (!ref) return parties;
+  const M = context.applicationId ? require('../models/Application') : require('../models/Booking');
+  const d = await M.findById(ref).select('ownerId sitterId walkerId').lean();
+  if (!d || !d.ownerId || !(d.sitterId || d.walkerId)) return parties;
+  return { ownerId: String(d.ownerId), providerId: String(d.sitterId || d.walkerId), providerRole: d.sitterId ? 'sitter' : 'walker' };
+}
+
+async function assertAllowed({ parties, context, side }) {
+  const Block = require('../models/Block');
+  const A = [...(await identity599.identityIds(parties.ownerId))]; const B = [...(await identity599.identityIds(parties.providerId))];
+  if (await Block.exists({ $or: [{ blockerId: { $in: A }, blockedId: { $in: B } }, { blockerId: { $in: B }, blockedId: { $in: A } }] })) {
+    fail(403, 'MEET_BLOCKED', 'You can no longer contact this person.');
+  }
+  if (context && ['booking_paid', 'booking_done'].includes(context.state)) fail(409, 'MEET_ALREADY_BOOKED', 'This booking is already paid.');
+  return side;
+}
+
+async function timeZoneFor(context, parties) {
+  const { ownerTimeZone } = require('./applicationReminder615');
+  const [post, owner] = await Promise.all([
+    context && context.postId ? require('../models/Post').findById(context.postId).select('location').lean() : null,
+    require('../models/Owner').findById(parties.ownerId).select('location country').lean(),
+  ]);
+  const tz = ownerTimeZone(post, owner);
+  return tzOk(tz) ? tz : 'Europe/Paris';
+}
+
+// ───────────────────────────── ce que voit chacun ─────────────────────────────
+/** Vue d'une rencontre pour un côté. `can` = les seuls gestes que le serveur acceptera. */
+function view(m, side, now = new Date()) {
+  if (!m) return null;
+  const end = new Date(m.startAt).getTime() + (m.durationMin || 30) * MIN;
+  const open = m.active && OPEN.includes(m.status) && new Date(m.startAt) > now;
+  const accepted = m.active && m.status === 'ACCEPTED';
+  const after = m.status === 'ACCEPTED' && now.getTime() >= end;
+  const said = (m.outcomes && m.outcomes[side]) || ''; // chacun ne voit que SA réponse : celle de l'autre n'est jamais annoncée
+  return {
+    id: String(m._id), conversationId: String(m.conversationId), postId: m.postId ? String(m.postId) : null,
+    status: m.active && OPEN.includes(m.status) && !open ? 'EXPIRED' : m.status,
+    side, proposedBy: m.proposedBy, turn: open ? m.turn : '', providerRole: m.providerRole,
+    startAt: new Date(m.startAt).toISOString(), endAt: new Date(end).toISOString(), durationMin: m.durationMin, tz: m.tz,
+    placeLabel: m.placeLabel, lat: m.lat, lng: m.lng, note: m.note || '',
+    history: (m.history || []).slice(-6).map((h) => ({ startAt: h.startAt && new Date(h.startAt).toISOString(), placeLabel: h.placeLabel, by: h.by })),
+    outcome: said, after: after || !!said,
+    can: {
+      accept: open && m.turn === side, decline: open && m.turn === side, reschedule: open || (accepted && !after), // celui qui a proposé peut aussi corriger son horaire
+      cancel: (open || accepted) && !after, outcome: after && !said,
+    },
+  };
+}
+
+/** Le minimum pour dessiner la carte, dans `metadata` du message (jamais de coordonnées personnelles). */
+const cardMeta = (m) => ({
+  kind: KIND, meetId: String(m._id), status: m.status, turn: m.turn, proposedBy: m.proposedBy, providerRole: m.providerRole,
+  startAt: new Date(m.startAt).toISOString(), durationMin: m.durationMin, tz: m.tz, placeLabel: m.placeLabel, lat: m.lat, lng: m.lng,
+});
+
+const langOf = (role, id) => require('./notificationSender').resolveRecipientLocale(role, String(id)).catch(() => null).then((l) => l || 'en');
+const roleOf = (m, side) => (side === 'owner' ? 'owner' : m.providerRole);
+const idFor = (m, side) => String(side === 'owner' ? m.ownerId : m.providerId);
+
+// Texte lisible par une app ou un site qui ne connaît pas la carte.
+const PLAIN = {
+  fr: { p: 'Rencontre gratuite proposée : {w}, {l}. Mets HoPetSit à jour pour répondre ici.', a: 'Rencontre gratuite confirmée : {w}, {l}.', x: 'La rencontre gratuite n\'aura pas lieu.' },
+  en: { p: 'Free meet-up suggested: {w}, {l}. Update HoPetSit to answer here.', a: 'Free meet-up confirmed: {w}, {l}.', x: 'The free meet-up will not take place.' },
+  es: { p: 'Encuentro gratuito propuesto: {w}, {l}. Actualiza HoPetSit para responder aquí.', a: 'Encuentro gratuito confirmado: {w}, {l}.', x: 'El encuentro gratuito no tendrá lugar.' },
+  de: { p: 'Kostenloses Kennenlernen vorgeschlagen: {w}, {l}. Aktualisiere HoPetSit, um hier zu antworten.', a: 'Kostenloses Kennenlernen bestätigt: {w}, {l}.', x: 'Das kostenlose Kennenlernen findet nicht statt.' },
+  it: { p: 'Incontro gratuito proposto: {w}, {l}. Aggiorna HoPetSit per rispondere qui.', a: 'Incontro gratuito confermato: {w}, {l}.', x: 'L\'incontro gratuito non si terrà.' },
+  pt: { p: 'Encontro gratuito proposto: {w}, {l}. Atualiza o HoPetSit para responder aqui.', a: 'Encontro gratuito confirmado: {w}, {l}.', x: 'O encontro gratuito não vai acontecer.' },
+  ko: { p: '무료 만남 제안: {w}, {l}. 여기서 답하려면 HoPetSit을 업데이트하세요.', a: '무료 만남 확정: {w}, {l}.', x: '무료 만남은 진행되지 않아요.' },
+  ja: { p: '無料の顔合わせの提案：{w}、{l}。ここで返信するには HoPetSit を更新してください。', a: '無料の顔合わせが決まりました：{w}、{l}。', x: '無料の顔合わせは行われません。' },
+  pl: { p: 'Propozycja bezpłatnego spotkania: {w}, {l}. Zaktualizuj HoPetSit, aby tu odpowiedzieć.', a: 'Bezpłatne spotkanie potwierdzone: {w}, {l}.', x: 'Bezpłatne spotkanie się nie odbędzie.' },
+};
+function plainText(m, lang) {
+  const t = PLAIN[lang] || PLAIN.en;
+  const k = OPEN.includes(m.status) ? 'p' : (m.status === 'ACCEPTED' || m.status === 'COMPLETED' ? 'a' : 'x');
+  return t[k].replace('{w}', when(new Date(m.startAt), m.tz, lang)).replace('{l}', m.placeLabel);
+}
+
+/** Crée ou met à jour LA carte du fil, puis prévient les deux écrans. */
+async function syncCard(m, conv, actorSide) {
+  const Message = require('../models/Message');
+  const emitter = require('../sockets/emitter');
+  const to = other(actorSide);
+  const body = plainText(m, await langOf(roleOf(m, to), idFor(m, to)));
+  let msg = m.messageId ? await Message.findByIdAndUpdate(m.messageId, { $set: { body, metadata: cardMeta(m) } }, { returnDocument: 'after' }) : null;
+  const created = !msg;
+  if (!msg) {
+    msg = await Message.create({ conversationId: conv._id, senderRole: roleOf(m, actorSide), senderId: idFor(m, actorSide), body, type: 'text', metadata: cardMeta(m) });
+    await require('../models/PreMeet667').updateOne({ _id: m._id }, { $set: { messageId: msg._id } });
+  }
+  const set = { lastMessage: body, lastMessageAt: new Date(), lastMessageKind: KIND, clearedFor: [] };
+  const inc = {};
+  if (conv.friendChat !== true) inc[to === 'owner' ? 'ownerUnreadCount' : 'sitterUnreadCount'] = 1;
+  const Conversation = require('../models/Conversation');
+  if (conv.friendChat === true) {
+    await Conversation.updateOne({ _id: conv._id, 'participants.userId': idFor(m, to) }, { $set: set, $inc: { 'participants.$.unreadCount': 1 } });
+  } else await Conversation.updateOne({ _id: conv._id }, { $set: set, $inc: inc });
+  const payload = { conversationId: String(conv._id), message: msg.toObject ? msg.toObject() : msg, triggeredBy: { role: roleOf(m, actorSide), userId: idFor(m, actorSide) } };
+  try {
+    if (created) emitter.emitChatMessage(conv, 'message:new', payload);
+    emitter.emitChatMessage(conv, 'premeet667:update', { conversationId: String(conv._id), messageId: String(msg._id), metadata: cardMeta(m), body, triggeredBy: payload.triggeredBy });
+  } catch (_) { /* temps réel non bloquant */ }
+}
+
+const first = (n) => str(n, 60).split(' ')[0];
+async function peopleOf(m) {
+  const P = require(m.providerRole === 'walker' ? '../models/Walker' : '../models/Sitter');
+  const [o, p, post] = await Promise.all([
+    require('../models/Owner').findById(m.ownerId).select('name avatar').lean(), P.findById(m.providerId).select('name avatar').lean(),
+    m.postId ? require('../models/Post').findById(m.postId).select('petId petIds').lean() : null,
+  ]);
+  const ids = post ? (post.petIds && post.petIds.length ? post.petIds : [post.petId]).filter(Boolean) : [];
+  // Sans demande (réservation directe, simple conversation) : l'animal du propriétaire s'il n'en a qu'un, sinon rien.
+  const pets = await require('../models/Pet').find(ids.length ? { _id: { $in: ids } } : { ownerId: m.ownerId }).select('petName').limit(2).lean();
+  const pic = (d) => (d && d.avatar && typeof d.avatar === 'object' ? d.avatar.url : d && d.avatar) || '';
+  return { owner: first(o && o.name), provider: first(p && p.name), ownerPhoto: pic(o), providerPhoto: pic(p), pet: pets.length === 1 ? str(pets[0].petName, 40) : '' };
+}
+
+/** Notification (cloche + téléphone, selon les préférences). Jamais d'e-mail. @returns {Promise<boolean>} */
+async function notify(m, toSide, type) {
+  try {
+    const role = roleOf(m, toSide); const userId = idFor(m, toSide);
+    const [lang, who] = await Promise.all([langOf(role, userId), peopleOf(m)]);
+    const otherName = (toSide === 'owner' ? who.provider : who.owner) || 'HoPetSit';
+    const withPet = type.startsWith('pre_meet_after') && who.pet ? `${type}_pet` : type;
+    await require('./notificationSender').sendNotification({
+      userId, role, type: withPet,
+      data: { conversationId: String(m.conversationId), meetId: String(m._id), name: otherName, pet: who.pet, when: when(new Date(m.startAt), m.tz, lang), place: m.placeLabel },
+      actor: { role: roleOf(m, other(toSide)), id: idFor(m, other(toSide)) },
+    });
+    return true;
+  } catch (e) { logger.warn(`[rencontre667] notification ${type} : ${e && e.message}`); return false; }
+}
+
+// ───────────────────────────── gestes ─────────────────────────────
+async function propose(conversationId, user, input, now = new Date()) {
+  const ctx = await load(conversationId, user);
+  await assertAllowed(ctx);
+  const PreMeet = require('../models/PreMeet667');
+  const cur = await PreMeet.findOne({ conversationId: ctx.conv._id, active: true });
+  if (cur) {
+    const stale = (OPEN.includes(cur.status) && cur.startAt <= now) || (cur.status === 'ACCEPTED' && cur.startAt.getTime() + cur.durationMin * MIN <= now.getTime());
+    if (!stale) {
+      // Même proposition envoyée deux fois (double appui, réseau) : une seule rencontre, aucune 2e notification.
+      if (cur.proposedBy === ctx.side && now - cur.createdAt < 2 * MIN) return { meet: view(cur, ctx.side, now), already: true };
+      fail(409, 'MEET_ALREADY_ACTIVE', 'A meeting is already planned in this conversation.');
+    }
+    await PreMeet.updateOne({ _id: cur._id, active: true }, { $set: { active: false, ...(OPEN.includes(cur.status) ? { status: 'EXPIRED' } : {}) } });
+  }
+  const tz = await timeZoneFor(ctx.context, ctx.parties);
+  const slot = readSlot(input || {}, tz, now);
+  const { maskContactInfoInText } = require('../utils/phoneMask');
+  let m;
+  try {
+    m = await PreMeet.create({
+      ...slot, ...ctx.parties, conversationId: ctx.conv._id, proposedBy: ctx.side, turn: other(ctx.side), status: 'PENDING',
+      postId: (ctx.context && ctx.context.postId) || null, applicationId: (ctx.context && ctx.context.applicationId) || null,
+      note: str(maskContactInfoInText(str(input && input.note, 300)), 300), history: [{ ...slot, by: ctx.side, at: now }],
+    });
+  } catch (e) {
+    if (e && e.code === 11000) { const w = await PreMeet.findOne({ conversationId: ctx.conv._id, active: true }); return { meet: view(w, w.proposedBy === ctx.side ? ctx.side : other(w.proposedBy), now), already: true }; }
+    throw e;
+  }
+  await syncCard(m, ctx.conv, ctx.side);
+  await notify(m, other(ctx.side), 'pre_meet_proposed');
+  return { meet: view(m, ctx.side, now) };
+}
+
+async function act(meetId, user, action, input = {}, now = new Date()) {
+  if (!mongoose.Types.ObjectId.isValid(String(meetId))) fail(400, 'MEET_BAD_ID', 'Invalid meeting.');
+  const PreMeet = require('../models/PreMeet667');
+  const m = await PreMeet.findById(meetId);
+  if (!m) fail(404, 'MEET_NOT_FOUND', 'Meeting not found.');
+  const mine = new Set([...(await identity599.identityIds(String(user && user.id)))].map(String));
+  const side = mine.has(String(m.ownerId)) ? 'owner' : (mine.has(String(m.providerId)) ? 'provider' : null);
+  if (!side) fail(403, 'MEET_FORBIDDEN', 'You are not part of this meeting.');
+  const v = view(m, side, now);
+  const same = { accept: 'ACCEPTED', decline: 'DECLINED', cancel: 'CANCELLED' }[action];
+  if (same && m.status === same) return { meet: v, already: true };
+  if (!(action in v.can)) fail(400, 'MEET_BAD_ACTION', 'Unknown action.');
+  if (!v.can[action]) fail(409, v.status === 'EXPIRED' ? 'MEET_EXPIRED' : 'MEET_NOT_ALLOWED', 'This is no longer possible.');
+  const conv = await identity599.resolveConversation(String(m.conversationId));
+  if (!conv) fail(404, 'MEET_NO_CONVERSATION', 'Conversation not found.');
+  const was = { _id: m._id, active: true, status: m.status, turn: m.turn, updatedAt: m.updatedAt };
+  let set; let push = null; let type = null;
+  if (action === 'accept') {
+    const left = new Date(m.startAt) - now; // rappel inutile si la confirmation arrive après son heure
+    set = { status: 'ACCEPTED', turn: '', acceptedAt: now, ...(left < DAY ? { 'reminders.h24': now } : {}), ...(left < HOUR ? { 'reminders.h1': now } : {}) };
+    type = 'pre_meet_accepted';
+  } else if (action === 'decline') { set = { status: 'DECLINED', turn: '', active: false, endedBy: side }; type = 'pre_meet_declined'; }
+  else if (action === 'cancel') { set = { status: 'CANCELLED', turn: '', active: false, endedBy: side }; type = 'pre_meet_cancelled'; }
+  else if (action === 'reschedule') {
+    await assertAllowed({ parties: { ownerId: String(m.ownerId), providerId: String(m.providerId) }, side });
+    const slot = readSlot({ placeLabel: m.placeLabel, lat: m.lat, lng: m.lng, durationMin: m.durationMin, ...input }, m.tz, now);
+    set = { ...slot, status: 'RESCHEDULE_PROPOSED', turn: other(side), acceptedAt: null, reminders: { h24: null, h1: null, a30: null, a24: null, a48: null } };
+    push = { history: { ...slot, by: side, at: now } }; type = 'pre_meet_rescheduled';
+  } else { // outcome
+    const o = str(input.outcome, 20);
+    if (!['happened', 'postponed', 'not_happened', 'stop'].includes(o)) fail(400, 'MEET_BAD_OUTCOME', 'Unknown answer.');
+    // Une réponse par côté. Celle du propriétaire clôt la rencontre ; celle du prestataire laisse le propriétaire répondre.
+    // « Je ne souhaite pas continuer » n'est jamais annoncé à l'autre : rien n'est refusé à sa place.
+    set = { [`outcomes.${side}`]: o, outcomeAt: now };
+    if (side === 'owner') Object.assign(set, { outcome: o, outcomeBy: side, active: false, status: o === 'happened' || o === 'stop' ? 'COMPLETED' : 'NO_SHOW' });
+    else if (!m.outcome) Object.assign(set, { outcome: o, outcomeBy: side });
+  }
+  const next = await PreMeet.findOneAndUpdate(was, { $set: set, ...(push ? { $push: push } : {}) }, { returnDocument: 'after' });
+  if (!next) fail(409, 'MEET_CHANGED', 'This meeting has just changed. Please check it again.');
+  if (action === 'outcome') {
+    // La carte du fil est lue par les DEUX : elle ne porte aucune réponse, chacun lit la sienne par la route.
+    await require('../models/Message').updateOne({ _id: next.messageId }, { $set: { metadata: cardMeta(next) } });
+  } else await syncCard(next, conv, side);
+  if (type) await notify(next, other(side), type);
+  return { meet: view(next, side, now) };
+}
+
+/** Rencontre du fil + de quoi remplir l'écran (service, dates, animal, prix viennent du contexte existant). */
+async function forConversation(conversationId, user, now = new Date()) {
+  const ctx = await load(conversationId, user);
+  const m = await require('../models/PreMeet667').findOne({ conversationId: ctx.conv._id }).sort({ active: -1, createdAt: -1 });
+  const meet = view(m, ctx.side, now);
+  const live = !!(m && m.active && (meet.status === 'ACCEPTED' || OPEN.includes(meet.status)) && !meet.after);
+  let allowed = true;
+  try { await assertAllowed(ctx); } catch (e) { if (!(e instanceof MeetError)) throw e; allowed = false; }
+  return { enabled: true, side: ctx.side, canPropose: allowed && !live, meet, context: ctx.context, tz: await timeZoneFor(ctx.context, ctx.parties) };
+}
+
+/** Mes rencontres (accueil, Réservations › Rendez-vous) : à venir d'abord, puis celles qui attendent une réponse. */
+async function mine(user, now = new Date()) {
+  const ids = [...(await identity599.identityIds(String(user && user.id)))].map(String);
+  const list = await require('../models/PreMeet667').find({
+    active: true, $or: [{ ownerId: { $in: ids } }, { providerId: { $in: ids } }], startAt: { $gte: new Date(now - 4 * DAY) },
+  }).sort({ startAt: 1 }).limit(30);
+  const out = [];
+  for (const m of list) {
+    const side = ids.includes(String(m.ownerId)) ? 'owner' : 'provider';
+    const v = view(m, side, now);
+    if (v.status === 'EXPIRED') continue;
+    const who = await peopleOf(m);
+    const mineIsOwner = side === 'owner';
+    out.push({ ...v, otherName: mineIsOwner ? who.provider : who.owner, otherPhoto: mineIsOwner ? who.providerPhoto : who.ownerPhoto, otherId: idFor(m, other(side)), otherRole: roleOf(m, other(side)), petName: who.pet });
+  }
+  return out;
+}
+
+// ───────────────────────────── rappels ─────────────────────────────
+/** Faut-il encore relancer ? Renvoie la raison d'arrêt, ou '' s'il faut continuer. */
+async function stopReason(m, now) {
+  // Une seule réponse négative, d'un côté ou de l'autre, arrête les relances (jamais « le courant est bien passé ? »).
+  const no = [m.outcomes && m.outcomes.owner, m.outcomes && m.outcomes.provider, m.outcome].find((o) => ['postponed', 'not_happened', 'stop'].includes(o));
+  if (no) return no;
+  const Booking = require('../models/Booking');
+  const A = [...(await identity599.identityIds(String(m.ownerId)))]; const B = [...(await identity599.identityIds(String(m.providerId)))];
+  if (await Booking.exists({ ownerId: { $in: A }, $or: [{ sitterId: { $in: B } }, { walkerId: { $in: B } }], createdAt: { $gte: new Date(m.createdAt - 30 * DAY) }, paymentStatus: 'paid' })) return 'paid';
+  if (m.postId) {
+    const post = await require('../models/Post').findById(m.postId).lean();
+    if (!post || post.hidden === true || post.status === 'closed') return 'request_closed';
+    const w = require('../utils/slotWindow663').slotWindow(post, m.tz);
+    if (w && w.end && new Date(w.end) <= now) return 'dates_passed';
+    const apps = await require('../models/Application').find({ postId: m.postId, status: 'accepted', archivedAt: null }).select('sitterId walkerId').lean();
+    if (apps.some((a) => !B.map(String).includes(String(a.sitterId || a.walkerId)))) return 'other_chosen';
+    if (m.applicationId && await require('../models/Application').exists({ _id: m.applicationId, status: 'rejected' })) return 'declined';
+  }
+  return '';
+}
+const isQuiet = (now, tz) => {
+  try { const h = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hour12: false, timeZone: tz }).format(now)) % 24; return h >= 22 || h < 8; } catch (_) { return false; }
+};
+/** Le rappel dû maintenant pour cette rencontre ('' = aucun). Pure. Un seul à la fois, jamais de rattrapage en rafale. */
+function dueStep(m, now) {
+  const t = now.getTime(); const start = new Date(m.startAt).getTime(); const end = start + (m.durationMin || 30) * MIN; const r = m.reminders || {};
+  if (m.status === 'ACCEPTED' && t < start) {
+    if (!r.h1 && t >= start - HOUR) return 'h1';
+    if (!r.h24 && !r.h1 && t >= start - DAY && t < start - 2 * HOUR) return 'h24';
+    return '';
+  }
+  if (t < end) return '';
+  if (!r.a48 && t >= end + 2 * DAY) return 'a48';
+  if (!r.a24 && !r.a48 && t >= end + DAY) return 'a24';
+  if (!r.a30 && !r.a24 && !r.a48 && t >= end + 30 * MIN) return 'a30';
+  return '';
+}
+
+async function tick(now = new Date()) {
+  const rep = { expired: 0, sent: [], stopped: 0 };
+  if (!enabled()) return rep;
+  const PreMeet = require('../models/PreMeet667');
+  const ex = await PreMeet.updateMany({ active: true, status: { $in: OPEN }, startAt: { $lte: now } }, { $set: { active: false, status: 'EXPIRED', turn: '' } });
+  rep.expired = ex.modifiedCount || 0;
+  const list = await PreMeet.find({
+    startAt: { $gte: new Date(now - 4 * DAY), $lte: new Date(now.getTime() + DAY) },
+    $or: [{ active: true, status: 'ACCEPTED' }, { status: 'COMPLETED', outcome: 'happened' }],
+  }).limit(500);
+  for (const m of list) {
+    try {
+      const step = dueStep(m, now);
+      if (!step) continue;
+      const after = step[0] === 'a';
+      if (step !== 'h1' && isQuiet(now, m.tz)) continue; // gardé pour le matin, pas perdu
+      if (after) {
+        const why = await stopReason(m, now);
+        if (why) { await PreMeet.updateOne({ _id: m._id }, { $set: { 'reminders.a30': m.reminders.a30 || now, 'reminders.a24': now, 'reminders.a48': now, active: false } }); rep.stopped += 1; continue; }
+      }
+      // Réservé AVANT l'envoi : deux serveurs ne peuvent pas envoyer le même rappel.
+      const mineNow = await PreMeet.findOneAndUpdate({ _id: m._id, status: m.status, [`reminders.${step}`]: null }, { $set: { [`reminders.${step}`]: now, ...(step === 'a48' ? { active: false } : {}) } }, { returnDocument: 'after' });
+      if (!mineNow) continue;
+      if (!after) { await notify(m, 'owner', `pre_meet_${step}`); await notify(m, 'provider', `pre_meet_${step}`); }
+      else {
+        await notify(m, 'owner', 'pre_meet_after_owner');
+        if (step === 'a30') await notify(m, 'provider', `pre_meet_after_${m.providerRole}`);
+      }
+      rep.sent.push({ id: String(m._id), step });
+    } catch (e) { logger.warn(`[rencontre667] ${m && m._id} : ${e && e.message}`); }
+  }
+  return rep;
+}
+
+let timer = null; let busy = false;
+function startPreMeetScheduler(opts = {}) {
+  if (timer) return;
+  const run = async () => { if (busy) return; busy = true; try { await tick(); } catch (e) { logger.warn(`[rencontre667] passage : ${e && e.message}`); } finally { busy = false; } };
+  timer = setInterval(run, opts.intervalMs || 5 * MIN);
+  if (typeof timer.unref === 'function') timer.unref();
+}
+const stopPreMeetScheduler = () => { if (timer) { clearInterval(timer); timer = null; } };
+
+module.exports = { enabled, MeetError, KIND, propose, act, forConversation, mine, view, dueStep, stopReason, tick, toInstant, plainText, startPreMeetScheduler, stopPreMeetScheduler };

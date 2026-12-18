@@ -209,7 +209,12 @@ describe('A + C + D + E — l’essai de Daniel rejoué', () => {
     const bell = await Notification.findOne({ recipientId: B, type: 'new_request_nearby' }).lean();
     const r = ns.renderNotificationContent('new_request_nearby', bell.data, 'fr');
     expect(r.title).toBe('Promenade près de chez toi');
-    expect(r.body).toMatch(/^Aujourd’hui à \d{1,2} h( \d\d)? · .+ cherche un promeneur/);
+    // 18/12 — le départ est dans 30 min : entre 23 h 30 et minuit (heure du lieu), il tombe le LENDEMAIN et le serveur
+    // écrit à juste titre « Demain à 0 h 20 ». Le mot attendu se déduit du jour du départ dans le fuseau du lieu.
+    const tz = bell.data.tz663 || 'Europe/Madrid';
+    const dayIn = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(new Date(d));
+    const word = dayIn(post.startDate) === dayIn(Date.now()) ? 'Aujourd’hui' : 'Demain';
+    expect(r.body).toMatch(new RegExp(`^${word} à \\d{1,2} h( \\d\\d)? · .+ cherche un promeneur`));
   });
 
   test('trace : 1 iPhone build 662, accepté par Firebase ; aucun jeton stocké', async () => {

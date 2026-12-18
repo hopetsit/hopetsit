@@ -115,7 +115,7 @@ function priceApplication({ application, post, provider, providerRole, useProfil
   const duration = Number(post.walkDurationMinutes || application.duration) || undefined;
   const isTop = providerRole === 'walker' ? provider.isTopWalker === true : provider.isTopSitter === true;
   const commissionRate = Number(application.pricing && application.pricing.commissionRate) || commissionRateForProvider(isTop);
-  const currency = (application.pricing && application.pricing.currency) || provider.currency || 'EUR';
+  const currency = (application.pricing && application.pricing.currency) || require('../utils/serviceCurrency667').currencyOfProfile(provider);
   // 661 — le PROPRIÉTAIRE a fixé le prix de sa demande : ce prix est la base (ce que touche le prestataire),
   // quel que soit le tarif de profil du prestataire ou son rôle actif. Frais et total en découlent seuls.
   const ownerBase = require('../utils/ownerPrice661').fixedBase(post, currency);
@@ -131,7 +131,7 @@ function priceApplication({ application, post, provider, providerRole, useProfil
       weeks: null,
       appliedRate: ownerBase,
       totalHours: 0,
-      totalDays: engine.dayCount(post) || 0,
+      totalDays: q661.days || engine.dayCount(post) || 0,
       quantity: q661.quantity == null ? null : q661.quantity,
       unit: q661.unit || '',
       indicative: false,
@@ -157,7 +157,7 @@ function priceApplication({ application, post, provider, providerRole, useProfil
   if (est.indicative) return null;
   const addOns = Array.isArray(application.pricing && application.pricing.addOns) ? application.pricing.addOns : [];
   const breakdown = calculateTotalWithAddOns(est.unitTotal, addOns, currency, commissionRate);
-  const days = engine.dayCount(post) || 0;
+  const days = est.days || engine.dayCount(post) || 0; // 667 — jours facturés (garde), jours de la période sinon
   return {
     basePrice: breakdown.basePrice,
     pricingTier: est.weeklyApplied ? 'weekly' : tierForUnit(est.unit),
@@ -495,7 +495,7 @@ async function repriceAfterServiceChange(post, opts = {}) {
       const data = { postId: String(post._id), applicationId: String(c.app._id), service: serviceLabel(key, c.lang), serviceKey: key, serviceChanged: '1' };
       if (c.kind === 'repriced') {
         const p = c.pricing;
-        const total = p.indicative ? `${fmtMoney(p.appliedRate, p.currency, c.lang)} ${unitLabel(p.unit, c.lang)}` : fmtMoney(p.totalPrice, p.currency, c.lang);
+        const total = p.indicative ? `${fmtMoney(p.appliedRate, p.currency, c.lang)} ${unitLabel(p.unit, c.lang)}` : fmtMoney(p.netPayout, p.currency, c.lang); // 667 — son net, pas le total du propriétaire
         // eslint-disable-next-line no-await-in-loop
         await send({ userId: c.providerId, role: c.providerRole, type: TYPE_PRICING_UPDATED, templateType: TEMPLATE_SERVICE_REPRICED, data: { ...data, total, candidates: '1', pricing620: '1' } });
       } else {
@@ -635,7 +635,7 @@ async function repriceAfterRateChange({ providerId, providerRole } = {}, opts = 
     // 2610 — tarif indicatif FRAIS COMPRIS pour le propriétaire, net pour le prestataire.
     const totalIn = (l, forOwner = false) => (c.pricing.indicative
       ? `${fmtMoney(forOwner ? ownerUnitRate(c.pricing) : c.pricing.appliedRate, c.pricing.currency, l)} ${unitLabel(c.pricing.unit, l)}`
-      : fmtMoney(c.pricing.totalPrice, c.pricing.currency, l));
+      : fmtMoney(forOwner ? c.pricing.totalPrice : c.pricing.netPayout, c.pricing.currency, l)); // 667 — net pour le prestataire
     const base = { postId: String(c.post._id), applicationId: String(c.app._id), serviceKey: c.key, rateAdded: '1', pricing620: '1', candidates: '1' };
     try {
       // eslint-disable-next-line no-await-in-loop

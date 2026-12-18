@@ -184,6 +184,7 @@ router.get(
       let pawFollowExpiry = null;
       let familyActive = false;
       let familyExpiry = null;
+      let familyOwner667 = false; // titulaire de la famille (pas seulement membre)
       try {
         const UserSubscription = require('../models/UserSubscription');
         const {
@@ -227,10 +228,11 @@ router.get(
             },
           ],
         })
-          .select('currentPeriodEnd familyExpiry plan')
+          .select('userId currentPeriodEnd familyExpiry plan')
           .lean();
         if (fam) {
           familyActive = true;
+          familyOwner667 = String(fam.userId) === String(req.user.id);
           familyExpiry = familyExpiryOf(fam);
         }
       } catch (e) {
@@ -375,6 +377,12 @@ router.get(
         pawFollowExpiry,
         familyActive,
         familyExpiry,
+        // 667 — accès en cours : clé, origine (seulement si elle est certaine), jours restants, fin.
+        accesses: await require('../services/accesses667').accessesFor(req.user.id, {
+          isStaff, premiumExpiry, familyExpiry, familyOwner: familyOwner667, pawFollowExpiry, pawspotExpiry,
+          boostExpiry: (personBoostRes && personBoostRes.boostExpiry) || user.boostExpiry || null,
+          mapBoostExpiry: user.mapBoostExpiry || null,
+        }),
         // v23.1 part 115 — flag identityVerification (manual upload status)
         // pour le banner KYC du profil.
         identityVerificationStatus: user.identityVerification?.status || 'none',

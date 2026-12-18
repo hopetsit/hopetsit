@@ -144,8 +144,9 @@ test('dorée gardée 13 jours : invisible, imprenable (410), hors des comptes, h
 
 test('points : 2 dorées la même semaine = 200 + 200, jamais plus de 2 captures par jour, dorée jamais « à deux »', async () => {
   const cara = await makeOwner(); const dan = await makeOwner();
-  // Une semaine vierge, loin après le 1er test : ses 2 jours dorés.
-  const monday = Date.parse(`${plush.weekOf(plush.dayKeyFor(Z.lng, Date.now() + 28 * DAY, Z.lat))}T15:00:00Z`);
+  // Une semaine vierge, après le 1er test : ses 2 jours dorés. 16/12 (ZOE) — +21 j et pas +28 : au-delà de 30 jours
+  // sans activité, la ville du membre n'est plus « active » et n'a plus de dorée (le test échouait selon la date).
+  const monday = Date.parse(`${plush.weekOf(plush.dayKeyFor(Z.lng, Date.now() + 21 * DAY, Z.lat))}T15:00:00Z`);
   const golds = [];
   for (let i = 0; i < 7; i += 1) if (plush.isGoldenDay(city.key, plush.dayKeyFor(Z.lng, monday + i * DAY, Z.lat))) golds.push(monday + i * DAY);
   expect(golds).toHaveLength(2);

@@ -157,7 +157,7 @@ const fromRateFor = async ({
   for (const r of picked.recipients || []) {
     if (r && (r.role === 'sitter' || r.role === 'walker')) ids[r.role].push(r.id);
   }
-  const SELECT = 'hourlyRate dailyRate weeklyRate monthlyRate visitRate visitDurationMinutes walkRates currency';
+  const SELECT = 'hourlyRate dailyRate weeklyRate monthlyRate visitRate visitDurationMinutes walkRates currency country countryCode location';
   const rates = [];
   for (const role of ['sitter', 'walker']) {
     if (!ids[role].length) continue;
@@ -170,7 +170,7 @@ const fromRateFor = async ({
       continue;
     }
     for (const d of docs) {
-      const providerCurrency = String(d.currency || 'EUR').toUpperCase();
+      const providerCurrency = require('../utils/serviceCurrency667').currencyOfProfile(d); // 667 : devise du paiement
       if (providerCurrency !== cur) continue;
       const r = engine.rateFor(d, key, { durationMinutes });
       if (r && r.rate > 0) rates.push(r);

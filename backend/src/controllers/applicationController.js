@@ -68,7 +68,9 @@ const cancelApplication = async (req, res) => {
       return res.status(409).json({ error: `Cannot cancel an application that is ${application.status}.` });
     }
 
-    await Application.deleteOne({ _id: application._id });
+    const del667 = await Application.deleteOne({ _id: application._id });
+    // 667 (BOB) — le propriétaire l'apprend : ligne dans le fil, notification seulement s'il n'a plus aucune proposition.
+    if (del667 && del667.deletedCount) require('../services/withdrawn667').onWithdrawn(application.toObject()).catch(() => {});
 
     return res.json({ message: 'Application cancelled.' });
   } catch (error) {
@@ -113,7 +115,9 @@ const cancelSitterSentApplicationRequest = async (req, res) => {
       return res.status(409).json({ error: `Cannot cancel an application that is ${application.status}.` });
     }
 
-    await Application.deleteOne({ _id: application._id });
+    const del667 = await Application.deleteOne({ _id: application._id });
+    // 667 (BOB) — le propriétaire l'apprend : ligne dans le fil, notification seulement s'il n'a plus aucune proposition.
+    if (del667 && del667.deletedCount) require('../services/withdrawn667').onWithdrawn(application.toObject({ depopulate: true })).catch(() => {});
 
     return res.json({ message: 'Sent request cancelled successfully.', applicationId: id });
   } catch (error) {
@@ -272,7 +276,7 @@ const createApplication = async (req, res) => {
     if (typeof postId === 'string' && /^[a-fA-F0-9]{24}$/.test(postId.trim())) {
       try {
         post620 = await require('../models/Post').findById(postId.trim())
-          .select('dateMode startDate endDate startDay endDay dayOnly visitsPerDay houseSittingVenue serviceLocation serviceTypes walkDurationMinutes budget budgetCurrency ownerPriceFixed661') // 650 : + jours locaux (prix)
+          .select(`${require('../utils/dayRule667').POST_FIELDS} visitsPerDay houseSittingVenue serviceLocation serviceTypes walkDurationMinutes budget budgetCurrency ownerPriceFixed661`) // 650 : + jours locaux (prix) ; 667 : + lieu (devise)
           .lean();
       } catch (_) { post620 = null; }
     }
@@ -422,16 +426,30 @@ const createApplication = async (req, res) => {
       durationNum = parsedDuration;
     }
 
-    let bookingCurrency = assertSupportedCurrency(
-      owner.currency || DEFAULT_CURRENCY,
-      'Owner currency must be USD or EUR.'
-    );
+    let bookingCurrency = DEFAULT_CURRENCY; // 667 — décidée juste après par la règle unique (utils/serviceCurrency667)
 
     // 16/10/2026 (ADA, décision BOB, mesure FLO) — devise du candidat ≠ devise du
     // propriétaire : refus. Le serveur ne convertit pas (tierPricing prend les
     // tarifs tels quels) : une fiche en KRW acceptée par un propriétaire en USD
     // donnait 1 851 428 $ pour 24 jours. Message dans la langue du candidat.
-    {
+    // 667 — règle unique : pays de la garde (lieu de la demande, sinon celui du propriétaire), sinon devise du
+    // prestataire. Une garde à Dallas se paie en USD même si le compte du propriétaire est en euros.
+    const rule667 = require('../utils/serviceCurrency667');
+    if (rule667.enabled()) {
+      const cur = require('../utils/applicationCurrency1610');
+      const d667 = await rule667.decide({ place: post620 && post620.location, owner, provider: sitter, side: 'owner' });
+      if (!d667.ok) {
+        logger.info(`[createApplication] refusée : tarif en ${d667.providerCurrency}, garde en ${d667.placeCurrency} (${d667.via}, ${providerRole} ${sitterId})`);
+        return res.status(403).json({
+          error: cur.mismatchMessageForProvider(cur.localeOf(sitter), d667.placeCurrency, d667.providerCurrency),
+          code: 'CURRENCY_MISMATCH',
+          ownerCurrency: d667.placeCurrency,
+          providerCurrency: d667.providerCurrency,
+        });
+      }
+      bookingCurrency = assertSupportedCurrency(d667.currency, 'Application currency is not supported.');
+    } else {
+      bookingCurrency = assertSupportedCurrency(owner.currency || DEFAULT_CURRENCY, 'Owner currency must be USD or EUR.');
       const cur = require('../utils/applicationCurrency1610');
       const check = await cur.checkCurrencies(owner, sitter);
       if (!check.ok) {
@@ -579,7 +597,19 @@ const createApplication = async (req, res) => {
       tierPricing = { basePrice: pricingBreakdown.basePrice, pricingTier: 'visit', appliedRate: r.rate, totalHours: 0, totalDays: engine620.dayCount(post620) || 0 };
       pricing620 = { quantity: est.quantity, unit: 'visit', indicative: false };
     } else {
-      tierPricing = calculateTierBasePrice({
+      // 667 — proposition directe (sans demande) : mêmes prix qu'une réservation directe (pricingEngine620.directStay, directPrice667.directVisit).
+      const atSitter667 = normalizedHouseSittingVenue === 'sitters_home';
+      const home667 = (atSitter667 ? sitter : owner) || {};
+      const stay667 = providerRole !== 'walker' && !post620 ? engine620.directStay({
+        provider: sitter, serviceType, startDate: parsedStartDate || parsedDate || serviceDate, endDate: parsedEndDate,
+        startDay: req.body?.serviceDay, endDay: req.body?.endDay, dayOnly: require('../utils/serviceDay650').boolOrNull(req.body?.dayOnly),
+        sittersHome: atSitter667, place: home667.location, country: home667.country,
+      }) || require('../utils/directPrice667').directVisit({
+        provider: sitter, serviceType, startDate: parsedStartDate || parsedDate || serviceDate, endDate: parsedEndDate,
+        startDay: req.body?.serviceDay, endDay: req.body?.endDay, dayOnly: req.body?.dayOnly, durationMinutes: effectiveDuration || duration,
+        place: home667.location, country: home667.country,
+      }) : null;
+      tierPricing = stay667 || calculateTierBasePrice({
         hourlyRate: sitter.hourlyRate,
         // v18.9.5 — pass dailyRate.
         dailyRate: sitter.dailyRate,
@@ -1045,6 +1075,16 @@ const listApplications = async (req, res) => {
       out = await require('../services/otherChosen655').addOtherChosen655(out);
     }
     if (userRole === 'owner' && out.length) {
+      // 667 — nombre d'animaux de la demande (modifiable tant que rien n'est payé), lu dans la demande elle-même.
+      try {
+        const posts667 = await require('../utils/pairDistance655').postDocsFor(out.map((a) => a && a.postId), 'animalCount animalTypes');
+        out = out.map((a) => {
+          const p667 = a && a.postId ? posts667.get(String(a.postId)) : null;
+          return p667 ? { ...a, animalCount: Number(p667.animalCount) || 0, animalTypes: Array.isArray(p667.animalTypes) ? p667.animalTypes : [] } : a;
+        });
+      } catch (e) {
+        logger.warn(`[listApplications] nombre d'animaux 667 : ${e?.message || e}`);
+      }
       try {
         out = await annotatePriceChecks(out, req.user && req.user.id);
       } catch (e) {
@@ -1163,7 +1203,21 @@ const respondToApplication = async (req, res) => {
       // 16/10/2026 (ADA, décision BOB, mesure FLO) — couvre les candidatures
       // déjà en attente : devise du prestataire ≠ devise du propriétaire → le
       // prix stocké est faux (aucune conversion), on refuse l'acceptation.
+      // 667 — règle unique d'abord : une candidature chiffrée dans la devise de la garde est acceptée, même si le
+      // compte du propriétaire est dans une autre devise. Sinon le contrôle du 16/10, à l'identique : une candidature
+      // déjà en attente n'est jamais re-chiffrée ni bloquée par la nouvelle règle.
+      let okByRule667 = false;
       try {
+        const rule667 = require('../utils/serviceCurrency667');
+        if (rule667.enabled()) {
+          const p667 = application.postId ? await require('../models/Post').findById(application.postId).select('location').lean() : null;
+          const d667 = await rule667.decide({ place: p667 && p667.location, owner: application.ownerId, provider: providerDoc, side: 'owner' });
+          okByRule667 = d667.ok && String((application.pricing && application.pricing.currency) || '').toUpperCase() === d667.currency;
+        }
+      } catch (e) {
+        logger.warn(`[respondToApplication] règle de devise 667 : ${e?.message || e}`);
+      }
+      if (!okByRule667) try {
         const cur = require('../utils/applicationCurrency1610');
         const check = await cur.checkCurrencies(application.ownerId, providerDoc);
         if (!check.ok) {
@@ -1671,13 +1725,69 @@ const answerPriceOffer651 = async (req, res) => {
   }
 };
 
+// ───────────────────────────── 667 : double appui ─────────────────────────────
+const lock667 = require('../utils/actionLock667');
+const REPEAT_MS_667 = 2 * 60 * 1000;
+
+/** Postuler : deux appuis simultanés passent l'un après l'autre ; le 2e retrouve la candidature du 1er. */
+const createApplicationOnce667 = (req, res) => {
+  const me = req.user?.id;
+  if (!me) return createApplication(req, res);
+  const target = String(req.body?.postId || req.query?.ownerId || '').trim().slice(0, 40);
+  return lock667.once(`apply:${target}:${me}`, () => createApplication(req, res), lock667.busyResponse(res));
+};
+
+/**
+ * 2e appui sur « Choisir » juste après le 1er : la MÊME réservation et la MÊME intention de paiement. Avant : une 2e
+ * réservation et une 2e intention, donc deux débits possibles pour une seule garde. null = ce n'est pas un 2e appui.
+ */
+const alreadyChosen667 = async (req) => {
+  const ownerId = String(req.user?.id || '');
+  const application = await Application.findById(req.params.id).populate('ownerId').populate('sitterId').populate('walkerId');
+  if (!application || application.status !== 'accepted' || !application.bookingId) return null;
+  if (String(application.ownerId?._id || application.ownerId) !== ownerId) return null;
+  const booking = await Booking.findById(application.bookingId).populate('ownerId').populate('sitterId').populate('walkerId').populate('petIds');
+  if (!booking || booking.status !== 'agreed' || booking.paymentStatus === 'paid') return null;
+  if (!booking.agreedAt || Date.now() - new Date(booking.agreedAt).getTime() > REPEAT_MS_667) return null;
+  let payment = null;
+  if (!(booking.payLater2211 && booking.payLater2211.at)) {
+    try { payment = await _prepareOwnerPaymentForAgreedBooking(booking, ownerId, {}); } catch (e) { payment = { error: e?.message || 'payment_unavailable' }; }
+  }
+  const conversation = application.walkerId ? null
+    : await Conversation.findOne({ ownerId, sitterId: application.sitterId?._id || application.sitterId }).populate('ownerId').populate('sitterId');
+  const [view] = await require('../services/ownerCandidateView655').applyOwnerView([sanitizeApplication(application)], [application]);
+  logger.info(`[respondToApplication] 2e appui : candidature ${application._id} déjà choisie → même réservation ${booking._id}`);
+  return { application: view, booking: sanitizeBooking(booking), conversation: conversation ? sanitizeConversation(conversation) : null, payment, alreadyChosen: true };
+};
+
+/** Choisir : un seul choix à la fois par demande (deux candidats touchés coup sur coup compris). */
+const respondToApplicationOnce667 = async (req, res) => {
+  const accept = String(req.body?.action || '').trim().toLowerCase() === 'accept';
+  const id = String(req.params?.id || '');
+  if (!accept || !req.user?.id || !/^[a-f0-9]{24}$/i.test(id) || require('mongoose').connection.readyState !== 1) return respondToApplication(req, res);
+  let key = `choose:${id}`;
+  try {
+    const a = await Application.findById(id).select('postId').lean();
+    if (a && a.postId) key = `choose:${a.postId}`;
+  } catch (_) { /* clé = la candidature */ }
+  return lock667.once(key, async () => {
+    try {
+      const again = await alreadyChosen667(req);
+      if (again) return res.json(again);
+    } catch (e) {
+      logger.warn(`[respondToApplication] 2e appui 667 : ${e?.message || e}`);
+    }
+    return respondToApplication(req, res);
+  }, lock667.busyResponse(res));
+};
+
 module.exports = {
   proposeMyPrice665,
   answerPriceOffer651,
   proposePrice2211,
-  createApplication,
+  createApplication: createApplicationOnce667,
   listApplications,
-  respondToApplication,
+  respondToApplication: respondToApplicationOnce667,
   cancelApplication,
   cancelSitterSentApplicationRequest,
 };

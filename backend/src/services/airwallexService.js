@@ -307,6 +307,16 @@ async function retrievePaymentIntent(id) {
 }
 
 /**
+ * 667 — essais de paiement d'une intention (lecture seule) : les cartes refusées avant celle qui a fini par passer.
+ * @param {string} intentId
+ * @returns {Promise<{items:object[]}>}
+ */
+async function listPaymentAttempts(intentId) {
+  if (!intentId) throw new Error('PaymentIntent id is required');
+  return awxFetch('/api/v1/pa/payment_attempts', { query: { payment_intent_id: intentId, page_size: 50 } });
+}
+
+/**
  * Confirm a PaymentIntent (e.g. server-side after attaching a payment method).
  * Most of the time the client confirms it directly via the Airwallex SDK;
  * this is here for parity with stripeService.confirmPaymentIntent.
@@ -1326,6 +1336,7 @@ module.exports = {
   createPlatformPaymentIntent,
   createPaymentIntent,
   retrievePaymentIntent,
+  listPaymentAttempts, // 667
   confirmPaymentIntent,
   cancelPaymentIntent,
   // Refunds

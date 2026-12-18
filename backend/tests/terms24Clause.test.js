@@ -45,10 +45,11 @@ function dartBlocks() {
 describe('CGU 2.4 — clause responsabilité individuelle (sources des 3 surfaces)', () => {
   const { version, blocks } = dartBlocks();
 
-  test('app : termsVersion 2.4, en-tête 2.4 et clause dans les 6 langues', () => {
-    expect(version).toBe('2.4');
+  // 18/12/2026 : CGU 2.5 (« Payer sur HoPetSit ») — la clause 2.4 reste vérifiée.
+  test('app : termsVersion 2.5, en-tête 2.5 et clause dans les 6 langues', () => {
+    expect(version).toBe('2.5');
     for (const [lang, t] of Object.entries(blocks)) {
-      expect(t).toMatch(/(Version|Versión|Versione|Versão) 2\.4 /);
+      expect(t).toMatch(/(Version|Versión|Versione|Versão) 2\.5 /);
       expect(t).not.toMatch(/(Version|Versión|Versione|Versão) 2\.3 /);
       expect(t.split(CLAUSE).length - 1).toBe(1);
       expect(t.indexOf(CLAUSE)).toBeLessThan(t.indexOf('\n## 9. '));
@@ -81,7 +82,8 @@ describe('CGU 2.4 — clause responsabilité individuelle (sources des 3 surface
       expect(block.split(CLAUSE).length - 1).toBe(1);
       expect(block).toMatch(/html: `8\. /);
       expect(block).toMatch(/html: `14\. /);
-      expect(block).toMatch(/lastUpdated: "(November 11, 2026|11 novembre 2026|11 de noviembre de 2026|11\. November 2026|11 de novembro de 2026|2026년 11월 11일|2026年11月11日)"/);
+      // 18/12/2026 : clause « Payer sur HoPetSit » (Daniel, 17/12) → date du 18 décembre.
+      expect(block).toMatch(/lastUpdated: "(December 18, 2026|18 décembre 2026|18 de diciembre de 2026|18\. Dezember 2026|18 dicembre 2026|18 de dezembro de 2026|2026년 12월 18일|2026年12月18日)"/);
     }
     // Le français du site = celui de Daniel, paragraphe par paragraphe.
     for (const p of DANIEL_FR) expect(terms).toContain('html: `' + p + '`');
@@ -96,7 +98,7 @@ describe('CGU 2.4 — GET /terms/:lang sert le document 2.4 (base en mémoire)',
     TermsDocument = require('../src/models/TermsDocument');
     const { blocks } = dartBlocks();
     for (const [lang, content] of Object.entries(blocks)) {
-      await TermsDocument.create({ language: lang, content, version: '2.4', updatedBy: 'test' });
+      await TermsDocument.create({ language: lang, content, version: '2.5', updatedBy: 'test' });
     }
     app = express();
     app.use(express.json());
@@ -104,12 +106,12 @@ describe('CGU 2.4 — GET /terms/:lang sert le document 2.4 (base en mémoire)',
   }, 60000);
   afterAll(async () => { await mongoose.disconnect(); if (mongo) await mongo.stop(); }, 30000);
 
-  test.each(Object.values(APP_LANGS))('%s : 200, version 2.4, clause présente', async (lang) => {
+  test.each(Object.values(APP_LANGS))('%s : 200, version 2.5, clause présente', async (lang) => {
     const res = await request(app).get(`/terms/${lang}`);
     expect(res.status).toBe(200);
-    expect(res.body.version).toBe('2.4');
+    expect(res.body.version).toBe('2.5');
     expect(res.body.content).toContain(CLAUSE);
-    expect(res.body.content).toMatch(/(Version|Versión|Versione|Versão) 2\.4 /);
+    expect(res.body.content).toMatch(/(Version|Versión|Versione|Versão) 2\.5 /);
   });
 
   test('fr-FR est normalisé en fr ; une langue inconnue répond 400', async () => {

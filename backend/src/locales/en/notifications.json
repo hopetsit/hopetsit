@@ -413,9 +413,9 @@
   },
   "handover_return_auto": {
     "title": "Return confirmed automatically ✅",
-    "body": "The pet return was confirmed automatically and the payment has been released to the provider's wallet.",
+    "body": "With no answer from the owner within 48 h, the pet return was confirmed automatically and the payment has been released to the provider's wallet.",
     "emailSubject": "Return confirmed automatically — payment released",
-    "emailBody": "<p>The owner did not tap \"Confirm the return\" in time: the return was confirmed automatically, with the photo or location recorded as proof, and the escrowed payment has been released to the provider's wallet.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">View booking</a></p><p style=\"color:#666;font-size:12px;\">If the button doesn't work, copy and paste this link: {{emailLink}}</p>"
+    "emailBody": "<p>The owner did not tap \"Confirm the return\" within 48 hours and no problem was reported: the return was confirmed automatically and the payment, held until then, has been released to the provider's wallet.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">View booking</a></p><p style=\"color:#666;font-size:12px;\">If the button doesn't work, copy and paste this link: {{emailLink}}</p>"
   },
   "handover_picked_up": {
     "title": "Handover to confirm",

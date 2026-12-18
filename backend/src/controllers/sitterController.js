@@ -407,6 +407,7 @@ const findNearbySitters = async (req, res) => {
         ownerPriceFrom655: require('../utils/pricing').ownerPriceFrom655(
           require('../utils/prices620').priceFromFor(sitter, 'sitter', req.query.priceService || req.query.service).priceFrom,
           sitter.isTopSitter === true,
+          require('../utils/serviceCurrency667').currencyOfProfile(sitter),
         ),
         verified: sitter.verified || false,
         isBoosted: isBoosted || false,
@@ -594,7 +595,7 @@ const getSitterProfile = async (req, res) => {
       // (`isSelf`), parce que son propre écran d'édition se charge ici.
       ...sitterSelfPrivateFields(sitter, isSelf),
       language: sitter.language || '',
-      currency: sitter.currency || DEFAULT_CURRENCY,
+      currency: require('../utils/serviceCurrency667').currencyOfProfile(sitter), // 667 : celle de son pays, jamais l'EUR par défaut
       // v576 — ville PLATE : sans GPS, la ville n'est pas dans `location.city`
       // mais dans le champ plat `city` (modèle v565). Sans cette ligne,
       // l'élément « Ville » de la barre de complétion du gardien ne passait
@@ -609,6 +610,9 @@ const getSitterProfile = async (req, res) => {
       // ⚠️ Réponse hand-built → SANS cette ligne le champ disparaît de l'API
       // publique (cf mémoire getSitterProfile).
       extraPetRate: sitter.extraPetRate || 0,
+      // 667 — tarif par visite : facturé en réservation directe, donc montré sur la fiche.
+      visitRate: sitter.visitRate || 0,
+      visitDurationMinutes: sitter.visitDurationMinutes || 30,
       // Main profile image
       avatar: {
         url: sitter.avatar?.url || '',
@@ -972,7 +976,7 @@ const updateSitterPricing = async (req, res) => {
       message: 'Pricing updated successfully.',
       sitter: sanitizeUser(sitter, { includeEmail: true }),
       location: sitter.location,
-      servicePricing: sitter.servicePricing,
+      servicePricing: require('../utils/serviceCurrency667').ratesIn(sitter.servicePricing, require('../utils/serviceCurrency667').currencyOfProfile(sitter)), // 667 : devise du profil
       validationResults,
       ...(repriced620c ? { repricedApplications: repriced620c.repriced } : {}),
     });
@@ -1006,16 +1010,18 @@ const getSitterPricing = async (req, res) => {
     const locationType = sitter.location?.locationType || LOCATION_TYPES.STANDARD;
     
     // Get recommended ranges for comparison
+    const cur667 = require('../utils/serviceCurrency667').currencyOfProfile(sitter); // 667 : fourchettes dans la devise du gardien
     const recommendedRanges = {
-      homeVisit: getRecommendedPriceRange(SERVICE_TYPES.HOME_VISIT, locationType),
-      dogWalking30: getRecommendedPriceRange(SERVICE_TYPES.DOG_WALKING, locationType, 30),
-      dogWalking60: getRecommendedPriceRange(SERVICE_TYPES.DOG_WALKING, locationType, 60),
-      overnightStay: getRecommendedPriceRange(SERVICE_TYPES.OVERNIGHT_STAY, locationType),
-      longStay: getRecommendedPriceRange(SERVICE_TYPES.LONG_STAY, locationType),
+      homeVisit: getRecommendedPriceRange(SERVICE_TYPES.HOME_VISIT, locationType, null, cur667),
+      dogWalking30: getRecommendedPriceRange(SERVICE_TYPES.DOG_WALKING, locationType, 30, cur667),
+      dogWalking60: getRecommendedPriceRange(SERVICE_TYPES.DOG_WALKING, locationType, 60, cur667),
+      overnightStay: getRecommendedPriceRange(SERVICE_TYPES.OVERNIGHT_STAY, locationType, null, cur667),
+      longStay: getRecommendedPriceRange(SERVICE_TYPES.LONG_STAY, locationType, null, cur667),
     };
 
     res.json({
       location: sitter.location,
+      currency: cur667,
       hourlyRate: sitter.hourlyRate || 0,
       dailyRate: sitter.dailyRate || 0,
       weeklyRate: sitter.weeklyRate || 0,
@@ -1027,7 +1033,7 @@ const getSitterPricing = async (req, res) => {
       defaultRateType: sitter.defaultRateType || 'hour',
       prices: require('../utils/prices620').pricesFor(sitter, 'sitter'),
       responseTimeMinutes: sitter.responseTimeMinutes ?? null,
-      servicePricing: sitter.servicePricing,
+      servicePricing: require('../utils/serviceCurrency667').ratesIn(sitter.servicePricing, require('../utils/serviceCurrency667').currencyOfProfile(sitter)), // 667 : devise du profil
       recommendedRanges,
       message: 'Sitter pricing information retrieved successfully.',
     });

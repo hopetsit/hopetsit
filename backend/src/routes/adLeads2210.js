@@ -30,7 +30,7 @@ const Owner = require('../models/Owner');
 const { countryToCurrency } = require('../utils/countryCurrency');
 
 const requireAdmin = [requireAuth, requireRole('admin'), auditAdmin];
-const TERMS_VERSION = process.env.TERMS_VERSION || 'v1.0';
+const TERMS_VERSION = process.env.TERMS_VERSION || require('../utils/billingMandate').BILLING_MANDATE_VERSION; // 667 — plus « v1.0 »
 
 /** 1011 (BOB) — lieu de la garde : celui envoyé à la confirmation s'il est explicite, sinon celui choisi dans le formulaire. */
 function lieuFor(body, lead) {

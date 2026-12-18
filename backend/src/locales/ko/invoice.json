@@ -23,6 +23,7 @@
   "description": "내용",
   "serviceDate": "서비스 날짜",
   "pets": "반려동물",
+  "extraPet": "추가 반려동물 × {count}",
   "amount": "금액",
   "summary": "요약",
   "grossAmount": "총액",

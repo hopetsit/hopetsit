@@ -9,8 +9,10 @@
  *     antérieure au 620 : voir `effectiveDateMode`, qui ne rend 'tbd' que pour les
  *     demandes qui le portent explicitement ou qui n'ont aucune date du tout.
  *   · quantityFor(post, serviceType) → { quantity, unit } :
- *       jours   = fin − début + 1 (calendrier, UTC)        unit 'day'
- *       nuits   = jours − 1 (garde chez le gardien)         unit 'night'
+ *       garde   = tranches de 24 h commencées, ou fin − début sans heure (667, « 2 jours partout » : utils/dayRule667),
+ *                 le même nombre chez le propriétaire ('day') et chez le gardien ('night') ;
+ *                 demande d'avant la bascule DAY_RULE_667_FROM : jours = fin − début + 1, nuits = jours − 1, comme avant ;
+ *       garderie = jours de présence, fin − début + 1        unit 'day'
  *       visites = jours × visitsPerDay (1 par défaut)       unit 'visit'
  *       balades = 1 par jour de la période (1 pour un seul jour) unit 'walk'
  *       'tbd' → quantity null (on ne connaît pas encore la période).
@@ -21,6 +23,8 @@
  * Commission : taux existant (20 %, 15 % Top) passé par l'appelant — jamais recalculé ici.
  * Lecture pure, aucune I/O.
  */
+const dayRule667 = require('./dayRule667');
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DATE_MODES = ['exact', 'approx', 'tbd'];
 const VISITS_PER_DAY = [1, 2];
@@ -171,6 +175,11 @@ const quantityFor = (post, serviceType) => {
   const unit = unitFor(key);
   const mode = effectiveDateMode(post);
   if (mode === 'tbd') return { quantity: null, unit: unit === 'day' && isSittersHome(post, key) ? 'night' : unit, days: null };
+  // 667 (Daniel, 17/12 : « 2 jours partout ») — garde à la journée : règle unique, la même qu'en réservation directe.
+  if (isStay(key) && dayRule667.ruleOf(post) === dayRule667.SLICES) {
+    const n = dayRule667.billedDays(post) || 1;
+    return { quantity: n, unit: isSittersHome(post, key) ? 'night' : 'day', days: n };
+  }
   const days = dayCount(post) || 1;
   if (unit === 'visit') return { quantity: days * visitsPerDayOf(post), unit: 'visit', days };
   // 2610 (ZOE, ordre de Daniel « corrige les prix des candidatures ») — une balade PAR JOUR de
@@ -180,6 +189,10 @@ const quantityFor = (post, serviceType) => {
   if (isSittersHome(post, key)) return { quantity: Math.max(1, days - 1), unit: 'night', days };
   return { quantity: days, unit: 'day', days };
 };
+
+/** Garde facturée à la journée (jour ou nuit) : tout service au jour, sauf la garderie (une journée de présence par jour). */
+const DAYCARE_KEYS = new Set(['day_care', 'daycare', 'garderie']);
+const isStay = (key) => unitFor(key) === 'day' && !DAYCARE_KEYS.has(serviceKey(key));
 
 const isSittersHome = (post, key) =>
   (key === 'house_sitting' || key === 'pet_sitting') && post
@@ -234,19 +247,24 @@ const estimate = ({ serviceType, unit, rate, post, commissionRate = 0.2, currenc
   }
   const wk = dailyTotalWithWeekly({ unitRate, quantity: q.quantity, unit: outUnit, weeklyRate });
   const unitTotal = wk.unitTotal;
-  const commission = round2(unitTotal * commissionRate);
+  // 667 — même formule que le prix payé (utils/pricing) : au centime, à l'unité pour le won et le yen. Avant, une
+  // estimation en yen ou en won portait des centimes que personne ne paie (1 798,80 ¥ affichés, 1 799 ¥ débités).
+  const { roundMajor } = require('./currency');
+  const total0 = roundMajor(unitTotal, currency);
+  const commission = require('./pricing').commissionOf(total0, commissionRate, currency);
   return {
     dateMode: mode,
     indicative: false,
     quantity: q.quantity,
+    days: q.days, // 667 — jours de la période, comptés par la même règle que la quantité
     unit: outUnit,
     unitRate,
-    unitTotal,
+    unitTotal: total0,
     weeklyApplied: wk.weeklyApplied,
     weeks: wk.weeks,
     weeklyRate: wk.weeklyRate,
     commission,
-    ownerTotal: round2(unitTotal + commission),
+    ownerTotal: roundMajor(total0 + commission, currency),
     commissionRate,
     currency,
   };
@@ -286,6 +304,55 @@ const rateFor = (provider, serviceType, { durationMinutes, unit } = {}) => {
   // Mesure du 25/11 : 3 gardiens sur 286 n'ont qu'un tarif à l'heure, tous donnaient 200 à 240 €/jour (médiane des vrais
   // tarifs à la journée : 20 €). Sans tarif jour / semaine / mois : pas de prix → candidature « tarif à venir ».
   return null;
+};
+
+/**
+ * 667 — RÉSERVATION DIRECTE d'une garde à la journée : jours de utils/dayRule667, et le prix affiché sur la fiche est le
+ * prix facturé (BOB, 17/12). Le MOINS CHER de :
+ *   · jours × tarif jour ;
+ *   · dès 7 jours, semaines entières × tarif semaine + jours restants, au tarif jour ou au prorata de la semaine (calcul
+ *     d'avant) selon le moins cher. TOUTE semaine affichée compte : le garde-fou du 26/10 (semaine < 3 jours de tarif =
+ *     erreur de saisie) reste aux candidatures, où le gardien voit et confirme son prix ;
+ *   · dès 30 jours, mois entiers × tarif au mois + jours restants × tarif / 30.
+ * Sans tarif jour, le tarif semaine (ou mois) fait le prix dès 7 (ou 30) jours : 400, pas 30 × 13,33 = 399,90.
+ * `appliedRate` est le tarif du palier (jour, semaine ou mois) : l'app écrit l'unité à côté.
+ * @returns {object|null} même forme que calculateTierBasePrice ; null = pas une garde, règle éteinte ou pas de tarif à
+ *   la journée : l'appelant garde le calcul d'avant (garderie, visite, promenade).
+ */
+const directStay = ({ provider, serviceType, startDate, endDate, startDay, endDay, dayOnly, sittersHome = false, place, country } = {}) => {
+  const key = serviceKey(serviceType);
+  if (!key || !isStay(key) || !dayRule667.active()) return null;
+  const start = parseDate(startDate);
+  if (!start) return null;
+  const r = rateFor(provider, key);
+  if (!r) return null;
+  const end = parseDate(endDate);
+  const stay = {
+    dateMode: 'exact', serviceTypes: [key], startDate: start, endDate: end, startDay, endDay, dayOnly, country,
+    location: place, houseSittingVenue: sittersHome ? 'sitters_home' : 'owners_home',
+  };
+  const n = quantityFor(stay, key).quantity;
+  if (!(n > 0)) return null;
+  const out = {
+    totalHours: end && end > start ? round2((end.getTime() - start.getTime()) / 3600000) : 0,
+    totalDays: n,
+    weeks: null,
+    months: null,
+  };
+  let best = { pricingTier: 'daily', appliedRate: r.rate, basePrice: round2(r.rate * n) };
+  const w = Number(provider.weeklyRate);
+  if (n >= 7 && w > 0) {
+    const weeks = Math.floor(n / 7);
+    const byWeek = round2(weeks * w + (n % 7) * (r.source === 'dailyRate' ? Math.min(r.rate, w / 7) : w / 7));
+    if (r.source === 'weeklyRate' || byWeek + 0.001 < best.basePrice) best = { pricingTier: 'weekly', appliedRate: round2(w), basePrice: byWeek, weeks };
+  }
+  const m = Number(provider.monthlyRate);
+  if (n >= 30 && m > 0) {
+    const months = Math.floor(n / 30);
+    const byMonth = round2(months * m + (n % 30) * (m / 30));
+    if (r.source === 'monthlyRate' || byMonth + 0.001 < best.basePrice) best = { pricingTier: 'monthly', appliedRate: round2(m), basePrice: byMonth, months };
+  }
+  return { ...out, ...best };
 };
 
 /**
@@ -353,6 +420,8 @@ module.exports = {
   singleWalkSlot663,
   visitsPerDayOf,
   quantityFor,
+  isStay,
+  directStay,
   estimate,
   dailyTotalWithWeekly,
   rateFor,

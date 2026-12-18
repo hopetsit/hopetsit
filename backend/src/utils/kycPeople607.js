@@ -10,7 +10,8 @@
  * (routes/adminKycRoutes607.js) lit les documents Sitter / Walker et passe ici.
  */
 
-const KYC_PRICE_EUR = 3;
+// 667 — le prix vit dans utils/kycAmount667 ; les montants affichés sont ceux réellement encaissés.
+const { KYC_PRICE_EUR, paidOf } = require('./kycAmount667');
 // Au-delà d'une heure après le paiement sans session chez le prestataire de
 // vérification, la vérification est considérée comme BLOQUÉE.
 const STUCK_AFTER_MS = 60 * 60 * 1000;
@@ -80,7 +81,9 @@ function personRow(d, role, { now = new Date(), isInternal = () => false } = {})
     method: verified ? methodOf(d) : null,
     paid,
     paidAt: d.kycPaidAt || null,
-    paidAmount: paid ? KYC_PRICE_EUR : 0,
+    paidAmount: paid ? paidOf(d).amount : 0,
+    paidCurrency: paid ? paidOf(d).currency : null,
+    paidAmountSource: paid ? paidOf(d).source : null, // 'paid' = lu dans le paiement ; 'price' = prix demandé (montant non relu)
     paymentChannel: paymentChannelOf(d),
     kycStatus: d.kycStatus || 'none',
     providerSessionStarted: !!d.kycApplicantId,
@@ -98,7 +101,16 @@ function summarize(rows, { now = new Date() } = {}) {
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
   const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   const paidSince = (t) => real.filter((r) => r.paid && new Date(r.paidAt).getTime() >= t);
-  const money = (list) => ({ count: list.length, total: list.length * KYC_PRICE_EUR });
+  // 667 — `total` n'additionne que des euros ; les autres devises apparaissent dans `byCurrency` (aucune conversion).
+  const money = (list) => {
+    const byCurrency = {};
+    for (const r of list) {
+      const c = r.paidCurrency || 'EUR';
+      byCurrency[c] = Math.round(((byCurrency[c] || 0) + (Number(r.paidAmount) || 0)) * 100) / 100;
+    }
+    const other = Object.keys(byCurrency).some((c) => c !== 'EUR');
+    return { count: list.length, total: byCurrency.EUR || 0, ...(other ? { byCurrency } : {}) };
+  };
   return {
     verified: real.filter((r) => r.verified).length,
     verifiedByMethod: real.filter((r) => r.verified).reduce((acc, r) => {
@@ -157,7 +169,9 @@ function groupByPerson(rows, rolesByKey = new Map()) {
       method: verifiedRows.length ? verifiedRows[0].method : null,
       paid: paidRows.length > 0,
       paidAt: paidSrc ? paidSrc.paidAt : null,
-      paidAmount: paidSrc ? KYC_PRICE_EUR : 0,
+      paidAmount: paidSrc ? paidSrc.paidAmount : 0,
+      paidCurrency: paidSrc ? paidSrc.paidCurrency : null,
+      paidAmountSource: paidSrc ? paidSrc.paidAmountSource : null,
       paymentChannel: paidSrc ? paidSrc.paymentChannel : null,
       daysSincePayment: paidSrc ? paidSrc.daysSincePayment : null,
       blocked: blockedSrc ? blockedSrc.blocked : null,

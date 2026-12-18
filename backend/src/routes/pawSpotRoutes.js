@@ -737,9 +737,18 @@ router.get('/directions', requireAuth, async (req, res) => {
       });
       if (!chk.ok) return res.status(chk.status).json({ error: chk.code, code: chk.code });
     }
-    const allowed = !!req.query.friendId ||
+    // 667 (Daniel, 15/12 : « Oui, gratuit ») — vers une PELUCHE du jour : gratuit, destination vérifiée.
+    let plushOk = false;
+    if (req.query.plushId && !req.query.friendId) {
+      const chk = await require('../utils/plushRoute667').plushRouteCheck({ plushId: req.query.plushId, toLat, toLng });
+      if (!chk.ok) return res.status(chk.status).json({ error: chk.code, code: chk.code });
+      plushOk = true;
+    }
+    const allowed = !!req.query.friendId || plushOk ||
       (await hasTrackingSubscription(req.user.id, req.user.role)) ||
-      (await hasActivePawSpot(req.user.id, req.user.role));
+      (await hasActivePawSpot(req.user.id, req.user.role)) ||
+      // 667 — vers le lieu de SA rencontre gratuite : gratuit, destination vérifiée (aucun paramètre de l'app).
+      (await require('../utils/meetRoute667').meetRouteAllowed({ userId: req.user.id, toLat, toLng }));
     if (!allowed) {
       return res.status(402).json({
         error: 'PawFollow / PawFamily / PawSpot subscription required for directions.',

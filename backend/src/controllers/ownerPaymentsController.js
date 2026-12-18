@@ -359,7 +359,8 @@ const getPaymentHistory = async (req, res) => {
           '',
         providerRole: sanitized.walker ? 'walker' : sanitized.sitter ? 'sitter' : null,
         serviceType: sanitized.serviceType || '',
-        amount: sanitized.pricing?.totalPrice || 0,
+        // 667 — un prestataire voit ce qu'il TOUCHE (son tarif), pas le total payé par le propriétaire (frais compris).
+        amount: (role === 'owner' ? sanitized.pricing?.totalPrice : sanitized.pricing?.netPayout) || 0,
         currency: sanitized.pricing?.currency || 'EUR',
         paidAt: sanitized.paidAt || sanitized.updatedAt || sanitized.createdAt,
         status: sanitized.status,

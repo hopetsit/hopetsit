@@ -21,10 +21,12 @@ const MODEL_CTOR = { Owner, Sitter, Walker };
 // v550 — Daniel (04/09/2026) : « le chat exige Premium hors réservation :
 // pour une app à 40 utilisateurs c'est un mur → gratuit jusqu'à 1 000
 // utilisateurs ». PHASE DE LANCEMENT : tant que la base compte moins de
-// CHAT_FREE_UNTIL_USERS comptes (défaut 1000, surchargeable sur Render),
+// CHAT_FREE_UNTIL_USERS comptes (surchargeable sur Render),
 // tout le monde peut chatter librement. Le compte est mis en cache 10 min.
 // Passé le seuil, le gating Premium/add-on historique se réapplique tout seul.
-const CHAT_FREE_UNTIL_USERS = Number(process.env.CHAT_FREE_UNTIL_USERS || 1000);
+// 17/12/2026 — 1 000 comptes dépassés. Daniel : « Oui, garde gratuit » → seuil par défaut porté à 100 000 (la 1re vraie
+// vente est venue d'une réservation directe, sans candidature). Remettre payant : CHAT_FREE_UNTIL_USERS=1000 sur Render.
+const CHAT_FREE_UNTIL_USERS = Number(process.env.CHAT_FREE_UNTIL_USERS || 100000);
 let _launchCache = { at: 0, free: true };
 async function isLaunchPhase() {
   if (!(CHAT_FREE_UNTIL_USERS > 0)) return false;

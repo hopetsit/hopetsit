@@ -35,6 +35,33 @@ function resolveBudget(body, ownerCurrency) {
   return { budget: amount, budgetCurrency: cur };
 }
 
+/**
+ * 667 — DEVISE DU BUDGET d'une demande, par la règle unique (utils/serviceCurrency667) : celle du pays de la garde.
+ * Un montant tapé n'est jamais converti. Cas d'un compte resté en EUR par défaut (Google / Apple) dont le pays est aux
+ * États-Unis : « 100 » est en dollars. Un vrai compte en euros qui fait garder à Dallas garde SON montant en euros, mais
+ * il reste indicatif (`fixable: false`) : le prix de la prestation se paie en dollars, un « prix fixé » en euros serait faux.
+ * @returns {{ currency:string, fixable:boolean }}
+ */
+function budgetCurrency667({ sent, owner, place }) {
+  const rule = require('./serviceCurrency667');
+  const want = String(sent || '').trim().toUpperCase();
+  const stored = String((owner && owner.currency) || '').trim().toUpperCase();
+  const mine = rule.currencyOfProfile(owner);
+  const here = rule.currencyOfPlace(place) || rule.currencyOfHome(owner);
+  if (!SUPPORTED_CURRENCIES.includes(want)) return { currency: here || mine, fixable: true };
+  const byDefault = want === 'EUR' && stored === 'EUR' && mine !== 'EUR'; // EUR jamais choisi par la personne
+  const currency = byDefault ? mine : want;
+  return { currency, fixable: !here || currency === here };
+}
+
+/** 667 — `resolveBudget` avec la devise de la règle unique. `fixable` : ce montant peut-il être un prix FIXÉ ? */
+function resolveBudget667(body, { owner, place } = {}) {
+  const b = resolveBudget(body, owner && owner.currency);
+  if (!b.budget) return { fields: b, fixable: true };
+  const c = budgetCurrency667({ sent: body && body.budgetCurrency, owner, place });
+  return { fields: { ...b, budgetCurrency: c.currency }, fixable: c.fixable };
+}
+
 /** Budget public d'une annonce : `{ budget, budgetCurrency }` (0 / '' sans budget). */
 function publicBudget(post, ownerCurrency) {
   const n = Number(post && post.budget);
@@ -45,4 +72,4 @@ function publicBudget(post, ownerCurrency) {
   return { budget: n, budgetCurrency: cur, ...(fixed ? { ownerPriceFixed: true } : {}) };
 }
 
-module.exports = { resolveBudget, publicBudget, BUDGET_MAX };
+module.exports = { resolveBudget, resolveBudget667, budgetCurrency667, publicBudget, BUDGET_MAX };

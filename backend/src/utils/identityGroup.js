@@ -19,8 +19,8 @@
  */
 const logger = require('./logger');
 
-// v602 (ZOE) — « la réception des messages est molle ». La base est à Mumbai et
-// le serveur en Oregon : chaque aller-retour Mongo coûte ~130 ms, et ce groupe
+// v602 (ZOE) — « la réception des messages est molle ». La base et le serveur
+// ne sont pas au même endroit (17/12/2026 : base à Paris, serveur en Virginie) : chaque aller-retour coûte, et ce groupe
 // (2 allers-retours) était recalculé 3 à 4 fois pour UN message (accès,
 // participant, salles des destinataires). Petit cache mémoire de 60 s (+ une
 // seule requête en vol par id). Un nouveau profil du même e-mail est vu au

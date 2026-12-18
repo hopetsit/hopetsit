@@ -413,9 +413,9 @@
   },
   "handover_return_auto": {
     "title": "Regresso confirmado automaticamente ✅",
-    "body": "O regresso do animal foi confirmado automaticamente e o pagamento foi libertado para a carteira do prestador.",
+    "body": "Sem resposta do dono em 48 h, o regresso do animal foi confirmado automaticamente e o pagamento foi libertado para a carteira do prestador.",
     "emailSubject": "Regresso confirmado automaticamente — pagamento libertado",
-    "emailBody": "<p>O dono não tocou em «Confirmar o regresso» a tempo: o regresso foi confirmado automaticamente, com a foto ou a localização registada como prova, e o pagamento retido foi libertado para a carteira do prestador.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ver a reserva</a></p><p style=\"color:#666;font-size:12px;\">Se o botão não funcionar, copia e cola este link: {{emailLink}}</p>"
+    "emailBody": "<p>O dono não tocou em «Confirmar o regresso» em 48 horas e nenhum problema foi comunicado: o regresso foi confirmado automaticamente e o pagamento, retido até então, foi libertado para a carteira do prestador.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ver a reserva</a></p><p style=\"color:#666;font-size:12px;\">Se o botão não funcionar, copia e cola este link: {{emailLink}}</p>"
   },
   "handover_picked_up": {
     "title": "Entrega a confirmar",

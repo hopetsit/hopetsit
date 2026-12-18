@@ -308,7 +308,12 @@ async function contextFor({ conversation, viewerId, viewerRole = '', now = new D
     { ownerId: { $in: B }, sitterId: { $in: A } }, { ownerId: { $in: B }, walkerId: { $in: A } },
   ];
   const mine = new Set([...myIds].map(String));
-  const POST_FIELDS = 'petId petIds serviceTypes startDate endDate dateMode dayOnly startDay endDay timeFrom timeTo status';
+  const POST_FIELDS = 'petId petIds animalCount animalTypes serviceTypes startDate endDate dateMode dayOnly startDay endDay timeFrom timeTo status';
+  // 667 — nombre d'animaux de la DEMANDE (modifiable tant que rien n'est payé), sinon celui des fiches jointes.
+  const animals667 = (post, petIds) => ({
+    animalCount: Number(post && post.animalCount) > 0 ? Number(post.animalCount) : (petIds || []).length,
+    animalTypes: Array.isArray(post && post.animalTypes) ? post.animalTypes : [],
+  });
   const BOOKING_FIELDS = 'ownerId sitterId walkerId petIds serviceType startDate endDate date timeSlot serviceDay endDay dayOnly status paymentStatus pricing updatedAt createdAt';
   const [apps, bookings] = await Promise.all([
     Application.find({ archivedAt: null, $or: pairs })
@@ -328,13 +333,14 @@ async function contextFor({ conversation, viewerId, viewerRole = '', now = new D
     const post = app.postId && typeof app.postId === 'object' && app.postId._id ? app.postId : null;
     const viewerSide = mine.has(idOf(app.ownerId)) ? 'owner' : 'provider';
     const d = describe({ app, booking, post, viewerSide, now });
-    items.push({ d, viewerSide, at: new Date(app.updatedAt || 0).getTime(), petIds: (booking && booking.petIds && booking.petIds.length ? booking.petIds : null) || (post && (post.petIds && post.petIds.length ? post.petIds : (post.petId ? [post.petId] : []))) || app.petIds || [] });
+    const petIds = (booking && booking.petIds && booking.petIds.length ? booking.petIds : null) || (post && (post.petIds && post.petIds.length ? post.petIds : (post.petId ? [post.petId] : []))) || app.petIds || [];
+    items.push({ d: { ...d, ...animals667(post, petIds) }, viewerSide, at: new Date(app.updatedAt || 0).getTime(), petIds });
   }
   for (const booking of bookings) {
     if (seenBookings.has(idOf(booking))) continue;
     const viewerSide = mine.has(idOf(booking.ownerId)) ? 'owner' : 'provider';
     const d = describe({ booking, viewerSide, now });
-    items.push({ d, viewerSide, at: new Date(booking.updatedAt || booking.createdAt || 0).getTime(), petIds: booking.petIds || [] });
+    items.push({ d: { ...d, ...animals667(null, booking.petIds) }, viewerSide, at: new Date(booking.updatedAt || booking.createdAt || 0).getTime(), petIds: booking.petIds || [] });
   }
   // 667 — sa demande en ligne, pas encore de candidature de ma part. Jamais bloquant.
   let open667 = [];
@@ -349,7 +355,7 @@ async function contextFor({ conversation, viewerId, viewerRole = '', now = new D
       d: {
         ...d, state: 'request_open', awaiting: 'provider', nextAction: 'apply', providerRole: String(viewerRole).toLowerCase(),
         serviceLocation: post.serviceLocation || '', placeChosen667: post.placeChosen667 === true,
-        animalTypes: Array.isArray(post.animalTypes) ? post.animalTypes : [],
+        ...animals667(post, post.petIds && post.petIds.length ? post.petIds : (post.petId ? [post.petId] : [])),
       },
       viewerSide: 'provider',
       at: -i667, // ordre d'openRequests667

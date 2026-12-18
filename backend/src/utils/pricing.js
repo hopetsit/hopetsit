@@ -7,7 +7,10 @@
  * - Price breakdowns for owners and sitters
  */
 
-const { DEFAULT_CURRENCY, assertSupportedCurrency, isZeroDecimal } = require('./currency');
+const { DEFAULT_CURRENCY, assertSupportedCurrency, roundMajor } = require('./currency');
+
+/** 667 — commission d'une base déjà arrondie : au centime, à l'unité pour le won et le yen. Seul calcul du serveur. */
+const commissionOf = (base, rate, currency) => roundMajor(Number((Number(base) * Number(rate)).toFixed(6)), currency);
 
 // Location types
 const LOCATION_TYPES = {
@@ -51,11 +54,11 @@ const round2_655 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 // (total = base + base × taux, arrondi une seule fois) et non de la somme des deux arrondis : mesuré sur 200 000 tarifs
 // (0,01 → 1 000 €, Top et non-Top), l'ancienne formule s'écartait d'un centime 1 921 fois (Top 1,50 € : 1,72 affiché,
 // 1,73 payé). Même fonction que le paiement, désormais.
-const ownerPriceFrom655 = (base, isTopProvider) => {
+const ownerPriceFrom655 = (base, isTopProvider, currency = DEFAULT_CURRENCY) => {
   const b = round2_655(base);
   if (!(b > 0)) return 0;
   // eslint-disable-next-line no-use-before-define
-  return calculatePricingBreakdown(b, DEFAULT_CURRENCY, commissionRateForProvider(isTopProvider === true)).ownerTotal;
+  return calculatePricingBreakdown(b, currency, commissionRateForProvider(isTopProvider === true)).ownerTotal;
 };
 
 /**
@@ -251,11 +254,14 @@ const calculatePricingBreakdown = (
   //   provider net payout : 10 €   (= basePrice, unchanged)
   // 09/12 — KRW / JPY sans centimes : base et commission arrondies à l'unité, total =
   // base + commission (entier), sinon Airwallex refuse le paiement par carte.
-  const zero = isZeroDecimal(normalizedCurrency);
-  const base0 = zero ? Math.round(basePrice) : basePrice;
-  const commission = zero ? Math.round(base0 * rate) : basePrice * rate;
+  // 667 (17/12/2026, « un seul écart bloque ») — UNE seule formule, arrondie à chaque étape : base, puis commission
+  // = arrondi(base × taux), puis total = base + commission. Avant, le total était arrondi à part : pour un prestataire
+  // Top (15 %), 25,50 € donnaient 3,82 € de frais et 29,33 € au total (25,50 + 3,82 = 29,32 ; 653 tarifs sur 60 000),
+  // et l'estimation affichée différait d'un centime du prix payé. pricingEngine620.estimate appelle la même fonction.
+  const base0 = roundMajor(basePrice, normalizedCurrency);
+  const commission = commissionOf(base0, rate, normalizedCurrency);
   const netPayout = base0; // provider receives full advertised rate
-  const ownerTotal = base0 + commission;
+  const ownerTotal = roundMajor(base0 + commission, normalizedCurrency);
 
   return {
     basePrice: parseFloat(base0.toFixed(2)),
@@ -409,6 +415,7 @@ module.exports = {
   TOP_PROVIDER_COMMISSION_RATE,
   commissionRateForProvider,
   ownerPriceFrom655,
+  commissionOf,
   RECOMMENDED_PRICE_RANGES,
   getRecommendedPriceRange,
   calculatePricingBreakdown,

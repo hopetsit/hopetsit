@@ -413,9 +413,9 @@
   },
   "handover_return_auto": {
     "title": "Vuelta confirmada automáticamente ✅",
-    "body": "La vuelta de la mascota se ha confirmado automáticamente y el pago se ha liberado al wallet del cuidador.",
+    "body": "Sin respuesta del propietario en 48 h, la vuelta de la mascota se ha confirmado automáticamente y el pago se ha liberado al wallet del cuidador.",
     "emailSubject": "Vuelta confirmada automáticamente — pago liberado",
-    "emailBody": "<p>El propietario no pulsó «Confirmar la vuelta» a tiempo: la vuelta se ha confirmado automáticamente, con la foto o la ubicación registrada como prueba, y el pago retenido se ha liberado al wallet del cuidador.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ver la reserva</a></p><p style=\"color:#666;font-size:12px;\">Si el botón no funciona, copia y pega este enlace: {{emailLink}}</p>"
+    "emailBody": "<p>El propietario no pulsó «Confirmar la vuelta» en 48 horas y no se ha señalado ningún problema: la vuelta se ha confirmado automáticamente y el pago, retenido hasta entonces, se ha liberado al wallet del cuidador.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ver la reserva</a></p><p style=\"color:#666;font-size:12px;\">Si el botón no funciona, copia y pega este enlace: {{emailLink}}</p>"
   },
   "handover_picked_up": {
     "title": "Entrega por confirmar",

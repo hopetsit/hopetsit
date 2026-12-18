@@ -11,7 +11,7 @@ const reportSchema = new mongoose.Schema(
   {
     reporterRole: {
       type: String,
-      enum: ['owner', 'sitter'],
+      enum: ['owner', 'sitter', 'walker'], // 667 — un promeneur était enregistré comme « propriétaire »
       required: true,
       index: true,
     },
@@ -56,6 +56,7 @@ const reportSchema = new mongoose.Schema(
         'inappropriate',
         'fraud',
         'safety',
+        'off_platform', // 667 — « propose de payer en dehors de l'app »
         'other',
       ],
       default: 'other',

@@ -114,7 +114,7 @@ const requirePaidBooking = async (req, res, next) => {
 
       if (role && userId) {
         // v550 — Daniel : chat GRATUIT pour tous tant que la base compte
-        // moins de CHAT_FREE_UNTIL_USERS comptes (1 000 par défaut) — voir
+        // moins de CHAT_FREE_UNTIL_USERS comptes (100 000 par défaut) — voir
         // chatAccessService.isLaunchPhase(). Le gating Premium se réapplique
         // seul passé le seuil.
         try {

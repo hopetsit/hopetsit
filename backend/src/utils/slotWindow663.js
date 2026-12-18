@@ -136,7 +136,10 @@ function slotWindow(post, tz) {
   const endOfLastDay = wallAt(lastDay, 23, 59, 59, tz);
   const walk = isWalk(p);
   let end = endOfLastDay;
-  if (walk && start && lastDay === firstDay) {
+  // 667 (18/12) — promenade qui passe minuit (heure du lieu, ou jours envoyés en UTC) : fin à 5 h au plus du début =
+  // un seul créneau, même règle que pricingEngine620.singleWalkSlot663. Avant : ouverte jusqu'à 23 h 59 du lendemain.
+  const span667 = endRaw && start && hasRealHour(p, endRaw) ? endRaw.getTime() - start.getTime() : NaN;
+  if (walk && start && (lastDay === firstDay || (span667 > 0 && span667 <= 300 * MIN))) {
     // Promenade d'un jour, avec une heure : fin = début + durée.
     const raw5h = endRaw && hasRealHour(p, endRaw) ? endRaw.getTime() - start.getTime() : NaN;
     const said = Number(p.walkDurationMinutes);

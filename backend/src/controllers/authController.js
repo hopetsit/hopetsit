@@ -65,7 +65,8 @@ const logger = require('../utils/logger');
 
 // v532 — meme source que PATCH /users/me/accept-terms (userController)
 // pour que la version acceptee a l inscription soit coherente.
-const TERMS_VERSION = process.env.TERMS_VERSION || 'v1.0';
+// 667 (BOB) — `TERMS_VERSION` n'est pas posé sur Render : chaque inscription notait « v1.0 ». On note la version en cours.
+const TERMS_VERSION = process.env.TERMS_VERSION || require('../utils/billingMandate').BILLING_MANDATE_VERSION;
 
 const OWNER_SERVICES = ['Pet Sitting', 'House Sitting', 'Day Care', 'Long Stay'];
 const SITTER_SERVICES = [...OWNER_SERVICES, 'Dog Walking'];
@@ -442,7 +443,8 @@ const signup = async (req, res) => {
     // indicatif téléphonique). Avant : EUR pour tout le monde → comptes
     // new-yorkais en euros, impossibles à réserver depuis le 16/10.
     const signupCountry = resolveSignupCountry(user);
-    let ownerCurrency = signupCountry ? countryToCurrency(signupCountry) : DEFAULT_CURRENCY;
+    let ownerCurrency = signupCountry ? countryToCurrency(signupCountry)
+      : (require('../utils/serviceCurrency667').currencyOfPlace(location) || DEFAULT_CURRENCY); // 667 : sinon, pays de la position
     let sitterCurrency = ownerCurrency;
     if (user && Object.prototype.hasOwnProperty.call(user, 'currency')) {
       // Validate explicit currency from client
@@ -689,7 +691,7 @@ const signup = async (req, res) => {
             .map((r) => ({
               durationMinutes: r.durationMinutes ?? r.duration,
               basePrice: r.basePrice ?? r.amount,
-              currency: r.currency || 'EUR',
+              currency: r.currency || ownerCurrency, // 667 : jamais EUR par défaut
               enabled: r.enabled !== false,
             }))
             .filter((r) =>

@@ -7,7 +7,7 @@ const logger = require('../utils/logger');
 const router = express.Router();
 
 const TARGET_TYPES = ['profile', 'comment', 'message', 'review', 'post', 'photo'];
-const REASONS = ['spam', 'harassment', 'inappropriate', 'fraud', 'safety', 'other'];
+const REASONS = ['spam', 'harassment', 'inappropriate', 'fraud', 'safety', 'off_platform', 'other'];
 
 /**
  * POST /reports
@@ -46,7 +46,7 @@ router.post('/', requireAuth, async (req, res) => {
       }
     }
 
-    const reporterRole = req.user.role === 'sitter' ? 'sitter' : 'owner';
+    const reporterRole = ['sitter', 'walker'].includes(req.user.role) ? req.user.role : 'owner';
     const reporterId = req.user.id;
 
     // Soft-dedupe: don't accept the same (reporter, target) in under an hour.
@@ -70,7 +70,8 @@ router.post('/', requireAuth, async (req, res) => {
         : new mongoose.Types.ObjectId(),
       reason,
       details: String(details || '').slice(0, 2000),
-      snapshot: String(snapshot || '').slice(0, 4000),
+      // 667 (Daniel) — paiement hors de l'app : le signalement arrive SANS copie de la conversation.
+      snapshot: reason === 'off_platform' ? '' : String(snapshot || '').slice(0, 4000),
       contextIds: {
         conversationId:
           conversationId && mongoose.Types.ObjectId.isValid(conversationId)

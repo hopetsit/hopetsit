@@ -24,7 +24,7 @@ function cityOfDoc(d) {
 }
 
 function ratesOf(d, role) {
-  const cur = d.currency || 'EUR';
+  const cur = require('./serviceCurrency667').currencyOfProfile(d); // 667 : devise du pays, jamais l'EUR par défaut
   if (role === 'walker') {
     return (Array.isArray(d.walkRates) ? d.walkRates : [])
       .filter((r) => r && r.enabled !== false && num(r.basePrice) > 0)
@@ -33,7 +33,7 @@ function ratesOf(d, role) {
         unit: 'walk',
         durationMinutes: num(r.durationMinutes),
         amount: num(r.basePrice),
-        currency: r.currency || cur,
+        currency: cur, // 667 : une seule devise par prestataire (celle du paiement)
       }));
   }
   const out = [];

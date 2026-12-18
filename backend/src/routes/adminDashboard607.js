@@ -140,7 +140,7 @@ router.get('/', requireAdmin, async (req, res) => {
     try {
       const { personRow, summarize, groupByPerson } = require('../utils/kycPeople607');
       const f = { $or: [{ kycStatus: 'verified' }, { 'identityVerification.status': 'verified' }, { kycPaidAt: { $ne: null } }] };
-      const fields = 'name email city location.city coverageCity kycStatus kycPaidAt kycVerifiedAt kycApplicantId kycPaymentIntentId identityVerification.status identityVerification.reviewedAt';
+      const fields = 'name email city location.city coverageCity kycStatus kycPaidAt kycVerifiedAt kycApplicantId kycPaymentIntentId kycPaidAmount kycPaidCurrency identityVerification.status identityVerification.reviewedAt';
       const [ks, kw] = await Promise.all([Sitter.find(f).select(fields).lean(), Walker.find(f).select(fields).lean()]);
       const nowD = new Date(now);
       // 3010 (BOB, Daniel : « c'est 4 et c'est écrit 8 ») — UNE identité par PERSONNE (même e-mail), comme la

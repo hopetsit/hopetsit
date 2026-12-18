@@ -67,6 +67,12 @@ function startPayoutScheduler({
 
   const tick = async () => {
     try {
+      // 667 — paiement réussi mais jamais confirmé (app fermée, webhook absent) : réservation marquée payée.
+      await require('./paymentSweep667').run();
+    } catch (error) {
+      logger.error('❌ Payout scheduler tick (payment sweep 667) failed', error);
+    }
+    try {
       await processScheduledSitterPayouts();
     } catch (error) {
       logger.error('❌ Payout scheduler tick (scheduled) failed', error);

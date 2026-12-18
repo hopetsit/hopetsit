@@ -23,6 +23,7 @@
   "description": "Descrição",
   "serviceDate": "Data do serviço",
   "pets": "Animais",
+  "extraPet": "Animal adicional × {count}",
   "amount": "Valor",
   "summary": "Resumo",
   "grossAmount": "Valor bruto",

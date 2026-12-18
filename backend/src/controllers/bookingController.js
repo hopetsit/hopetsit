@@ -15,7 +15,6 @@ const { isOwnerSitterInteractionBlocked } = require('../services/blockService');
 const { uploadMedia } = require('../services/cloudinary');
 const {
   getRecommendedPriceRange,
-  calculateTotalWithAddOns,
   commissionRateForProvider,
   SERVICE_TYPES,
   LOCATION_TYPES,
@@ -56,6 +55,9 @@ const { assertSupportedCurrency, DEFAULT_CURRENCY } = require('../utils/currency
 const { countryToCurrency } = require('../utils/countryCurrency');
 // 09/12 (lot F) — une intention de paiement n'est réutilisée qu'au montant exact de la réservation.
 const { bookingChargeCents0912, intentMatchesCharge0912 } = require('../utils/intentReuse0912');
+// 667 — jamais une 2e intention quand la 1re est payée, en cours, ou illisible ; essais de carte refusés au journal.
+const intentState667 = require('../utils/intentState667');
+const cardAttempts667 = require('../services/cardAttempts667');
 const {
   claimPaidSave661, acquireIntentLock661, releaseIntentLock661, otherIntentAcceptable661,
 } = require('../utils/paymentClaim661'); // 661 (FLO) — paiement traité une seule fois, double appui « Payer »
@@ -71,7 +73,6 @@ const {
   normalizePetIds,
   normalizeAddOns,
 } = require('../utils/requestFingerprint');
-const { calculateTierBasePrice } = require('../utils/tierPricing');
 const logger = require('../utils/logger');
 
 const normalizeIncomingDateString = (value) => {
@@ -331,12 +332,9 @@ const createBooking = async (req, res) => {
       return res.status(404).json({ error: 'Owner not found.' });
     }
 
-    // Determine booking currency from owner's preferred currency.
-    // This enforces the rule: bookingCurrency = owner.currency.
-    let bookingCurrency = assertSupportedCurrency(
-      owner.currency || DEFAULT_CURRENCY,
-      'Owner currency must be set to create a booking.'
-    );
+    // 667 — devise de la réservation : décidée plus bas par la règle unique (utils/serviceCurrency667), quand le
+    // prestataire est connu. Jamais la devise du compte propriétaire seule (EUR par défaut avec Google / Apple).
+    let bookingCurrency = DEFAULT_CURRENCY;
 
     // Session v16-owner-walker — fetch the right collection based on
     // providerType. For walkers we build a minimal "sitter-shim" object
@@ -381,6 +379,7 @@ const createBooking = async (req, res) => {
         mobile: walker.mobile,
         // v23.1.302 — report le badge Top pour la commission réduite (#69).
         isTopWalker: walker.isTopWalker === true,
+        extraPetRate: walker.extraPetRate, // 667 — supplément par animal
       };
     } else {
       sitter = await Sitter.findById(sitterId);
@@ -395,7 +394,9 @@ const createBooking = async (req, res) => {
         (sitter.hourlyRate && sitter.hourlyRate > 0) ||
         (sitter.dailyRate && sitter.dailyRate > 0) ||
         (sitter.weeklyRate && sitter.weeklyRate > 0) ||
-        (sitter.monthlyRate && sitter.monthlyRate > 0);
+        (sitter.monthlyRate && sitter.monthlyRate > 0) ||
+        // 667 — gardien qui ne fait que des visites : son tarif par visite suffit pour réserver une visite.
+        !!require('../utils/directPrice667').directVisit({ provider: sitter, serviceType, startDate: normalizedStartDate || normalizedDate });
       if (!hasAnyRate) {
         return res.status(400).json({
           error:
@@ -442,14 +443,24 @@ const createBooking = async (req, res) => {
 
     // 16/12/2026 (BOB, 1er vrai paiement : Dallas, tarif 80 $ débité 80 €) — même contrôle que pour une candidature :
     // un compte resté en EUR par défaut (Google / Apple) paie dans la devise de son pays ; devises différentes = refus.
-    {
+    // 667 — règle unique : pays de la garde (chez le propriétaire / chez le gardien), sinon devise du prestataire.
+    const rule667 = require('../utils/serviceCurrency667');
+    if (rule667.enabled()) {
+      const cur1612 = require('../utils/applicationCurrency1610');
+      const d667 = await rule667.decide({ owner, provider: sitter, side: rule667.directPlaceSide({ serviceLocation, houseSittingVenue: normalizedHouseSittingVenue }) });
+      if (!d667.ok) {
+        logger.info(`[createBooking] refus : tarif en ${d667.providerCurrency}, garde en ${d667.placeCurrency} (${d667.via})`);
+        return res.status(409).json({ error: cur1612.mismatchMessageForOwner(cur1612.localeOf(owner), d667.placeCurrency, d667.providerCurrency), code: 'CURRENCY_MISMATCH' });
+      }
+      bookingCurrency = assertSupportedCurrency(d667.currency, 'Booking currency is not supported.');
+    } else {
       const cur1612 = require('../utils/applicationCurrency1610');
       const chk = await cur1612.checkCurrencies(owner, sitter);
       if (!chk.ok) {
         logger.info(`[createBooking] refus : prestataire ${chk.providerCurrency} ≠ propriétaire ${chk.ownerCurrency}`);
         return res.status(409).json({ error: cur1612.mismatchMessageForOwner(cur1612.localeOf(owner), chk.ownerCurrency, chk.providerCurrency), code: 'CURRENCY_MISMATCH' });
       }
-      bookingCurrency = assertSupportedCurrency(chk.ownerCurrency || bookingCurrency, 'Owner currency must be set to create a booking.');
+      bookingCurrency = assertSupportedCurrency(chk.ownerCurrency || owner.currency || bookingCurrency, 'Owner currency must be set to create a booking.');
     }
 
     // Get recommended price range for reference (in booking currency)
@@ -484,15 +495,7 @@ const createBooking = async (req, res) => {
     // dailyRate. Le frontend v20.0.19 sync désormais endDate=startDate mais
     // on garde ce filet pour les anciens clients installés.
     const rawServiceType = String(serviceType || '').toLowerCase();
-    const isDayCareBooking =
-      rawServiceType === 'day_care' || rawServiceType === 'garderie';
-    let effectiveEndDateForPricing = normalizedEndDate;
-    if (isDayCareBooking && !effectiveEndDateForPricing && normalizedStartDate) {
-      const startMs = new Date(normalizedStartDate).getTime();
-      if (Number.isFinite(startMs)) {
-        effectiveEndDateForPricing = new Date(startMs + 8 * 60 * 60 * 1000);
-      }
-    }
+    const effectiveEndDateForPricing = require('../utils/directPrice667').dayCareEnd(rawServiceType, normalizedStartDate, normalizedEndDate);
 
     // v23.1 — minimum 5 hours for day-bound services (day_care, pet_sitting,
     // house_sitting). Without this, owners could create a 30-minute "garderie"
@@ -514,23 +517,14 @@ const createBooking = async (req, res) => {
       }
     }
 
-    const tierPricing = calculateTierBasePrice({
-      hourlyRate: sitter.hourlyRate,
-      // v18.9.5 — pass dailyRate pour le tier "daily" (pet_sitting /
-      // day_care / house_sitting ≥ 8h).
-      dailyRate: sitter.dailyRate,
-      weeklyRate: sitter.weeklyRate,
-      monthlyRate: sitter.monthlyRate,
-      startDate: normalizedStartDate,
-      endDate: effectiveEndDateForPricing,
-      serviceDate: normalizedDate,
-      // v20.0.19 — pour day_care on IGNORE explicitement le durationMinutes
-      // (souvent 30 si le UI walker a laissé traîner une sélection). Le tier
-      // daily doit être calculé sur la plage 8h forcée ci-dessus.
-      durationMinutes:
-        canonicalServiceType === SERVICE_TYPES.DAY_CARE
-          ? null
-          : (durationNum || duration),
+    // 667 (Daniel, 17/12 : « 2 jours partout ») — garde à la journée : mêmes jours que pour une demande, le moins cher des
+    // tarifs jour / semaine / mois. Garderie, visite, promenade : calcul d'avant. Tout est dans utils/directPrice667,
+    // que l'aperçu (POST /pricing/estimate, `direct: true`) appelle aussi : le prix affiché est le prix enregistré.
+    const tierPricing = require('../utils/directPrice667').directTier({
+      provider: sitter, owner, providerType, serviceType, houseSittingVenue: normalizedHouseSittingVenue, serviceLocation,
+      startDate: normalizedStartDate, endDate: normalizedEndDate, serviceDate: normalizedDate,
+      startDay: body.serviceDay, endDay: body.endDay, dayOnly: body.dayOnly,
+      durationMinutes: durationNum || duration,
     });
 
     // Calculate pricing breakdown with commission in booking currency
@@ -539,12 +533,15 @@ const createBooking = async (req, res) => {
     const isTopProvider = providerType === 'walker'
         ? sitter?.isTopWalker === true
         : sitter?.isTopSitter === true;
-    const pricingBreakdown = calculateTotalWithAddOns(
-      tierPricing.basePrice,
+    // 667 — supplément par animal au-delà du premier : animaux distincts comptés ICI, et seulement si l'écran l'a montré.
+    const price667 = require('../utils/directPrice667');
+    const pricingBreakdown = price667.directTotals({
+      basePrice: tierPricing.basePrice,
       addOns,
-      bookingCurrency,
-      commissionRateForProvider(isTopProvider),
-    );
+      currency: bookingCurrency,
+      commissionRate: commissionRateForProvider(isTopProvider),
+      extraPets: body.extraPet667 === true ? price667.extraPetsFor({ provider: sitter, petCount: uniquePetIds.length, currency: bookingCurrency }) : null,
+    });
 
     const requestFingerprint = buildRequestFingerprint({
       ownerId,
@@ -621,6 +618,7 @@ const createBooking = async (req, res) => {
         totalDays: tierPricing.totalDays,
         addOns: pricingBreakdown.addOns || [],
         addOnsTotal: pricingBreakdown.addOnsTotal || 0,
+        extraPets: pricingBreakdown.extraPets,
         totalPrice: pricingBreakdown.totalPrice,
         commission: pricingBreakdown.commission,
         netPayout: pricingBreakdown.netPayout,
@@ -668,6 +666,7 @@ const createBooking = async (req, res) => {
         commission: pricingBreakdown.commission,
         netPayout: pricingBreakdown.netPayout,
         currency: pricingBreakdown.currency,
+        extraPets: pricingBreakdown.extraPets, // 667 — null si aucun
       },
     });
   } catch (error) {
@@ -1018,9 +1017,10 @@ const handoverOpensAt661 = (booking) => {
 };
 
 // v565 — point 24 (contrat §7) : délai d'auto-confirmation du propriétaire.
-// 2 h après « animal récupéré » sans confirmation → remise confirmée d'office ;
-// 2 h après « animal rendu » AVEC preuve (photo ou GPS) → rendu confirmé
-// d'office + libération du séquestre (remplace les 48 h pour ce cas).
+// 2 h après « animal récupéré » sans confirmation → remise confirmée d'office (ne concerne AUCUN argent).
+// 667 (décision de Daniel du 16/12) — le délai court de 2 h après « animal rendu » avec photo ou position n'existe plus :
+// le versement se débloque tout de suite si le propriétaire confirme, sinon 48 h après le « rendu », dans tous les cas
+// (CONFIRMATION_AUTO_RELEASE_MS). Les échéances déjà posées ne sont pas recalculées.
 const HANDOVER_AUTO_CONFIRM_MS = 2 * 60 * 60 * 1000;
 
 /** Lit `lat`/`lng` (nombres ou chaînes multipart) ; null si absents/invalides. */
@@ -1342,6 +1342,16 @@ const processProviderPayoutForBooking = async (booking) => {
     const hasStripeConnectActive =
       sitter.stripeConnectAccountId &&
       sitter.stripeConnectAccountStatus === 'active';
+    // 667 — le solde du prestataire est dans une AUTRE devise : le versement attend (« held »), sans rien convertir ni
+    // ré-étiqueter. Il part tout seul dès que ce solde est retiré (processHeldPayouts, toutes les 5 min).
+    if (!((sitter.payoutMethod || 'paypal') === 'paypal' && hasPaypal)
+      && !require('../services/walletService').walletAccepts667(sitter, currency)) {
+      booking.payoutStatus = 'held';
+      booking.payoutError = `WALLET_CURRENCY_MISMATCH: solde en ${sitter.walletCurrency || 'EUR'}, versement en ${currency || 'EUR'}`;
+      await booking.save();
+      logger.error(`⏸️ Payout en attente booking ${booking._id.toString()} : ${booking.payoutError}`);
+      return;
+    }
     if (!hasIban && !hasPaypal && !hasStripeConnectActive) {
       // v23.1.270 — modèle wallet : on crédite QUAND MÊME le wallet (l'argent
       // est dispo en in-app : boutique, + retrait dès qu'un IBAN est ajouté).
@@ -1855,7 +1865,7 @@ const _serializeHandover = (booking) => {
     : (booking?.handover || {});
   const keys = [
     'pickupReminderAt', 'pickupOverdueAt', 'pickupProviderAt', 'pickupOwnerConfirmedAt',
-    'pickupAutoConfirmedAt', 'returnReminderAt', 'returnProviderAt', 'returnOwnerConfirmedAt',
+    'pickupAutoConfirmedAt', 'returnReminderAt', 'returnProviderAt', 'returnCodeAt', 'returnOwnerConfirmedAt',
     'returnAutoConfirmedAt', 'pickupLat', 'pickupLng', 'returnLat', 'returnLng',
     'stillActiveNoticeAt',
   ];
@@ -2046,6 +2056,7 @@ const _formatBookingForUser = async (booking, userRole, ctx657) => {
           appliedRate: sanitized.pricing?.appliedRate || 0,
           totalHours: sanitized.pricing?.totalHours || 0,
           totalDays: sanitized.pricing?.totalDays || 0,
+          extraPets: sanitized.pricing?.extraPets || null, // 667
           totalPrice: sanitized.pricing?.totalPrice || 0,
           platformFee: sanitized.pricing?.commission || 0,
           netPayout: sanitized.pricing?.netPayout || 0,
@@ -2249,6 +2260,24 @@ const cancelBooking = async (req, res) => {
       });
     }
 
+    // 667 — une page de paiement est peut-être ouverte : carte débitée mais pas encore notée → on n'annule pas (argent
+    // pris sans réservation) ; aucune carte acceptée → l'intention est fermée, plus personne ne peut la payer.
+    if (booking.airwallexPaymentIntentId && intentState667.enabled()) {
+      const st667 = await intentState667.read(booking.airwallexPaymentIntentId, airwallex.retrievePaymentIntent);
+      if (st667.state === 'paid' || st667.state === 'processing') {
+        return res.status(409).json(intentState667.refusal(st667.state, booking.airwallexPaymentIntentId).body);
+      }
+      if (st667.state === 'open') {
+        try {
+          await airwallex.cancelPaymentIntent(booking.airwallexPaymentIntentId, { reason: 'requested_by_customer' });
+        } catch (e) {
+          const again667 = await intentState667.read(booking.airwallexPaymentIntentId, airwallex.retrievePaymentIntent);
+          if (again667.state === 'paid' || again667.state === 'processing') {
+            return res.status(409).json(intentState667.refusal(again667.state, booking.airwallexPaymentIntentId).body);
+          }
+        }
+      }
+    }
     const statusBeforeCancel0412 = booking.status;
     const released0412 = await releaseUnpaidBooking(booking);
     // 0412 (B2) — le prestataire choisi (ou sollicité) apprend l'annulation : avant, silence complet.
@@ -2313,7 +2342,7 @@ const capDiscountToCommission = (booking, requestedDiscount) => {
       '(limite = commission de la garde ; au-delà, HoPetSit paierait le prestataire de sa poche).',
     );
   }
-  return Math.round(capped * 100) / 100;
+  return require('../utils/currency').roundMajor(capped, booking?.pricing?.currency); // 667 — won / yen à l'unité, comme le débit
 };
 
 const refundBookingPayment = async (booking) => {
@@ -3021,6 +3050,9 @@ const _prepareOwnerPaymentForAgreedBooking = async (booking, ownerId, body = {})
     if ((existing.status || '').toUpperCase() === 'SUCCEEDED') {
       throw new Error('Payment already completed for this booking.');
     }
+    if (intentState667.enabled() && intentState667.stateOf(existing) === 'processing') {
+      throw new Error('Payment is being processed for this booking.'); // 667 — jamais une 2e intention pendant ce temps
+    }
     // 09/12 (contrôle ZOE 659) — même règle que create-payment-intent (lot F) : on ne rouvre
     // l'intention existante que si son montant (au centime) et sa devise sont EXACTEMENT ceux de
     // la réservation maintenant. Sinon (prix changé entre deux acceptations, réduction d'une
@@ -3052,6 +3084,9 @@ const _prepareOwnerPaymentForAgreedBooking = async (booking, ownerId, body = {})
       });
     } catch (cancelErr) {
       logger.warn(`[_prepareOwnerPaymentForAgreedBooking] cancel stale PI: ${cancelErr?.message || cancelErr}`);
+      // 667 — annulation refusée : l'ancienne intention a peut-être été payée entre-temps → on relit avant d'en créer une autre.
+      const again667 = await intentState667.read(booking.airwallexPaymentIntentId, airwallex.retrievePaymentIntent);
+      if (['paid', 'processing'].includes(again667.state)) throw new Error('Payment already completed or being processed for this booking.');
     }
     await restoreLoyaltyDiscount(booking._id).catch(() => {});
   }
@@ -3432,15 +3467,17 @@ const createBookingPaymentIntent = async (req, res) => {
     }
     if (booking.airwallexPaymentIntentId) {
       try {
-        const existingPaymentIntent = await airwallex.retrievePaymentIntent(
-          booking.airwallexPaymentIntentId,
-        );
-        const existingStatus = (existingPaymentIntent.status || '').toUpperCase();
-        if (existingStatus === 'SUCCEEDED') {
-          return res.status(400).json({
-            error: 'Payment already completed for this booking.',
-          });
+        const read667 = await intentState667.read(booking.airwallexPaymentIntentId, airwallex.retrievePaymentIntent);
+        const refusal667 = intentState667.refusal(read667.state, booking.airwallexPaymentIntentId);
+        if (refusal667) {
+          logger.warn(`[createPaymentIntent] intention ${booking.airwallexPaymentIntentId} ${read667.state} → aucune nouvelle intention (réservation ${booking._id})`);
+          return res.status(refusal667.status).json(refusal667.body);
         }
+        if (!read667.pi) throw read667.error || new Error('PaymentIntent not found');
+        const existingPaymentIntent = read667.pi;
+        const existingStatus = (existingPaymentIntent.status || '').toUpperCase();
+        // 667 — la carte a été refusée sur cette intention (elle redevient « à payer ») : une ligne au journal de l'admin.
+        cardAttempts667.recordFromIntent(existingPaymentIntent, { booking, step: 'create-payment-intent' });
         // Statut REUTILISABLE : on renvoie le PI existant.
         // Airwallex docs : 'REQUIRES_PAYMENT_METHOD' / 'REQUIRES_CONFIRMATION'
         // sont les seuls statuts qu'on peut continuer a confirmer.
@@ -3473,6 +3510,11 @@ const createBookingPaymentIntent = async (req, res) => {
               });
             } catch (cancelErr) {
               logger.warn(`[createPaymentIntent] cancel stale PI: ${cancelErr?.message || cancelErr}`);
+              // 667 — annulation refusée : payée entre-temps ? On relit avant d'en créer une autre.
+              const again667 = await intentState667.read(booking.airwallexPaymentIntentId, airwallex.retrievePaymentIntent);
+              const stop667 = ['paid', 'processing'].includes(again667.state)
+                ? intentState667.refusal(again667.state, booking.airwallexPaymentIntentId) : null;
+              if (stop667) return res.status(stop667.status).json(stop667.body);
             }
             await restoreLoyaltyDiscount(booking._id).catch(() => {});
           }
@@ -4240,6 +4282,8 @@ const confirmBookingPayment = async (req, res) => {
         justMarkedPaid = await claimPaidSave661(booking, { source: 'confirm', intentId: paymentIntentId, pi });
         // 663 — écart entre le montant débité et le total : alerte admin seulement (la réservation reste payée).
         if (justMarkedPaid) require('../services/amountGuard663').checkCharged663(booking, { amount: pi?.amount, currency: pi?.currency, source: 'confirm', intentId: paymentIntentId });
+        // 667 — les cartes refusées AVANT celle qui est passée : au journal de l'admin (arrière-plan, lecture seule).
+        if (justMarkedPaid) cardAttempts667.recordHistory(paymentIntentId, { booking });
         if (!justMarkedPaid) {
           // Le webhook (ou un 2e appui) a fait la transition entre-temps : on repart de l'état en base,
           // sans rien renvoyer aux utilisateurs.
@@ -4412,7 +4456,6 @@ const confirmBookingPayment = async (req, res) => {
       // posté ? » ci-dessous ne protégeait pas de deux appels simultanés (les deux lisaient « aucun »).
       if (justMarkedPaid) try {
         const Conversation = require('../models/Conversation');
-        const Message = require('../models/Message');
         // v23.1 part 53 — fix Daniel "tjr pareil bug 2" : same populated-doc
         // bug as the booking_paid flow above, but for the chat unlock +
         // NEW_MESSAGE notif. ownerId2/providerId2 were populated Mongoose
@@ -4459,56 +4502,16 @@ const confirmBookingPayment = async (req, res) => {
           // messages partaient 2 fois. Fix : même requête de dédup que le
           // webhook (scopée à CE paiement → un 2e paiement refire bien ses
           // propres messages) + stamps bookingId/intentId ci-dessous.
-          const existingSysMsg = await Message.findOne({
-            conversationId: conversation._id,
-            senderRole: 'system',
-            $or: [
-              { 'metadata.bookingId': booking._id.toString() },
-              {
-                'metadata.kind': 'payment_confirmed',
-                'metadata.intentId': paymentIntentId,
-              },
-            ],
-          }).lean();
-          if (existingSysMsg) {
-            logger.info(
-              `[confirmBookingPayment] system messages already posted for booking ${booking._id} — skipping duplicates (webhook won the race).`,
-            );
+          // 667 — un seul endroit écrit ces deux messages, une seule fois, dans la langue du propriétaire
+          // (services/paymentChatMessages667) : avant, textes en français en dur et doublon possible avec le webhook.
+          const posted667 = await require('../services/paymentChatMessages667').postPaymentMessages667({
+            conversation, booking, intentId: paymentIntentId, ownerId: ownerId2,
+          });
+          if (!posted667.created) {
+            logger.info(`[confirmBookingPayment] system messages already posted for booking ${booking._id}`);
           }
-          if (!existingSysMsg) {
-            // v23.1.255 — metadata.kind ajouté pour que le frontend localise
-            // le texte dans la langue de CHAQUE viewer (le body FR n'est plus
-            // qu'un fallback web/anciens clients). Avant : ces 2 messages
-            // s'affichaient en français même en UI espagnole.
-            const systemMessage = await Message.create({
-              conversationId: conversation._id,
-              senderRole: 'system',
-              senderId: ownerId2,
-              body: '✅ Paiement confirmé. La réservation est active — vous pouvez désormais discuter ici.',
-              type: 'text',
-              // v23.1.342 — stamps bookingId/intentId alignés sur le webhook :
-              // c'est la clé de dédup croisée sync ↔ webhook (anti-doublons).
-              metadata: {
-                kind: 'payment_confirmed',
-                bookingId: booking._id.toString(),
-                intentId: paymentIntentId,
-                ...require('../utils/paymentBubble663').bubbleSlot663(booking), // 663 — créneau de CETTE réservation
-              },
-            });
-            // v23.1 part 37 — 2e system message "discutons du lieu de rencontre"
-            const rendezvousMessage = await Message.create({
-              conversationId: conversation._id,
-              senderRole: 'system',
-              senderId: ownerId2,
-              body: '👋 Bonjour ! Discutons ici pour convenir du lieu et de l\'heure de rencontre.',
-              type: 'text',
-              metadata: {
-                kind: 'rendezvous_prompt',
-                bookingId: booking._id.toString(),
-                intentId: paymentIntentId,
-                ...require('../utils/paymentBubble663').bubbleSlot663(booking), // 663 — créneau de CETTE réservation
-              },
-            });
+          if (posted667.created) {
+            const [systemMessage, rendezvousMessage = systemMessage] = posted667.messages;
             // v23.1 part 41 — fix Daniel "badge message marche pas" :
             // increment ownerUnreadCount + sitterUnreadCount (schema uses
             // sitterUnreadCount as generic provider field, even for walkers)
@@ -4645,6 +4648,7 @@ const confirmBookingPayment = async (req, res) => {
 
     // États qui demandent une action user.
     if (piStatus === 'REQUIRES_PAYMENT_METHOD' || piStatus === 'REQUIRES_CONFIRMATION') {
+      cardAttempts667.recordFromIntent(pi, { booking, step: 'confirm' }); // 667 — carte refusée : code de la banque au journal
       return res.status(400).json({
         error: 'Payment method required or not yet confirmed. Please try paying again.',
         status: piStatus.toLowerCase(),
@@ -4981,6 +4985,7 @@ const getBookingAgreement = async (req, res) => {
         totalDays: sanitized.pricing?.totalDays || 0,
         addOns: sanitized.pricing?.addOns || [],
         addOnsTotal: sanitized.pricing?.addOnsTotal || 0,
+        extraPets: sanitized.pricing?.extraPets || null, // 667
         totalPrice: sanitized.pricing?.totalPrice || 0,
         platformFee: sanitized.pricing?.commission || 0,
         platformFeePercentage: 20,
@@ -5296,6 +5301,7 @@ const getPaymentStatus = async (req, res) => {
             appliedRate: booking.pricing.appliedRate || 0,
             totalHours: booking.pricing.totalHours || 0,
             totalDays: booking.pricing.totalDays || 0,
+            extraPets: require('../utils/directPrice667').extraPetsView(booking.pricing), // 667
             totalPrice: booking.pricing.totalPrice || 0,
             commission: booking.pricing.commission || 0,
             netPayout: booking.pricing.netPayout || 0,
@@ -5545,7 +5551,9 @@ const processHeldPayouts = async () => {
         doc.stripeConnectAccountId &&
         doc.stripeConnectAccountStatus === 'active';
 
-      if (!hasIban && !hasPaypal && !hasStripeConnectActive) {
+      const mismatch667 = !((doc.payoutMethod || 'paypal') === 'paypal' && hasPaypal)
+        && !require('../services/walletService').walletAccepts667(doc, booking.pricing?.currency); // 667 — solde dans une autre devise
+      if (mismatch667 || (!hasIban && !hasPaypal && !hasStripeConnectActive && !/^WALLET_CURRENCY_MISMATCH/.test(booking.payoutError || ''))) {
         // Still nothing configured — leave held, next tick will retry.
         stillHeld += 1;
         continue;
@@ -5672,6 +5680,13 @@ const cancelBookingPaymentIntent = async (req, res) => {
     } catch (e) {
       // Airwallex returns 400 if PI is already in a final state — treat as soft success.
       logger.warn(`[cancelBookingPaymentIntent] Airwallex cancel returned ${e?.status}: ${e?.message}`);
+      // 667 — « état final » peut vouloir dire PAYÉE : détacher l'intention faisait débiter une 2e fois au prochain
+      // « Payer ». On relit : payée, en cours ou illisible → rien n'est détaché.
+      const after667 = await intentState667.read(pid, airwallex.retrievePaymentIntent);
+      const refusal667 = intentState667.refusal(after667.state, pid);
+      if (refusal667) {
+        return res.status(after667.state === 'unknown' ? 503 : 409).json(refusal667.body);
+      }
     }
     // v23.1.156 — Daniel : logs Render montraient Error 500 sur cette
     // route (enum 'cancelled_by_user' rejete par le model Booking — enum
@@ -6634,6 +6649,37 @@ const _isBookingProviderUser = (booking, userId, userRole) =>
   (userRole === 'walker' && String(booking.walkerId) === String(userId));
 
 // POST /bookings/:id/service/start — provider marque "J'ai récupéré l'animal".
+/**
+ * 667 — contrôle du code de remise, le MÊME pour le départ et pour le retour (4 chiffres, 5 essais, 15 min de pause).
+ * @returns {Promise<null|{status:number, body:object}>} null = pas de code envoyé, ou code juste (compteur remis à zéro
+ * sur le document, enregistré par l'appelant).
+ */
+const checkHandoverCode667 = async (booking, providedCode) => {
+  if (!booking.handoverCode || !providedCode) return null;
+  const lockedUntil = booking.handoverCodeLockedUntil ? new Date(booking.handoverCodeLockedUntil) : null;
+  if (lockedUntil && lockedUntil.getTime() > Date.now()) {
+    return { status: 429, body: { error: 'Too many wrong codes. Try again later.', code: 'HANDOVER_CODE_LOCKED', retryAt: lockedUntil } };
+  }
+  if (providedCode !== booking.handoverCode) {
+    const fails = (booking.handoverCodeFails || 0) + 1;
+    const lock = fails >= HANDOVER_CODE_MAX_FAILS;
+    await Booking.updateOne({ _id: booking._id }, {
+      $set: { handoverCodeFails: lock ? 0 : fails, handoverCodeLockedUntil: lock ? new Date(Date.now() + HANDOVER_CODE_LOCK_MS) : null },
+    });
+    return {
+      status: lock ? 429 : 422,
+      body: {
+        error: lock ? 'Too many wrong codes. Try again later.' : 'Wrong handover code.',
+        code: lock ? 'HANDOVER_CODE_LOCKED' : 'HANDOVER_CODE_INVALID',
+        attemptsLeft: lock ? 0 : HANDOVER_CODE_MAX_FAILS - fails,
+      },
+    };
+  }
+  booking.handoverCodeFails = 0;
+  booking.handoverCodeLockedUntil = null;
+  return null;
+};
+
 const startService = async (req, res) => {
   try {
     const userId = req.user.id;
@@ -6681,33 +6727,8 @@ const startService = async (req, res) => {
     }
     const providedCode = String(req.body?.code || '').trim();
     if (booking.handoverCode) {
-      const lockedUntil = booking.handoverCodeLockedUntil ? new Date(booking.handoverCodeLockedUntil) : null;
-      if (providedCode && lockedUntil && lockedUntil.getTime() > Date.now()) {
-        return res.status(429).json({
-          error: 'Too many wrong codes. Try again later.',
-          code: 'HANDOVER_CODE_LOCKED',
-          retryAt: lockedUntil,
-        });
-      }
-      if (providedCode && providedCode !== booking.handoverCode) {
-        const fails = (booking.handoverCodeFails || 0) + 1;
-        const lock = fails >= HANDOVER_CODE_MAX_FAILS;
-        await Booking.updateOne({ _id: booking._id }, {
-          $set: {
-            handoverCodeFails: lock ? 0 : fails,
-            handoverCodeLockedUntil: lock ? new Date(Date.now() + HANDOVER_CODE_LOCK_MS) : null,
-          },
-        });
-        return res.status(lock ? 429 : 422).json({
-          error: lock ? 'Too many wrong codes. Try again later.' : 'Wrong handover code.',
-          code: lock ? 'HANDOVER_CODE_LOCKED' : 'HANDOVER_CODE_INVALID',
-          attemptsLeft: lock ? 0 : HANDOVER_CODE_MAX_FAILS - fails,
-        });
-      }
-      if (providedCode) {
-        booking.handoverCodeFails = 0;
-        booking.handoverCodeLockedUntil = null;
-      }
+      const wrong667 = await checkHandoverCode667(booking, providedCode);
+      if (wrong667) return res.status(wrong667.status).json(wrong667.body);
       if (!providedCode && HANDOVER_PROOF_REQUIRED) {
         return res.status(422).json({
           error: 'Handover code required.',
@@ -6803,6 +6824,12 @@ const completeService = async (req, res) => {
         confirmationStatus: booking.confirmationStatus,
       });
     }
+    // 667 (maquettes de Daniel) — MÊME code au retour, donné sur place par le propriétaire. FACULTATIF : les apps ≤ 666 ne
+    // l'envoient pas et gardent leur parcours. Un code faux est refusé ; un code juste est noté, sans changer le
+    // versement (tout de suite si le propriétaire confirme, sinon 48 h après le « rendu »).
+    const code667 = String(req.body?.code || '').trim();
+    const wrong667 = await checkHandoverCode667(booking, code667);
+    if (wrong667) return res.status(wrong667.status).json(wrong667.body);
     const returnProof = await _saveHandoverPhoto(req, booking, 'return');
     if (!returnProof && HANDOVER_PROOF_REQUIRED) {
       return res.status(422).json({
@@ -6813,21 +6840,17 @@ const completeService = async (req, res) => {
     if (returnProof) booking.returnProof = returnProof;
     booking.confirmationStatus = 'awaiting_confirmation';
     booking.serviceEndedAt = new Date();
-    // v565 — point 24 (contrat §7) : jalon « animal rendu » + GPS. Avec une
-    // PREUVE (photo ou position), la confirmation du propriétaire est
-    // automatique 2 h après (auto-release à +2 h par le planificateur de
-    // paiement existant) ; sans preuve, la règle historique des 48 h reste.
+    // v565 — point 24 (contrat §7) : jalon « animal rendu » + GPS (gardés comme preuve en cas de problème).
+    // 667 — versement : 48 h après le « rendu » dans tous les cas, avec ou sans photo ni position.
     const gpsReturn = _parseLatLng(req.body);
     booking.handover = booking.handover || {};
     booking.handover.returnProviderAt = booking.handover.returnProviderAt || new Date();
+    if (code667 && booking.handoverCode) booking.handover.returnCodeAt = new Date(); // 667
     if (gpsReturn) {
       booking.handover.returnLat = gpsReturn.lat;
       booking.handover.returnLng = gpsReturn.lng;
     }
-    const hasReturnProof = !!returnProof || !!gpsReturn;
-    booking.autoReleaseAt = new Date(
-      Date.now() + (hasReturnProof ? HANDOVER_AUTO_CONFIRM_MS : CONFIRMATION_AUTO_RELEASE_MS),
-    );
+    booking.autoReleaseAt = new Date(Date.now() + CONFIRMATION_AUTO_RELEASE_MS);
     booking.scheduledPayoutAt = booking.autoReleaseAt;
     if (booking.payoutStatus !== 'completed' && booking.payoutStatus !== 'processing') {
       booking.payoutStatus = 'scheduled';
@@ -6854,7 +6877,7 @@ const completeService = async (req, res) => {
         type: 'handover_returned',
         data: {
           bookingId: String(booking._id),
-          autoConfirmHours: hasReturnProof ? '2' : '48',
+          autoConfirmHours: String(Math.round(CONFIRMATION_AUTO_RELEASE_MS / 3600000)), // 667 — 48 h dans tous les cas
           emailLink: buildEmailLink('booking', { bookingId: String(booking._id) }),
         },
         actor: { role: userRole, id: String(userId) },
@@ -7414,11 +7437,20 @@ const resolveDispute = async (req, res) => {
   }
 };
 
+/** 667 — double appui sur « Réserver » (réservation directe) : un appel après l'autre, le 2e retrouve la réservation du 1er. */
+const createBookingOnce667 = (req, res) => {
+  const me = req.user?.id;
+  if (!me) return createBooking(req, res);
+  const lock667 = require('../utils/actionLock667');
+  const who = String(req.query?.walkerId || req.query?.sitterId || '').trim().slice(0, 40);
+  return lock667.once(`book:${me}:${who}`, () => createBooking(req, res), lock667.busyResponse(res));
+};
+
 module.exports = {
   releaseUnpaidBooking, // 2211 — annulation d'une réservation non payée (cancelBooking + payLater2211)
   contactsAllowedForBooking,
   resolveDispute,
-  createBooking,
+  createBooking: createBookingOnce667,
   listBookings,
   getMyBookings,
   cancelBooking,

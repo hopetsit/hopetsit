@@ -116,6 +116,7 @@ const buildAppRoute = (notifType, data = {}) => {
     return conversationId ? chatPath : '/chat';
   }
   if (t === 'live_tracking_accepted') return conversationId ? chatPath : '/friends/live';
+  if (t.startsWith('pre_meet_')) return chatPath; // 667 — rencontre gratuite : la carte vit dans la conversation
   // v566 — audit : partage en direct « toujours actif » / « session terminée »
   // tombaient sur /notifications côté serveur alors que l'app les route vers
   // /friends/live (DeepLinkService.routeForNotification) → même chemin des deux côtés.
@@ -242,6 +243,7 @@ const buildPreciseRoute = (notifType, data = {}, role = '') => {
   const reportId = pick(d, 'reportId');
   const applicationId = pick(d, 'applicationId');
 
+  if (t.startsWith('pre_meet_')) return chatPath; // 667 — rencontre gratuite
   // Suivi en direct : territoire de PAM, route serveur (602) inchangée.
   if (t.startsWith('live_')) return buildAppRoute(notifType, d);
   if (t === 'booking_accepted' || t === 'payment_failed' || t === 'payment_required') {

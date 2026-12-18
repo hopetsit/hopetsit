@@ -413,9 +413,9 @@
   },
   "handover_return_auto": {
     "title": "Ritorno confermato automaticamente ✅",
-    "body": "Il ritorno dell'animale è stato confermato automaticamente e il pagamento è stato sbloccato sul wallet del prestatore.",
+    "body": "Senza risposta del proprietario entro 48 ore, il ritorno dell'animale è stato confermato automaticamente e il pagamento è stato sbloccato sul wallet del prestatore.",
     "emailSubject": "Ritorno confermato automaticamente — pagamento sbloccato",
-    "emailBody": "<p>Il proprietario non ha toccato «Conferma il ritorno» in tempo: il ritorno è stato confermato automaticamente, con la foto o la posizione registrata come prova, e il pagamento trattenuto è stato sbloccato sul wallet del prestatore.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Vedi la prenotazione</a></p><p style=\"color:#666;font-size:12px;\">Se il pulsante non funziona, copia e incolla questo link: {{emailLink}}</p>"
+    "emailBody": "<p>Il proprietario non ha toccato «Conferma il ritorno» entro 48 ore e non è stato segnalato alcun problema: il ritorno è stato confermato automaticamente e il pagamento, trattenuto fino a quel momento, è stato sbloccato sul wallet del prestatore.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Vedi la prenotazione</a></p><p style=\"color:#666;font-size:12px;\">Se il pulsante non funziona, copia e incolla questo link: {{emailLink}}</p>"
   },
   "handover_picked_up": {
     "title": "Consegna da confermare",

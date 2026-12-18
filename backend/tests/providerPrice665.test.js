@@ -21,7 +21,8 @@ jest.mock('../src/services/airwallexService', () => {
     listAllPaymentConsents: jest.fn(async () => []),
     listPaymentMethods: jest.fn(async () => []),
     createPlatformPaymentIntent: jest.fn(async (body) => { INTENTS.push(body); return { id: `int_2211_${INTENTS.length}`, client_secret: 'cs', status: 'REQUIRES_PAYMENT_METHOD', amount: body.amount / 100, currency: body.currency }; }),
-    retrievePaymentIntent: jest.fn(async (id) => ({ id })),
+    // 667 — Airwallex renvoie toujours un statut ; sans lui, le serveur refuse désormais d'ouvrir une 2e intention (503).
+    retrievePaymentIntent: jest.fn(async (id) => ({ id, status: 'CANCELLED' })),
     cancelPaymentIntent: jest.fn(async (id) => ({ id, status: 'CANCELLED' })),
   };
 });

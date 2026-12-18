@@ -19,7 +19,7 @@ const { emitToUser, isUserOnline } = require('../sockets/emitter');
 const PRESENCE_GATED_EMAIL_TYPES = new Set(['new_message']);
 // 610 (ZOE, 04/10) — types JAMAIS envoyés par e-mail (in-app + push seulement).
 // Règle de Daniel du 28/09 : aucun e-mail en plus aux inscrits.
-const NO_EMAIL_TYPES = new Set(['good_samaritan_premium']);
+const NO_EMAIL_TYPES = new Set(['good_samaritan_premium', ...require('../utils/preMeetText667').TYPES]); // 667 — rencontre gratuite : jamais d'e-mail
 const logger = require('../utils/logger');
 
 const SUPPORTED_LOCALES = ['fr', 'en', 'es', 'de', 'it', 'pt', 'ko', 'ja', 'pl']; // v546 — polonais
@@ -172,7 +172,7 @@ const loadCatalog = (locale) => {
   try {
     const file = path.join(__dirname, '..', 'locales', locale, 'notifications.json');
     const raw = fs.readFileSync(file, 'utf8');
-    const json = JSON.parse(raw || '{}');
+    const json = { ...require('../utils/preMeetText667').catalogFor(locale), ...JSON.parse(raw || '{}') }; // 667 — rencontre gratuite
     catalogCache[locale] = json;
     return json;
   } catch (e) {

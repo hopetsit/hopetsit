@@ -23,6 +23,7 @@
   "description": "Descrizione",
   "serviceDate": "Data del servizio",
   "pets": "Animali",
+  "extraPet": "Animale in più × {count}",
   "amount": "Importo",
   "summary": "Riepilogo",
   "grossAmount": "Importo lordo",

@@ -388,7 +388,7 @@ function topFields655(doc, role) {
 function ownerPrice655(doc, role, base) {
   if (role !== 'sitter' && role !== 'walker') return 0;
   const top = role === 'sitter' ? doc.isTopSitter === true : doc.isTopWalker === true;
-  return require('../utils/pricing').ownerPriceFrom655(base, top);
+  return require('../utils/pricing').ownerPriceFrom655(base, top, require('../utils/serviceCurrency667').currencyOfProfile(doc)); // 667 : won / yen à l'unité
 }
 
 router.get('/members/nearby', requireAuth, async (req, res) => {
@@ -438,7 +438,7 @@ router.get('/members/nearby', requireAuth, async (req, res) => {
       // s'affichent avec les prix ». Cette couche (membres abonnés proches)
       // PRIME sur la couche monde et ne renvoyait AUCUN tarif : un gardien +
       // promeneur abonné n'avait ni bulle duo ni bulle simple.
-      + 'hourlyRate dailyRate weeklyRate monthlyRate walkRates currency rating reviewsCount '
+      + 'hourlyRate dailyRate weeklyRate monthlyRate walkRates currency country countryCode rating reviewsCount '
       + 'visitRate visitDurationMinutes ' // 620 — prix par visite
       // 611 (PAM) — rang : PawPoints gagnés depuis toujours.
       + 'pawPoints '
@@ -610,14 +610,14 @@ router.get('/members/nearby', requireAuth, async (req, res) => {
           ownerPriceFrom655: ownerPrice655(e.d, e.role, rolePriceFrom604(e.d, e.role)),
           priceAlt: rolePriceAlt605(e.d, e.role, rolePriceFrom604(e.d, e.role)),
           ...prices620.priceFields(e.d, e.role), // 620 — prices par service + priceUnit
-          currency: e.d.currency || 'EUR',
+          currency: require('../utils/serviceCurrency667').currencyOfProfile(e.d), // 667 : devise du pays, jamais l'EUR par défaut
           ...topFields655(e.d, e.role), // 655 — P3
         })),
         priceFrom: role === 'owner' ? 0 : rolePriceFrom604(d, role),
         ownerPriceFrom655: ownerPrice655(d, role, rolePriceFrom604(d, role)),
         priceAlt: rolePriceAlt605(d, role, rolePriceFrom604(d, role)),
         ...prices620.priceFields(d, role), // 620
-        currency: d.currency || 'EUR',
+        currency: require('../utils/serviceCurrency667').currencyOfProfile(d), // 667 : devise du pays, jamais l'EUR par défaut
         personIds: ids,
         // 28/09/2026 — prénom + initiale sauf pour mes amis (règle de Daniel).
         name: ids.some((x) => friendIds.has(x))
@@ -979,7 +979,7 @@ router.get('/members/world', requireAuth, async (req, res) => {
     const sel = 'name avatar profilePicture location mapBoostExpiry isStaff '
       // v586 — visibilité à 3 états (relue aussi en JS, voir plus bas).
       + 'preferences.hideFromMap preferences.mapVisibility '
-      + 'email oldId rating reviewsCount hourlyRate dailyRate weeklyRate monthlyRate walkRates currency '
+      + 'email oldId rating reviewsCount hourlyRate dailyRate weeklyRate monthlyRate walkRates currency country countryCode '
       + 'visitRate visitDurationMinutes ' // 620 — prix par visite
       // v585 — position de profil, ville, fraîcheur (personMapPosition).
       + '+homeLocation city updatedAt createdAt '
@@ -1085,7 +1085,7 @@ router.get('/members/world', requireAuth, async (req, res) => {
         ownerPriceFrom655: ownerPrice655(rd, rr, priceFrom(rd, rr)),
         priceAlt: rolePriceAlt605(rd, rr, priceFrom(rd, rr)),
         ...prices620.priceFields(rd, rr), // 620 — prices par service + priceUnit
-        currency: rd.currency || 'EUR',
+        currency: require('../utils/serviceCurrency667').currencyOfProfile(rd), // 667 : devise du pays, jamais l'EUR par défaut
         isPremium: subSet.has(String(rd._id)) || rd.isStaff === true,
         ...topFields655(rd, rr), // 655 — P3
       }));
@@ -1113,7 +1113,7 @@ router.get('/members/world', requireAuth, async (req, res) => {
         ownerPriceFrom655: ownerPrice655(d, role, priceFrom(d, role)),
         priceAlt: rolePriceAlt605(d, role, priceFrom(d, role)),
         ...prices620.priceFields(d, role), // 620
-        currency: d.currency || 'EUR',
+        currency: require('../utils/serviceCurrency667').currencyOfProfile(d), // 667 : devise du pays, jamais l'EUR par défaut
         // 639 — `availableDot` : rôle de l'épingle + dernière présence de la
         // personne. `lastSeenAt` sert au calcul et ne sort PAS de la couche monde.
         ...mapVisibility.pinFlags(d, nowDate, { role, lastSeenAt: entries.map((e) => e.d.lastSeenAt) }),

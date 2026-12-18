@@ -115,7 +115,19 @@ const createReview = async (req, res) => {
     if (bookingId && mongoose.Types.ObjectId.isValid(bookingId)) {
       query._id = bookingId;
     }
-    const booking = await Booking.findOne(query).select('_id').lean();
+    // 667 (Daniel, 17/12) — un avis vient d'une garde PAYÉE ICI et TERMINÉE : jamais remboursée, et pas avant le jour de
+    // fin si elle est seulement « payée ». Date inconnue (anciennes réservations) : comme avant.
+    query.paymentStatus = { $ne: 'refunded' };
+    const candidates667 = await Booking.find(query).select('_id status endDate startDate date').sort({ createdAt: -1 }).limit(20).lean();
+    const over667 = (b) => {
+      if (b.status === 'completed') return true;
+      const t = new Date(b.endDate || b.startDate || b.date || NaN).getTime();
+      return !Number.isFinite(t) || t <= Date.now();
+    };
+    const booking = candidates667.find(over667) || null;
+    if (!booking && candidates667.length) {
+      return res.status(400).json({ error: 'You can leave a review once the service is over.', code: 'REVIEW_TOO_EARLY' });
+    }
     if (!booking) {
       logger.warn(
         `[createReview] no booking found for reviewer=${reviewerRole}:${reviewerId} -> reviewee=${revieweeRole}:${revieweeId} bookingId=${bookingId}`,

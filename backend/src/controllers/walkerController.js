@@ -388,6 +388,7 @@ const findNearbyWalkers = async (req, res) => {
         ownerPriceFrom655: require('../utils/pricing').ownerPriceFrom655(
           require('../utils/prices620').priceFromFor(w, 'walker', req.query.priceService || req.query.service).priceFrom,
           w.isTopWalker === true,
+          require('../utils/serviceCurrency667').currencyOfProfile(w),
         ),
       };
     });
@@ -628,13 +629,13 @@ const getMyWalkerRates = async (req, res) => {
     if (req.user?.role !== 'walker') {
       return res.status(403).json({ error: 'Walker role required.' });
     }
-    const walker = await Walker.findById(req.user.id).select('walkRates currency extraPetRate responseTimeMinutes').lean();
+    const walker = await Walker.findById(req.user.id).select('walkRates currency country countryCode location extraPetRate responseTimeMinutes').lean();
     if (!walker) {
       return res.status(404).json({ error: 'Walker profile not found.' });
     }
     res.json({
-      walkRates: walker.walkRates || [],
-      currency: walker.currency || 'EUR',
+      walkRates: require('../utils/serviceCurrency667').ratesIn(walker.walkRates || [], require('../utils/serviceCurrency667').currencyOfProfile(walker)), // 667 : une seule devise par promeneur
+      currency: require('../utils/serviceCurrency667').currencyOfProfile(walker), // 667 : celle de son pays, jamais l'EUR par défaut
       extraPetRate: walker.extraPetRate || 0,
       responseTimeMinutes: walker.responseTimeMinutes ?? null,
     });
@@ -675,13 +676,16 @@ const updateMyWalkerRates = async (req, res) => {
       }
     }
 
+    // 667 — tarif envoyé sans devise : celle du promeneur (pays, sinon réglée), jamais EUR par défaut.
+    const me667 = await Walker.findById(req.user.id).select('currency country countryCode location walkRates').lean();
+    const myCurrency667 = require('../utils/serviceCurrency667').currencyOfProfile(me667);
     // De-duplicate by durationMinutes (keep the last occurrence).
     const byDuration = new Map();
     for (const entry of walkRates) {
       byDuration.set(Number(entry.durationMinutes), {
         durationMinutes: Number(entry.durationMinutes),
         basePrice: Number(entry.basePrice),
-        currency: entry.currency || 'EUR',
+        currency: entry.currency || myCurrency667,
         enabled: entry.enabled !== false,
       });
     }
@@ -702,7 +706,7 @@ const updateMyWalkerRates = async (req, res) => {
     const repriced620c = await require('../services/applicationRepricing620')
       .repriceAfterRateChangeSafe(req.body, { providerId: String(req.user.id), providerRole: 'walker' });
 
-    res.json({ walkRates: walker.walkRates, currency: walker.currency, ...(repriced620c ? { repricedApplications: repriced620c.repriced } : {}) });
+    res.json({ walkRates: require('../utils/serviceCurrency667').ratesIn(walker.walkRates || [], myCurrency667), currency: myCurrency667, ...(repriced620c ? { repricedApplications: repriced620c.repriced } : {}) });
   } catch (error) {
     logger.error('updateMyWalkerRates error', error);
     if (error.name === 'ValidationError') {

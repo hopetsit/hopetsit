@@ -3,7 +3,7 @@
  * v23.1 part 36 — flow KYC payant pour sitter/walker.
  *
  * Endpoints :
- *   POST /kyc/initiate-payment  → crée Airwallex PI 3 EUR pour KYC
+ *   POST /kyc/initiate-payment  → crée Airwallex PI pour KYC (3 € dans la devise du compte, utils/kycAmount667)
  *   POST /kyc/start             → après paiement, crée inquiry Persona + retourne URL hosted
  *   GET  /kyc/status            → retourne kycStatus de l'utilisateur courant
  *   POST /webhooks/persona      → reçoit inquiry.completed/approved/declined
@@ -46,7 +46,16 @@ const logger = require('../utils/logger');
 
 const _useDidit = () => didit.isConfigured();
 
-const KYC_PRICE_EUR = 3; // 3 EUR fixed price
+// 667 — prix : 3 € convertis dans la devise du compte, à un seul endroit ; montant ENCAISSÉ : lu dans le paiement.
+const { KYC_PRICE_EUR, KYC_CURRENCY, paidFields: kycPaidFields667, quoteFor: kycQuoteFor667, priceText: kycPriceText667 } = require('../utils/kycAmount667');
+/** Prix de CETTE personne pour CE client ; le montant affiché est gardé sur son profil (best-effort, jamais bloquant). */
+const _price667 = async (Model, user, req, opts) => {
+  const q = kycQuoteFor667(user, req, opts);
+  if (q.save) {
+    try { await Model.updateOne({ _id: user._id }, { $set: { kycQuote667: q.save } }); } catch (e) { logger.warn(`[kyc.price667] devis non gardé : ${e?.message || e}`); }
+  }
+  return { amount: q.amount, currency: q.currency };
+};
 
 // 17/11/2026 (BOB) — vérification d'identité OFFERTE (détail : utils/kycFree1711.js).
 // 30/11 : PAYANTE (3 €) depuis la décision de Daniel ; gratuité = KYC_FREE_3011=on sur Render.
@@ -167,8 +176,38 @@ const initiatePayment = async (req, res) => {
         kycStatus: user.kycStatus,
         kycPaidAt: null,
         amount: 0,
-        currency: 'EUR',
+        currency: KYC_CURRENCY,
       });
+    }
+
+    // 667 — double appui, retour arrière, app fermée : une intention existe déjà. On la relit avant tout nouveau paiement
+    // (portefeuille compris) : payée → on l'enregistre au lieu de faire payer 3 € de plus ; en cours ou illisible → on
+    // attend ; encore ouverte au bon prix → on rouvre la même.
+    const price667 = await _price667(Model, user, req, { paying: true });
+    let reuse667 = null;
+    if (user.kycStatus === 'pending_payment' && /^int_/.test(String(user.kycPaymentIntentId || ''))) {
+      const st667 = require('../utils/intentState667');
+      const r667 = await st667.read(user.kycPaymentIntentId, airwallex.retrievePaymentIntent);
+      if (r667.state === 'paid') {
+        await onKycPaymentSucceeded(r667.pi);
+        return res.status(400).json({ error: 'Payment already done. Use /kyc/start to launch verification.', kycStatus: 'pending_verification' });
+      }
+      const wait667 = st667.refusal(r667.state, user.kycPaymentIntentId);
+      if (wait667) return res.status(wait667.status).json(wait667.body);
+      const a667 = require('../utils/kycAmount667').amountOfIntent(r667.pi);
+      if (r667.state === 'open' && r667.pi.client_secret && a667 && a667.amount === price667.amount && a667.currency === price667.currency) reuse667 = r667.pi;
+      else if (r667.state === 'open') {
+        // Ouverte à un autre prix (autre devise, ancienne app) : on la ferme avant d'en ouvrir une autre, jamais deux à payer.
+        try { await airwallex.cancelPaymentIntent(user.kycPaymentIntentId); } catch (_) {
+          const again667 = await st667.read(user.kycPaymentIntentId, airwallex.retrievePaymentIntent);
+          if (again667.state === 'paid') {
+            await onKycPaymentSucceeded(again667.pi);
+            return res.status(400).json({ error: 'Payment already done. Use /kyc/start to launch verification.', kycStatus: 'pending_verification' });
+          }
+          const stop667 = st667.refusal(again667.state, user.kycPaymentIntentId);
+          if (stop667) return res.status(stop667.status).json(stop667.body);
+        }
+      }
     }
 
     // v23.1 part 84 — pay-with-wallet shortcut for KYC (3€). Walker/sitter
@@ -181,8 +220,8 @@ const initiatePayment = async (req, res) => {
         await payFromWallet({
           userId: user._id.toString(),
           userRole: role,
-          amount: KYC_PRICE_EUR,
-          currency: 'EUR',
+          amount: price667.amount, // même devise que le solde, sinon refusé (walletService)
+          currency: price667.currency,
           type: 'debit_purchase',
           reference: 'kyc',
           meta: { kind: 'kyc' },
@@ -202,6 +241,8 @@ const initiatePayment = async (req, res) => {
               kycStatus: 'pending_verification',
               kycPaidAt: now,
               kycPaymentIntentId: piIdWallet,
+              kycPaidAmount: price667.amount,
+              kycPaidCurrency: price667.currency,
             },
           },
         );
@@ -212,8 +253,8 @@ const initiatePayment = async (req, res) => {
           paidFromWallet: true,
           kycStatus: user.kycStatus,
           kycPaidAt: user.kycPaidAt,
-          amount: KYC_PRICE_EUR,
-          currency: 'EUR',
+          ...price667,
+          priceText: kycPriceText667(price667, user),
         });
       } catch (e) {
         if (e.code === 'INSUFFICIENT_BALANCE') {
@@ -242,10 +283,10 @@ const initiatePayment = async (req, res) => {
     }
 
     // Crée Airwallex PI tagged metadata.type='kyc'
-    const amountInCents = KYC_PRICE_EUR * 100;
-    const paymentIntent = await airwallex.createPlatformPaymentIntent({
+    const amountInCents = Math.round(price667.amount * 100); // l'envoi à la banque arrondit à l'unité pour le won et le yen
+    const paymentIntent = reuse667 || await airwallex.createPlatformPaymentIntent({
       amount: amountInCents,
-      currency: 'EUR',
+      currency: price667.currency,
       ...intentCustomerFields({ customerId: airwallexCustomerId }),
       metadata: {
         type: 'kyc',
@@ -275,8 +316,8 @@ const initiatePayment = async (req, res) => {
         id: paymentIntent.id,
         clientSecret: paymentIntent.client_secret,
       },
-      amount: KYC_PRICE_EUR,
-      currency: 'EUR',
+      ...price667, // amount, currency : exactement ce qui sera débité
+      priceText: kycPriceText667(price667, user),
       // v568 — transmis à la page Airwallex pour proposer la carte déjà
       // enregistrée au lieu d'une nouvelle saisie.
       customerId: airwallexCustomerId,
@@ -757,15 +798,17 @@ const getStatus = async (req, res) => {
       }
     }
 
+    const shown667 = kycFree.isFreeEnabled() ? { amount: 0, currency: KYC_CURRENCY } : await _price667(Model, user, req);
     return res.json({
       kycStatus: user.kycStatus || 'none',
       kycPaidAt: user.kycPaidAt || null,
       kycVerifiedAt: user.kycVerifiedAt || null,
       kycRejectionReason: user.kycRejectionReason || null,
       isVerified: user.kycStatus === 'verified',
-      price: kycFree.displayedPrice(KYC_PRICE_EUR),
+      price: kycFree.displayedPrice(shown667.amount),
       free: kycFree.isFreeEnabled(),
-      currency: 'EUR',
+      currency: shown667.currency,
+      priceText: kycFree.isFreeEnabled() ? '' : kycPriceText667(shown667, user), // 667 — prêt à afficher, dans la langue du compte
     });
   } catch (err) {
     logger.error('[kyc.getStatus]', err);
@@ -876,16 +919,19 @@ const _recordOrphanKycPayment = async (paymentIntent, reason) => {
     const AccountingAdjustment = require('../models/AccountingAdjustment');
     const piId = paymentIntent?.id || null;
     if (piId && await AccountingAdjustment.findOne({ ref: piId }).lean()) return; // webhook rejoué
-    // Airwallex : amount en centimes (cf. webhook donation).
-    const amount = Math.round(Number(paymentIntent?.amount || 300)) / 100;
+    // 667 — Airwallex parle en unités MAJEURES (3 = 3,00 €) : diviser par 100 écrivait 0,03 €. Le livre est en euros :
+    // un montant dans une autre devise est noté, jamais converti ni ajouté comme des euros.
+    const real667 = require('../utils/kycAmount667').amountOfIntent(paymentIntent);
+    const amount = real667 && real667.currency !== KYC_CURRENCY ? 0 : (real667 ? real667.amount : KYC_PRICE_EUR);
+    const paid667 = real667 ? `${real667.amount} ${real667.currency}` : `${KYC_PRICE_EUR} ${KYC_CURRENCY} (montant non transmis)`;
     await AccountingAdjustment.create({
       amount,
-      note: `Paiement KYC orphelin (${reason}) — PI ${piId || '?'}, user ${paymentIntent?.metadata?.userId || '?'} (${paymentIntent?.metadata?.role || '?'}, ${paymentIntent?.metadata?.userEmail || '?'})`,
+      note: `Paiement KYC orphelin de ${paid667} (${reason}) — PI ${piId || '?'}, user ${paymentIntent?.metadata?.userId || '?'} (${paymentIntent?.metadata?.role || '?'}, ${paymentIntent?.metadata?.userEmail || '?'})`,
       source: 'orphan_payment',
       createdBy: 'system:kyc-webhook',
       ref: piId,
     });
-    logger.warn(`[kyc.onPaymentSucceeded] orphan KYC payment ${piId} (${reason}) → +${amount} EUR en ajustement comptable`);
+    logger.warn(`[kyc.onPaymentSucceeded] orphan KYC payment ${piId} (${reason}) : ${paid667} → +${amount} EUR en ajustement comptable`);
   } catch (e) {
     logger.error(`[kyc.onPaymentSucceeded] orphan adjustment failed : ${e.message}`);
   }
@@ -936,6 +982,7 @@ const onKycPaymentSucceeded = async (paymentIntent) => {
           kycStatus: 'pending_verification',
           kycPaidAt: _pidNow,
           kycPaymentIntentId: paymentIntent.id,
+          ...kycPaidFields667(paymentIntent), // 667 — montant et devise réellement encaissés
         },
       },
     );

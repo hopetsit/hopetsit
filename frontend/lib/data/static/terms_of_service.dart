@@ -6,12 +6,13 @@
 /// cancellation rules, escrow, etc.).
 library;
 
-const String termsVersion = '2.4'; // v616 — clause « Responsabilité individuelle et conformité aux législations applicables » (Daniel, 14/10)
+const String termsVersion = '2.5'; // 667 — clause « Payer sur HoPetSit » + chat avant paiement (Daniel, 17/12) ; 2.4 = v616 — clause « Responsabilité individuelle et conformité aux législations applicables » (Daniel, 14/10)
 
 const String _termsEn = r"""
 # HopeTSIT — Terms of Service
 
-Version 2.4 — Effective date: upon first publication to app stores.
+Version 2.5 — Effective date: upon first publication to app stores.
+Last updated: December 18, 2026.
 
 ## 1. Preamble and definitions
 
@@ -91,6 +92,10 @@ A Booking becomes firm and binding only after (i) acceptance by both parties and
 
 Payments are processed by **Airwallex** (Airwallex (UK) Limited / Airwallex (Hong Kong) Limited), a PCI-DSS Level 1 certified payment provider. HoPetSit never accesses, transmits or stores cardholder data. **The Petsitter receives 100% of their rate.** The Petowner pays that rate plus a **20% HoPetSit commission** (15% with the Top badge). Example: an €18 rate → €21.60 paid by the Petowner, €18 received by the Petsitter. Funds are held in escrow during the service and HoPetSit does not access them; they are **released to the Petsitter's wallet when the Petowner confirms the service, or 48 hours after its scheduled end**, and can then be withdrawn to the Petsitter's IBAN. This period gives the Petowner time to open a dispute. Users accept that Airwallex's own terms apply to payment operations.
 
+## 10a. Paying on HoPetSit
+
+When a pet owner and a sitter or walker meet through HoPetSit, the booking and payment are made on HoPetSit. Offering or accepting a payment outside HoPetSit for this connection is not allowed. A service paid for elsewhere does not give access to HoPetSit's handover code, tracking, history, reviews or help. In the event of a breach, HoPetSit may send a warning and then, if it happens again, suspend the account. The decision is made by a person, and you can challenge it by writing to contact@hopetsit.com.
+
 ## 11. Cancellation and refund
 
 - Cancellation by the Petowner more than **72 hours** before the service: **100% automatic refund** (self-cancel from the app).
@@ -103,7 +108,7 @@ Refunds are processed through Airwallex back to the original payment card within
 
 ## 12. Chat and private data
 
-The in-app chat is unlocked **only after Payment confirmation** for the relevant Booking. Sharing of email addresses within the chat is **prohibited**; sharing a phone number is permitted after Payment. HopeTSIT reserves the right to automatically moderate chat messages to remove personal contact details not compliant with these rules.
+The in-app chat lets the Petowner and the people who respond to their request write to each other **before Payment**. Sharing of email addresses within the chat is **prohibited**; sharing a phone number is permitted after Payment. HopeTSIT reserves the right to automatically moderate chat messages to remove personal contact details not compliant with these rules.
 
 ## 13. Loyalty and referral program
 
@@ -149,7 +154,8 @@ HopeTSIT may modify these Terms. A **30-day notice** is sent to active Users bef
 const String _termsFr = r"""
 # HopeTSIT — Conditions Générales d'Utilisation
 
-Version 2.4 — Date d'effet : dès la première publication sur les stores.
+Version 2.5 — Date d'effet : dès la première publication sur les stores.
+Dernière mise à jour : 18 décembre 2026.
 
 ## 1. Préambule et définitions
 
@@ -227,7 +233,11 @@ Une Réservation devient ferme et définitive uniquement après (i) acceptation 
 
 ## 10. Paiement
 
-Les paiements sont traités par **Airwallex** (Airwallex (UK) Limited / Airwallex (Hong Kong) Limited), prestataire de paiement certifié PCI-DSS Niveau 1. HoPetSit n'accède jamais aux données de carte bancaire. **Le Petsitter reçoit 100 % de son tarif.** Le Petowner paie ce tarif majoré de **20 % de commission HoPetSit** (15 % avec le badge Top). Exemple : tarif 18 € → 21,60 € payés par le Petowner, 18 € reçus par le Petsitter. Les fonds sont conservés sous séquestre pendant le service et HoPetSit n'y a pas accès ; ils sont **libérés dans le wallet du Petsitter à la confirmation du Petowner, ou 48 heures après la fin prévue du service**, puis retirés sur son IBAN. Ce délai laisse au Petowner le temps d'ouvrir un litige. Les Utilisateurs acceptent que les conditions d'Airwallex s'appliquent aux opérations de paiement.
+Les paiements sont traités par **Airwallex** (Airwallex (UK) Limited / Airwallex (Hong Kong) Limited), prestataire de paiement certifié PCI-DSS Niveau 1. HoPetSit n'accède jamais aux données de carte bancaire. **Le Petsitter reçoit 100 % de son tarif.** Le Petowner paie ce tarif majoré de **20 % de commission HoPetSit** (15 % avec le badge Top). Exemple : tarif 18 € → 21,60 € payés par le Petowner, 18 € reçus par le Petsitter. Les fonds sont conservés sous séquestre pendant le service et HoPetSit n'y a pas accès ; ils sont **libérés dans le portefeuille du Petsitter à la confirmation du Petowner, ou 48 heures après la fin prévue du service**, puis retirés sur son IBAN. Ce délai laisse au Petowner le temps d'ouvrir un litige. Les Utilisateurs acceptent que les conditions d'Airwallex s'appliquent aux opérations de paiement.
+
+## 10 bis. Payer sur HoPetSit
+
+Quand un propriétaire et un gardien ou un promeneur se rencontrent grâce à HoPetSit, la réservation et le paiement se font sur HoPetSit. Proposer ou accepter un paiement en dehors de HoPetSit pour cette mise en relation n'est pas autorisé. Une prestation payée ailleurs ne donne pas accès au code de remise, au suivi, à l'historique, aux avis ni à l'aide de HoPetSit. En cas de manquement, HoPetSit peut envoyer un avertissement puis, si cela se répète, suspendre le compte. La décision est prise par une personne, et tu peux la contester en écrivant à contact@hopetsit.com.
 
 ## 11. Annulation et remboursement
 
@@ -241,7 +251,7 @@ Les remboursements sont effectués via Airwallex vers la carte de paiement d'ori
 
 ## 12. Chat et données privées
 
-Le chat dans l'application est débloqué **uniquement après confirmation du Paiement** pour la Réservation concernée. Le partage d'adresses email dans le chat est **interdit** ; le partage d'un numéro de téléphone est autorisé après Paiement. HopeTSIT se réserve le droit de modérer automatiquement les messages afin de supprimer les coordonnées personnelles non conformes.
+Le chat dans l'application permet au Petowner et aux personnes qui répondent à sa demande de s'écrire **avant le Paiement**. Le partage d'adresses email dans le chat est **interdit** ; le partage d'un numéro de téléphone est autorisé après Paiement. HopeTSIT se réserve le droit de modérer automatiquement les messages afin de supprimer les coordonnées personnelles non conformes.
 
 ## 13. Programme de fidélité et parrainage
 
@@ -287,7 +297,8 @@ HopeTSIT peut modifier les présentes CGU. Un **préavis de 30 jours** est adres
 const String _termsEs = r"""
 # HopeTSIT — Términos y Condiciones
 
-Versión 2.4 — Fecha de entrada en vigor: desde la primera publicación en las tiendas.
+Versión 2.5 — Fecha de entrada en vigor: desde la primera publicación en las tiendas.
+Última actualización: 18 de diciembre de 2026.
 
 ## 1. Preámbulo y definiciones
 
@@ -365,6 +376,10 @@ Una reserva es firme solo tras (i) la aceptación de ambas partes y (ii) la conf
 
 Los pagos son procesados por **Airwallex**, un proveedor de pagos certificado PCI-DSS Nivel 1. HoPetSit nunca accede a los datos de la tarjeta. **El Petsitter recibe el 100 % de su tarifa.** El Petowner paga esa tarifa más una **comisión HoPetSit del 20 %** (15 % con la insignia Top). Ejemplo: tarifa de 18 € → 21,60 € pagados por el Petowner, 18 € recibidos por el Petsitter. Los fondos se mantienen en custodia durante el servicio y HoPetSit no accede a ellos; se **liberan en el monedero del Petsitter cuando el Petowner confirma el servicio, o 48 horas después de su fin previsto**, y luego pueden retirarse a su IBAN. Este plazo da al Petowner tiempo para abrir una disputa.
 
+## 10 bis. Pagar en HoPetSit
+
+Cuando un propietario y un cuidador o un paseador se conocen gracias a HoPetSit, la reserva y el pago se realizan en HoPetSit. No está permitido proponer o aceptar un pago fuera de HoPetSit por esta puesta en contacto. Un servicio pagado en otro lugar no da acceso al código de entrega, al seguimiento, al historial, a las reseñas ni a la ayuda de HoPetSit. En caso de incumplimiento, HoPetSit puede enviar una advertencia y, si se repite, suspender la cuenta. La decisión la toma una persona, y usted puede impugnarla escribiendo a contact@hopetsit.com.
+
 ## 11. Cancelación y reembolso
 
 - Más de **72 horas** antes del servicio: **reembolso automático del 100 %** (auto-cancelación desde la app).
@@ -377,7 +392,7 @@ Los reembolsos se procesan vía Airwallex hacia la tarjeta original en 5-10 día
 
 ## 12. Chat
 
-El chat se desbloquea **solo tras la confirmación del pago**. Compartir correos electrónicos está **prohibido**; compartir un teléfono está permitido después del pago. HopeTSIT se reserva el derecho a moderar los mensajes.
+El chat permite al Petowner y a las personas que responden a su solicitud escribirse **antes del pago**. Compartir correos electrónicos está **prohibido**; compartir un teléfono está permitido después del pago. HopeTSIT se reserva el derecho a moderar los mensajes.
 
 ## 13. Fidelidad y referidos
 
@@ -423,7 +438,8 @@ Preaviso de **30 días** antes de la entrada en vigor de una nueva versión. El 
 const String _termsDe = r"""
 # HopeTSIT — Nutzungsbedingungen
 
-Version 2.4 — Inkrafttreten: ab der ersten Veröffentlichung in den App-Stores.
+Version 2.5 — Inkrafttreten: ab der ersten Veröffentlichung in den App-Stores.
+Zuletzt aktualisiert: 18. Dezember 2026.
 
 ## 1. Präambel und Definitionen
 
@@ -487,6 +503,10 @@ Eine Buchung wird erst nach (i) Annahme durch beide Parteien und (ii) Zahlungsbe
 
 Zahlungen werden von **Airwallex** (PCI-DSS Level 1 zertifiziert) abgewickelt. HoPetSit greift niemals auf Kartendaten zu. **Der Petsitter erhält 100 % seines Tarifs.** Der Petowner zahlt diesen Tarif zuzüglich einer **HoPetSit-Provision von 20 %** (15 % mit dem Top-Abzeichen). Beispiel: Tarif 18 € → 21,60 € vom Petowner gezahlt, 18 € vom Petsitter erhalten. Die Gelder werden während der Leistung treuhänderisch verwahrt und HoPetSit hat keinen Zugriff darauf; sie werden **in das Wallet des Petsitters freigegeben, sobald der Petowner die Leistung bestätigt, oder 48 Stunden nach dem geplanten Ende**, und können dann auf seine IBAN abgehoben werden. Dieser Zeitraum gibt dem Petowner Zeit, einen Streitfall zu eröffnen.
 
+## 10a. Bezahlen über HoPetSit
+
+Wenn sich ein Tierhalter und ein Tiersitter oder Gassigeher über HoPetSit kennenlernen, erfolgen Buchung und Zahlung über HoPetSit. Eine Zahlung außerhalb von HoPetSit für diese Vermittlung anzubieten oder anzunehmen, ist nicht erlaubt. Eine anderswo bezahlte Leistung gibt keinen Zugang zum Übergabecode, zur Verfolgung, zum Verlauf, zu den Bewertungen oder zur Hilfe von HoPetSit. Bei einem Verstoß kann HoPetSit eine Verwarnung senden und, wenn sich dies wiederholt, das Konto sperren. Die Entscheidung trifft ein Mensch, und Sie können sie anfechten, indem Sie an contact@hopetsit.com schreiben.
+
 ## 11. Stornierung und Erstattung
 
 - Stornierung durch den Petowner mehr als **72 Stunden** vor der Leistung: **100 % automatische Rückerstattung** (Selbst-Stornierung in der App).
@@ -499,7 +519,7 @@ Rückerstattungen erfolgen über Airwallex auf die ursprüngliche Zahlungskarte 
 
 ## 12. Chat
 
-Der Chat wird **erst nach Zahlungsbestätigung** freigeschaltet. Das Teilen von E-Mail-Adressen ist **untersagt**; das Teilen einer Telefonnummer ist nach Zahlung erlaubt.
+Im Chat können der Petowner und die Personen, die auf seine Anfrage antworten, einander **schon vor der Zahlung** schreiben. Das Teilen von E-Mail-Adressen ist **untersagt**; das Teilen einer Telefonnummer ist nach Zahlung erlaubt.
 
 ## 13. Treue- und Empfehlungsprogramm
 
@@ -545,7 +565,8 @@ Diese Bedingungen unterliegen dem **Recht der Sonderverwaltungsregion Hongkong**
 const String _termsIt = r"""
 # HopeTSIT — Termini e Condizioni
 
-Versione 2.4 — Data di entrata in vigore: dalla prima pubblicazione sugli store.
+Versione 2.5 — Data di entrata in vigore: dalla prima pubblicazione sugli store.
+Ultimo aggiornamento: 18 dicembre 2026.
 
 ## 1. Premessa e definizioni
 
@@ -609,6 +630,10 @@ Una prenotazione diventa definitiva solo dopo (i) l'accettazione di entrambe le 
 
 I pagamenti sono gestiti da **Airwallex** (certificato PCI-DSS Livello 1). HoPetSit non accede mai ai dati delle carte. **Il Petsitter riceve il 100 % della sua tariffa.** Il Petowner paga tale tariffa più una **commissione HoPetSit del 20 %** (15 % con il badge Top). Esempio: tariffa 18 € → 21,60 € pagati dal Petowner, 18 € ricevuti dal Petsitter. I fondi sono tenuti in garanzia durante il servizio e HoPetSit non vi accede; vengono **rilasciati nel portafoglio del Petsitter quando il Petowner conferma il servizio, o 48 ore dopo la fine prevista**, e possono poi essere prelevati sul suo IBAN. Questo periodo lascia al Petowner il tempo di aprire una controversia.
 
+## 10 bis. Pagare su HoPetSit
+
+Quando un proprietario e un pet sitter o un dog walker si incontrano grazie a HoPetSit, la prenotazione e il pagamento avvengono su HoPetSit. Proporre o accettare un pagamento al di fuori di HoPetSit per questa messa in contatto non è consentito. Una prestazione pagata altrove non dà accesso al codice di consegna, al monitoraggio, alla cronologia, alle recensioni né all'assistenza di HoPetSit. In caso di violazione, HoPetSit può inviare un avvertimento e poi, se si ripete, sospendere l'account. La decisione viene presa da una persona, e Lei può contestarla scrivendo a contact@hopetsit.com.
+
 ## 11. Cancellazione e rimborso
 
 - Più di **72 ore** prima del servizio: **rimborso automatico al 100 %** (auto-cancellazione dall'app).
@@ -621,7 +646,7 @@ Rimborsi via Airwallex sulla carta originale in 5-10 giorni lavorativi. Politica
 
 ## 12. Chat
 
-La chat si sblocca **solo dopo la conferma del pagamento**. La condivisione di email è **vietata**; la condivisione di un numero di telefono è permessa dopo il pagamento.
+La chat consente al Petowner e alle persone che rispondono alla sua richiesta di scriversi **prima del pagamento**. La condivisione di email è **vietata**; la condivisione di un numero di telefono è permessa dopo il pagamento.
 
 ## 13. Fedeltà e referral
 
@@ -667,7 +692,8 @@ Si applica la **legge della SAR di Hong Kong**, salve le norme imperative di tut
 const String _termsPt = r"""
 # HopeTSIT — Termos e Condições
 
-Versão 2.4 — Data de entrada em vigor: a partir da primeira publicação nas stores.
+Versão 2.5 — Data de entrada em vigor: a partir da primeira publicação nas stores.
+Última atualização: 18 de dezembro de 2026.
 
 ## 1. Preâmbulo e definições
 
@@ -731,6 +757,10 @@ Uma reserva torna-se firme apenas após (i) aceitação por ambas as partes e (i
 
 Os pagamentos são processados pela **Airwallex** (certificado PCI-DSS Nível 1). A HoPetSit nunca acede aos dados de cartão. **O Petsitter recebe 100 % da sua tarifa.** O Petowner paga essa tarifa acrescida de uma **comissão HoPetSit de 20 %** (15 % com o selo Top). Exemplo: tarifa de 18 € → 21,60 € pagos pelo Petowner, 18 € recebidos pelo Petsitter. Os fundos são mantidos em custódia durante o serviço e a HoPetSit não tem acesso a eles; são **libertados na carteira do Petsitter quando o Petowner confirma o serviço, ou 48 horas após o fim previsto**, e podem depois ser levantados para o seu IBAN. Este prazo dá ao Petowner tempo para abrir uma disputa.
 
+## 10-A. Pagar na HoPetSit
+
+Quando um dono e um pet sitter ou um passeador se encontram graças à HoPetSit, a reserva e o pagamento são feitos na HoPetSit. Propor ou aceitar um pagamento fora da HoPetSit para este contacto não é permitido. Um serviço pago noutro lugar não dá acesso ao código de entrega, ao acompanhamento, ao histórico, às avaliações nem à ajuda da HoPetSit. Em caso de incumprimento, a HoPetSit pode enviar um aviso e depois, se voltar a acontecer, suspender a conta. A decisão é tomada por uma pessoa, e pode contestá-la escrevendo para contact@hopetsit.com.
+
 ## 11. Cancelamento e reembolso
 
 - Mais de **72 horas** antes do serviço: **reembolso automático de 100 %** (auto-cancelamento na app).
@@ -743,7 +773,7 @@ Reembolsos via Airwallex para o cartão original em 5-10 dias úteis. Política 
 
 ## 12. Chat
 
-O chat é desbloqueado **apenas após confirmação do pagamento**. Partilhar emails é **proibido**; partilhar um número de telefone é permitido após pagamento.
+O chat permite ao Petowner e às pessoas que respondem ao seu pedido escreverem-se **antes do pagamento**. Partilhar emails é **proibido**; partilhar um número de telefone é permitido após pagamento.
 
 ## 13. Fidelidade e indicações
 

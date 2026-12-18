@@ -251,6 +251,7 @@ const bookingSchema = new mongoose.Schema(
       pickupAutoConfirmedAt: { type: Date, default: null }, // confirmation automatique (+2 h)
       returnReminderAt: { type: Date, default: null },      // rappel T-30 min avant la fin
       returnProviderAt: { type: Date, default: null },      // prestataire : « animal rendu »
+      returnCodeAt: { type: Date, default: null },          // 667 — code juste saisi au retour (facultatif)
       returnOwnerConfirmedAt: { type: Date, default: null },// propriétaire a confirmé le rendu
       returnAutoConfirmedAt: { type: Date, default: null }, // confirmation automatique (+2 h, avec preuve)
       pickupLat: { type: Number, default: null },
@@ -354,6 +355,12 @@ const bookingSchema = new mongoose.Schema(
         },
       ],
       addOnsTotal: { type: Number, default: 0 },
+      // 667 — supplément par animal au-delà du premier, réservation directe (utils/directPrice667) ; null = aucun.
+      // `basePrice` = le service seul ; `netPayout`, `commission` et `totalPrice` le comprennent.
+      extraPets: {
+        type: new mongoose.Schema({ count: { type: Number, default: 0 }, rate: { type: Number, default: 0 }, total: { type: Number, default: 0 } }, { _id: false }),
+        default: null,
+      },
       totalPrice: { type: Number, required: true }, // Total price owner pays
       commission: { type: Number, required: true }, // 20% platform commission
       netPayout: { type: Number, required: true }, // Amount sitter receives (80%)

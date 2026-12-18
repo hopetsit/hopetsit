@@ -15,11 +15,9 @@ const logger = require('../utils/logger');
  *   - « récupéré » + 2 h sans confirmation owner → pickupAutoConfirmedAt
  *                                                 + handover_pickup_auto (les DEUX)
  *   - T-30 min avant la fin     → handover_return_soon    (les DEUX parties)
- *   - « rendu » (avec preuve) + 2 h sans confirmation owner → le planificateur de
- *     paiement existant libère le séquestre à autoReleaseAt (= +2 h, posé par
- *     completeService) et auto-confirme ; ici on pose returnAutoConfirmedAt et on
- *     envoie handover_return_auto (les DEUX). Sans preuve : règle 48 h inchangée,
- *     même notification au moment de l'auto-libération.
+ *   - « rendu » + 48 h sans confirmation owner (667 : avec ou sans photo, plus de délai de 2 h) → le
+ *     planificateur de paiement existant libère le séquestre à autoReleaseAt (posé par completeService)
+ *     et auto-confirme ; ici on pose returnAutoConfirmedAt et on envoie handover_return_auto (les DEUX).
  *
  * Début/fin calculés par resolveBookingStartDate / resolveBookingEndDate
  * (serviceDate/startDate/endDate/timeSlot). Les réservations dont le jalon est
@@ -237,7 +235,7 @@ async function processHandoverMilestones() {
   }
 
   // ── 4) Rendu auto-confirmé (libération faite par le planificateur de paiement) ─
-  // completeService pose autoReleaseAt = +2 h (avec preuve) ou +48 h (sans) ;
+  // completeService pose autoReleaseAt = +48 h (667 : avec ou sans preuve) ;
   // processScheduledSitterPayouts libère puis passe confirmationStatus à
   // 'confirmed' sans ownerConfirmed « humain » → on stampe et on prévient.
   try {

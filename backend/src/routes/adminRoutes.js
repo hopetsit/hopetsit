@@ -527,11 +527,7 @@ router.get('/stats', requireAdmin, async (req, res) => {
       // /admin/payouts (Mes revenus / Comptabilité).
       let kycT = 0;
       try {
-        const [ksC2, kwC2] = await Promise.all([
-          Sitter.countDocuments({ kycPaidAt: { $ne: null } }),
-          Walker.countDocuments({ kycPaidAt: { $ne: null } }),
-        ]);
-        kycT = (ksC2 + kwC2) * 3;
+        kycT = (await require('../utils/kycAmount667').totalsFromDb()).eur; // 667 — euros réellement encaissés
       } catch (_) {}
       let donT = 0;
       try {
@@ -2146,7 +2142,8 @@ router.get('/payments', requireAdmin, async (req, res) => {
     const kycVisible =
       (!paymentStatus || paymentStatus === 'paid') &&
       !payoutStatus &&
-      (!paymentProvider || paymentProvider === 'airwallex');
+      (!paymentProvider || ['airwallex', 'wallet'].includes(paymentProvider));
+    const kycProvider667 = (u) => (String(u.kycPaymentIntentId || '').startsWith('wallet_') ? 'wallet' : 'airwallex'); // 667
     const inKycRange = (d) => {
       if (!from && !to) return true;
       if (!d) return false;
@@ -2182,10 +2179,10 @@ router.get('/payments', requireAdmin, async (req, res) => {
         },
       ]),
       Sitter.find({ kycPaidAt: { $ne: null } })
-        .select('name email kycPaidAt kycPaymentIntentId')
+        .select('name email kycPaidAt kycPaymentIntentId kycPaidAmount kycPaidCurrency')
         .lean(),
       Walker.find({ kycPaidAt: { $ne: null } })
-        .select('name email kycPaidAt kycPaymentIntentId')
+        .select('name email kycPaidAt kycPaymentIntentId kycPaidAmount kycPaidCurrency')
         .lean(),
     ]);
 
@@ -2200,6 +2197,12 @@ router.get('/payments', requireAdmin, async (req, res) => {
           commission: { $sum: '$pricing.commission' },
         },
       },
+    ]);
+
+    // 667 — totaux PAR DEVISE (une réservation en dollars ne s'additionne pas à des euros).
+    const currencyAgg667 = await Booking.aggregate([
+      { $match: { paymentStatus: 'paid' } },
+      { $group: { _id: '$pricing.currency', count: { $sum: 1 }, total: { $sum: '$pricing.totalPrice' }, commission: { $sum: '$pricing.commission' }, netPayout: { $sum: '$pricing.netPayout' } } },
     ]);
 
     // Payout status breakdown
@@ -2217,13 +2220,17 @@ router.get('/payments', requireAdmin, async (req, res) => {
     const agg = aggregates[0] || { totalRevenue: 0, totalCommission: 0, totalPayouts: 0, count: 0 };
 
     // v524 — lignes KYC fusionnées avec les réservations (voir plus haut).
-    const KYC_PRICE = 3;
+    // 667 — montant et devise RÉELLEMENT encaissés (utils/kycAmount667), plus de « 3 EUR » en dur.
     const kycUsersAll = [...kycSitters, ...kycWalkers];
+    const kyc667 = require('../utils/kycAmount667');
+    await kyc667.preload(kycUsersAll);
+    const kycSum667 = kyc667.totals(kycUsersAll);
     const kycRows = !kycVisible
       ? []
       : kycUsersAll
-          .filter((u) => inKycRange(u.kycPaidAt))
+          .filter((u) => inKycRange(u.kycPaidAt) && (!paymentProvider || kycProvider667(u) === paymentProvider))
           .map((u) => ({
+            ...(() => { const a = kyc667.paidOf(u); return { totalPrice: a.amount, commission: a.amount, currency: a.currency, estimated: a.source !== 'paid' }; })(),
             _id: `kyc_${u._id}`,
             type: 'kyc',
             ownerName: u.name || '-',
@@ -2233,13 +2240,10 @@ router.get('/payments', requireAdmin, async (req, res) => {
             sitterPayoutMethod: '-',
             serviceType: 'kyc',
             date: u.kycPaidAt,
-            totalPrice: KYC_PRICE,
-            commission: KYC_PRICE,
             netPayout: 0,
-            currency: 'EUR',
             paymentStatus: 'paid',
             payoutStatus: 'none',
-            paymentProvider: 'airwallex',
+            paymentProvider: kycProvider667(u),
             paidAt: u.kycPaidAt,
             payoutAt: null,
             payoutError: null,
@@ -2262,6 +2266,7 @@ router.get('/payments', requireAdmin, async (req, res) => {
       totalPrice: b.pricing?.totalPrice || 0,
       commission: b.pricing?.commission || 0,
       netPayout: b.pricing?.netPayout || 0,
+      extraPets: require('../utils/directPrice667').extraPetsView(b.pricing), // 667 — compris dans netPayout, null si aucun
       currency: b.pricing?.currency || 'EUR',
       paymentStatus: b.paymentStatus,
       payoutStatus: b.payoutStatus || 'pending',
@@ -2341,7 +2346,14 @@ router.get('/payments', requireAdmin, async (req, res) => {
         // (le KYC est déjà compté dans les revenus boutique → pas de double
         // comptage dans « Total HoPetSit »).
         kycCount: kycUsersAll.length,
-        kycTotal: kycUsersAll.length * KYC_PRICE,
+        // 667 — `kycTotal` = les euros seulement ; les autres devises dans `kycByCurrency` (aucune conversion).
+        kycTotal: kycSum667.eur,
+        kycByCurrency: kycSum667.byCurrency,
+        // 667 — les réservations par devise : `totalRevenue` additionne encore euros et dollars.
+        byCurrency: currencyAgg667.reduce((acc, x) => {
+          acc[String(x._id || 'EUR').toUpperCase()] = { count: x.count, total: x.total, commission: x.commission, netPayout: x.netPayout };
+          return acc;
+        }, {}),
       },
       providerBreakdown: (() => {
         const map = providerBreakdown.reduce((acc, p) => {
@@ -2351,8 +2363,8 @@ router.get('/payments', requireAdmin, async (req, res) => {
         if (kycUsersAll.length) {
           const aw = map.airwallex || { count: 0, total: 0, commission: 0 };
           aw.count += kycUsersAll.length;
-          aw.total += kycUsersAll.length * KYC_PRICE;
-          aw.commission += kycUsersAll.length * KYC_PRICE;
+          aw.total += kycSum667.eur;
+          aw.commission += kycSum667.eur;
           map.airwallex = aw;
         }
         return map;
@@ -2438,10 +2450,10 @@ async function collectShopPurchases() {
         .select('userId userModel payments currentPeriodEnd status')
         .lean(),
       Sitter.find({ kycPaidAt: { $ne: null } })
-        .select('name email kycPaidAt kycPaymentIntentId kycStatus')
+        .select('name email kycPaidAt kycPaymentIntentId kycPaidAmount kycPaidCurrency kycStatus')
         .lean(),
       Walker.find({ kycPaidAt: { $ne: null } })
-        .select('name email kycPaidAt kycPaymentIntentId kycStatus')
+        .select('name email kycPaidAt kycPaymentIntentId kycPaidAmount kycPaidCurrency kycStatus')
         .lean(),
       Donation.find({}).lean().catch(() => []),
     ]);
@@ -2639,6 +2651,8 @@ async function collectShopPurchases() {
     }
 
     // v500 — paiements KYC (vérification d'identité, 3 EUR one-shot).
+    const kyc667 = require('../utils/kycAmount667');
+    await kyc667.preload([...kycSitters, ...kycWalkers]);
     const pushKyc = (users, role) => {
       for (const u of users) {
         allPurchases.push({
@@ -2648,8 +2662,7 @@ async function collectShopPurchases() {
           role,
           product: 'kyc',
           tier: null,
-          amount: 3,
-          currency: 'EUR',
+          ...(() => { const a = kyc667.paidOf(u); return { amount: a.amount, currency: a.currency, amountSource: a.source === 'paid' ? 'psp' : null }; })(), // 667 — montant réel
           days: null,
           purchasedAt: u.kycPaidAt,
           paymentProvider: 'airwallex',
@@ -4588,15 +4601,13 @@ router.get('/payouts', requireAdmin, async (req, res) => {
     // v500 — Daniel : « les paiements de vérification d'identité n'apparaissent
     // pas dans mes revenus ». KYC = 3 EUR one-shot par sitter/walker ayant payé
     // (kycPaidAt posé par le webhook Airwallex).
-    let kycTotal = 0; let kycCount = 0;
+    let kycTotal = 0; let kycCount = 0; let kycByCurrency = {};
     try {
       const kycCond = { $ne: null, ...(hasRange ? rangeCond() : {}) };
-      const [ksC, kwC] = await Promise.all([
-        Sitter.countDocuments({ kycPaidAt: kycCond }),
-        Walker.countDocuments({ kycPaidAt: kycCond }),
-      ]);
-      kycCount = ksC + kwC;
-      kycTotal = kycCount * 3;
+      const sum667 = await require('../utils/kycAmount667').totalsFromDb(kycCond); // 667 — montants réels, euros seulement
+      kycCount = sum667.count;
+      kycTotal = sum667.eur;
+      kycByCurrency = sum667.byCurrency;
     } catch (_) { /* best-effort */ }
 
     // v508 - Apple IAP : ventes realisees DANS l'app iOS (App Store). Ces
@@ -4693,7 +4704,7 @@ router.get('/payouts', requireAdmin, async (req, res) => {
           pawPremium:   { total: pawPremiumTotal, count: pawPremiumCount },
           chatAddon:    { total: chatAddonTotal,    count: chatAddonCount },
           // v500 — vérifications d'identité + dons visibles dans le détail.
-          kyc:          { total: kycTotal,          count: kycCount },
+          kyc:          { total: kycTotal,          count: kycCount, byCurrency: kycByCurrency }, // 667 — total = euros seulement
           // v508 - abos PawSpot achetes via Apple + total Apple.
           pawSpotSubs:  { total: pawSpotSubsTotal,  count: pawSpotSubsCount },
           apple:        { total: appleTotal,        count: appleCount },
@@ -5671,11 +5682,7 @@ router.post('/sweep-platform-balance', requireAdmin, async (req, res) => {
       // KYC (3 EUR × payées) + dons = argent réellement encaissé sur Airwallex.
       let kycT = 0;
       try {
-        const [ksS, kwS] = await Promise.all([
-          Sitter.countDocuments({ kycPaidAt: { $ne: null } }),
-          Walker.countDocuments({ kycPaidAt: { $ne: null } }),
-        ]);
-        kycT = (ksS + kwS) * 3;
+        kycT = (await require('../utils/kycAmount667').totalsFromDb()).eur; // 667 — comme la carte « Solde retirable »
       } catch (_) {}
       let donT = 0;
       try {

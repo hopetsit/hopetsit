@@ -89,21 +89,21 @@
   },
   "VISIT_REPORT": {
     "title": "Nouveau rapport de visite",
-    "body": "Ton petsitter a partagé {{photoCount}} photos. Humeur : {{mood}}.",
+    "body": "Ton gardien a partagé {{photoCount}} photos. Humeur : {{mood}}.",
     "emailSubject": "Nouveau rapport de visite — HoPetSit",
-    "emailBody": "<p>Ton petsitter a envoyé un rapport de visite avec <strong>{{photoCount}}</strong> photos. Humeur : <em>{{mood}}</em>. Ouvre l'application pour le consulter.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ouvrir dans l'app</a></p>"
+    "emailBody": "<p>Ton gardien a envoyé un rapport de visite avec <strong>{{photoCount}}</strong> photos. Humeur : <em>{{mood}}</em>. Ouvre l'application pour le consulter.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ouvrir dans l'app</a></p>"
   },
   "PREMIUM_ACHIEVED": {
     "title": "Bienvenue Premium !",
     "body": "Tu as complété {{count}} réservations. Profite des avantages exclusifs.",
     "emailSubject": "Statut Premium débloqué — HoPetSit",
-    "emailBody": "<p>Félicitations ! Tu es désormais <strong>membre Premium</strong>. Profite d'un accès prioritaire aux meilleurs petsitters.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ouvrir dans l'app</a></p>"
+    "emailBody": "<p>Félicitations ! Tu es désormais <strong>membre Premium</strong>. Profite d'un accès prioritaire aux meilleurs gardiens.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ouvrir dans l'app</a></p>"
   },
   "TOP_SITTER_ACHIEVED": {
-    "title": "Tu es Top Petsitter ! 🏆",
+    "title": "Tu es Top Gardien ! 🏆",
     "body": "{{count}} prestations · note moyenne {{avgRating}}/5. Commission réduite à 15 %.",
-    "emailSubject": "Statut Top Petsitter débloqué — HoPetSit",
-    "emailBody": "<p>Félicitations ! Tu es désormais <strong>Top Petsitter</strong>. Notre commission plateforme passe de 20 % à <strong>15 %</strong> sur tes prochaines réservations.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ouvrir dans l'app</a></p>"
+    "emailSubject": "Statut Top Gardien débloqué — HoPetSit",
+    "emailBody": "<p>Félicitations ! Tu es désormais <strong>Top Gardien</strong>. Notre commission plateforme passe de 20 % à <strong>15 %</strong> sur tes prochaines réservations.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ouvrir dans l'app</a></p>"
   },
   "REFERRAL_CREDITED": {
     "title": "Récompense de parrainage !",
@@ -142,10 +142,10 @@
     "emailBody": "<p>Ton paiement vient d'être confirmé. Ta réservation est désormais <strong>active</strong>. Ouvre l'app HoPetSit pour discuter avec ton prestataire et convenir des derniers détails.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Voir la réservation</a></p><p style=\"color:#666;font-size:12px;\">Si le bouton ne fonctionne pas, copie-colle ce lien dans ton navigateur : {{emailLink}}</p>"
   },
   "wallet_credited": {
-    "title": "Crédité sur le wallet",
-    "body": "Tu viens de recevoir {{amount}} {{currency}} dans ton wallet. Tu peux l'utiliser pour la boutique ou le retirer vers ton IBAN.",
+    "title": "Crédité sur le portefeuille",
+    "body": "Tu viens de recevoir {{amount}} {{currency}} dans ton portefeuille. Tu peux l'utiliser pour la boutique ou le retirer vers ton IBAN.",
     "emailSubject": "Mission démarrée — {{amount}} {{currency}} crédités",
-    "emailBody": "<p>Ta mission HoPetSit vient de démarrer. <strong>{{amount}} {{currency}}</strong> ont été crédités sur ton wallet. Tu peux les utiliser pour la boutique HoPetSit ou les retirer vers ton IBAN à tout moment depuis l'app.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ouvrir dans l'app</a></p>"
+    "emailBody": "<p>Ta mission HoPetSit vient de démarrer. <strong>{{amount}} {{currency}}</strong> ont été crédités sur ton portefeuille. Tu peux les utiliser pour la boutique HoPetSit ou les retirer vers ton IBAN à tout moment depuis l'app.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ouvrir dans l'app</a></p>"
   },
   "payout_initiated": {
     "title": "Retrait envoyé",
@@ -179,9 +179,9 @@
   },
   "withdrawal_failed": {
     "title": "Retrait échoué",
-    "body": "Le retrait a échoué. Le solde a été restauré dans ton wallet.",
+    "body": "Le retrait a échoué. Le solde a été restauré dans ton portefeuille.",
     "emailSubject": "Échec du retrait HoPetSit",
-    "emailBody": "<p>Le retrait HoPetSit a échoué. Raison : {{reason}}. Le solde a été restauré dans ton wallet, tu peux réessayer.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ouvrir dans l'app</a></p>"
+    "emailBody": "<p>Le retrait HoPetSit a échoué. Raison : {{reason}}. Le solde a été restauré dans ton portefeuille, tu peux réessayer.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ouvrir dans l'app</a></p>"
   },
   "booking_cancelled_by_owner": {
     "title": "Réservation annulée",
@@ -413,9 +413,9 @@
   },
   "handover_return_auto": {
     "title": "Retour confirmé automatiquement ✅",
-    "body": "Le retour de l'animal a été confirmé automatiquement et le paiement est libéré vers le wallet du prestataire.",
+    "body": "Sans réponse du propriétaire en 48 h, le retour de l'animal est confirmé automatiquement et le paiement est libéré vers le portefeuille du prestataire.",
     "emailSubject": "Retour confirmé automatiquement — paiement libéré",
-    "emailBody": "<p>Le propriétaire n'a pas appuyé sur « Confirmer le retour » dans le délai : le retour a été confirmé automatiquement, avec la photo ou la position enregistrée comme preuve, et le paiement séquestré est libéré vers le wallet du prestataire.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Voir la réservation</a></p><p style=\"color:#666;font-size:12px;\">Si le bouton ne fonctionne pas, copie-colle ce lien : {{emailLink}}</p>"
+    "emailBody": "<p>Le propriétaire n'a pas appuyé sur « Confirmer le retour » dans les 48 heures et aucun problème n'a été signalé : le retour est confirmé automatiquement et le paiement, gardé jusque-là, est libéré vers le portefeuille du prestataire.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Voir la réservation</a></p><p style=\"color:#666;font-size:12px;\">Si le bouton ne fonctionne pas, copie-colle ce lien : {{emailLink}}</p>"
   },
   "handover_picked_up": {
     "title": "Remise à confirmer",
@@ -433,13 +433,13 @@
     "title": "Retour à confirmer",
     "body": "Ton prestataire indique avoir rendu ton animal. « Confirmer le retour » libère le paiement (automatique dans {{autoConfirmHours}} h).",
     "emailSubject": "Ton animal est rentré — confirme le retour",
-    "emailBody": "<p>Ton prestataire vient d'appuyer sur « J'ai rendu l'animal ». Si tout s'est bien passé, appuie sur « Confirmer le retour » : cela libère le paiement vers son wallet. Sans réponse de ta part, le retour sera confirmé automatiquement dans {{autoConfirmHours}} heures.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Voir la réservation</a></p><p style=\"color:#666;font-size:12px;\">Si le bouton ne fonctionne pas, copie-colle ce lien : {{emailLink}}</p>"
+    "emailBody": "<p>Ton prestataire vient d'appuyer sur « J'ai rendu l'animal ». Si tout s'est bien passé, appuie sur « Confirmer le retour » : cela libère le paiement vers son portefeuille. Sans réponse de ta part, le retour sera confirmé automatiquement dans {{autoConfirmHours}} heures.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Voir la réservation</a></p><p style=\"color:#666;font-size:12px;\">Si le bouton ne fonctionne pas, copie-colle ce lien : {{emailLink}}</p>"
   },
   "handover_return_confirmed": {
     "title": "Retour confirmé ✅",
-    "body": "Le propriétaire a confirmé le retour de l'animal. Ton paiement est libéré vers ton wallet.",
+    "body": "Le propriétaire a confirmé le retour de l'animal. Ton paiement est libéré vers ton portefeuille.",
     "emailSubject": "Retour confirmé — paiement libéré",
-    "emailBody": "<p>Le propriétaire a confirmé le retour de l'animal. Ton paiement est libéré vers ton wallet : tu peux l'utiliser dans la boutique ou le retirer vers ton IBAN.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Voir la réservation</a></p><p style=\"color:#666;font-size:12px;\">Si le bouton ne fonctionne pas, copie-colle ce lien : {{emailLink}}</p>"
+    "emailBody": "<p>Le propriétaire a confirmé le retour de l'animal. Ton paiement est libéré vers ton portefeuille : tu peux l'utiliser dans la boutique ou le retirer vers ton IBAN.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Voir la réservation</a></p><p style=\"color:#666;font-size:12px;\">Si le bouton ne fonctionne pas, copie-colle ce lien : {{emailLink}}</p>"
   },
   "live_session_ended": {
     "title": "Partage en direct terminé",

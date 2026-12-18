@@ -413,9 +413,9 @@
   },
   "handover_return_auto": {
     "title": "帰宅が自動で確認されました ✅",
-    "body": "ペットの帰宅が自動で確認され、お支払いがシッターのウォレットに解放されました。",
+    "body": "飼い主さんから48時間以内に回答がなかったため、ペットの帰宅が自動で確認され、お支払いがシッターのウォレットに解放されました。",
     "emailSubject": "帰宅の自動確認 — お支払い解放",
-    "emailBody": "<p>飼い主さんが期限内に「帰宅を確認」をタップしなかったため、帰宅は自動で確認されました。記録された写真または位置情報が証拠として保存され、預かり中のお支払いがシッターのウォレットに解放されました。</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">予約を見る</a></p><p style=\"color:#666;font-size:12px;\">ボタンが動作しない場合は、このリンクをコピーしてください: {{emailLink}}</p>"
+    "emailBody": "<p>飼い主さんが48時間以内に「帰宅を確認」をタップせず、問題の報告もなかったため、帰宅は自動で確認されました。それまで預かっていたお支払いがシッターのウォレットに解放されました。</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">予約を見る</a></p><p style=\"color:#666;font-size:12px;\">ボタンが動作しない場合は、このリンクをコピーしてください: {{emailLink}}</p>"
   },
   "handover_picked_up": {
     "title": "引き渡しの確認をお願いします",

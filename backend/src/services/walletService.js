@@ -36,6 +36,15 @@ const _roleModel = (role) =>
  * @param {object} [opts.meta]
  * @returns {Promise<{success:boolean, balance:number, transactionId:string}>}
  */
+/** 667 — filtre Mongo : le solde est dans cette devise ('' / absent = EUR, valeur par défaut du modèle). */
+const sameCurrency667 = (currency) => {
+  const c = String(currency || 'EUR').toUpperCase();
+  return { walletCurrency: c === 'EUR' ? { $in: ['EUR', '', null] } : c };
+};
+/** 667 — ce portefeuille peut-il recevoir cette devise ? Vide, ou déjà dans cette devise. */
+const walletAccepts667 = (doc, currency) => !(Number(doc && doc.walletBalance) > 0)
+  || String((doc && doc.walletCurrency) || 'EUR').toUpperCase() === String(currency || 'EUR').toUpperCase();
+
 async function creditWallet({
   userId,
   userRole,
@@ -104,6 +113,18 @@ async function creditWallet({
 
   const rounded = Math.round(amount * 100) / 100;
 
+  // 667 — un portefeuille n'a qu'UNE devise : 50 € déjà gagnés ne deviennent jamais « 50 $ » parce qu'une réservation en
+  // dollars arrive. Solde vide → il prend la devise du crédit. Solde dans une autre devise → crédit retirable refusé
+  // (l'appelant garde le versement en attente), et la simple ligne d'historique ne change plus la devise du solde.
+  if (withdrawable) {
+    const now667 = await Model.findById(userId).select('walletBalance walletCurrency').lean();
+    if (now667 && !walletAccepts667(now667, currency)) {
+      const err = new Error(`Wallet holds ${now667.walletCurrency || 'EUR'}, cannot credit ${currency}.`);
+      err.code = 'WALLET_CURRENCY_MISMATCH';
+      throw err;
+    }
+  }
+
   // Atomique : $inc + returnDocument=after pour lire le nouveau solde.
   // v23.1 part 81 — when withdrawable=false the IBAN payout already moved
   // the money so we don't increment balance. We still want walletCurrency
@@ -114,11 +135,12 @@ async function creditWallet({
         { $inc: { walletBalance: rounded }, $set: { walletCurrency: currency } },
         { new: true },
       ).select('walletBalance walletCurrency email')
-    : await Model.findByIdAndUpdate(
-        userId,
+    : (await Model.findOneAndUpdate(
+        { _id: userId, $or: [{ walletBalance: { $in: [0, null] } }, { walletBalance: { $exists: false } }] },
         { $set: { walletCurrency: currency } },
         { new: true },
-      ).select('walletBalance walletCurrency email');
+      ).select('walletBalance walletCurrency email'))
+      || (await Model.findById(userId).select('walletBalance walletCurrency email'));
 
   if (!updated) {
     throw new Error(`walletService.creditWallet: user not found (${userRole}:${userId})`);
@@ -198,6 +220,7 @@ async function debitWallet({
     {
       _id: userId,
       $expr: { $gte: ['$walletBalance', rounded] },
+      ...sameCurrency667(currency), // 667 — jamais 3 € pris sur un solde en dollars
     },
     { $inc: { walletBalance: -rounded } },
     { new: true },
@@ -251,11 +274,13 @@ async function debitWallet({
 async function getBalance({ userId, userRole }) {
   const Model = _roleModel(userRole);
   if (!Model) return { balance: 0, currency: 'EUR' };
-  const doc = await Model.findById(userId).select('walletBalance walletCurrency');
+  const doc = await Model.findById(userId).select('walletBalance walletCurrency currency country countryCode location walkRates').lean();
   if (!doc) return { balance: 0, currency: 'EUR' };
+  // 667 — portefeuille vide jamais crédité : devise du prestataire (« 0,00 $ » à Dallas), pas l'EUR par défaut du modèle.
+  const w = String(doc.walletCurrency || '').toUpperCase();
   return {
     balance: doc.walletBalance || 0,
-    currency: doc.walletCurrency || 'EUR',
+    currency: w && (Number(doc.walletBalance) > 0 || w !== 'EUR') ? w : require('../utils/serviceCurrency667').currencyOfProfile(doc),
   };
 }
 
@@ -780,12 +805,11 @@ async function payFromWallet({
   const rounded = Math.round(amount * 100) / 100;
 
   // CAS atomic debit : decrement only if balance >= rounded.
+  // 667 — le prix et le solde doivent être dans la MÊME devise. Avant : 3 € de vérification d'identité pris sur un solde
+  // de 160 $ retiraient « 3 », puis ré-étiquetaient le reste « 157 € » — et le retrait partait en euros.
   const updated = await Model.findOneAndUpdate(
-    { _id: userId, walletBalance: { $gte: rounded } },
-    {
-      $inc: { walletBalance: -rounded },
-      $set: { walletCurrency: currency },
-    },
+    { _id: userId, walletBalance: { $gte: rounded }, ...sameCurrency667(currency) },
+    { $inc: { walletBalance: -rounded } },
     { new: true },
   ).select('walletBalance walletCurrency email');
 
@@ -830,6 +854,7 @@ async function payFromWallet({
 }
 
 module.exports = {
+  walletAccepts667,
   creditWallet,
   debitWallet,
   getBalance,

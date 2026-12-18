@@ -142,7 +142,9 @@ describe('667 — « Postuler » dans la conversation', () => {
   test.each([
     ['masquée', { hidden: true }], ['close', { status: 'closed' }], ['déjà réservée', { reservedBy: { bookingId: new mongoose.Types.ObjectId() } }],
     ['finie depuis longtemps', { startDate: new Date(day(-9)), endDate: new Date(day(-9)), startDay: ymd(-9), endDay: ymd(-9) }],
-    ['finie hier', { startDate: new Date(day(-1)), endDate: new Date(day(-1)), startDay: ymd(-1), endDay: ymd(-1) }],
+    // 18/12 (BOB) — « hier » ne suffit pas : une demande reste proposée 30 h après le minuit de son jour de début
+    // (utils/openRequest1111, marge pour les fuseaux américains). Écrit avec « hier », ce cas échouait entre 0 h et 6 h UTC.
+    ['finie avant-hier (au-delà des 30 h de marge)', { startDate: new Date(day(-2)), endDate: new Date(day(-2)), startDay: ymd(-2), endDay: ymd(-2) }],
     ['promenade (réservée aux promeneurs)', { serviceTypes: ['dog_walking'], serviceLocation: 'pickup' }],
     ['trop loin', { location: { city: 'Ailleurs', lat: 40, lng: 100 } }],
   ])('demande %s → pas de bouton', async (_n, o) => {

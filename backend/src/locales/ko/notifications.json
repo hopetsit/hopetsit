@@ -413,9 +413,9 @@
   },
   "handover_return_auto": {
     "title": "귀가 자동 확인됨 ✅",
-    "body": "반려동물 귀가가 자동으로 확인되었고, 결제 금액이 돌보미의 지갑으로 지급되었어요.",
+    "body": "보호자가 48시간 안에 응답하지 않아 반려동물 귀가가 자동으로 확인되었고, 결제 금액이 돌보미의 지갑으로 지급되었어요.",
     "emailSubject": "귀가 자동 확인 — 결제 금액 지급",
-    "emailBody": "<p>보호자가 기한 내에 「귀가 확인」을 누르지 않아 귀가가 자동으로 확인되었습니다. 기록된 사진 또는 위치가 증빙으로 보관되며, 보관 중이던 결제 금액이 돌보미의 지갑으로 지급되었습니다.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">예약 보기</a></p><p style=\"color:#666;font-size:12px;\">버튼이 작동하지 않으면 이 링크를 복사해 주세요: {{emailLink}}</p>"
+    "emailBody": "<p>보호자가 48시간 안에 「귀가 확인」을 누르지 않았고 신고된 문제도 없어 귀가가 자동으로 확인되었습니다. 그때까지 보관 중이던 결제 금액이 돌보미의 지갑으로 지급되었습니다.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">예약 보기</a></p><p style=\"color:#666;font-size:12px;\">버튼이 작동하지 않으면 이 링크를 복사해 주세요: {{emailLink}}</p>"
   },
   "handover_picked_up": {
     "title": "인계를 확인해 주세요",

@@ -105,9 +105,10 @@ describe('v613 — escrowText dit la règle réelle, dans les 9 langues', () => 
     expect(t).not.toMatch(/24/);
     expect(t).not.toMatch(/80\s?%/);
   });
-  test('le français garde « wallet » (décision du 30/09)', () => {
-    expect(invoiceTexts('fr').escrowText).toContain('wallet');
-    expect(invoiceTexts('fr').escrowText).not.toContain('portefeuille');
+  // 15/12/2026 — Daniel : « Portefeuille » (remplace la décision du 30/09 qui gardait « wallet »).
+  test('le français dit « portefeuille », jamais « wallet » (décision du 15/12)', () => {
+    expect(invoiceTexts('fr').escrowText).toContain('portefeuille');
+    expect(invoiceTexts('fr').escrowText).not.toMatch(/\bwallet\b/i);
   });
 });
 
@@ -144,5 +145,20 @@ describe('v613 — libellé de commission au vrai taux', () => {
     expect(html).toContain('120.00 EUR');
     // Relecture humaine : INVOICE613_OUT=<dossier> écrit la facture rendue.
     if (process.env.INVOICE613_OUT) require('fs').writeFileSync(require('path').join(process.env.INVOICE613_OUT, 'facture613_fr.html'), html);
+  });
+});
+
+// 15/12/2026 — Daniel : « Portefeuille ». Aucune notification ni aucun e-mail français ne dit « wallet ».
+describe('15/12 — notifications françaises : portefeuille', () => {
+  test('aucun texte français ne dit « wallet »', () => {
+    const fr = require('../src/locales/fr/notifications.json');
+    const hits = [];
+    for (const [type, v] of Object.entries(fr)) {
+      for (const [field, txt] of Object.entries(v || {})) {
+        const visible = String(txt).replace(/<[^>]+>|\{\{[^}]+\}\}|https?:\/\/\S+/g, '');
+        if (/\bwallet\b/i.test(visible)) hits.push(`${type}.${field}`);
+      }
+    }
+    expect(hits).toEqual([]);
   });
 });

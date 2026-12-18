@@ -148,6 +148,11 @@ const walkerSchema = new mongoose.Schema(
     },
     kycPaymentIntentId: { type: String, default: null },
     kycPaidAt: { type: Date, default: null },
+    // 667 — montant et devise RÉELLEMENT encaissés (lus dans le paiement) ; null = paiement d'avant le 17/12 (utils/kycAmount667).
+    kycPaidAmount: { type: Number, default: null },
+    // 667 — prix de la vérification montré à cette personne (3 € dans sa devise), honoré 24 h (utils/kycAmount667.quoteFor).
+    kycQuote667: { amount: { type: Number, default: null }, currency: { type: String, default: '' }, at: { type: Date, default: null } },
+    kycPaidCurrency: { type: String, default: '' },
     // v538 — modération vitrine : true = jamais visible dans les listes
     // publiques/app (comptes de test, amis). Basculable depuis l'admin.
     hiddenFromPublic: { type: Boolean, default: false },

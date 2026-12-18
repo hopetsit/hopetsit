@@ -413,9 +413,9 @@
   },
   "handover_return_auto": {
     "title": "Powrót potwierdzony automatycznie ✅",
-    "body": "Powrót zwierzaka został potwierdzony automatycznie, a płatność trafiła do portfela opiekuna.",
+    "body": "Bez odpowiedzi właściciela w ciągu 48 godz. powrót zwierzaka został potwierdzony automatycznie, a płatność trafiła do portfela opiekuna.",
     "emailSubject": "Powrót potwierdzony automatycznie — płatność zwolniona",
-    "emailBody": "<p>Właściciel nie nacisnął „Potwierdź powrót” w terminie: powrót został potwierdzony automatycznie, z zapisanym zdjęciem lub lokalizacją jako dowodem, a wstrzymana płatność trafiła do portfela opiekuna.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Zobacz rezerwację</a></p><p style=\"color:#666;font-size:12px;\">Jeśli przycisk nie działa, skopiuj ten link: {{emailLink}}</p>"
+    "emailBody": "<p>Właściciel nie nacisnął „Potwierdź powrót” w ciągu 48 godzin i nie zgłoszono żadnego problemu: powrót został potwierdzony automatycznie, a wstrzymana do tego czasu płatność trafiła do portfela opiekuna.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Zobacz rezerwację</a></p><p style=\"color:#666;font-size:12px;\">Jeśli przycisk nie działa, skopiuj ten link: {{emailLink}}</p>"
   },
   "handover_picked_up": {
     "title": "Potwierdź przekazanie",

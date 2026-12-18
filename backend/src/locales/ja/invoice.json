@@ -23,6 +23,7 @@
   "description": "内容",
   "serviceDate": "サービス日",
   "pets": "ペット",
+  "extraPet": "追加のペット × {count}",
   "amount": "金額",
   "summary": "内訳",
   "grossAmount": "総額",

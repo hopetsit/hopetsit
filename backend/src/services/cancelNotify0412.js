@@ -45,7 +45,8 @@ const partiesOf = (booking) => {
 const formatAmount = (amount, currency) => {
   const n = Number(amount);
   if (amount === null || amount === undefined || amount === '' || !Number.isFinite(n) || n <= 0) return '';
-  return `${n.toFixed(2)} ${String(currency || '').toUpperCase()}`.trim();
+  const digits = require('../utils/currency').isZeroDecimal(currency) ? 0 : 2; // 667 — won et yen : jamais de décimale
+  return `${n.toFixed(digits)} ${String(currency || '').toUpperCase()}`.trim();
 };
 
 /** Prend la marque (true = à nous d'envoyer). */

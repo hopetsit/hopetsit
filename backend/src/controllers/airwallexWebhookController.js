@@ -346,7 +346,7 @@ const handleAirwallexWebhook = async (req, res) => {
         if (purchaseType === 'kyc' || piMetadata.type === 'kyc') {
           try {
             const { onKycPaymentSucceeded } = require('./kycController');
-            await onKycPaymentSucceeded({ id: piId, metadata: piMetadata });
+            await onKycPaymentSucceeded({ id: piId, amount: data?.amount, currency: data?.currency, metadata: piMetadata }); // 667 : + montant réel
             logger.info(`✅ [airwallex.webhook] KYC payment activated from PI ${piId} for ${piMetadata.role} ${piMetadata.userId}`);
           } catch (e) {
             logger.error(`[airwallex.webhook] KYC activation failed for PI ${piId} : ${e.message}`);
@@ -482,6 +482,8 @@ const handleAirwallexWebhook = async (req, res) => {
           const won661 = await claimPaidSave661(booking, { source: 'webhook', intentId: piId, pi: data });
           // 663 — écart entre le montant débité et le total : alerte admin seulement (la réservation reste payée).
           if (won661) require('../services/amountGuard663').checkCharged663(booking, { amount: data?.amount, currency: data?.currency, source: 'webhook', intentId: piId });
+          // 667 — les cartes refusées AVANT celle qui est passée : au journal de l'admin (arrière-plan, lecture seule).
+          if (won661) require('../services/cardAttempts667').recordHistory(piId, { booking, step: 'webhook' });
           if (!won661) {
             wasAlreadyPaid = true;
             logger.info(`[airwallex.webhook] booking ${booking._id} marquée payée par un autre appel (confirm) pendant ce traitement → aucun effet en double`);
@@ -649,9 +651,7 @@ const handleAirwallexWebhook = async (req, res) => {
         // qui postait au même moment (les deux lisaient « aucun »).
         if (!wasAlreadyPaid || replay661) try {
           const Conversation = require('../models/Conversation');
-          const Message = require('../models/Message');
           const { emitToUser } = require('../sockets/emitter'); // 612 (ZOE) — '../sockets' n'exporte PAS emitToUser : l'émission échouait en silence depuis avril (mesuré : 0 événement reçu)
-          const Owner = require('../models/Owner');
 
           const ownerId = booking.ownerId;
           const sitterId = booking.sitterId || null;
@@ -690,82 +690,16 @@ const handleAirwallexWebhook = async (req, res) => {
             // id, and we tag the metadata with `bookingId`. Falls back
             // to a body-substring match for legacy messages without
             // metadata.
-            const existingSystemMsg = await Message.findOne({
-              conversationId: conversation._id,
-              senderRole: 'system',
-              $or: [
-                { 'metadata.bookingId': booking._id.toString() },
-                { 'metadata.kind': 'payment_confirmed', 'metadata.intentId': piId },
-              ],
-            }).lean();
-            const skipSystemMessages = Boolean(existingSystemMsg);
+            // 667 — même écriture unique que la confirmation immédiate (services/paymentChatMessages667).
+            const posted667 = await require('../services/paymentChatMessages667').postPaymentMessages667({
+              conversation, booking, intentId: piId, ownerId,
+            });
+            const skipSystemMessages = !posted667.created;
+            const [systemMessage = null, rendezvousMessage = systemMessage] = posted667.messages;
+            const localizedBody = systemMessage ? systemMessage.body : '';
+            const rendezvousBody = rendezvousMessage ? rendezvousMessage.body : '';
             if (skipSystemMessages) {
-              logger.info(
-                `[airwallex.webhook] system messages already posted for booking ${booking._id} — skipping duplicates`,
-              );
-            }
-
-            // v23.1 — localise le body selon la langue de l'owner.
-            const ownerDoc = await Owner.findById(ownerId).select('language').lean();
-            const ownerLang = (ownerDoc?.language || 'fr').slice(0, 2).toLowerCase();
-            const PAYMENT_CONFIRMED_BODY = {
-              fr: 'Paiement confirmé. La réservation est active — vous pouvez désormais discuter ici.',
-              en: 'Payment confirmed. Your booking is active — you can now chat here.',
-              es: 'Pago confirmado. La reserva está activa — ya pueden hablar aquí.',
-              de: 'Zahlung bestätigt. Die Buchung ist aktiv — ihr könnt jetzt hier chatten.',
-              it: 'Pagamento confermato. La prenotazione è attiva — potete ora chattare qui.',
-              pt: 'Pagamento confirmado. A reserva está ativa — já podem conversar aqui.',
-            };
-            const localizedBody =
-              PAYMENT_CONFIRMED_BODY[ownerLang] || PAYMENT_CONFIRMED_BODY.en;
-
-            const RENDEZVOUS_BODY = {
-              fr: '👋 Bonjour ! Discutons ici pour convenir du lieu et de l\'heure de rencontre.',
-              en: '👋 Hello! Let\'s chat here to agree on the meeting place and time.',
-              es: '👋 ¡Hola! Hablemos aquí para acordar el lugar y la hora del encuentro.',
-              de: '👋 Hallo! Lass uns hier den Treffpunkt und die Uhrzeit besprechen.',
-              it: '👋 Ciao! Parliamo qui per concordare il luogo e l\'ora dell\'incontro.',
-              pt: '👋 Olá! Vamos conversar aqui para combinar o local e a hora do encontro.',
-            };
-            const rendezvousBody =
-              RENDEZVOUS_BODY[ownerLang] || RENDEZVOUS_BODY.en;
-
-            // v23.1 part 65 — Bug 4 : only create system messages once per
-            // booking (idempotency). On webhook retry / parallel /confirm,
-            // skip creation but still keep the rest of the flow alive.
-            let systemMessage = null;
-            let rendezvousMessage = null;
-            if (!skipSystemMessages) {
-              systemMessage = await Message.create({
-                conversationId: conversation._id,
-                senderRole: 'system',
-                senderId: ownerId, // requis par schema, on met l'owner
-                body: localizedBody,
-                type: 'text',
-                metadata: {
-                  kind: 'payment_confirmed',
-                  bookingId: booking._id.toString(),
-                  intentId: piId,
-                  ...require('../utils/paymentBubble663').bubbleSlot663(booking), // 663 — créneau de CETTE réservation
-                },
-              });
-
-              // v23.1 part 37 — 2e system message "Bonjour, discutons du
-              // lieu de rencontre" pour inviter les 2 parties à briser la
-              // glace.
-              rendezvousMessage = await Message.create({
-                conversationId: conversation._id,
-                senderRole: 'system',
-                senderId: ownerId,
-                body: rendezvousBody,
-                type: 'text',
-                metadata: {
-                  kind: 'rendezvous_prompt',
-                  bookingId: booking._id.toString(),
-                  intentId: piId,
-                  ...require('../utils/paymentBubble663').bubbleSlot663(booking), // 663 — créneau de CETTE réservation
-                },
-              });
+              logger.info(`[airwallex.webhook] system messages already posted for booking ${booking._id} — skipping duplicates`);
             }
 
             // v23.1 part 65 — Bug 4 : skip ALL badge / socket / notif
@@ -886,6 +820,28 @@ const handleAirwallexWebhook = async (req, res) => {
           logger.error(`[airwallex.webhook] invoice auto-creation failed : ${e.message}`);
           softFailures.push(`invoice: ${e.message}`);
         }
+        break;
+      }
+
+      // 667 — CARTE REFUSÉE. Airwallex ne fait pas échouer l'intention : elle redevient « à payer » et c'est CET événement
+      // qui part (aussi à la création de l'intention, sans essai : ignoré), plus `payment_attempt.*` si le webhook y est
+      // abonné. Une ligne au journal de l'admin par essai ; ni l'état de la réservation ni personne n'est touché.
+      case 'payment_intent.requires_payment_method':
+      case 'payment_attempt.authentication_failed':
+      case 'payment_attempt.authorization_failed':
+      case 'payment_attempt.capture_failed':
+      case 'payment_attempt.failed_to_process':
+      case 'payment_attempt.risk_declined':
+      case 'payment_attempt.expired': {
+        const isAttempt667 = eventName.startsWith('payment_attempt.');
+        const attempt667 = isAttempt667 ? data : (data?.latest_payment_attempt || null);
+        const intentId667 = isAttempt667 ? data?.payment_intent_id : data?.id;
+        if (!attempt667 || !intentId667) break;
+        const booking667 = await findBookingForIntent0412(intentId667, { ...(data?.metadata || {}) });
+        if (!booking667) break; // achat de la boutique : pas une réservation, pas journalisé ici (règle du 04/12)
+        await require('../services/cardAttempts667').recordFailed(attempt667, {
+          booking: booking667, intentId: intentId667, eventName, force: isAttempt667,
+        });
         break;
       }
 

@@ -44,7 +44,9 @@ const resolveSignupCountry = (user) => {
 const socialSignupCurrency = (user, fallback = 'EUR') => {
   if (String(process.env.SOCIAL_SIGNUP_CURRENCY_0412 || '').trim().toLowerCase() === 'off') return fallback;
   const iso = resolveSignupCountry(user);
-  return iso ? countryToCurrency(iso) : fallback;
+  if (iso) return countryToCurrency(iso);
+  // 667 — pays inconnu (le plus courant avec Google / Apple) : celui de la position donnée à l'inscription.
+  return require('./serviceCurrency667').currencyOfPlace(user && user.location) || fallback;
 };
 
 module.exports = { countryToCurrency, COUNTRY_CURRENCY, countryFromDialCode, resolveSignupCountry, DIAL_COUNTRY, socialSignupCurrency };

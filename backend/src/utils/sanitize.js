@@ -78,6 +78,10 @@ const sanitizeUser = (userDoc, { includeCard = false, includeEmail = false, incl
   if (!userDoc) return null;
   const sanitized = sanitizeDoc(userDoc, { omit: ['password'] });
   delete sanitized.password;
+  // 667 — la devise AFFICHÉE est celle du PAIEMENT (utils/serviceCurrency667) : un compte resté en EUR par défaut
+  // (Google / Apple) aux États-Unis montrait « 80 € » et faisait payer 80 $. La devise rangée par tarif (walkRates,
+  // servicePricing : « EUR » par défaut) suit celle du profil. Rien n'est écrit en base.
+  require('./serviceCurrency667').showOneCurrency(sanitized);
 
   // Sprint 3 step 5: never expose email publicly. Callers serving the
   // authenticated user's own profile (or admin) must opt in with includeEmail.
@@ -117,7 +121,7 @@ const sanitizeUser = (userDoc, { includeCard = false, includeEmail = false, incl
       'fcmDevices', 'firebaseUid',
       'walletBalance', 'walletCurrency',
       'kycApplicantId', 'kycCheckId', 'kycPaymentIntentId',
-      'kycWorkflowRunId', 'kycRejectionReason', 'kycPaidAt', 'kycVerifiedAt',
+      'kycWorkflowRunId', 'kycRejectionReason', 'kycPaidAt', 'kycPaidAmount', 'kycPaidCurrency', 'kycQuote667', 'kycVerifiedAt',
       'boostPurchases',
       'acceptedTerms', 'termsAcceptedAt', 'termsVersion',
       'banReason', 'bannedAt', 'oldId', 'authProvider', 'appLocale',
@@ -319,6 +323,7 @@ const sanitizeBooking = (bookingDoc) => {
       totalDays: bookingDoc.pricing.totalDays || 0,
       addOns: Array.isArray(bookingDoc.pricing.addOns) ? bookingDoc.pricing.addOns : [],
       addOnsTotal: bookingDoc.pricing.addOnsTotal || 0,
+      extraPets: require('./directPrice667').extraPetsView(bookingDoc.pricing), // 667 — supplément par animal, null si aucun
       totalPrice: bookingDoc.pricing.totalPrice || 0,
       commission: bookingDoc.pricing.commission || 0,
       netPayout: bookingDoc.pricing.netPayout || 0,
@@ -595,6 +600,14 @@ const sanitizePost = (postDoc, opts) => {
   // et visites par jour (null = 1).
   post.dateMode = require('./pricingEngine620').effectiveDateMode(postDoc);
   post.visitsPerDay = [1, 2].includes(Number(postDoc.visitsPerDay)) ? Number(postDoc.visitsPerDay) : null;
+  // 667 — nombre facturé, compté par le SERVEUR ({ quantity, unit, rule }) : l'app et le site l'affichent, ils ne le
+  // recomptent plus. quantity null = dates à prévoir.
+  try {
+    const e667 = require('./pricingEngine620');
+    const q667 = e667.quantityFor(postDoc, e667.mainService(postDoc));
+    post.billing667 = { quantity: q667.quantity, unit: q667.unit, rule: require('./dayRule667').ruleOf(postDoc) };
+  } catch (_) { post.billing667 = null; }
+  delete post.dayRuleAt667;
   // v587 — budget facultatif du propriétaire (0 / '' sans budget).
   {
     const n = Number(postDoc.budget);
@@ -839,6 +852,7 @@ const sanitizeReview = (reviewDoc) => {
   } else if (review.revieweeId) {
     review.revieweeId = review.revieweeId.toString();
   }
+  review.verifiedBooking = !!review.bookingId; // 667 — « Avis vérifié · réservation payée sur HoPetSit »
   return review;
 };
 

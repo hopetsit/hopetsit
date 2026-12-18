@@ -451,6 +451,17 @@ describe('0712b — connexion : ensemble, route lente ou 10 comptes', () => {
   });
   // ZOE 0712c — bout en bout : bandeau d'erreur (ERROR_SHOWN sans route) pendant une coupure complète du téléphone.
   describe('0712c — bandeau affiché pendant une coupure du téléphone', () => {
+    // 18/12 — horloge `Date` seule fixée à midi (heure de Paris) de la VEILLE : les événements datés de 10 à 300 min
+    // plus tôt restent dans la même journée de Paris. Avant, entre minuit et 0 h 40 (Paris) ils tombaient la veille,
+    // « nouvelle aujourd'hui » devenait faux et le test échouait selon l'heure. Midi de la veille (jamais dans le
+    // futur) : le jeton admin, signé à l'heure réelle, reste valable. Mongo et les minuteries restent réels.
+    const DATE_ONLY = { doNotFake: ['nextTick', 'setImmediate', 'clearImmediate', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'queueMicrotask', 'hrtime', 'performance'] };
+    beforeEach(() => {
+      const parisDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date(Date.now() - 86400000));
+      jest.useFakeTimers(DATE_ONLY);
+      jest.setSystemTime(new Date(`${parisDay}T11:00:00Z`)); // 12 h (hiver) ou 13 h (été) à Paris
+    });
+    afterEach(() => { jest.useRealTimers(); });
     const SHOWN = { code: 'ERROR_SHOWN', screen: 'published649', route: undefined, status: null, message: 'texte / texte', detail: '', role: 'owner' };
     const cut = (route) => ({ code: 'TIMEOUT', screen: 'published649', route, status: null, message: `GET ${route} → TIMEOUT`, detail: '', role: 'owner' });
     // « nouvelle aujourd'hui » : première réception = la plus ancienne occurrence de la ligne (comme le fait l'écriture réelle)
