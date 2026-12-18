@@ -4,6 +4,8 @@ import { bug0311 } from "@/lib/i18n/bug0311";
 import Link from "@/components/SiteLink";
 import { LogoWithText } from "./Logo";
 import { PawMapCTA } from "./PawMapCTA";
+import { MEMBER_PATH_667 } from "@/components/MemberNav667";
+import { useAuth } from "@/lib/useAuth";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import { usePathname } from "next/navigation";
 import { AD_PAGES_1011, stayOnForm1011 } from "./Header";
@@ -87,6 +89,7 @@ export function Footer() {
   const pathname1011 = usePathname();
   const onAdPage1011 = AD_PAGES_1011.includes((pathname1011 || "").replace(/\/$/, ""));
   const year = new Date().getFullYear();
+  const { user: user667 } = useAuth();
   const blocks = lang === "fr" || lang === "en" ? BLOCKS[lang] : null;
 
   const cols = [
@@ -176,6 +179,22 @@ export function Footer() {
     },
   ];
 
+  // 667 — connecté, dans son espace (pages hors référencement) : un pied de page court. Les adresses utiles restent toutes ;
+  // les villes et le blog restent au bas des pages publiques.
+  if (user667 && MEMBER_PATH_667.test(pathname1011 || "")) {
+    const links = [...(blocks ? blocks.brand.links : [...cols[1].links, ...cols[2].links])];
+    return (
+      <footer className="hps-footer" data-pied-court-667="">
+        <div className="mx-auto max-w-5xl px-4 py-7">
+          <ul className="flex flex-wrap items-center justify-center gap-x-5 gap-y-0">
+            {links.map((l) => <li key={l.href}><Link href={l.href} className="inline-flex min-h-[44px] items-center text-[14px] font-semibold text-ink-muted hover:text-ink">{l.label}</Link></li>)}
+          </ul>
+          <p className="mt-2 text-center text-[13px] text-ink-muted">© {year} CARDELLI HERMANOS LIMITED · {t("footer_rights")}</p>
+        </div>
+      </footer>
+    );
+  }
+
   return (
     <footer className="hps-footer">
       <div className="mx-auto max-w-6xl px-4 py-12 max-md:pb-24">
@@ -183,7 +202,7 @@ export function Footer() {
           <div className="mb-10 grid grid-cols-1 gap-6 md:grid-cols-3" data-footer-3110={lang}>
             <div className="rounded-[26px] bg-white p-5 md:p-6">
               <h4 className="text-[16px] font-bold tracking-[-0.01em]" style={{ color: "#A82E06" }}>{blocks.owner.title}</h4>
-              <Link href={onAdPage1011 ? "#publier" : blocks.owner.ctaHref} onClick={onAdPage1011 ? stayOnForm1011 : undefined} className="mt-3 block rounded-full px-5 py-3 text-center font-display text-[15px] font-bold text-white" style={{ background: "linear-gradient(135deg,#F5551A,#E53715)" }}>
+              <Link href={onAdPage1011 ? "#publier" : blocks.owner.ctaHref} onClick={onAdPage1011 ? stayOnForm1011 : undefined} className="mt-3 block rounded-full px-5 py-3 text-center font-display text-[15px] font-bold text-white" style={{ background: "#C73210" }}>
                 {blocks.owner.cta}
               </Link>
               <ul className="mt-3 space-y-0">
@@ -192,7 +211,7 @@ export function Footer() {
             </div>
             <div className="rounded-[26px] bg-white p-5 md:p-6">
               <h4 className="text-[16px] font-bold tracking-[-0.01em]" style={{ color: "#1B50CC" }}>{blocks.sitter.title}</h4>
-              <Link href={blocks.sitter.ctaHref} className="mt-3 block rounded-full px-5 py-3 text-center font-display text-[15px] font-bold text-white" style={{ background: "linear-gradient(135deg,#2B6AFD,#215DEB)" }}>
+              <Link href={blocks.sitter.ctaHref} className="mt-3 block rounded-full px-5 py-3 text-center font-display text-[15px] font-bold text-white" style={{ background: "#204FC4" }}>
                 {blocks.sitter.cta}
               </Link>
               <ul className="mt-3 space-y-0">

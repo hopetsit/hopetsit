@@ -21,7 +21,7 @@ export const SITE613: Record<Lang, D> = {
     pm613_walk_time: "@t on foot",
     route_duration_min: "{min} min",
     route_duration_h: "{h} h {min} min",
-    legend_report_body: "White circle with a coloured ring for how serious it is: red = danger, orange = caution, blue = info. A glow = reported less than 2 h ago; it fades as it gets older. Visible to everyone, subscribed or not.",
+    legend_report_body: "White circle with a colored ring for how serious it is: red = danger, orange = caution, blue = info. A glow = reported less than 2 h ago; it fades as it gets older. Visible to everyone, subscribed or not.",
   },
   es: {
     pm613_join: "Reunirme con @name",

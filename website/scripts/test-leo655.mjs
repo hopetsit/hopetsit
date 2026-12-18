@@ -21,7 +21,7 @@ const t = await load("src/lib/i18n/v655.ts");
 const rates = await load("src/lib/providerRates.ts");
 globalThis.__ownerPays = rates.ownerPays0512;
 const api = read("src/lib/api.ts");
-const stubs = `type NearbyMember = any; type PublicProvider = any; type ServicePrices620 = any; const ownerPays0512 = (v: number, t?: boolean) => (globalThis as any).__ownerPays(v, t); `;
+const stubs = `type NearbyMember = any; type PublicProvider = any; type ServicePrices620 = any; const pickCurrency667 = (...k: any[]) => String(k.find(Boolean) || "EUR").toUpperCase(); const money667 = (v: number, c: string) => v + " " + c; const ownerPays0512 = (v: number, t?: boolean) => (globalThis as any).__ownerPays(v, t); `;
 const mkApi = async (env) => run(stubs + `const process = { env: { NODE_ENV: "${env}" } };\n` + "export " + slice(api, "type FeeAlt0512", "// v548") + slice(api, "/** https seulement", "export async function getMyPresentationVideo0512") + slice(api, "export type ProviderCard655", "export async function getFavorites0512"));
 const prod = await mkApi("production");
 const dev = await mkApi("development");
@@ -140,7 +140,7 @@ await ok("retouches BOB : pluriel réel (« 1 propriétaire cherche » / « 5 �
   const src = read("src/lib/i18n/dash3110.ts");
   assert.ok(!/\w\(s\)/.test(src), "« (s) » dans dash3110.ts");
   const city = read("src/components/OwnerCityPage.tsx");
-  const fees = await run(`const ownerPays0512 = (v: number, t?: boolean) => (globalThis as any).__ownerPays(v, t);\n` + "export " + slice(city, "const MEDIAN_0512", "\nexport ") + "\nexport { feesIncl0512 };");
+  const fees = await run(`const pickCurrency667 = (...k: any[]) => String(k.find(Boolean) || "EUR").toUpperCase(); const money667 = (v: number, c: string) => v + " " + c; const ownerPays0512 = (v: number, t?: boolean) => (globalThis as any).__ownerPays(v, t);\n` + "export " + slice(city, "const MEDIAN_0512", "\nexport ") + "\nexport { feesIncl0512 };");
   for (const l of LANGS) assert.ok(fees.MEDIAN_0512[l] && fees.MEDIAN_0512[l].head.includes("{city}"), `médiane ${l}`);
   assert.equal(fees.feesIncl0512("19 €", "fr").replace(/\s/g, " "), "22,80 €");
   assert.equal(fees.feesIncl0512("10 €", "fr").replace(/\s/g, " "), "12 €");

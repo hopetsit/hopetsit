@@ -62,7 +62,7 @@ function Chip({ on, onClick, children, testId, color = OWNER, icon }: { on: bool
       aria-pressed={on}
       data-testid={testId}
       className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 text-[14px] font-bold leading-tight transition active:scale-[0.97]"
-      style={on ? { background: color, color: "#fff", boxShadow: `inset 0 0 0 1.5px ${color}` } : { background: "#fff", color: "#210702", boxShadow: `inset 0 0 0 1.5px ${LINE}` }}
+      style={on ? { background: color, color: "#fff", boxShadow: `inset 0 0 0 1.5px ${color}` } : { background: "#fff", color: "#210702", boxShadow: "0 8px 24px -16px rgba(124,34,4,.28)" }}
     >
       {icon && <AppIcon name={icon} size={16} color={on ? "#fff" : OWNER_DARK} />}
       <span>{children}</span>
@@ -150,7 +150,7 @@ export default function WalkWhen663(p: WalkWhenProps663) {
             value={p.day}
             onChange={(e) => p.onDay(e.target.value)}
             className="mt-2.5 block min-h-[44px] w-full max-w-[240px] rounded-xl bg-white px-3 py-2 text-[15px] font-semibold text-ink focus:outline-none"
-            style={{ boxShadow: `inset 0 0 0 1.5px ${LINE}` }}
+            style={{ boxShadow: "0 8px 24px -16px rgba(124,34,4,.28)" }}
           />
         )}
         {dayDate && (

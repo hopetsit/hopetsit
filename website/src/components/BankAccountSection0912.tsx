@@ -29,6 +29,7 @@ import {
   validateHolder,
   validatePostcode,
 } from "@/lib/bankAccount0912";
+import { colon667 } from "@/lib/fmt667";
 
 type Props = { lang: Lang; roleColor: string; defaultHolder?: string };
 
@@ -207,7 +208,7 @@ export function BankAccountSection0912({ lang, roleColor, defaultHolder }: Props
     `w-full rounded-xl border px-3 py-2 text-sm ${mono ? "font-mono " : ""}${
       bad ? "border-red-400" : "border-line-strong"
     } focus:border-${roleColor} focus:outline-none focus:ring-2 focus:ring-${roleColor}/20`;
-  const labelCls = "mb-1 block text-xs font-semibold uppercase tracking-wider text-ink-muted";
+  const labelCls = "mb-1 block text-[14px] font-bold text-ink";
   const pill = (on: boolean) =>
     `rounded-full border px-3 py-1.5 text-xs font-semibold ${
       on ? `border-${roleColor} bg-${roleColor} text-white` : "border-line-strong bg-white text-ink"
@@ -231,7 +232,7 @@ export function BankAccountSection0912({ lang, roleColor, defaultHolder }: Props
   const selectField = scheme.fields.find((x) => x.kind === "select");
 
   return (
-    <section className="mt-6 rounded-2xl border border-line bg-white p-6 shadow-card">
+    <section className="mt-6 rounded-3xl bg-white p-6 shadow-card">
       <h2 className="text-lg font-bold text-ink">{t("bank0912_title")}</h2>
       <p className="mt-1 text-xs text-ink-muted">{t("bank0912_info")}</p>
 
@@ -364,7 +365,7 @@ export function BankAccountSection0912({ lang, roleColor, defaultHolder }: Props
                 {help(t("bank0912_currency_help"))}
               </div>
             ) : (
-              help(`${t("bank0912_currency_label")} : ${scheme.currencies[0]}`)
+              help(`${t("bank0912_currency_label")}${colon667(lang)}${scheme.currencies[0]}`)
             )}
 
             {country === "JP" && scheme.scheme !== "iban" && help(t("bank0912_jp_note"))}

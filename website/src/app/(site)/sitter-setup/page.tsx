@@ -29,6 +29,8 @@ import {
   updateMyProfile,
   UserProfile,
 } from "@/lib/api";
+import { pickCurrency667, srvDay667 } from "@/lib/fmt667";
+import { Hero667, Skeleton667 } from "@/components/Kit667";
 
 export default function SitterSetupPage() {
   const { t, lang } = useT();
@@ -183,9 +185,7 @@ export default function SitterSetupPage() {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-24 text-center text-ink-muted">
-        {t("common_loading")}
-      </div>
+      <div className="mx-auto max-w-2xl px-4 pb-28 pt-5 md:pt-12"><Skeleton667 label={t("common_loading")} blocks={[44, 150, 320, 280]} /></div>
     );
   }
 
@@ -193,29 +193,15 @@ export default function SitterSetupPage() {
     user?.role === "walker" ? "walker" : "sitter";
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-12 md:py-16">
-      <div className="mb-6 flex items-center justify-between">
-        <BackLink href="/dashboard" label={t("nav_dashboard")} />
-        <span className={`rounded-full bg-${roleColor} px-3 py-1 text-xs font-semibold uppercase tracking-wider text-white`}>
-          {user?.role}
-        </span>
-      </div>
+    <div className="mx-auto max-w-2xl px-4 pb-28 pt-5 md:pb-20 md:pt-12">
+      <BackLink href="/dashboard" label={t("nav_dashboard")} />
+      {/* 667 — le mot du rôle venait du serveur en anglais (« Configuration sitter », « sitter setup ») : rôle traduit. */}
+      <Hero667 className="mt-4" eyebrow={t(`dash_role_${user?.role === "walker" ? "walker" : "sitter"}`)} title={t("dash_card_setup_title")} sub={g("setup_intro")} rex={user?.role === "walker" ? "leash" : "house"} />
 
-      <h1 className="font-display text-3xl font-extrabold md:text-4xl">
-        {g("setup_title", { role: user?.role ?? "" })}
-      </h1>
-      <p className="mt-2 text-ink-muted">
-        {g("setup_intro")}
-      </p>
-
-      {error && (
-        <div className="mt-6 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </div>
-      )}
+      {error && <div className="k667-alert mt-4" role="alert">{error}</div>}
 
       {/* ── TARIFS ───────────────────────────────────────────── */}
-      <section className="mt-8 rounded-2xl border border-line bg-white p-6 shadow-card">
+      <section className="mt-8 rounded-[28px] bg-white p-5 md:p-7">
         <h2 className="text-lg font-bold text-ink">{g("setup_rates_title")}</h2>
         <p className="mt-1 text-xs text-ink-muted">
           {g("setup_rates_help")}
@@ -228,24 +214,24 @@ export default function SitterSetupPage() {
               value={hourlyRate}
               onChange={setHourlyRate}
               required
-              currency={profile?.currency || "EUR"}
+              currency={pickCurrency667(profile?.currency)}
             />
             <RateField
               label={g("setup_week")}
               value={weeklyRate}
               onChange={setWeeklyRate}
-              currency={profile?.currency || "EUR"}
+              currency={pickCurrency667(profile?.currency)}
             />
             <RateField
               label={g("setup_month")}
               value={monthlyRate}
               onChange={setMonthlyRate}
-              currency={profile?.currency || "EUR"}
+              currency={pickCurrency667(profile?.currency)}
             />
           </div>
 
           <label className="block">
-            <span className="mb-1 block text-xs font-semibold uppercase tracking-wider text-ink-muted">
+            <span className="mb-1 block text-[14px] font-bold text-ink">
               {g("setup_skills")}
             </span>
             <input
@@ -253,7 +239,7 @@ export default function SitterSetupPage() {
               value={skills}
               onChange={(e) => setSkills(e.target.value)}
               placeholder={g("setup_skills_ph")}
-              className={`w-full rounded-xl border border-line-strong px-3 py-2 text-sm focus:border-${roleColor} focus:outline-none focus:ring-2 focus:ring-${roleColor}/20`}
+              className={`min-h-[50px] w-full rounded-[18px] border border-line px-3 py-2 text-[16px]`}
             />
           </label>
 
@@ -280,7 +266,7 @@ export default function SitterSetupPage() {
       <BankAccountSection0912 lang={lang} roleColor={roleColor} defaultHolder={profile?.name} />
 
       {/* ── DISPONIBILITÉS ───────────────────────────────────── */}
-      <section className="mt-6 rounded-2xl border border-line bg-white p-6 shadow-card">
+      <section className="mt-6 rounded-[28px] bg-white p-5 md:p-7">
         <h2 className="text-lg font-bold text-ink">{g("setup_avail_title")}</h2>
         <p className="mt-1 text-xs text-ink-muted">
           {g("setup_avail_help")}
@@ -289,7 +275,7 @@ export default function SitterSetupPage() {
         <form onSubmit={handleSaveAvailability} className="mt-5 space-y-6">
           {/* Créneaux hebdomadaires récurrents. */}
           <div>
-            <span className="mb-2 block text-xs font-semibold uppercase tracking-wider text-ink-muted">
+            <span className="mb-2 block text-[14px] font-bold text-ink">
               {g("setup_slots")}
             </span>
             <div className="space-y-2">
@@ -339,7 +325,7 @@ export default function SitterSetupPage() {
 
           {/* Jours bloqués (indisponibilités ponctuelles). */}
           <div>
-            <span className="mb-2 block text-xs font-semibold uppercase tracking-wider text-ink-muted">
+            <span className="mb-2 block text-[14px] font-bold text-ink">
               {g("setup_blocked")}
             </span>
             <div className="flex flex-wrap items-end gap-2">
@@ -348,7 +334,7 @@ export default function SitterSetupPage() {
                 value={newBlockedDate}
                 min={new Date().toISOString().split("T")[0]}
                 onChange={(e) => setNewBlockedDate(e.target.value)}
-                className={`rounded-xl border border-line-strong px-3 py-2 text-sm focus:border-${roleColor} focus:outline-none focus:ring-2 focus:ring-${roleColor}/20`}
+                className={`min-h-[50px] rounded-[18px] border border-line px-3 py-2 text-[16px]`}
               />
               <button
                 type="button"
@@ -366,11 +352,7 @@ export default function SitterSetupPage() {
                     key={d}
                     className="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-3 py-1 text-xs font-medium text-red-700"
                   >
-                    {new Date(d).toLocaleDateString(undefined, {
-                      day: "numeric",
-                      month: "short",
-                      year: "numeric",
-                    })}
+                    {srvDay667(d, lang)}
                     <button
                       type="button"
                       onClick={() => removeBlockedDate(d)}
@@ -482,7 +464,7 @@ function RateField({
 }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-xs font-semibold uppercase tracking-wider text-ink-muted">
+      <span className="mb-1 block text-[14px] font-bold text-ink">
         {label} {required && "*"}
       </span>
       <div className="relative">
@@ -493,7 +475,7 @@ function RateField({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           required={required}
-          className="w-full rounded-xl border border-line-strong px-3 py-2 pr-10 text-sm focus:border-walker focus:outline-none focus:ring-2 focus:ring-walker/20"
+          className="min-h-[50px] w-full rounded-[18px] border border-line px-3 py-2 pr-10 text-[16px]"
         />
         <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-ink-muted">
           {currency}

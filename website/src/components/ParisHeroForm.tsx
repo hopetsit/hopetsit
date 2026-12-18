@@ -39,6 +39,7 @@ import { asapStart663, clockOf663, localDay663, parseDay663, slotNoBreak663, slo
 // START_IN_PAST : la correction s'affiche sous l'heure, tout le reste de la saisie est gardé).
 import { readSavedSlot663 } from "@/lib/savedSlot663";
 import { s663 } from "@/lib/i18n/site663";
+import { AppIcon, type AppIconName } from "@/components/AppIcon";
 
 // 12/10/2026 (SAM) — le PREMIER ÉCRAN de la page où arrive la pub EST le formulaire (956 arrivées →
 // 8 clics sur un bouton seul : 99 % ne cliquaient jamais).
@@ -72,10 +73,10 @@ const STEP_OF_652: Record<Miss652, 1 | 2 | 3> = { service: 1, dates: 2, postal: 
 const MISS_LABEL_652: Record<Miss652, string> = { service: "hero_form_sans_service", dates: "hero_form_sans_dates", postal: "hero_form_sans_lieu", email: "hero_form_sans_email" };
 type ServiceId = "garde" | "journee" | "promenade" | "visites";
 const SERVICES: { id: ServiceId; svc: string; icon: string; fr: string; en: string; sub?: { fr: string; en: string } }[] = [
-  { id: "garde", svc: "house_sitting", icon: "🏠", fr: "Garde", en: "Pet sitting", sub: { fr: "jour et nuit", en: "day and night" } },
-  { id: "journee", svc: "day_care", icon: "☀️", fr: "Garde en journée", en: "Daytime care", sub: { fr: "je le récupère le soir", en: "evening pick-up" } },
-  { id: "promenade", svc: "dog_walking", icon: "🐕", fr: "Promenade", en: "Dog walking" },
-  { id: "visites", svc: "home_visit", icon: "🔑", fr: "Visites chez moi", en: "Drop-in visits" },
+  { id: "garde", svc: "house_sitting", icon: "home", fr: "Garde", en: "Pet sitting", sub: { fr: "jour et nuit", en: "day and night" } },
+  { id: "journee", svc: "day_care", icon: "sun", fr: "Garde en journée", en: "Daytime care", sub: { fr: "je le récupère le soir", en: "evening pick-up" } },
+  { id: "promenade", svc: "dog_walking", icon: "walker", fr: "Promenade", en: "Dog walking" },
+  { id: "visites", svc: "home_visit", icon: "key", fr: "Visites chez moi", en: "Drop-in visits" },
 ];
 // 1011 — repères de mesure envoyés une seule fois par page (le formulaire se remonte quand la ville change).
 const SENT_1011 = new Set<string>();
@@ -501,7 +502,7 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
     // ne sera publiée (gardiens prévenus) qu'au clic sur le lien reçu dans la boîte.
     return (
       <div ref={doneRef} className="mt-3 scroll-mt-24 rounded-3xl bg-white p-5 text-center md:mx-auto md:max-w-md" style={{ boxShadow: "0 0 0 2px #CF3A0B, 0 14px 30px -18px rgba(33,7,2,.5)" }} data-testid="hero-pending" data-hero-pending-3110="">
-        <p className="text-[22px] font-extrabold leading-tight" style={{ color: "#A82E06" }}>✉ {t.pending_title}</p>
+        <p className="text-[22px] font-extrabold leading-tight" style={{ color: "#A82E06" }}>{t.pending_title}</p>
         <p className="mt-2 text-[15px] font-semibold leading-snug text-ink">{done.existing ? t.pending_body : t.pending_body_new}</p>
         <p className="mt-3 text-[13px] leading-snug" style={{ color: "#6A3825" }}>{t.pending_note}</p>
       </div>
@@ -567,7 +568,7 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
         {SERVICES.map((s) => (
           <button key={s.id} type="button" onClick={() => pick(s.id)} aria-pressed={service === s.id} data-svc={s.id}
             className={`flex ${steps ? "min-h-[58px] gap-3 px-4 py-2" : "min-h-[44px] gap-1 px-1.5 py-1"} items-center rounded-2xl border text-left transition ${service === s.id ? "border-owner bg-owner text-white shadow-card" : `${lineSoft} bg-white text-ink`}`}>
-            <span aria-hidden className={`shrink-0 leading-none ${steps ? "text-2xl" : "text-base"}`}>{s.icon}</span>
+            <AppIcon name={s.icon as AppIconName} size={steps ? 26 : 19} color={service === s.id ? "#fff" : "#C73210"} />
             <span className="min-w-0">
               <span className={`block font-bold leading-tight ${steps ? "text-[16px]" : "text-[12.5px]"}`}>{ui?.services?.[s.id]?.label || s[lang]}</span>
               {s.sub && <span className={`block font-semibold leading-tight ${steps ? "text-[12.5px]" : "text-[10.5px]"}`} style={{ color: service === s.id ? "#FFFFFF" : "#6A3825" }}>{ui?.services?.[s.id]?.sub || s.sub[lang]}</span>}
@@ -752,7 +753,7 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
       {walkRecap663 && <p className="mt-3 rounded-[14px] bg-owner-light px-3 py-2 text-center text-[13px] font-extrabold leading-snug text-owner-dark" data-testid="hero-walk-recap-663">{walkRecap663}</p>}
       <button id="hero-publier" ref={btnRef} type="button" onClick={() => void submit()} disabled={busy} data-testid="hero-continuer"
         className={`mt-3 block w-full ${polish ? "rounded-[18px]" : "rounded-full"} bg-owner px-6 py-4 text-center text-lg font-extrabold text-white shadow-card disabled:opacity-70`}
-        style={polish ? { backgroundImage: "linear-gradient(135deg,#F5551A,#E53715)" } : undefined}>
+        style={polish ? { backgroundImage: "#C73210" } : undefined}>
         {busy ? t.busy : t.cta}
       </button>
       <p className="mt-2 text-center text-xs text-ink-muted">{note}</p>

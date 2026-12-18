@@ -31,7 +31,7 @@ export function ParisQuartierCta({ places, city, note }: { places: string[]; cit
           setChoix(e.target.value);
           if (e.target.value) trackSiteEvent("cta_click", { label: "quartier_choisi" });
         }}
-        className="mt-2 block w-full rounded-2xl border-2 border-owner/40 bg-white px-4 py-3 text-base font-semibold text-ink"
+        className="min-h-[50px] mt-2 block w-full rounded-[18px] border-2 border-owner/40 bg-white px-4 py-3 text-[16px] font-semibold text-ink"
       >
         <option value="">Mon arrondissement ou ma ville</option>
         {places.map((p) => (

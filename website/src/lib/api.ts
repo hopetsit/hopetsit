@@ -9,6 +9,9 @@ import type { PublicEstimateBody2410 } from "@/lib/publicEstimate2410";
 import { deepMask655, uiLang655 } from "@/lib/masked655";
 import { blurLatLng } from "@/lib/pawmapLegend";
 import { parseRanksCatalog611, type RanksCatalog611 } from "@/lib/ranks611";
+import { forgetAccount667, pickCurrency667, rememberAccountCountry667, rememberAccountCurrency667 } from "@/lib/fmt667";
+import { extraOf667, type Extra667 } from "@/lib/extraPets667";
+import { e667 } from "@/lib/i18n/err667";
 
 const BASE = process.env.NEXT_PUBLIC_API_BASE
   ?? "https://hopetsit-backend.onrender.com/api/v1";
@@ -78,6 +81,7 @@ export function clearAuth() {
     window.localStorage.removeItem(ROLE_KEY);
     window.localStorage.removeItem(USER_KEY);
   } catch { /* ignore */ }
+  forgetAccount667();
   notifyAuthChange();
 }
 
@@ -145,7 +149,7 @@ async function request<T>(
     res = await fetch(`${BASE}${path}`, { ...init, headers });
   } catch (e) {
     throw new ApiError(
-      "Network error. Please check your connection.",
+      e667(uiLang655(), "err_network"),
       0,
       e instanceof Error ? e.message : String(e),
     );
@@ -656,7 +660,7 @@ export type UserProfile = {
   };
   twoFactorEnabled?: boolean;
   // v23.1 part 146 — devise préférée (sitter facture en cette unité).
-  currency?: "EUR" | "USD";
+  currency?: string;
   // Sitter/Walker-specific
   hourlyRate?: number;
   weeklyRate?: number;
@@ -685,7 +689,11 @@ export async function getMyProfile(): Promise<UserProfile> {
     "/users/me/profile",
   );
   // Backend renvoie soit `{ profile }` soit `{ user }` selon le controller.
-  return (raw.profile || raw.user) as UserProfile;
+  const me = (raw.profile || raw.user) as UserProfile;
+  // 667 — devise et pays du compte : repli des montants (jamais « € » d'office) et miles / livres aux États-Unis.
+  rememberAccountCurrency667(me?.currency);
+  rememberAccountCountry667((me as { country?: string } | undefined)?.country);
+  return me;
 }
 
 /**
@@ -694,10 +702,10 @@ export async function getMyProfile(): Promise<UserProfile> {
  */
 export async function uploadMyAvatar(file: File): Promise<UserProfile> {
   if (!file.type.startsWith("image/")) {
-    throw new ApiError("Le fichier doit être une image.", 400);
+    throw new ApiError(e667(uiLang655(), "err_image_type"), 400);
   }
   if (file.size > 10 * 1024 * 1024) {
-    throw new ApiError("Image trop grande (10 Mo max).", 400);
+    throw new ApiError(e667(uiLang655(), "err_image_size"), 400);
   }
   const form = new FormData();
   form.append("avatar", file);
@@ -976,10 +984,10 @@ export async function deletePet(id: string): Promise<void> {
  */
 export async function uploadPetAvatar(petId: string, file: File): Promise<Pet> {
   if (!file.type.startsWith("image/")) {
-    throw new ApiError("Le fichier doit être une image.", 400);
+    throw new ApiError(e667(uiLang655(), "err_image_type"), 400);
   }
   if (file.size > 10 * 1024 * 1024) {
-    throw new ApiError("Image trop grande (10 Mo max).", 400);
+    throw new ApiError(e667(uiLang655(), "err_image_size"), 400);
   }
   const form = new FormData();
   form.append("avatar", file);
@@ -1029,6 +1037,9 @@ export type ProviderProfile = {
   walkRates?: WalkRate[];
   // v435 — animal supplémentaire + temps de réponse moyen (sitter & walker).
   extraPetRate?: number;
+  /** 620 — tarif d'une visite à domicile et sa durée (30 ou 60 min). */
+  visitRate?: number;
+  visitDurationMinutes?: number;
   responseTimeMinutes?: number | null;
   // Animaux acceptés (sitter) / promenés (walker) + expérience.
   acceptedPetTypes?: string[];
@@ -1200,6 +1211,8 @@ export type Booking = {
     netPayout?: number;
     platformFee?: number;
     currency?: string;
+    /** 667 — supplément par animal (réservation directe) ; null = aucun. */
+    extraPets?: Extra667 | null;
   };
   houseSittingVenue?: string | null;
   /** 06/12 (serveur 655) — « réserver, payer plus tard » : échéance (status waiting + deadline). */
@@ -1542,6 +1555,8 @@ export async function createBooking(input: {
   /** v587 (point 8) — lieu du service + adresse du rendez-vous (promenade). */
   serviceLocation?: string;
   meetingPoint?: string;
+  /** 667 — la ligne « Animal supplémentaire » était à l'écran : le serveur ne facture le supplément qu'à cette condition. */
+  extraPet667?: boolean;
 }): Promise<Booking> {
   const queryKey =
     input.providerType === "walker" ? "walkerId" : "sitterId";
@@ -1559,6 +1574,7 @@ export async function createBooking(input: {
     ...(input.houseSittingVenue ? { houseSittingVenue: input.houseSittingVenue } : {}),
     ...(input.serviceLocation ? { serviceLocation: input.serviceLocation } : {}),
     ...(input.meetingPoint ? { meetingPoint: input.meetingPoint } : {}),
+    ...(input.extraPet667 === true ? { extraPet667: true } : {}),
   };
   const raw = await request<{ booking: Booking }>(
     `/bookings?${queryKey}=${encodeURIComponent(input.providerId)}`,
@@ -1821,6 +1837,11 @@ export async function createBookingPaymentIntent(
   );
 }
 
+/** 667 — où en est le paiement de cette réservation ? LECTURE seule (ne crée ni ne débite rien) ; lib/payState667 le lit. */
+export async function getBookingPaymentStatus667(bookingId: string): Promise<Record<string, unknown>> {
+  return await request<Record<string, unknown>>(`/bookings/${encodeURIComponent(bookingId)}/payment-status`);
+}
+
 /** Confirme le paiement d'une réservation après retour Airwallex (HPP). */
 export async function confirmBookingPayment(
   bookingId: string,
@@ -1900,7 +1921,7 @@ export type WalletView664 = { balance: number; currency: string; pendingAmount: 
 export async function getWallet664(): Promise<WalletView664 | null> {
   try {
     const r = await request<Partial<WalletView664>>("/wallet");
-    return { balance: Number(r.balance) || 0, currency: String(r.currency || "EUR").toUpperCase(), pendingAmount: Number(r.pendingAmount) || 0, pendingEscrowTotal: Number(r.pendingEscrowTotal) || 0 };
+    return { balance: Number(r.balance) || 0, currency: pickCurrency667(r.currency), pendingAmount: Number(r.pendingAmount) || 0, pendingEscrowTotal: Number(r.pendingEscrowTotal) || 0 };
   } catch {
     return null; // pas de carte plutôt qu'un montant faux
   }
@@ -2087,6 +2108,8 @@ export type Conversation = {
   sitterId?: string;
   walkerId?: string;
   lastMessage?: string;
+  /** v575 — nature du dernier message (image, video, audio…), 667 : lue par lib/chatSystem667. */
+  lastMessageKind?: string | null;
   lastMessageAt?: string;
   unreadCount?: number;
   // Champs souvent populés côté backend pour la liste :
@@ -2454,6 +2477,8 @@ export type RequestPost = {
   endDay?: string | null;
   /** 575 — durée de la promenade choisie par le propriétaire (minutes), null si absente. */
   walkDurationMinutes?: number | null;
+  /** 667 — nombre facturé, compté par le serveur (règle comprise) ; quantity null = dates à prévoir. */
+  billing667?: { quantity: number | null; unit: string; rule?: string } | null;
 };
 
 export type CreatePostInput = {
@@ -3235,7 +3260,7 @@ function normalizeProvider(r: RawProvider, role: "sitter" | "walker"): PublicPro
     priceFrom,
     priceAlt: role === "sitter" && priceFrom == null ? priceAltFromRates(r) : null,
     priceUnit,
-    currency: (r.currency || (r.walkRates || [])[0]?.currency || "EUR").toUpperCase(),
+    currency: pickCurrency667(r.currency, (r.walkRates || [])[0]?.currency),
     identityVerified: r.identityVerified === true,
     boosted: r.isBoosted === true || r.isMapBoosted === true,
     availableToday: Array.isArray(r.availableDates) && r.availableDates.some((d) => String(d).slice(0, 10) === today),
@@ -3338,10 +3363,10 @@ export async function createPawSpot(opts: {
 // ordinateur ». POST /uploads/form-data (multer `file`) → Cloudinary → { url }.
 export async function uploadImage(file: File, folder = "petsinsta/pawspots"): Promise<string> {
   if (!file.type.startsWith("image/")) {
-    throw new ApiError("Le fichier doit être une image.", 400);
+    throw new ApiError(e667(uiLang655(), "err_image_type"), 400);
   }
   if (file.size > 10 * 1024 * 1024) {
-    throw new ApiError("Image trop grande (10 Mo max).", 400);
+    throw new ApiError(e667(uiLang655(), "err_image_size"), 400);
   }
   const form = new FormData();
   form.append("file", file);
@@ -3423,7 +3448,17 @@ export type MyBenefits = {
   /** v585 (bug 11) — PawBoost de la PERSONNE (le plus lointain de ses 3 profils). */
   boostExpiry?: string | null;
   isBoosted?: boolean;
+  /** 18/12 — accès en cours calculés par le serveur (667). null = serveur trop ancien (champ absent). */
+  accesses?: Access1812[] | null;
 };
+export type Access1812 = {
+  key: "premium" | "family" | "pawfollow" | "pawspot" | "boost" | "mapboost";
+  origin: "gift" | "trial" | "paid" | null;
+  daysLeft: number | null;
+  endsAt: string | null;
+};
+const ACCESS_KEYS_1812 = ["premium", "family", "pawfollow", "pawspot", "boost", "mapboost"];
+const ACCESS_ORIGINS_1812 = ["gift", "trial", "paid"];
 
 export async function getMyBenefits(): Promise<MyBenefits | null> {
   try {
@@ -3435,6 +3470,7 @@ export async function getMyBenefits(): Promise<MyBenefits | null> {
       isPremium?: boolean;
       boostExpiry?: string | null;
       isBoosted?: boolean;
+      accesses?: unknown;
     }>(`/users/me/benefits`);
     const boostMs = raw?.boostExpiry ? new Date(raw.boostExpiry).getTime() : 0;
     return {
@@ -3445,6 +3481,16 @@ export async function getMyBenefits(): Promise<MyBenefits | null> {
       pawFollowActive: !!raw?.pawFollowActive,
       familyActive: !!raw?.familyActive,
       pawspotActive: !!raw?.pawspotActive,
+      accesses: Array.isArray(raw?.accesses)
+        ? (raw.accesses as Record<string, unknown>[])
+            .filter((a) => a && ACCESS_KEYS_1812.includes(String(a.key)))
+            .map((a) => ({
+              key: String(a.key) as Access1812["key"],
+              origin: ACCESS_ORIGINS_1812.includes(String(a.origin)) ? (String(a.origin) as Access1812["origin"]) : null,
+              daysLeft: typeof a.daysLeft === "number" && Number.isFinite(a.daysLeft) ? Math.max(0, Math.round(a.daysLeft)) : null,
+              endsAt: typeof a.endsAt === "string" ? a.endsAt : null,
+            }))
+        : null,
     };
   } catch {
     // Défensif : les chips restent grises (pas de crash de la carte).
@@ -3839,7 +3885,7 @@ export async function sendContactMessage(input: {
     });
   } catch (e) {
     throw new ApiError(
-      "Network error. Please check your connection and try again.",
+      e667(uiLang655(), "err_network"),
       0,
       e instanceof Error ? e.message : String(e),
     );
@@ -3848,7 +3894,7 @@ export async function sendContactMessage(input: {
   try { data = await res.json(); } catch { /* ignore */ }
   if (!res.ok) {
     throw new ApiError(
-      data.error || "Failed to send your message. Please try again.",
+      data.error || e667(uiLang655(), "err_send"),
       res.status,
       data,
     );
@@ -4389,7 +4435,7 @@ export async function estimatePricing620(input: EstimateInput620, fallback: Quan
         ...(input.currency ? { currency: input.currency } : {}),
       }),
     });
-    return parseEstimate620(raw, fallback, String(input.currency || "EUR"));
+    return parseEstimate620(raw, fallback, pickCurrency667(input.currency));
   } catch {
     return null;
   }
@@ -4407,7 +4453,7 @@ export async function estimatePostOpen620(postId: string, serviceType: string | 
       method: "POST",
       body: JSON.stringify({ postId, ...(serviceType ? { serviceType } : {}), ...(currency ? { currency } : {}) }),
     });
-    const e = parseEstimate620(raw, { quantity: null, unit: serviceType === "home_visit" ? "visit" : serviceType === "dog_walking" ? "walk" : "day" }, String(currency || "EUR"));
+    const e = parseEstimate620(raw, { quantity: null, unit: serviceType === "home_visit" ? "visit" : serviceType === "dog_walking" ? "walk" : "day" }, pickCurrency667(currency));
     return e && e.market ? e : null;
   } catch {
     return null;
@@ -4431,26 +4477,76 @@ export async function estimatePublic2410(body: PublicEstimateBody2410, fallbackU
     });
     if (!r.ok) return null;
     const raw: unknown = await r.json();
-    const e = parseEstimate620(raw, { quantity: null, unit: fallbackUnit }, String((raw as { currency?: string })?.currency || "EUR"));
+    const e = parseEstimate620(raw, { quantity: null, unit: fallbackUnit }, pickCurrency667((raw as { currency?: string })?.currency));
     return e && e.market ? e : null;
   } catch {
     return null;
   }
 }
 
-/** PATCH /posts/:id — poser (ou changer) les dates d'une demande : le serveur recalcule les candidatures. */
+/** 667 — aperçu d'une RÉSERVATION DIRECTE : le calcul de la réservation enregistrée (jours, semaine, mois, palier de promenade,
+ *  supplément par animal, frais), quel que soit le réglage du serveur. Mêmes champs que `createBooking`. null = pas de prix à montrer. */
+export type Direct667 = { total: number; base: number | null; fee: number | null; extra: Extra667 | null; currency: string; days: number | null; unit: string };
+export async function estimateDirect667(o: { providerRole: "sitter" | "walker"; providerId: string; petCount: number; serviceType: string; startDate: string; endDate: string; durationMinutes?: number; houseSittingVenue?: string; serviceLocation?: string }): Promise<Direct667 | null> {
+  try {
+    const { providerRole, providerId, petCount, serviceType, durationMinutes, ...post } = o;
+    const r = await request<Record<string, unknown>>("/pricing/estimate", { method: "POST", body: JSON.stringify({ direct: true, providerId, providerRole, petCount, serviceType, ...(durationMinutes ? { durationMinutes } : {}), post: { ...post, serviceTypes: [serviceType] } }) });
+    const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : null);
+    const total = n(r?.ownerTotal);
+    return r?.direct === true && total != null ? { total, base: n(r.unitTotal), fee: n(r.commission), extra: extraOf667(r.extraPets), currency: pickCurrency667(r.currency as string), days: n(r.quantity) ?? n(r.days), unit: String(r.unit || "day") } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** 667 — ce que le propriétaire va payer pour CETTE réservation (récapitulatif de /pay?bookingId=). null = inconnu ou pas la sienne. */
+export async function getBookingRecap667(bookingId: string): Promise<{ total: number; currency: string; base: number | null; fee: number | null; extra: Extra667 | null } | null> {
+  try {
+    const a = (await request<{ agreement?: { canPay?: boolean; pricing?: Record<string, unknown> } }>(`/bookings/${encodeURIComponent(bookingId)}/agreement`)).agreement;
+    const p = a?.pricing, total = Number(p?.totalPrice);
+    if (!p || a?.canPay !== true || !(total > 0)) return null;
+    return { total, currency: pickCurrency667(p.currency as string), base: Number(p.basePrice) || null, fee: Number(p.platformFee) || null, extra: extraOf667(p.extraPets) };
+  } catch {
+    return null;
+  }
+}
+
+/** 667 — réponse brute du moteur de prix pour UN candidat et des dates données (lib/datesPreview667). null = indisponible. */
+export type RawEstimate667 = { quantity: number | null; unitRate: number; unitTotal: number | null; ownerTotal: number | null; commissionRate: number | null; indicative: boolean };
+export async function estimateCandidate667(post: Record<string, unknown>, o: { serviceType: string; currency: string; providerRole?: "sitter" | "walker"; providerId?: string; rate?: number; unit?: string }): Promise<RawEstimate667 | null> {
+  try {
+    const r = await request<Record<string, unknown>>("/pricing/estimate", { method: "POST", body: JSON.stringify({ post, ...o }) });
+    const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+    return { quantity: n(r?.quantity), unitRate: n(r?.unitRate) ?? 0, unitTotal: n(r?.unitTotal), ownerTotal: n(r?.ownerTotal), commissionRate: n(r?.commissionRate), indicative: r?.indicative === true };
+  } catch {
+    return null;
+  }
+}
+
+/** PATCH /posts/:id — poser (ou changer) les dates d'une demande, et/ou son nombre d'animaux (667). Dates changées : le
+ *  serveur recalcule les candidatures. `dates: null` : seul le nombre d'animaux part, rien d'autre ne bouge. */
 export async function updatePostDates620(
   id: string,
-  dates: { dateMode: "exact" | "approx"; startDate: string; endDate: string },
+  // 667 — + jours locaux et marqueur « jour seul » (mêmes champs qu'à la publication) : sans eux, le serveur les efface.
+  dates: { dateMode: "exact" | "approx"; startDate: string; endDate: string; dayOnly?: boolean; startDay?: string; endDay?: string } | null,
+  // 667 — réponse entière : candidat déjà choisi recalculé, accords de prix tombés (lib/payState667.readDatesResult667).
+  onRaw?: (raw: unknown) => void,
+  animalCount?: number,
 ): Promise<RequestPost> {
   const raw = await request<{ post?: RequestPost } & RequestPost>(`/posts/${encodeURIComponent(id)}`, {
     method: "PATCH",
     body: JSON.stringify({
-      dateMode: dates.dateMode,
-      startDate: new Date(dates.startDate).toISOString(),
-      endDate: new Date(dates.endDate).toISOString(),
+      ...(dates ? {
+        dateMode: dates.dateMode,
+        startDate: new Date(dates.startDate).toISOString(),
+        endDate: new Date(dates.endDate).toISOString(),
+        ...(dates.dayOnly === undefined ? {} : { dayOnly: dates.dayOnly }),
+        ...(dates.startDay && dates.endDay ? { startDay: dates.startDay, endDay: dates.endDay } : {}),
+      } : {}),
+      ...(animalCount ? { animalCount } : {}),
     }),
   });
+  onRaw?.(raw);
   return (raw.post as RequestPost) || (raw as RequestPost);
 }
 
@@ -4492,7 +4588,7 @@ export async function estimateMyGain0512(postId: string, serviceType?: string | 
     });
     const v = Number(raw?.unitTotal);
     if (raw?.indicative === true || !Number.isFinite(v) || !(v > 0)) return null;
-    return { amount: Math.round(v * 100) / 100, currency: String(raw?.currency || "EUR").toUpperCase() };
+    return { amount: Math.round(v * 100) / 100, currency: pickCurrency667(raw?.currency) };
   } catch {
     return null;
   }
@@ -4558,7 +4654,7 @@ export function uploadPresentationVideo0512(file: File, onProgress: (pct: number
     xhr.setRequestHeader("Accept", "application/json");
     xhr.setRequestHeader("X-App-Version", "web");
     xhr.upload.onprogress = (ev) => { if (ev.lengthComputable && ev.total > 0) onProgress(Math.min(100, Math.round((ev.loaded / ev.total) * 100))); };
-    xhr.onerror = () => reject(new ApiError("Network error. Please check your connection.", 0, null));
+    xhr.onerror = () => reject(new ApiError(e667(uiLang655(), "err_network"), 0, null));
     xhr.onabort = () => reject(new ApiError("aborted", -1, { code: "ABORTED" }));
     xhr.onload = () => {
       let data: unknown = null;
@@ -4606,7 +4702,7 @@ function entry655(x: unknown, atKey: string): ProfileEntry655 | null {
   if (!role || !pid) return null;
   const cands = Array.isArray(o.candidacies) ? (o.candidacies as Record<string, unknown>[]).map((c) => ({
     applicationId: String(c.applicationId || ""), postId: String(c.postId || ""),
-    total: typeof c.total === "number" && c.total > 0 ? c.total : null, currency: String(c.currency || "EUR").toUpperCase(), status: String(c.status || ""),
+    total: typeof c.total === "number" && c.total > 0 ? c.total : null, currency: pickCurrency667(c.currency), status: String(c.status || ""),
   })).filter((c) => c.applicationId) : [];
   return { providerId: pid, providerRole: role, at: typeof o[atKey] === "string" ? (o[atKey] as string) : null, provider: card655(o.provider, pid, role), candidacies: cands };
 }
@@ -4647,3 +4743,18 @@ export async function restoreViewedProviders661(entries: ViewedRemoved661[]): Pr
   if (!entries.length) return;
   await request("/users/me/viewed-providers/restore", { method: "POST", body: JSON.stringify({ entries }) });
 }
+
+// ─── 667 — rencontre gratuite avant de réserver (backend/src/routes/preMeet667Routes.js ; lecture : lib/preMeet667) ───
+let meetOn667: { at: number; on: boolean } | null = null;
+/** L'interrupteur du serveur, relu au plus toutes les 5 minutes. Éteint, absent ou en panne : le site ne montre RIEN. */
+export async function preMeetStatus667(): Promise<boolean> {
+  if (meetOn667 && Date.now() - meetOn667.at < 300000) return meetOn667.on;
+  try { const r = await request<{ enabled?: boolean }>("/pre-meet667/status"); meetOn667 = { at: Date.now(), on: r?.enabled === true }; } catch (e) {
+    if (e instanceof ApiError && e.status === 404) meetOn667 = { at: Date.now(), on: false };
+  }
+  return meetOn667?.on === true;
+}
+export const getMeetConversation667 = (conversationId: string) => request<unknown>(`/pre-meet667/conversation/${encodeURIComponent(conversationId)}`);
+export const proposeMeet667 = (conversationId: string, body: Record<string, unknown>) => request<{ meet?: unknown }>(`/pre-meet667/conversation/${encodeURIComponent(conversationId)}`, { method: "POST", body: JSON.stringify(body) });
+export const actMeet667 = (meetId: string, action: "accept" | "decline" | "cancel" | "reschedule" | "outcome", body: Record<string, unknown> = {}) => request<{ meet?: unknown }>(`/pre-meet667/${encodeURIComponent(meetId)}/${action}`, { method: "POST", body: JSON.stringify(body) });
+export const myMeets667 = () => request<{ items?: unknown[] }>("/pre-meet667/mine");

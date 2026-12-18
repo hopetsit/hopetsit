@@ -11,6 +11,7 @@
 // `window` et ne se rend pas côté serveur.
 
 import { PetHeadRow0612, petsOf0612 } from "@/components/Pet0612";
+import { units667 } from "@/lib/fmt667";
 import { boostOffsets1111 } from "@/lib/pawmapBoost1111";
 import Link from "@/components/SiteLink";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -439,7 +440,7 @@ export default function PublicPawMap({ center, zoom = 12, height = "60vh", compa
                 {(b.animalTypes?.length || 0) > 0 && <div className="mb-1.5"><PetHeadRow0612 data={petsOf0612(b)} tone="owner" size={40} /></div>}
                 <div className="text-[13px] font-bold text-[#210702]">{p1617(lang, b.service === "walk" ? "bubble_walk" : "bubble_sitting")}{b.days ? ` · ${p1617(lang, "bubble_days").replace("{n}", String(b.days))}` : ""}</div>
                 {reqPricing[i] && <RequestFromLine622 pricing={reqPricing[i]} />}
-                <div className="mt-1 text-xs leading-snug text-[#6A3825]">{p1617(lang, "bubble_note")}</div>
+                <div className="mt-1 text-xs leading-snug text-[#6A3825]">{units667(p1617(lang, "bubble_note"), lang)}</div>
                 {!(ready && user) && (
                   <Link href="/signup" onClick={() => trackSiteEvent("cta_click", { label: "inscription_demande_carte_1617" })} className="mt-2 flex min-h-[40px] items-center justify-center rounded-[14px] bg-[#2B6AFD] px-4 text-sm font-bold" style={{ color: "#fff" }}>
                     {t("map_empty_provider_cta")}
@@ -530,7 +531,7 @@ export default function PublicPawMap({ center, zoom = 12, height = "60vh", compa
                     href={ready && user ? href : askHref(p.city, p.role, p.id, lang)}
                     onClick={() => { if (!(ready && user)) trackSiteEvent("cta_click", { label: "demander_carte" }); }}
                     className="mt-3 flex min-h-[44px] items-center justify-center gap-2 rounded-[14px] px-4 text-sm font-bold text-white"
-                    style={{ background: p.role === "sitter" ? "linear-gradient(135deg,#2B6AFD,#215DEB)" : "linear-gradient(135deg,#0A9A45,#078A3C)", color: "#fff" }}
+                    style={{ background: p.role === "sitter" ? "#204FC4" : "#08753B", color: "#fff" }}
                   >
                     <span className="grid h-7 w-7 place-items-center rounded-full bg-white"><AppIcon name={ready && user ? "calendar" : "megaphone"} size={15} color={color} /></span>
                     {ready && user ? t("map_member_book") : askLabel(lang, p.name)}

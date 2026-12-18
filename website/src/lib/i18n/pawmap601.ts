@@ -69,7 +69,7 @@ export const PAWMAP601: Record<Lang, D> = {
     p601_pawmap586_vis_help: "Eye: everyone sees you. Eye and heart: only your friends. Crossed-out eye: nobody. One tap moves to the next choice.",
     p601_pawmap586_vis_btn: "Who sees me on the map",
     p601_v565_live_friends_fit: "Show everyone on the map",
-    p601_pawmap_rail_customize: "Customise my buttons",
+    p601_pawmap_rail_customize: "Customize my buttons",
     p601_pawmap_rail_customize_sub: "Choose the buttons and their order. Long-press a map button to learn what it does.",
     p601_pawmap_rail_reset: "Restore the original order",
     p601_rail589_drag_hint: "Press and hold a row, then slide it to change the order.",
@@ -90,7 +90,7 @@ export const PAWMAP601: Record<Lang, D> = {
     p601_pawmap_rail_help_photo: "Take a photo of where you are to create a PawSpot.",
     p601_pawmap_rail_help_spots: "List the PawSpots (community places) around you.",
     p601_pawmap_rail_help_tag: "Mark a place on the map for the community (3 free).",
-    p601_pawmap_rail_help_report: "Report something around you (aggressive dog, lost pet, hazard…), visible 48 h.",
+    p601_pawmap_rail_help_report: "Report something around you (aggressive dog, lost pet, hazard…), visible 48 hours.",
     p601_pawmap_rail_help_feed: "See every report around you.",
   },
   es: {

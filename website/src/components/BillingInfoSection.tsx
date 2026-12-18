@@ -18,6 +18,8 @@ import {
   getMyBillingInfo,
   updateMyBillingInfo,
 } from "@/lib/api";
+import { AppIcon } from "@/components/AppIcon";
+import { colon667 } from "@/lib/fmt667";
 
 const ALL_ID_TYPES: BillingIdType[] = [
   "nif", "nie", "cif", "siret", "vat", "ein", "passport", "company_number", "other",
@@ -160,7 +162,7 @@ export function BillingInfoSection({
   return (
     <section id="billing" className={`rounded-[24px] bg-[#FFEFE3] p-5 md:p-6 ${className}`}>
       <div className="flex items-center gap-2">
-        <span aria-hidden="true" className="text-lg">🧾</span>
+        <span className="k667-tile !h-9 !w-9" aria-hidden="true"><AppIcon name="invoice" size={19} color="currentColor" /></span>
         <h2 className="text-base font-semibold text-[#210702]">{t("billing_title")}</h2>
       </div>
       <p className="mt-1 text-xs text-[#6A3825]">{t("billing_sub")}</p>
@@ -290,7 +292,7 @@ export function BillingPartyBlock({
   name?: string;
   billing?: BillingSnapshot;
 }) {
-  const { t } = useT();
+  const { t, lang } = useT();
   const b = billing;
   const idLabel = b?.idType ? t(`billing_id_${b.idType}`) : t("billing_id_other");
   const cityLine = [b?.postalCode, b?.city].filter(Boolean).join(" ");
@@ -305,12 +307,12 @@ export function BillingPartyBlock({
           {b?.legalName && name && b.legalName !== name && <p>{name}</p>}
           {b?.idNumber && (
             <p>
-              {idLabel} : <span className="font-mono text-[#210702]">{b.idNumber}</span>
+              {idLabel}{colon667(lang)}<span className="font-mono text-[#210702]">{b.idNumber}</span>
             </p>
           )}
           {b?.vatNumber && !(b.idType === "vat" && b.vatNumber === b.idNumber) && (
             <p>
-              {t("billing_vat_number")} : <span className="font-mono text-[#210702]">{b.vatNumber}</span>
+              {t("billing_vat_number")}{colon667(lang)}<span className="font-mono text-[#210702]">{b.vatNumber}</span>
             </p>
           )}
           {addr && <p>{addr}</p>}

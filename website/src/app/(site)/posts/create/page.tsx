@@ -55,6 +55,9 @@ import {
 } from "@/lib/slot663";
 import { s663 } from "@/lib/i18n/site663";
 import { money661, ownerPrice661 } from "@/lib/ownerPrice661";
+import { Empty667, Hero667 } from "@/components/Kit667";
+import { SpeciesArt } from "@/components/Pet0612";
+import type { Species0612 } from "@/lib/pet0612";
 import {
   API_BASE,
   ApiError,
@@ -85,7 +88,7 @@ function Switch639({ testId, on, onToggle, title, sub }: { testId: string; on: b
       aria-checked={on}
       data-testid={testId}
       onClick={onToggle}
-      className="flex w-full items-center gap-3 rounded-xl border border-line-strong bg-bg-soft px-3 py-2.5 text-left max-lg:min-h-[44px]"
+      className="flex min-h-[64px] w-full items-center gap-3 rounded-[20px] bg-tint-soft px-4 py-2.5 text-left"
     >
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-semibold text-ink">{title}</span>
@@ -135,7 +138,7 @@ export default function CreatePostPage() {
   const [meetingPoint, setMeetingPoint] = useState("");
   // v587 (option A de Daniel) — « Mon budget », facultatif, devise du compte.
   const [budget, setBudget] = useState("");
-  const [budgetCur, setBudgetCur] = useState("EUR");
+  const [budgetCur, setBudgetCur] = useState("EUR"); // 667 — remplacée dès le montage par la devise du compte (accountCurrency667), puis par le profil
   // 1011 (contrat « conclure ») — horaires « HH:MM » et « je n'ai pas de voiture », facultatifs.
   const [timeFrom, setTimeFrom] = useState("");
   const [timeTo, setTimeTo] = useState("");
@@ -180,15 +183,8 @@ export default function CreatePostPage() {
   const [animalTypes, setAnimalTypes] = useState<string[]>([]);
   const [photos, setPhotos] = useState<File[]>([]);
 
-  // v404 — types d'animaux concernés par l'annonce (clés stables + emoji).
-  const ANIMAL_TYPES: { key: string; emoji: string }[] = [
-    { key: "dog", emoji: "🐶" },
-    { key: "cat", emoji: "🐱" },
-    { key: "nac", emoji: "🐹" },
-    { key: "bird", emoji: "🐦" },
-    { key: "reptile", emoji: "🦎" },
-    { key: "other", emoji: "🐾" },
-  ];
+  // v404 — types d'animaux concernés par l'annonce (clés stables ; 667 : dessins maison, plus d'emoji).
+  const ANIMAL_TYPES: { key: Species0612 }[] = [{ key: "dog" }, { key: "cat" }, { key: "nac" }, { key: "bird" }, { key: "reptile" }, { key: "other" }];
   function toggleAnimalType(k: string) {
     setAnimalTypes((prev) => (prev.includes(k) ? prev.filter((x) => x !== k) : [...prev, k]));
   }
@@ -960,8 +956,8 @@ export default function CreatePostPage() {
   // Les owners seuls publient des annonces (le backend renvoie 403 sinon).
   if (role && role !== "owner") {
     return (
-      <div className="mx-auto max-w-md px-4 py-24 text-center">
-        <p className="text-sm text-ink-muted">{t("posts_owner_only")}</p>
+      <div className="mx-auto max-w-md px-4 py-16">
+        <div className="rounded-[28px] bg-white"><Empty667 rex="heart" title={t("posts_owner_only")} /></div>
       </div>
     );
   }
@@ -994,30 +990,23 @@ export default function CreatePostPage() {
   const goToPlace663 = () => { setErr(""); setEtape(1); setFocus652({ k: "city", n: Date.now() }); };
 
   return (
-    <div className="mx-auto max-w-lg px-4 py-8 md:py-24">
-      {/* 11/10 (SAM) — même promesse que le bouton de la page Paris. */}
-      <h1 className="text-center font-display text-[26px] font-extrabold leading-tight tracking-tight md:text-4xl">
-        {f2(lang, "title")}
-      </h1>
-      <p className="mt-2 text-center text-sm leading-snug text-[#6A3825]">{f2(lang, "sub")}</p>
-      {step !== "code" && (
-        <p data-testid="etape-indicateur" className="mt-4 text-center text-xs font-extrabold uppercase tracking-wide text-owner-dark">
-          {f2(lang, "step_of").replace("{n}", String(etape))}
-        </p>
-      )}
+    <div className="k-owner mx-auto max-w-lg px-4 pb-16 pt-5 md:max-w-2xl md:pb-24 md:pt-12">
+      {/* 667 — vue « Publier » du pack : en-tête teinté avec Rex, puis les étapes en barres. */}
+      <Hero667 eyebrow={step !== "code" ? <span data-testid="etape-indicateur">{f2(lang, "step_of").replace("{n}", String(etape))}</span> : "HoPetSit"} title={f2(lang, "title")} sub={f2(lang, "sub")} rex={isWalk ? "leash" : "house"} />
+      {step !== "code" && <div className="k667-steps" aria-hidden="true">{[1, 2].map((n) => <i key={n} data-on={etape >= n ? "" : undefined} />)}</div>}
 
       {step === "code" ? (
         <form
           onSubmit={onVerify}
           data-testid="guest-code"
-          className="mt-10 space-y-4 rounded-3xl border border-[#FFD6BD] bg-white p-7 shadow-card"
+          className="mt-5 space-y-4 rounded-[28px] bg-white p-5 md:p-7"
         >
           <h2 className="text-center font-display text-xl font-extrabold text-ink">{gp(lang, "code_title")}</h2>
           <p className="text-center text-sm leading-relaxed text-[#6A3825]">
             {gp(lang, "code_sub").replace("{email}", pendingEmail)}
           </p>
           <div>
-            <label htmlFor="guest-code-input" className="block text-sm font-medium text-ink">{gp(lang, "code_label")}</label>
+            <label htmlFor="guest-code-input" className="block text-[15px] font-bold text-ink">{gp(lang, "code_label")}</label>
             <input
               id="guest-code-input"
               value={code}
@@ -1027,12 +1016,12 @@ export default function CreatePostPage() {
               autoFocus
               maxLength={6}
               placeholder="123456"
-              className="mt-1.5 w-full rounded-xl border border-line-strong bg-bg-soft px-3.5 py-3 text-center font-display text-2xl font-extrabold tracking-[0.4em] text-ink focus:border-owner focus:outline-none"
+              className="min-h-[50px] mt-1.5 w-full rounded-[18px] border border-line bg-bg-soft px-3.5 py-3 text-center font-display text-2xl font-extrabold tracking-[0.4em] text-ink"
             />
           </div>
           <button
             disabled={busy}
-            className="w-full rounded-full bg-owner py-3 text-sm font-semibold text-white shadow-cta hover:bg-owner-dark disabled:opacity-60"
+            className="k667-btn disabled:opacity-60"
           >
             {busy ? gp(lang, "publishing") : gp(lang, "code_submit")}
           </button>
@@ -1049,7 +1038,7 @@ export default function CreatePostPage() {
           {err && <p className="text-center text-sm text-owner-dark">{err}</p>}
         {dupId !== null && (
           <p data-testid="dup-link" className="text-center text-sm">
-            <Link href="/posts" className="inline-flex min-h-[44px] items-center justify-center rounded-full border-2 border-owner bg-white px-5 font-bold text-owner-dark transition hover:bg-owner-light">
+            <Link href="/posts" className="k667-btn k667-btn--soft">
               {p1617(lang, "dup_link")}
             </Link>
           </p>
@@ -1059,16 +1048,16 @@ export default function CreatePostPage() {
       <form
         onSubmit={onSubmit}
         data-testid={`etape-${etape}`}
-        className="mt-5 space-y-5 rounded-3xl border border-line bg-white p-5 shadow-card md:mt-10 md:p-7"
+        className="mt-4 space-y-6 rounded-[28px] bg-white p-5 md:p-7"
       >
         {/* ——— ÉTAPE 1 : la demande, sur un écran (11/10 SAM). ——— */}
         {etape === 1 && (<>
         {/* 28/09 soir — demande adressée à un prestataire précis. */}
         {target && targetName && (
-          <div data-testid="target-provider" className="flex items-start gap-3 rounded-2xl border border-[#FFD6BD] bg-owner-light p-4">
+          <div data-testid="target-provider" className="flex items-start gap-3 rounded-[24px] bg-owner-light p-4">
             <span
               className="grid h-10 w-10 shrink-0 place-items-center rounded-full font-display text-base font-extrabold text-white"
-              style={{ background: target.role === "walker" ? "linear-gradient(135deg,#0A9A45,#078A3C)" : "linear-gradient(135deg,#2B6AFD,#215DEB)" }}
+              style={{ background: target.role === "walker" ? "#08753B" : "#204FC4" }}
               aria-hidden
             >
               {targetName.charAt(0).toUpperCase()}
@@ -1089,20 +1078,18 @@ export default function CreatePostPage() {
 
         {/* v404 — Animaux concernés : types + nombre. 639 (contrat §2) : en tête du formulaire, toujours facultatif. */}
         <div data-testid="animaux-639">
-          <p className="block text-sm font-medium text-ink">{t("posts_animals_label")}</p>
-          <div className="mt-2 flex flex-wrap gap-2">
+          <h2 className="font-display text-[18px] font-bold text-ink">{t("posts_animals_label")}</h2>
+          <div className="mt-2.5 grid grid-cols-3 gap-2 md:grid-cols-6">
             {ANIMAL_TYPES.map((a) => (
               <button
                 key={a.key}
                 type="button"
                 onClick={() => toggleAnimalType(a.key)}
-                className={`rounded-full border px-3.5 py-2 text-sm font-semibold transition max-lg:min-h-[44px] ${
-                  animalTypes.includes(a.key)
-                    ? "border-owner bg-owner-light text-owner-dark"
-                    : "border-line-strong bg-white text-ink hover:border-line-bold"
-                }`}
+                aria-pressed={animalTypes.includes(a.key)}
+                className="flex min-h-[92px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-[20px] px-1 py-2.5 text-center text-[14px] font-bold leading-tight transition"
+                style={animalTypes.includes(a.key) ? { background: "#C73210", color: "#fff" } : { background: "#FFF1E5", color: "#210702" }}
               >
-                {a.emoji} {animalTypeLabel(a.key)}
+                <span className="block overflow-hidden rounded-[14px]"><SpeciesArt species={a.key} tone="owner" size={42} /></span>{animalTypeLabel(a.key)}
               </button>
             ))}
           </div>
@@ -1114,27 +1101,27 @@ export default function CreatePostPage() {
               max={50}
               value={animalCount}
               onChange={(e) => setAnimalCount(Math.max(1, Math.min(50, Number(e.target.value) || 1)))}
-              className="w-20 rounded-xl border border-line-strong bg-bg-soft px-3 py-2.5 text-center text-sm text-ink focus:border-owner focus:outline-none"
+              className="min-h-[50px] w-20 rounded-[18px] border border-line bg-bg-soft px-3 py-2.5 text-center text-[16px] text-ink"
             />
             <label htmlFor="animal-count-639" className="text-sm text-ink-muted">{t("posts_animals_count_hint")}</label>
           </div>
         </div>
 
         <div ref={serviceRef652} className={bad652("service") ? RING_652 : ""}>
-          <label className="block text-sm font-medium text-ink">{t("posts_services_label")}</label>
-          <div className="mt-2 flex flex-wrap gap-2">
+          <h2 className="font-display text-[18px] font-bold text-ink">{t("posts_services_label")}</h2>
+          <div className="mt-2.5 grid grid-cols-2 gap-2.5">
             {serviceDefs.map((sd) => (
               <button
                 key={sd.key}
                 type="button"
                 data-service={sd.key}
                 onClick={() => toggleService(sd.key)}
-                className={`rounded-full border px-4 py-2 text-sm font-semibold transition max-lg:min-h-[44px] ${
-                  services.includes(sd.key)
-                    ? "border-owner bg-owner-light text-owner-dark"
-                    : "border-line-strong bg-white text-ink hover:border-line-bold"
-                }`}
+                aria-pressed={services.includes(sd.key)}
+                className="relative flex min-h-[92px] min-w-0 flex-col items-start justify-between gap-3 rounded-[24px] p-4 text-left font-display text-[15px] font-bold leading-tight transition"
+                style={services.includes(sd.key) ? { background: "#C73210", color: "#fff" } : { background: "#FFF1E5", color: "#210702" }}
               >
+                <AppIcon name={sd.key === "dog_walking" ? "walker" : sd.key === "day_care" ? "sun" : sd.key === "home_visit" ? "key" : "home"} size={24} color={services.includes(sd.key) ? "#fff" : "#C73210"} />
+                {services.includes(sd.key) && <span className="absolute right-4 top-4" aria-hidden="true"><AppIcon name="check" size={20} color="#fff" /></span>}
                 {catalog ? serviceLabel620(lang, sd.key, sd.labels) : svcLabel(sd.key)}
               </button>
             ))}
@@ -1161,7 +1148,7 @@ export default function CreatePostPage() {
 
         {/* 639 (contrat §2) — « Dates et horaires » : les dates, puis juste dessous les heures facultatives. */}
         <section data-testid="dates-horaires-639" className="space-y-4">
-        <h2 className="font-display text-base font-extrabold text-ink">{k1011(lang, "f639_dates_hours_title")}</h2>
+        <h2 className="font-display text-[18px] font-bold text-ink">{k1011(lang, "f639_dates_hours_title")}</h2>
         {/* 620 — « Quand ? » ; 0611 (NEO, ordre de Daniel) : 2 cartes seulement (précises / approximative),
             « dates à prévoir » n'existe plus pour une nouvelle demande. Balade : date + heure, pas de carte. */}
         {catalog && !isWalk && (
@@ -1177,11 +1164,11 @@ export default function CreatePostPage() {
                     aria-checked={on}
                     data-mode={m}
                     onClick={() => setDateMode(m)}
-                    className="flex min-h-[56px] items-center gap-3 rounded-2xl border px-3 py-2.5 text-left transition"
-                    style={on ? { borderColor: "#CF3A0B", background: "#FFEBDE" } : { borderColor: "rgba(33,7,2,0.15)", background: "#fff" }}
+                    className="flex min-h-[64px] items-center gap-3 rounded-[20px] px-3 py-2.5 text-left transition"
+                    style={on ? { background: "#FFE5D6", boxShadow: "inset 0 0 0 2.5px #C73210" } : { background: "#FFF1E5" }}
                   >
-                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full" style={{ background: on ? "#CF3A0B" : "#FFEBDE" }}>
-                      <AppIcon name={m === "exact" ? "calendar" : "clock"} size={16} color={on ? "#fff" : "#A82E06"} />
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[12px]" style={{ background: on ? "#C73210" : "#FFD9C2" }}>
+                      <AppIcon name={m === "exact" ? "calendar" : "clock"} size={17} color={on ? "#fff" : "#A82E06"} />
                     </span>
                     <span className="min-w-0">
                       <span className="block text-sm font-bold leading-tight" style={{ color: on ? "#A82E06" : "#210702" }}>{d620(lang, `mode_${m}`)}</span>
@@ -1220,25 +1207,25 @@ export default function CreatePostPage() {
         ) : (
         <div className="grid grid-cols-2 gap-3" data-testid="dates-620">
           <div>
-            <label className="block text-sm font-medium text-ink">{mode620 === "approx" ? d620(lang, "approx_from") : t("posts_start_label")} *</label>
+            <label className="block text-[15px] font-bold text-ink">{mode620 === "approx" ? d620(lang, "approx_from") : t("posts_start_label")} *</label>
             <input
               type="date"
               required
               min={todayLocal663}
               value={startDate}
               onChange={(e) => { const v = e.target.value; setStartDate(v); if (v && (!endDate || endDate < v)) setEndDate(v); }}
-              className="mt-1.5 w-full rounded-xl border border-line-strong bg-bg-soft px-3 py-2.5 text-sm text-ink focus:border-owner focus:outline-none"
+              className="min-h-[50px] mt-1.5 w-full rounded-[18px] border border-line bg-bg-soft px-3 py-2.5 text-[16px] text-ink"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-ink">{mode620 === "approx" ? d620(lang, "approx_to") : t("posts_end_label")} *</label>
+            <label className="block text-[15px] font-bold text-ink">{mode620 === "approx" ? d620(lang, "approx_to") : t("posts_end_label")} *</label>
             <input
               type="date"
               required
               min={startDate || todayLocal663}
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-line-strong bg-bg-soft px-3 py-2.5 text-sm text-ink focus:border-owner focus:outline-none"
+              className="min-h-[50px] mt-1.5 w-full rounded-[18px] border border-line bg-bg-soft px-3 py-2.5 text-[16px] text-ink"
             />
           </div>
         </div>
@@ -1252,7 +1239,7 @@ export default function CreatePostPage() {
             Mêmes champs qu'avant (timeFrom / timeTo « HH:MM »), seulement déplacés. */}
         {/* 663 — une promenade a déjà son heure de départ et sa durée : ces horaires ne s'affichent pas pour elle. */}
         <div data-testid="horaires1011" className={isWalk ? "hidden" : ""}>
-          <p className="block text-sm font-medium text-ink">{k1011(lang, "f639_hours_title")}</p>
+          <p className="block text-[15px] font-bold text-ink">{k1011(lang, "f639_hours_title")}</p>
           <div className="mt-1.5 grid grid-cols-2 gap-3">
             <label className="block min-w-0">
               <span className="block text-xs font-semibold text-[#6A3825]">{k1011(lang, "time_from")}</span>
@@ -1262,7 +1249,7 @@ export default function CreatePostPage() {
                 value={timeFrom}
                 onChange={(e) => setTimeFrom(e.target.value)}
                 data-testid="time-from-1011"
-                className="mt-1 w-full min-w-0 rounded-xl border border-line-strong bg-bg-soft px-3 py-2.5 text-sm font-semibold text-ink focus:border-owner focus:outline-none max-lg:min-h-[44px]"
+                className="mt-1 w-full min-w-0 rounded-[18px] border border-line bg-bg-soft px-3 py-2.5 text-[16px] font-semibold text-ink max-lg:min-h-[50px]"
               />
             </label>
             <label className="block min-w-0">
@@ -1273,7 +1260,7 @@ export default function CreatePostPage() {
                 value={timeTo}
                 onChange={(e) => setTimeTo(e.target.value)}
                 data-testid="time-to-1011"
-                className="mt-1 w-full min-w-0 rounded-xl border border-line-strong bg-bg-soft px-3 py-2.5 text-sm font-semibold text-ink focus:border-owner focus:outline-none max-lg:min-h-[44px]"
+                className="mt-1 w-full min-w-0 rounded-[18px] border border-line bg-bg-soft px-3 py-2.5 text-[16px] font-semibold text-ink max-lg:min-h-[50px]"
               />
             </label>
           </div>
@@ -1315,7 +1302,7 @@ export default function CreatePostPage() {
         {/* 23/10 (BOB, ordre de Daniel) — code postal obligatoire : la demande est placée dans le quartier,
             pas au centre de la ville (16 demandes au même point le 23/10). */}
         <div>
-          <label htmlFor="postal-2310" className="block text-sm font-medium text-ink">{t("signup_postal_code")}{placeSrc663 === "gps" && cityCoords ? "" : " *"}</label>
+          <label htmlFor="postal-2310" className="block text-[15px] font-bold text-ink">{t("signup_postal_code")}{placeSrc663 === "gps" && cityCoords ? "" : " *"}</label>
           <input
             id="postal-2310"
             ref={postalRef652}
@@ -1381,7 +1368,7 @@ export default function CreatePostPage() {
         {/* 11/10 (SAM) — une phrase, pas un pavé : le texte libre obligatoire en
             4 lignes était le 1er champ et bloquait l'écran. */}
         <div>
-          <label htmlFor="body-1110" className="block text-sm font-medium text-ink">{f2(lang, "body_label")}</label>
+          <label htmlFor="body-1110" className="block text-[15px] font-bold text-ink">{f2(lang, "body_label")}</label>
           <input
             id="body-1110"
             ref={bodyRef652}
@@ -1390,7 +1377,7 @@ export default function CreatePostPage() {
             onChange={(e) => setBody(e.target.value)}
             maxLength={500}
             placeholder={f2(lang, "body_ph")}
-            className={`mt-1.5 w-full rounded-xl border border-line-strong bg-bg-soft px-3.5 py-3 text-sm text-ink focus:border-owner focus:outline-none ${bad652("body") ? RED_652 : ""}`}
+            className={`min-h-[50px] mt-1.5 w-full rounded-[18px] border border-line bg-bg-soft px-3.5 py-3 text-[16px] text-ink ${bad652("body") ? RED_652 : ""}`}
           />
           {missMsg652("body")}
         </div>
@@ -1398,7 +1385,7 @@ export default function CreatePostPage() {
         {err && <p className="text-center text-sm text-owner-dark">{err}</p>}
         {dupId !== null && (
           <p data-testid="dup-link" className="text-center text-sm">
-            <Link href="/posts" className="inline-flex min-h-[44px] items-center justify-center rounded-full border-2 border-owner bg-white px-5 font-bold text-owner-dark transition hover:bg-owner-light">
+            <Link href="/posts" className="k667-btn k667-btn--soft">
               {p1617(lang, "dup_link")}
             </Link>
           </p>
@@ -1411,7 +1398,7 @@ export default function CreatePostPage() {
           type="button"
           onClick={onContinue}
           data-testid="continuer-1110"
-          className="w-full rounded-full bg-owner py-3.5 text-base font-extrabold text-white shadow-cta hover:bg-owner-dark"
+          className="k667-btn"
         >
           {f2(lang, "next")}
         </button>
@@ -1425,27 +1412,27 @@ export default function CreatePostPage() {
 
         {/* 28/09 (NEO) — le compte, sur le même écran que la demande. */}
         {invite && (
-          <div data-testid="guest-account" className="space-y-4 rounded-2xl border border-[#FFD6BD] bg-owner-light p-5">
+          <div data-testid="guest-account" className="space-y-4 rounded-[24px] bg-owner-light p-5">
             <div>
               <p className="font-display text-base font-extrabold text-owner-dark">{gp(lang, "acc_title")}</p>
               <p className="mt-0.5 text-xs leading-snug text-[#6A3825]">{gp(lang, "acc_sub")}</p>
             </div>
             <div>
-              <label htmlFor="acc-name" className="block text-sm font-medium text-ink">{gp(lang, "acc_name")}</label>
+              <label htmlFor="acc-name" className="block text-[15px] font-bold text-ink">{gp(lang, "acc_name")}</label>
               <input id="acc-name" value={accName} onFocus={accountStarted} onChange={(e) => setAccName(e.target.value)}
-                autoComplete="given-name" className="mt-1.5 w-full rounded-xl border border-line-strong bg-white px-3.5 py-2.5 text-sm text-ink focus:border-owner focus:outline-none" />
+                autoComplete="given-name" className="min-h-[50px] mt-1.5 w-full rounded-[18px] border border-line bg-white px-3.5 py-2.5 text-[16px] text-ink" />
             </div>
             <div>
-              <label htmlFor="acc-email" className="block text-sm font-medium text-ink">{gp(lang, "acc_email")}</label>
+              <label htmlFor="acc-email" className="block text-[15px] font-bold text-ink">{gp(lang, "acc_email")}</label>
               <input id="acc-email" type="email" value={accEmail} onFocus={accountStarted} onChange={(e) => setAccEmail(e.target.value)}
-                autoComplete="email" inputMode="email" className="mt-1.5 w-full rounded-xl border border-line-strong bg-white px-3.5 py-2.5 text-sm text-ink focus:border-owner focus:outline-none" />
+                autoComplete="email" inputMode="email" className="min-h-[50px] mt-1.5 w-full rounded-[18px] border border-line bg-white px-3.5 py-2.5 text-[16px] text-ink" />
             </div>
             <div>
-              <label htmlFor="acc-pwd" className="block text-sm font-medium text-ink">{gp(lang, "acc_password")}</label>
+              <label htmlFor="acc-pwd" className="block text-[15px] font-bold text-ink">{gp(lang, "acc_password")}</label>
               <div className="relative">
                 <input id="acc-pwd" type={showPwd ? "text" : "password"} value={accPassword} onFocus={accountStarted}
                   onChange={(e) => setAccPassword(e.target.value)} autoComplete="new-password"
-                  className="mt-1.5 w-full rounded-xl border border-line-strong bg-white px-3.5 py-2.5 text-sm text-ink focus:border-owner focus:outline-none pr-11" />
+                  className="min-h-[50px] mt-1.5 w-full rounded-[18px] border border-line bg-white px-3.5 py-2.5 text-[16px] text-ink pr-11" />
                 <button type="button" onClick={() => setShowPwd((v) => !v)} aria-label={showPwd ? "hide" : "show"}
                   className="absolute right-3 top-1/2 mt-[3px] -translate-y-1/2 text-owner-dark">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/>{showPwd && <line x1="2" y1="2" x2="22" y2="22"/>}</svg>
@@ -1472,7 +1459,7 @@ export default function CreatePostPage() {
           onClick={() => setDetails((v) => !v)}
           aria-expanded={details}
           data-testid="details-1110"
-          className="flex w-full items-center justify-between rounded-2xl border border-line bg-bg-soft px-4 py-3 text-left max-lg:min-h-[44px]"
+          className="flex min-h-[64px] w-full items-center justify-between rounded-[24px] bg-tint-soft px-4 py-3 text-left"
         >
           <span>
             <span className="block text-sm font-semibold text-ink">{f2(lang, "details_toggle")}</span>
@@ -1485,7 +1472,7 @@ export default function CreatePostPage() {
         {/* v587 (option A de Daniel) — « Mon budget », facultatif. */}
         <div data-testid="budget587">
           {/* 661 — « Prix de la prestation » (ce que touche le prestataire) ; facultatif, récapitulatif dès la saisie. */}
-          <label htmlFor="budget587" className="block text-sm font-medium text-ink">{x661(lang, "title")}</label>
+          <label htmlFor="budget587" className="block text-[15px] font-bold text-ink">{x661(lang, "title")}</label>
           <p className="mt-0.5 text-xs leading-snug text-[#6A3825]">{x661(lang, "sub")} {x661(lang, "empty")}</p>
           <div className="relative mt-1.5">
             <input
@@ -1496,7 +1483,7 @@ export default function CreatePostPage() {
               value={budget}
               onChange={(e) => setBudget(e.target.value.replace(/[^0-9.,]/g, ""))}
               placeholder={x661(lang, "hint")}
-              className="w-full rounded-xl border border-line-strong bg-bg-soft py-2.5 pl-3.5 pr-14 text-sm font-semibold text-ink focus:border-owner focus:outline-none"
+              className="min-h-[50px] w-full rounded-[18px] border border-line bg-bg-soft py-2.5 pl-3.5 pr-14 text-[16px] font-semibold text-ink"
             />
             <span className="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-sm font-extrabold text-[#CF3A0B]">{({ EUR: "€", USD: "$", GBP: "£", CHF: "CHF", KRW: "₩", JPY: "¥" } as Record<string, string>)[budgetCur] || budgetCur}</span>
           </div>
@@ -1506,7 +1493,7 @@ export default function CreatePostPage() {
         {/* 639 (contrat §2) — « Infos pratiques » : deux interrupteurs facultatifs.
             « Je n'ai pas de voiture » garde son champ (ownerNoCar) et son repère de test. */}
         <div data-testid="pratique-639">
-          <p className="block text-sm font-medium text-ink">{k1011(lang, "f639_practical_title")}</p>
+          <p className="block text-[15px] font-bold text-ink">{k1011(lang, "f639_practical_title")}</p>
           <div className="mt-2 space-y-2">
             <Switch639
               testId="food-639"
@@ -1526,13 +1513,13 @@ export default function CreatePostPage() {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-ink">{t("posts_notes_label")}</label>
+          <label className="block text-[15px] font-bold text-ink">{t("posts_notes_label")}</label>
           <textarea
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             rows={2}
             placeholder={t("posts_notes_ph")}
-            className="mt-1.5 w-full rounded-xl border border-line-strong bg-bg-soft px-3.5 py-2.5 text-sm text-ink focus:border-owner focus:outline-none"
+            className="mt-1.5 w-full rounded-[18px] border border-line bg-bg-soft px-3.5 py-2.5 text-[16px] text-ink"
           />
         </div>
 
@@ -1540,7 +1527,7 @@ export default function CreatePostPage() {
             28/09 : visibles aussi pour l'invité, qui ne quitte plus cette
             page pour créer son compte (les photos restent en mémoire). */}
         <div>
-          <label className="block text-sm font-medium text-ink">{t("posts_photos_label")}</label>
+          <label className="block text-[15px] font-bold text-ink">{t("posts_photos_label")}</label>
           <div className="mt-2 flex flex-wrap gap-3">
             {photos.map((f, i) => (
               <div key={i} className="relative h-20 w-20 overflow-hidden rounded-xl border border-line">
@@ -1575,7 +1562,7 @@ export default function CreatePostPage() {
         <button
           disabled={busy}
           data-testid="publier-1110"
-          className="w-full rounded-full bg-owner py-3.5 text-base font-extrabold text-white shadow-cta hover:bg-owner-dark disabled:opacity-60"
+          className="k667-btn disabled:opacity-60"
         >
           {busy ? t("posts_publishing") : invite ? gp(lang, "acc_cta") : t("posts_submit")}
         </button>
@@ -1595,7 +1582,7 @@ export default function CreatePostPage() {
         {err && <p className="text-center text-sm text-owner-dark">{err}</p>}
         {dupId !== null && (
           <p data-testid="dup-link" className="text-center text-sm">
-            <Link href="/posts" className="inline-flex min-h-[44px] items-center justify-center rounded-full border-2 border-owner bg-white px-5 font-bold text-owner-dark transition hover:bg-owner-light">
+            <Link href="/posts" className="k667-btn k667-btn--soft">
               {p1617(lang, "dup_link")}
             </Link>
           </p>

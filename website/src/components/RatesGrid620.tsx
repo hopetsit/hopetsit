@@ -38,7 +38,7 @@ function Field({ id, value, onChange, currency, tone, disabled }: { id: string; 
         value={value}
         disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-xl border px-3 py-2.5 pr-12 text-sm font-semibold focus:outline-none disabled:opacity-60"
+        className="min-h-[50px] w-full rounded-[18px] border px-3 py-2.5 pr-12 text-[16px] font-semibold disabled:opacity-60"
         style={{ borderColor: "rgba(33,7,2,0.15)", color: INK, background: disabled ? "#FFEFE3" : "#fff" }}
       />
       <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm font-extrabold" style={{ color: tone.dark }}>{SYM[currency] || currency}</span>

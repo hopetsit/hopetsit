@@ -56,7 +56,7 @@ const FAQ = [
   },
   {
     q: "L'inscription coûte-t-elle quelque chose ?",
-    a: "Non, l'inscription et le profil sont gratuits. Seule la vérification d'identité (badge ✓, fortement recommandée) coûte 3 €.",
+    a: "Non, l'inscription et le profil sont gratuits. La vérification d'identité (badge ✓, fortement recommandée) est à part : son prix éventuel s'affiche dans votre monnaie avant de commencer.",
   },
   {
     q: "Comment le suivi GPS protège-t-il aussi le sitter ?",
@@ -161,7 +161,7 @@ export default function DevenirPetsitterPage() {
       </h2>
       <ol className="mt-6 space-y-4">
         {STEPS.map((s) => (
-          <li key={s.n} className="flex gap-5 rounded-2xl border border-line bg-white p-6 shadow-card">
+          <li key={s.n} className="flex gap-5 rounded-3xl bg-white p-6 shadow-card">
             <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-sitter-light text-lg font-extrabold text-sitter-dark">
               {s.n}
             </div>
@@ -202,7 +202,7 @@ export default function DevenirPetsitterPage() {
       </h2>
       <div className="mt-6 space-y-4">
         {FAQ.map((f) => (
-          <div key={f.q} className="rounded-2xl border border-line bg-white p-5 shadow-card">
+          <div key={f.q} className="rounded-3xl bg-white p-5 shadow-card">
             <h3 className="font-bold text-ink">{f.q}</h3>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">{f.a}</p>
           </div>

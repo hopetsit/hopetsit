@@ -16,7 +16,7 @@ function VerifyEmailInner() {
   const email = (params.get("email") || "").trim().toLowerCase();
   // v578 — destination promise par le bouton d'origine (ex. /posts/create).
   const nextRaw = (params.get("next") || "").trim();
-  const nextPath = nextRaw.startsWith("/") && !nextRaw.startsWith("//") ? nextRaw : "";
+  const nextPath = nextRaw.startsWith("/") && !nextRaw.startsWith("//") && !nextRaw.startsWith("/\\") ? nextRaw : "";
 
   const [code, setCode]   = useState("");
   const [busy, setBusy]   = useState(false);
@@ -75,7 +75,7 @@ function VerifyEmailInner() {
 
       <form
         onSubmit={onSubmit}
-        className="mt-10 space-y-4 rounded-3xl border border-line bg-white p-7 shadow-card"
+        className="mt-10 space-y-4 rounded-3xl bg-white p-7 shadow-card"
       >
         <div>
           <label className="block text-sm font-medium text-ink">{t("verify_code_label")}</label>
@@ -87,7 +87,7 @@ function VerifyEmailInner() {
             onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, "").slice(0, 6))}
             required
             placeholder="••••••"
-            className="mt-1.5 w-full rounded-xl border border-line-strong bg-bg-soft px-3.5 py-2.5 text-center text-lg tracking-[0.4em] text-ink focus:border-owner focus:outline-none"
+            className="min-h-[50px] mt-1.5 w-full rounded-[18px] border border-line bg-bg-soft px-3.5 py-2.5 text-center text-lg tracking-[0.4em] text-ink"
           />
         </div>
 

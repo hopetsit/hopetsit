@@ -1,6 +1,6 @@
 "use client";
 
-import { Mascotte } from "@/components/Logo";
+import { Hero667, Rex667, rexOf667 } from "@/components/Kit667";
 import { searchCities616 } from "@/components/CityAutocomplete616";
 import Link from "@/components/SiteLink";
 import { useRouter } from "next/navigation";
@@ -74,7 +74,7 @@ export default function SignupPage() {
     const c = (q.get("city") || "").trim();
     if (c) setCity(c);
     const n = (q.get("next") || "").trim();
-    if (n.startsWith("/") && !n.startsWith("//")) setNextPath(n);
+    if (n.startsWith("/") && !n.startsWith("//") && !n.startsWith("/\\")) setNextPath(n); // 18/12 : « /\hôte » refusé aussi
     const ref = (q.get("ref") || "").trim();
     if (/^[A-HJ-NP-Z2-9]{8}$/.test(ref)) setReferralCode(ref);
     // 06/10 (GUS) — les pages écrites dans une langue (ex. /tiersitter-werden/
@@ -247,53 +247,50 @@ export default function SignupPage() {
     }
   }
 
-  const roles: { code: AuthRole; label: string; color: "owner"|"sitter"|"walker"; emoji: string }[] = [
-    { code: "owner",  label: t("signup_role_owner"),  color: "owner",  emoji: "🐾" },
-    { code: "sitter", label: t("signup_role_sitter"), color: "sitter", emoji: "🏠" },
-    { code: "walker", label: t("signup_role_walker"), color: "walker", emoji: "🚶" },
+  const roles: { code: AuthRole; label: string; color: "owner"|"sitter"|"walker" }[] = [
+    { code: "owner",  label: t("signup_role_owner"),  color: "owner" },
+    { code: "sitter", label: t("signup_role_sitter"), color: "sitter" },
+    { code: "walker", label: t("signup_role_walker"), color: "walker" },
   ];
 
   return (
     <div className="mx-auto max-w-md px-4 pb-12 pt-6 md:pb-20 md:pt-12">
-      <Mascotte size={104} className="mx-auto mb-2 h-[84px] w-[84px] md:h-[104px] md:w-[104px]" />
-      <h1 className="text-center font-display text-3xl font-extrabold tracking-tight md:text-4xl">
-        {t("signup_title")}
-      </h1>
-      <p className="mt-3 text-center text-sm text-ink-muted">{t("signup_sub")}</p>
+      <Hero667 eyebrow="HoPetSit" title={t("signup_title")} sub={t("signup_sub")} rex="happy" />
 
       <form
         ref={topRef}
         onSubmit={onSubmit}
         noValidate={step !== "form"}
-        className="mt-10 scroll-mt-24 space-y-4 rounded-3xl border border-line bg-white p-5 shadow-card sm:p-7"
+        className="mt-4 scroll-mt-24 space-y-4 rounded-3xl bg-white p-5 sm:p-7"
       >
         {EMAIL_FIRST_1711 && (
-          <p className="text-center text-xs font-semibold uppercase tracking-wide text-ink-muted" data-testid="signup-step-1711" data-step={step}>
-            {e1("step", { n: step === "email" ? 1 : step === "code" ? 2 : 3 })}
-          </p>
+          <div data-testid="signup-step-1711" data-step={step}>
+            <p className="k667-eyebrow">{e1("step", { n: step === "email" ? 1 : step === "code" ? 2 : 3 })}</p>
+            <div className="k667-steps" aria-hidden="true">{[1, 2, 3].map((n) => <i key={n} data-on={n <= (step === "email" ? 1 : step === "code" ? 2 : 3) ? "" : undefined} />)}</div>
+          </div>
         )}
 
         {/* ── Étape 2 : le code reçu par e-mail (aucun compte n'existe encore) ── */}
         {step === "code" && (
           <div data-testid="signup-code-1711">
-            <p className="text-[20px] font-extrabold leading-tight text-ink">✉ {e1("code_title")}</p>
+            <p className="font-display text-[20px] font-bold leading-tight text-ink">{e1("code_title")}</p>
             <p className="mt-2 break-words text-[15px] leading-snug text-ink">{e1("code_body", { email })}</p>
             <label className="mt-4 block text-xs font-semibold text-ink">{e1("code_label")}
               <input ref={codeRef} value={code} onChange={(ev) => { setCode(ev.target.value.replace(/\D/g, "").slice(0, 6)); setErr(""); }}
                 inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={6} placeholder="••••••"
-                className="mt-1 w-full rounded-xl border border-line-strong bg-white px-3 py-3 text-center text-[28px] font-extrabold tracking-[0.4em] text-ink focus:border-owner focus:outline-none" data-testid="signup-code-input" />
+                className="min-h-[50px] mt-1 w-full rounded-[18px] border border-line bg-bg-soft px-3 py-3 text-center text-[28px] font-extrabold tracking-[0.4em] text-ink" data-testid="signup-code-input" />
             </label>
             {err && <p className="mt-2 text-center text-sm font-semibold text-owner-dark" role="alert" data-testid="signup-code-err">{err}</p>}
             {!err && info && <p className="mt-2 text-center text-sm font-semibold" style={{ color: "#077A38" }} role="status">{info}</p>}
-            <button disabled={busy} className="mt-4 block w-full rounded-full bg-owner px-6 py-3.5 text-center text-base font-extrabold text-white shadow-cta hover:bg-owner-dark disabled:opacity-60" data-testid="signup-code-cta">
+            <button disabled={busy} className="k667-btn k-owner mt-4" data-testid="signup-code-cta">
               {busy ? e1("code_busy") : e1("code_cta")}
             </button>
             <button type="button" onClick={() => void sendCode(email, true)} disabled={busy || wait > 0}
-              className="mt-3 block w-full rounded-full border-2 border-owner px-6 py-3 text-center text-[15px] font-extrabold text-owner disabled:border-line-strong disabled:text-ink-muted" data-testid="signup-code-resend">
+              className="k667-btn k667-btn--soft k-owner mt-3" data-testid="signup-code-resend">
               {wait > 0 ? e1("resend_wait", { s: wait }) : e1("resend")}
             </button>
             <p className="mt-3 text-center text-[12px] leading-snug text-ink-muted">{e1("spam")}</p>
-            <button type="button" onClick={backToEmail} className="mt-2 block w-full text-center text-[12px] font-semibold text-ink underline underline-offset-4" data-testid="signup-code-back">
+            <button type="button" onClick={backToEmail} className="k667-link k-owner mx-auto mt-1 flex min-h-[44px] justify-center text-[14px]" data-testid="signup-code-back">
               {e1("back")}
             </button>
           </div>
@@ -303,28 +300,15 @@ export default function SignupPage() {
           <>
             {/* Google / Apple (100 % de comptes vérifiés) : seulement à l'étape 1, au-dessus de l'e-mail. */}
             {step === "email" && <SocialButtons defaultRole={role} city={city} next={nextPath} />}
-            {step === "form" && EMAIL_FIRST_1711 && <p className="text-center text-base font-extrabold text-ink">{e1("form_title")}</p>}
-            <div className="space-y-2">
+            {step === "form" && EMAIL_FIRST_1711 && <p className="font-display text-[19px] font-bold text-ink">{e1("form_title")}</p>}
+            {/* 667 — le rôle en trois cartes, à leur couleur, avec Rex (vue « roles » du pack). */}
+            <div className="space-y-2.5" role="radiogroup" aria-label={t("signup_title")}>
               {roles.map((r) => (
-                <label
-                  key={r.code}
-                  className={`flex cursor-pointer items-center gap-3 rounded-xl border ${step === "email" ? "px-3 py-2" : "p-3"} transition ${
-                    role === r.code
-                      ? `border-${r.color} bg-${r.color}-light`
-                      : "border-line bg-white hover:border-line-bold"
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="role"
-                    checked={role === r.code}
-                    onChange={() => setRole(r.code)}
-                    className="sr-only"
-                  />
-                  <span className={step === "email" ? "text-xl" : "text-2xl"}>{r.emoji}</span>
-                  <span className={`${step === "email" ? "text-sm " : ""}font-semibold ${role === r.code ? `text-${r.color}-dark` : "text-ink"}`}>
-                    {r.label}
-                  </span>
+                <label key={r.code} className={`k667-choice k-${r.color}`} data-on={role === r.code ? "" : undefined}>
+                  <input type="radio" name="role" checked={role === r.code} onChange={() => setRole(r.code)} className="sr-only" />
+                  <Rex667 pose={rexOf667(r.code)} size={58} eager />
+                  <span className="min-w-0 flex-1 font-display text-[16px] font-bold leading-snug" style={{ color: "var(--k-action)" }}>{r.label}</span>
+                  <span className="k667-radio" aria-hidden="true" />
                 </label>
               ))}
             </div>
@@ -353,7 +337,7 @@ export default function SignupPage() {
                 </Link>
               </div>
             )}
-            <button disabled={busy} className="mt-4 w-full rounded-full bg-owner py-3 text-sm font-semibold text-white shadow-cta hover:bg-owner-dark disabled:opacity-60" data-testid="signup-email-cta">
+            <button disabled={busy} className="k667-btn k-owner mt-4" data-testid="signup-email-cta">
               {busy ? e1("email_busy") : e1("email_cta")}
             </button>
           </div>
@@ -365,7 +349,7 @@ export default function SignupPage() {
             <Field label={t("signup_name")}     value={name}     onChange={setName}     required autoComplete="name" testId="signup-name" />
             {proof ? (
               <div data-testid="signup-email-locked">
-                <label className="block text-sm font-medium text-ink">{t("signup_email")}</label>
+                <label className="block text-[14px] font-bold text-ink">{t("signup_email")}</label>
                 <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-line-strong bg-bg-soft px-3.5 py-2.5 text-sm text-ink">
                   <span className="min-w-0 flex-1 break-all" data-testid="signup-email-shown">{email}</span>
                   <span className="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-extrabold text-white" style={{ background: "#077A38" }}>✓ {e1("confirmed")}</span>
@@ -404,24 +388,24 @@ export default function SignupPage() {
 
             <button
               disabled={busy}
-              className="w-full rounded-full bg-owner py-3 text-sm font-semibold text-white shadow-cta hover:bg-owner-dark disabled:opacity-60"
+              className="k667-btn k-owner"
               data-testid="signup-submit"
             >
               {busy ? t("common_loading") : t("signup_submit")}
             </button>
             {proof && (
-              <button type="button" onClick={backToEmail} className="block w-full text-center text-[12px] font-semibold text-ink underline underline-offset-4" data-testid="signup-form-back">
+              <button type="button" onClick={backToEmail} className="k667-link k-owner mx-auto flex min-h-[44px] justify-center text-[14px]" data-testid="signup-form-back">
                 {e1("back")}
               </button>
             )}
           </>
         )}
-        {step !== "code" && err && <p className="text-center text-sm text-owner-dark" role="alert" data-testid="signup-err">{err}</p>}
+        {step !== "code" && err && <p className="k667-alert" role="alert" data-testid="signup-err">{err}</p>}
       </form>
 
-      <p className="mt-6 text-center text-sm text-ink-muted">
+      <p className="mt-4 text-center text-[15px] text-ink-muted">
         {t("signup_have")}{" "}
-        <Link href="/login" className="font-semibold text-owner">
+        <Link href="/login" className="k667-link k-owner min-h-[44px]">
           {t("signup_login_link")}
         </Link>
       </p>
@@ -457,7 +441,7 @@ function Field({
   const inputType = isPwd ? (show ? "text" : "password") : type;
   return (
     <div>
-      <label className="block text-sm font-medium text-ink">{label}</label>
+      <label className="block text-[14px] font-bold text-ink">{label}</label>
       <div className="relative">
         <input
           type={inputType}
@@ -466,7 +450,7 @@ function Field({
           required={required}
           autoComplete={autoComplete}
           data-testid={testId}
-          className={`mt-1.5 w-full rounded-xl border border-line-strong bg-bg-soft px-3.5 py-2.5 text-sm text-ink focus:border-owner focus:outline-none ${isPwd ? "pr-11" : ""}`}
+          className={`mt-1.5 min-h-[50px] w-full rounded-[18px] border border-line bg-bg-soft px-4 text-[16px] text-ink ${isPwd ? "pr-11" : ""}`}
         />
         {isPwd && (
           <button

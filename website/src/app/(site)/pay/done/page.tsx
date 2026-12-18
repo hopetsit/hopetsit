@@ -34,7 +34,10 @@ import { g1011 } from "@/lib/i18n/langues1011";
 // réservation pour le Purchase du pixel Meta (jamais envoyés à notre serveur).
 import { trackSiteEvent } from "@/components/SiteAnalytics";
 import { p0412 } from "@/lib/i18n/pay0412";
-import { payPageHref0412 } from "@/lib/pay0412";
+import { payPageHref0412, payDoneHref667, payWaitHref667 } from "@/lib/pay0412";
+import { pickCurrency667 } from "@/lib/fmt667";
+import { Rex667 } from "@/components/Kit667";
+import { payIntentOf667, payRefusal667 } from "@/lib/payState667";
 
 type Status = "success" | "fail" | "cancel" | "unknown";
 type Purpose = "" | "subscription" | "boost" | "mapboost" | "pawspot" | "booking";
@@ -81,7 +84,7 @@ export default function PayDonePage() {
         label,
         ...(s === "success" && web && isBk && bk ? { eventId: bk } : {}),
         ...(s === "success" && web && isBk && Number.isFinite(amount) && amount > 0
-          ? { value: amount, currency: (url.searchParams.get("currency") || "EUR").toUpperCase() }
+          ? { value: amount, currency: pickCurrency667(url.searchParams.get("currency")) }
           : {}),
       });
     }
@@ -104,7 +107,7 @@ export default function PayDonePage() {
     );
     // Paiement d'une réservation : l'id du booking est relayé sous `booking`.
     setBookingId(url.searchParams.get("booking") || "");
-    setCurrency(url.searchParams.get("currency") || "EUR");
+    setCurrency(pickCurrency667(url.searchParams.get("currency")));
     const am = Number(url.searchParams.get("amount") || "");
     setAmountParam(Number.isFinite(am) && am > 0 ? am : null);
   }, []);
@@ -194,27 +197,29 @@ export default function PayDonePage() {
     try {
       const intent = await createBookingPaymentIntent(bookingId);
       if (!intent.clientSecret || !intent.paymentIntentId) throw new Error("no_intent");
-      const cur = String(intent.currency || currency || "EUR").toUpperCase();
+      const cur = pickCurrency667(intent.currency, currency);
       router.push(payPageHref0412({ intentId: intent.paymentIntentId, secret: intent.clientSecret, currency: cur, bookingId, amount: amountParam }));
     } catch (e) {
       // Session perdue, e-mail à vérifier, réservation libérée… : /bookings sait expliquer chaque cas et relancer « Payer ».
+      const refusal = payRefusal667(e);
       if (e instanceof ApiError && e.status === 401) router.push(`/login?redirect=${encodeURIComponent("/bookings?vue=demandes")}`);
+      // 667 — déjà débitée : cette page confirme ce paiement ; banque en cours : /pay attend, sans nouveau débit.
+      else if (refusal === "already") window.location.assign(payDoneHref667(bookingId, payIntentOf667(e)));
+      else if (refusal === "processing" || refusal === "unknown") router.push(payWaitHref667(bookingId));
       else router.push("/bookings?vue=demandes");
     }
   }
 
   return (
-    <div className="min-h-[60vh] flex flex-col items-center justify-center px-6 text-center">
-      <div className="mt-8 mb-6">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo.png" alt="HoPetSit" width={64} height={64} className="rounded-2xl" />
-      </div>
+    <div className="mx-auto flex min-h-[60vh] max-w-lg flex-col items-center justify-center px-4 pb-16 pt-6 text-center">
+      <div className="flex w-full flex-col items-center rounded-[28px] bg-white px-5 pb-7 pt-5 md:px-8" data-paydone-667={status || ""}>
+      <Rex667 pose={isOk ? "happy" : "heart"} size={148} eager className="mb-3" />
 
       {isOk ? (
         <>
           {confirming ? (
             <>
-              <p className="text-lg font-semibold text-ink">{g("paydone_activating")}</p>
+              <h1 className="font-display text-[22px] font-bold leading-tight text-ink">{g("paydone_activating")}</h1>
               <p className="mt-2 text-sm text-ink-muted">
                 {g(purposeLabel ? `paydone_act_${purpose}` : "paydone_act_generic")}
               </p>
@@ -224,16 +229,16 @@ export default function PayDonePage() {
             </>
           ) : confirmError ? (
             <>
-              <p className="text-2xl font-display font-extrabold text-walker" data-paydone-finalizing="">{p0412(lang, "done_received")}</p>
+              <h1 className="font-display text-[24px] font-bold leading-tight text-[#08753B]" data-paydone-finalizing="">{p0412(lang, "done_received")}</h1>
               <p className="mt-3 max-w-md text-sm text-ink-muted">
                 {p0412(lang, isBooking ? "done_finalizing_booking" : "done_finalizing_shop")}
               </p>
             </>
           ) : (
             <>
-              <p className="text-2xl font-display font-extrabold text-walker">
+              <h1 className="font-display text-[24px] font-bold leading-tight text-[#08753B]">
                 {purposeLabel ? g(`paydone_ok_${purpose}`) : g("paydone_app_received")}
-              </p>
+              </h1>
               <p className="mt-2 text-sm text-ink-muted">
                 {/* 04/12 — réservation : plus « retourne à la boutique », mais ce qui se passe et où aller. */}
                 {isBooking
@@ -247,36 +252,36 @@ export default function PayDonePage() {
         </>
       ) : status === "cancel" ? (
         <>
-          <p className="text-xl font-semibold text-ink">{g("paydone_cancel_title")}</p>
+          <h1 className="font-display text-[22px] font-bold leading-tight text-ink">{g("paydone_cancel_title")}</h1>
           <p className="mt-2 text-sm text-ink-muted">
             {g("paydone_cancel_sub")}
           </p>
         </>
       ) : status === "fail" ? (
         <>
-          <p className="text-xl font-semibold text-owner-dark">{g("paydone_fail_title")}</p>
+          <h1 className="font-display text-[22px] font-bold leading-tight text-ink">{g("paydone_fail_title")}</h1>
           <p className="mt-2 text-sm text-ink-muted">
             {g("paydone_fail_sub")}
           </p>
         </>
       ) : (
         <>
-          <p className="text-lg font-semibold text-ink">{g("paydone_processing")}</p>
+          <h1 className="font-display text-[22px] font-bold leading-tight text-ink">{g("paydone_processing")}</h1>
         </>
       )}
 
       {intentId && (
-        <p className="mt-6 text-[11px] text-ink-soft">{g("paydone_reference")} {intentId}</p>
+        <p className="mt-5 break-all text-[13px] text-ink-muted">{g("paydone_reference")} {intentId}</p>
       )}
 
-      <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
+      <div className="mt-6 flex w-full flex-col gap-2.5">
         {canRetry && (
           <button
             type="button"
             onClick={() => void retryPay()}
             disabled={retrying}
             aria-busy={retrying}
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-owner px-6 py-2.5 text-sm font-semibold text-white shadow-cta hover:bg-owner-dark disabled:opacity-80"
+            className="k667-btn disabled:opacity-80"
             data-paydone-retry=""
           >
             {retrying && <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" aria-hidden />}
@@ -287,19 +292,20 @@ export default function PayDonePage() {
           <Link
             href={primaryHref}
             className={canRetry
-              ? "rounded-full border-[1.5px] border-owner bg-white px-6 py-2.5 text-sm font-semibold text-owner-dark"
-              : "rounded-full bg-owner px-6 py-2.5 text-sm font-semibold text-white shadow-cta hover:bg-owner-dark"}
+              ? "k667-btn k667-btn--soft"
+              : "k667-btn"}
           >
             {primaryLabel}
           </Link>
         )}
         <Link
           href={purposeLabel ? "/dashboard" : "/"}
-          className="rounded-full border border-line-strong px-6 py-2.5 text-sm font-semibold text-ink hover:border-line-bold"
+          className="k667-btn k667-btn--plain"
         >
           {purposeLabel ? g("paydone_dashboard") : g("paydone_back_app")}
         </Link>
       </div>
+    </div>
     </div>
   );
 }

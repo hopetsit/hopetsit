@@ -141,7 +141,7 @@ export const APP_663: Record<Lang, Record<string, string>> = {
     form663_place_chosen: "chosen place",
     form663_locating: "Finding your location…",
     form663_already_online: "Your request is already live.",
-    form663_net_uncertain: "The connection dropped. Your details are kept: tap \"Post\" again, we first check it isn't already live.",
+    form663_net_uncertain: "The connection dropped. Your details are kept: tap “Post” again, we first check it isn't already live.",
     form663_s_today: "Today",
     form663_s_tomorrow: "Tomorrow",
     form663_s_allday: "any time of day",

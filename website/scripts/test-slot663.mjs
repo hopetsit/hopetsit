@@ -135,9 +135,9 @@ eq(S.w663("fr", "pm663_too_far_body", { km: 312, max: 250 }), "Cette demande est
   strict(S.whenText663(due, "fr", { locale: "fr" }), `13 déc. à${NB}17${NB}h${NB}54`, "échéance : la locale donnée ne change rien en français");
   ok(!S.whenText663(due, "fr").includes(":"), "échéance française : plus de « 17:54 »");
   for (const l of LANGS.slice(1)) {
-    const loc = l === "en" ? "en-US" : l;
-    strict(S.whenText663(due, l, { locale: loc }), due.toLocaleString(loc, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }), `échéance en ${l} : format local d'avant`);
-    strict(S.whenText663(due, l, { weekday: true, locale: loc }), due.toLocaleString(loc, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }), `échéance + jour en ${l} : format local d'avant`);
+    const loc = l === "en" ? "en-US" : l; // 667 — « 5:54 PM », plus « 05:54 PM »
+    strict(S.whenText663(due, l, { locale: loc }), due.toLocaleString(loc, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }), `échéance en ${l} : format local d'avant`);
+    strict(S.whenText663(due, l, { weekday: true, locale: loc }), due.toLocaleString(loc, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }), `échéance + jour en ${l} : format local d'avant`);
   }
   strict(S.whenText663(new Date("pas une date"), "fr"), "", "date illisible → vide");
   // Créneau d'une réservation (lib/timeSlot.ts) : français aligné, autres langues inchangées.

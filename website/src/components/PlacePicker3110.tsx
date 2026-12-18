@@ -137,7 +137,7 @@ export function PlaceMapConfirm3110({ lang, pick, setPick, txt }: { lang: "fr" |
   if (!pick) return null;
   return (
     <div className="mt-2" data-place-map-3110="">
-      <div className="h-[200px] overflow-hidden rounded-xl" style={{ boxShadow: "inset 0 0 0 1.5px #FFDBC5" }}>
+      <div className="h-[200px] overflow-hidden rounded-xl" style={{ boxShadow: "0 8px 24px -16px rgba(124,34,4,.28)" }}>
         <MiniMap lat={pick.lat} lng={pick.lng} onMove={(lat, lng) => setPick({ ...pick, lat, lng })} />
       </div>
       <p className="mt-1 flex items-start justify-between gap-2 text-[11px] leading-snug" style={{ color: "#6A3825" }}>

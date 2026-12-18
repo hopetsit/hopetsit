@@ -151,7 +151,7 @@ export default function PetSittingPage() {
       </h2>
       <ul className="mt-6 space-y-4">
         {SERVICES.map((s) => (
-          <li key={s.t} className="flex gap-5 rounded-2xl border border-line bg-white p-6 shadow-card">
+          <li key={s.t} className="flex gap-5 rounded-3xl bg-white p-6 shadow-card">
             <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-owner-light text-lg font-extrabold text-owner-dark">
               {s.icon}
             </div>
@@ -214,7 +214,7 @@ export default function PetSittingPage() {
       </h2>
       <div className="mt-6 space-y-4">
         {FAQ.map((f) => (
-          <div key={f.q} className="rounded-2xl border border-line bg-white p-5 shadow-card">
+          <div key={f.q} className="rounded-3xl bg-white p-5 shadow-card">
             <h3 className="font-bold text-ink">{f.q}</h3>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">{f.a}</p>
           </div>

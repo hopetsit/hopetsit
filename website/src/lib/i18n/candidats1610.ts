@@ -13,7 +13,7 @@ export const CANDIDATS1610: Record<Lang, Record<string, string>> = {
     "c1610_choose_msg": "En choisissant {name}, les autres candidats pour cette publication seront automatiquement informés que la mission a été attribuée.",
     "c1610_reject": "Refuser",
     "c1610_reject_title": "Refuser cette candidature ?",
-    "c1610_reject_msg": "Voulez-vous vraiment refuser la candidature de {name} ?",
+    "c1610_reject_msg": "Tu veux vraiment refuser la candidature de {name} ?",
     "c1610_no_reviews": "Pas encore d'avis",
     "c1610_empty": "Aucune candidature en attente.",
     "c1610_provider": "Prestataire",

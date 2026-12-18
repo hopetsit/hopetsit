@@ -669,7 +669,7 @@ export default function OwnerCityPage({
       {/* ——— sous la ligne de flottaison ——— */}
       {!paris && <p className="mt-10 text-base leading-relaxed text-ink-muted md:text-lg">{copy.intro(city)}</p>}
 
-      <div className="mt-8 rounded-2xl border border-[#FFD6BD] bg-[#FFF1E5] p-6">
+      <div className="mt-8 rounded-[20px] bg-tint-soft p-6">
         <p className="text-sm leading-relaxed text-ink">{city.local}</p>
       </div>
 
@@ -690,7 +690,7 @@ export default function OwnerCityPage({
       <h2 className="mt-14 font-display text-2xl font-extrabold text-ink">{copy.servicesTitle}</h2>
       <div className="mt-6 grid gap-4 md:grid-cols-3">
         {copy.services.map((s) => (
-          <div key={s.t} className="rounded-2xl border border-line bg-white p-5 shadow-card">
+          <div key={s.t} className="rounded-3xl bg-white p-5 shadow-card">
             <div className="text-2xl">{s.icon}</div>
             <h3 className="mt-2 text-base font-bold text-ink">{s.t}</h3>
             <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">{s.p}</p>
@@ -701,7 +701,7 @@ export default function OwnerCityPage({
       <h2 className="mt-14 font-display text-2xl font-extrabold text-ink">{copy.whyTitle}</h2>
       <ul className="mt-6 grid gap-4 md:grid-cols-2">
         {copy.why.map((w) => (
-          <li key={w.t} className="flex gap-4 rounded-2xl border border-line bg-white p-5 shadow-card">
+          <li key={w.t} className="flex gap-4 rounded-3xl bg-white p-5 shadow-card">
             <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-owner-light text-lg font-extrabold text-owner-dark">{w.icon}</div>
             <div>
               <h3 className="text-base font-bold text-ink">{w.t}</h3>
@@ -728,7 +728,7 @@ export default function OwnerCityPage({
       <h2 className="mt-14 font-display text-2xl font-extrabold text-ink">{copy.faqTitle}</h2>
       <div className="mt-6 space-y-4">
         {faq.map((f) => (
-          <div key={f.q} className="rounded-2xl border border-line bg-white p-5 shadow-card">
+          <div key={f.q} className="rounded-3xl bg-white p-5 shadow-card">
             <h3 className="font-bold text-ink">{f.q}</h3>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">{f.a}</p>
           </div>

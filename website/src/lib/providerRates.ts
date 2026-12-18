@@ -1,8 +1,9 @@
 // 25/09/2026 (PawMap 584, point 8) — TARIFS d'un prestataire dans SA devise,
 // forme pure (même règle que l'app, frontend/lib/views/map/pawmap_rates.dart) :
-//   · gardien  : heure / jour / semaine / mois + animal en plus ;
+//   · gardien  : heure / jour / semaine / mois / visite (667 : facturée à ce tarif, donc montrée) + animal en plus ;
 //   · promeneur : 30 min / 1 h / 2 h.
 // Une ligne vide (absente, 0 ou négative) n'existe pas : jamais « 0 € ».
+import { money667, pickCurrency667 } from "@/lib/fmt667";
 
 export type ProviderRateSource = {
   currency?: string | null;
@@ -11,6 +12,9 @@ export type ProviderRateSource = {
   weeklyRate?: number | null;
   monthlyRate?: number | null;
   extraPetRate?: number | null;
+  /** 620 — tarif d'UNE visite à domicile et sa durée (30 par défaut, ou 60 min). */
+  visitRate?: number | null;
+  visitDurationMinutes?: number | null;
   walkRates?: { durationMinutes?: number; basePrice?: number; currency?: string; enabled?: boolean }[] | null;
 };
 
@@ -23,7 +27,7 @@ const pos = (v: unknown): number | null => {
 
 export function providerCurrency(src: ProviderRateSource): string {
   const w = (src.walkRates || []).find((r) => r?.currency);
-  return String(src.currency || w?.currency || "EUR").toUpperCase();
+  return pickCurrency667(src.currency, w?.currency);
 }
 
 export function providerRateLines(role: "sitter" | "walker", src: ProviderRateSource): RateLine[] {
@@ -36,6 +40,9 @@ export function providerRateLines(role: "sitter" | "walker", src: ProviderRateSo
     if (w30) out.push({ key: "30", labelKey: "prov_rate_30", value: w30 });
     if (w60) out.push({ key: "60", labelKey: "prov_rate_60", value: w60 });
     if (w120) out.push({ key: "120", labelKey: "prov_rate_120", value: w120 });
+    // 667 — facturé chez le promeneur aussi (une fois par réservation) : montré comme chez le gardien, et comme dans l'app.
+    const x = pos(src.extraPetRate);
+    if (x && out.length) out.push({ key: "extra", labelKey: "prov_rate_extra_pet", value: x });
     return out;
   }
   const h = pos(src.hourlyRate), d = pos(src.dailyRate), wk = pos(src.weeklyRate), m = pos(src.monthlyRate), x = pos(src.extraPetRate);
@@ -43,6 +50,8 @@ export function providerRateLines(role: "sitter" | "walker", src: ProviderRateSo
   if (d) out.push({ key: "day", labelKey: "prov_rate_day", value: d });
   if (wk) out.push({ key: "week", labelKey: "prov_rate_week", value: wk });
   if (m) out.push({ key: "month", labelKey: "prov_rate_month", value: m });
+  const v = pos(src.visitRate);
+  if (v) out.push({ key: "visit", labelKey: Number(src.visitDurationMinutes) === 60 ? "prov_rate_visit_60" : "prov_rate_visit_30", value: v });
   if (x) out.push({ key: "extra", labelKey: "prov_rate_extra_pet", value: x });
   return out;
 }
@@ -51,7 +60,7 @@ export function providerRateLines(role: "sitter" | "walker", src: ProviderRateSo
 export function providerFrom(role: "sitter" | "walker", src: ProviderRateSource): { value: number; unitKey: string } | null {
   const lines = providerRateLines(role, src);
   const pick = (k: string) => lines.find((l) => l.key === k);
-  const order = role === "walker" ? [["30", "unit_30"], ["60", "unit_60"], ["120", "unit_120"]] : [["day", "unit_day"], ["hour", "unit_hour"], ["week", "unit_week"], ["month", "unit_month"]];
+  const order = role === "walker" ? [["30", "unit_30"], ["60", "unit_60"], ["120", "unit_120"]] : [["day", "unit_day"], ["hour", "unit_hour"], ["week", "unit_week"], ["month", "unit_month"], ["visit", "unit_visit"]];
   for (const [k, u] of order) {
     const l = pick(k);
     if (l) return { value: l.value, unitKey: u };
@@ -61,11 +70,7 @@ export function providerFrom(role: "sitter" | "walker", src: ProviderRateSource)
 
 /** Montant dans la devise du prestataire, format compact (pas de ,00 inutile). */
 export function formatMoney(value: number, currency: string, lang: string): string {
-  try {
-    return new Intl.NumberFormat(lang, { style: "currency", currency, maximumFractionDigits: Number.isInteger(value) ? 0 : 2 }).format(value);
-  } catch {
-    return `${value} ${currency}`;
-  }
+  return money667(value, currency, lang, { kind: "rate" });
 }
 
 /** 05/12/2026 (LEO, audit premium #12) — le propriétaire voit partout le prix QU'IL PAIE : tarif du prestataire

@@ -27,6 +27,7 @@ import {
   ProviderLocation,
 } from "@/lib/api";
 import { useSocket } from "@/lib/useSocket";
+import { srvDay667 } from "@/lib/fmt667";
 
 // Leaflet n'aime pas le SSR → composant chargé côté navigateur seulement.
 function MapLoading() {
@@ -145,7 +146,7 @@ export default function WalkPage() {
   const statusStyle = STATUS_STYLE[booking.status] || { bg: "#FFEBDE", ink: "#A82E06" };
   let dateLabel = "";
   if (booking.serviceDate) {
-    try { dateLabel = new Date(booking.serviceDate).toLocaleDateString(lang, { day: "numeric", month: "short", year: "numeric" }); } catch { dateLabel = ""; }
+    dateLabel = srvDay667(booking.serviceDate, lang, { day: booking.serviceDay });
   }
 
   return (

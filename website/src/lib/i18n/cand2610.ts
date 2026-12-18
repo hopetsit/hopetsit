@@ -55,7 +55,7 @@ export const CAND2610: Record<Lang, D> = {
     fast_title: "Book {name}?",
     fast_sub: "One tap: {name} is booked and you go to secure card payment. The other applications stay open until you have paid.",
     fast_cta: "Choose {name} and pay",
-    g_cancel: "Get to know them first; if it's not a match, free cancellation up to 72 h before, full refund",
+    g_cancel: "Get to know them first; if it's not a match, free cancellation up to 72 hours before, full refund",
     g_escrow: "Your money is only released once the service is done",
     g_holiday: "Sitters are in high demand over the holidays: book yours now, risk-free.",
     chat_title: "{name} applied to your request",

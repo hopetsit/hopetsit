@@ -3,6 +3,8 @@ import Link from "@/components/SiteLink";
 import { notFound } from "next/navigation";
 // 1011 (ZOE) — libellés visibles en 9 langues (la page reste un composant serveur).
 import Tx1011, { TxTitle1011 } from "@/components/Tx1011";
+import { AppIcon } from "@/components/AppIcon";
+import { spotPinHtml } from "@/lib/pawmapLegend";
 
 // v532 — PAGE DE PARTAGE D'UN PAWSPOT (auto-promotion).
 //
@@ -134,7 +136,6 @@ export default async function SpotPage({
   const spot = await getSpot(id);
   if (!spot) notFound();
 
-  const emoji = TYPE_EMOJI[spot.type] ?? "🐾";
   // 1011 — clé du même libellé dans la table en 9 langues (le français ne change pas).
   const labelKey = TYPE_LABEL[spot.type] ? `spot_t_${spot.type}` : "spot_t_default";
   const maps =
@@ -143,8 +144,8 @@ export default async function SpotPage({
       : null;
 
   return (
-    <main className="mx-auto max-w-2xl px-4 py-10">
-      <div className="overflow-hidden rounded-3xl border border-line bg-white shadow-sm">
+    <div className="mx-auto max-w-2xl px-4 py-6 md:py-10">
+      <div className="overflow-hidden rounded-[28px] bg-white">
         {spot.photoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -153,23 +154,20 @@ export default async function SpotPage({
             className="h-64 w-full object-cover"
           />
         ) : (
-          <div className="flex h-40 w-full items-center justify-center bg-owner-light text-6xl">
-            {emoji}
-          </div>
+          <div className="flex h-40 w-full items-center justify-center" style={{ background: "#FFEBB5" }} aria-hidden="true" dangerouslySetInnerHTML={{ __html: spotPinHtml(spot.type, false, { size: 84 }) }} />
         )}
 
         <div className="p-6">
-          <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-amber-50 px-3 py-1 text-sm font-semibold text-amber-700">
-            <span>{emoji}</span>
+          <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-[#FFEBB5] px-3 py-1 text-sm font-bold text-[#5E3A00]">
             <span><Tx1011 k={labelKey} /></span>
-            {spot.communityValidated && <TxTitle1011 k="spot_validated">🐾</TxTitle1011>}
+            {spot.communityValidated && <TxTitle1011 k="spot_validated"><AppIcon name="shield-check" size={16} color="#7A4A00" /></TxTitle1011>}
           </div>
 
           <h1 className="font-display text-2xl font-extrabold text-ink">
             {spot.name}
           </h1>
           {spot.city && (
-            <p className="mt-1 text-sm text-ink-muted">📍 {spot.city}</p>
+            <p className="mt-1 text-sm text-ink-muted">{spot.city}</p>
           )}
 
           {spot.description && (
@@ -179,15 +177,15 @@ export default async function SpotPage({
           )}
 
           <div className="mt-4 flex flex-wrap gap-4 text-sm text-ink-muted">
-            <span><Tx1011 k="spot_likes" vars={{ n: spot.likesCount }} /></span>
-            <span><Tx1011 k="spot_validations" vars={{ n: spot.validationsCount }} /></span>
+            <span><Tx1011 k="spot_likes" vars={{ n: spot.likesCount ?? 0 }} /></span>
+            <span><Tx1011 k="spot_validations" vars={{ n: spot.validationsCount ?? 0 }} /></span>
             {spot.creatorName && <span><Tx1011 k="spot_added_by" vars={{ name: spot.creatorName }} /></span>}
           </div>
 
           <div className="mt-7 flex flex-col gap-3 sm:flex-row">
             <Link
               href="/download"
-              className="flex-1 rounded-2xl bg-owner px-5 py-3 text-center font-semibold text-white"
+              className="k667-btn flex-1"
             >
               <Tx1011 k="spot_open_app" />
             </Link>
@@ -196,7 +194,7 @@ export default async function SpotPage({
                 href={maps}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex-1 rounded-2xl border border-line-strong px-5 py-3 text-center font-semibold text-ink"
+                className="k667-btn k667-btn--soft flex-1"
               >
                 <Tx1011 k="common_directions" />
               </a>
@@ -211,6 +209,6 @@ export default async function SpotPage({
           </p>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

@@ -92,7 +92,7 @@ export function CityFirstScreen3110({ city }: { city: RecruitCity }) {
         href={`${RECRUIT_PATH_PREFIX[city.lang]}/${city.slug}`}
         id="hero-publier"
         className="mt-3 block w-full rounded-full px-6 py-4 text-center text-lg font-extrabold text-white shadow-card"
-        style={{ background: "linear-gradient(135deg,#2B6AFD,#215DEB)" }}
+        style={{ background: "#204FC4" }}
         onClick={() => trackSiteEvent("cta_click", { label: "ville_devenir_gardien" })}
       >
         {t.few_cta}

@@ -14,8 +14,11 @@ import { d620 } from "@/lib/i18n/dates620";
 import { dateModeOf620 } from "@/lib/services620";
 import { hourSlot663, slotNoBreak663, w663 } from "@/lib/slot663";
 import { tooFarProvider663 } from "@/lib/i18n/site663";
+import { money667, pickCurrency667, srvDay667, units667 } from "@/lib/fmt667";
+import { whileBusy667 } from "@/lib/payState667";
+import { pay667 } from "@/lib/i18n/pay667";
 
-const GRAD = { sitter: "linear-gradient(135deg,#2B6AFD,#215DEB)", walker: "linear-gradient(135deg,#0A9A45,#078A3C)" } as const;
+const GRAD = { sitter: "#204FC4", walker: "#08753B" } as const;
 const DARK = { sitter: "#1B50CC", walker: "#077A38" } as const;
 type St = "idle" | "busy" | "sent" | "sent_rate" | "already" | "accepted" | "rejected" | "error" | "noprice";
 // 2511b — page des tarifs du site (grille « Mes tarifs » du tableau de bord).
@@ -60,8 +63,8 @@ export function OwnerRequestsCard({ ownerId, from, onLoaded, postId }: { ownerId
   if (!role || !posts || posts.length === 0) return null;
 
   const svc = (s: string) => (s === "home_visit" ? d620(lang, "svc_home_visit") : t(s === "dog_walking" ? "posts_svc_dog_walking" : s === "day_care" ? "posts_svc_day_care" : "posts_svc_house_sitting"));
-  const day = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString(lang, { day: "numeric", month: "short" }) : "");
-  const money = (v: number, c?: string) => { try { return new Intl.NumberFormat(lang, { style: "currency", currency: c || "EUR", maximumFractionDigits: 0 }).format(v); } catch { return `${v} ${c || "€"}`; } };
+  const day = (iso?: string | null) => srvDay667(iso, lang, { year: false });
+  const money = (v: number, c?: string) => money667(v, pickCurrency667(c), lang, { kind: "rate" }); // 667 — plus d'arrondi à l'unité (« 12,50 € » s'affichait « 13 € »)
 
   async function offer(p: OwnerActiveRequest) {
     const u = getStoredUser();
@@ -75,7 +78,7 @@ export function OwnerRequestsCard({ ownerId, from, onLoaded, postId }: { ownerId
     const fixed661 = p.ownerPriceFixed === true && dateModeOf620(p) !== "tbd";
     if (base <= 0 && !fixed661 && !(role === "sitter" && isDaySitting(p))) { setSt((m) => ({ ...m, [p.id]: "noprice" })); return; }
     try {
-      const r = await proposeMyServices(p, role, Math.max(0, base));
+      const r = await whileBusy667(() => proposeMyServices(p, role, Math.max(0, base)));
       setSt((m) => ({ ...m, [p.id]: r }));
     } catch (e) {
       const msg = e instanceof Error ? e.message.toLowerCase() : "";
@@ -83,10 +86,10 @@ export function OwnerRequestsCard({ ownerId, from, onLoaded, postId }: { ownerId
       // 663 (essai de Daniel du 12/12 : « Erreur » trois fois de suite sur une demande à 150 km) — refus « trop
       // loin » (403 TOO_FAR) : la distance et la limite que le serveur vient de donner, mêmes mots que l'app.
       const det = e instanceof ApiError && e.details && typeof e.details === "object" ? (e.details as Record<string, unknown>) : {};
-      const far = det.code === "TOO_FAR" ? tooFarProvider663(lang, det, w663) : "";
-      const told = far || (e instanceof ApiError && e.status === 400 && e.message && !/^request failed/i.test(e.message) ? e.message : "");
+      const far = det.code === "TOO_FAR" ? units667(tooFarProvider663(lang, det, w663), lang) : "";
+      const told = far || (det.code === "ACTION_BUSY" ? pay667(lang, "busy") : "") || (e instanceof ApiError && (e.status === 400 || det.code === "CURRENCY_MISMATCH") && e.message && !/^request failed/i.test(e.message) ? e.message : "");
       setWhy((m) => ({ ...m, [p.id]: told }));
-      setSt((m) => ({ ...m, [p.id]: msg.includes("already") || msg.includes("duplicate") ? "already" : "error" }));
+      setSt((m) => ({ ...m, [p.id]: det.code !== "ACTION_BUSY" && (msg.includes("already") || msg.includes("duplicate")) ? "already" : "error" }));
     }
   }
 

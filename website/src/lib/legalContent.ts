@@ -192,7 +192,7 @@ const placeholder = (sections: LegalSection[]): LegalDoc => ({
 
 export const TERMS: LegalDocByLang = {
   en: {
-    lastUpdated: "November 11, 2026",
+    lastUpdated: "December 18, 2026",
     sections: [
     { type: "p", html: `These Terms of Service (the "Terms") govern your use of the HoPetSit marketplace (the "Service"), operated by CARDELLI HERMANOS LIMITED (trading as HoPetSit), a company incorporated in Hong Kong (the "Company", "we", "us").` },
     { type: "h2", html: `1. The Service` },
@@ -207,6 +207,8 @@ export const TERMS: LegalDocByLang = {
     { type: "p", html: `You are responsible for the activity on your account and for keeping your credentials confidential. Notify us at <a href="mailto:contact@hopetsit.com">contact@hopetsit.com</a> as soon as you suspect unauthorised access.` },
     { type: "h2", html: `4. Bookings &amp; payments` },
     { type: "p", html: `Owners pay via our regulated payment processor (Airwallex). <strong>The provider receives 100% of their rate.</strong> The owner pays that rate plus a <strong>20% HoPetSit commission</strong> (15% with the Top badge). Example: an €18 rate → €21.60 paid by the owner, €18 received by the provider. Funds are held in escrow during the service and HoPetSit does not access them; they are <strong>released to the provider's wallet when the owner confirms the service, or 48 hours after its scheduled end</strong>, and can then be withdrawn to the provider's IBAN. This period gives the owner time to open a dispute.` },
+    { type: "h2", html: `4a. Paying on HoPetSit` },
+    { type: "p", html: `When a pet owner and a sitter or walker meet through HoPetSit, the booking and payment are made on HoPetSit. Offering or accepting a payment outside HoPetSit for this connection is not allowed. A service paid for elsewhere does not give access to HoPetSit's handover code, tracking, history, reviews or help. In the event of a breach, HoPetSit may send a warning and then, if it happens again, suspend the account. The decision is made by a person, and you can challenge it by writing to <a href="mailto:contact@hopetsit.com">contact@hopetsit.com</a>.` },
     { type: "h2", html: `5. Cancellations &amp; refunds` },
     { type: "p", html: `Owners can self-cancel for free up to <strong>72 hours before the service starts</strong> — the booking is cancelled immediately and a 100% automatic refund is issued. Within the 72-hour window, cancellations require a mutual agreement with the provider or a formal dispute. Provider-initiated cancellations always result in a full owner refund. See the full <a href="/refund">Refund Policy</a> for the complete process, deadlines and dispute procedure.` },
     { type: "h2", html: `6. Conduct` },
@@ -244,7 +246,7 @@ export const TERMS: LegalDocByLang = {
   ],
   },
   fr: {
-    lastUpdated: "11 novembre 2026",
+    lastUpdated: "18 décembre 2026",
     sections: [
     { type: "p", html: `Les présentes conditions d'utilisation (les « Conditions ») régissent votre utilisation du marché HoPetSit (le « Service »), exploité par CARDELLI HERMANOS LIMITED (exerçant ses activités sous le nom de HoPetSit), une société constituée à Hong Kong (la « Société », « nous », « notre »).` },
     { type: "h2", html: `1. Le service` },
@@ -259,6 +261,8 @@ export const TERMS: LegalDocByLang = {
     { type: "p", html: `Vous êtes responsable de l’activité sur votre compte et de la confidentialité de vos informations d’identification. Informez-nous à <a href="mailto:contact@hopetsit.com">contact@hopetsit.com</a> dès que vous soupçonnez un accès non autorisé.` },
     { type: "h2", html: `4. Réservations et paiements` },
     { type: "p", html: `Les propriétaires paient via notre processeur de paiement réglementé (Airwallex). <strong>Le prestataire reçoit 100 % de son tarif.</strong> Le propriétaire paie ce tarif majoré de <strong>20 % de commission HoPetSit</strong> (15 % avec le badge Top). Exemple : tarif 18 € → 21,60 € payés par le propriétaire, 18 € reçus par le prestataire. Les fonds sont conservés sous séquestre pendant le service et HoPetSit n'y a pas accès ; ils sont <strong>libérés dans le portefeuille du prestataire à la confirmation du propriétaire, ou 48 heures après la fin prévue du service</strong>, puis retirés sur son IBAN. Ce délai laisse au propriétaire le temps d'ouvrir un litige.` },
+    { type: "h2", html: `4 bis. Payer sur HoPetSit` },
+    { type: "p", html: `Quand un propriétaire et un gardien ou un promeneur se rencontrent grâce à HoPetSit, la réservation et le paiement se font sur HoPetSit. Proposer ou accepter un paiement en dehors de HoPetSit pour cette mise en relation n'est pas autorisé. Une prestation payée ailleurs ne donne pas accès au code de remise, au suivi, à l'historique, aux avis ni à l'aide de HoPetSit. En cas de manquement, HoPetSit peut envoyer un avertissement puis, si cela se répète, suspendre le compte. La décision est prise par une personne, et tu peux la contester en écrivant à <a href="mailto:contact@hopetsit.com">contact@hopetsit.com</a>.` },
     { type: "h2", html: `5. Annulations et remboursements` },
     { type: "p", html: `Les propriétaires peuvent s'annuler eux-mêmes gratuitement jusqu'à <strong>72 heures avant le début du service</strong> — la réservation est annulée immédiatement et un remboursement automatique à 100 % est émis. Dans le délai de 72 heures, les annulations nécessitent un accord mutuel avec le prestataire ou une contestation formelle. Les annulations initiées par le fournisseur entraînent toujours un remboursement intégral du propriétaire. Consultez la politique de remboursement complète <a href="/refund"></a> pour connaître le processus complet, les délais et la procédure de litige.` },
     { type: "h2", html: `6. Conduite` },
@@ -296,7 +300,7 @@ export const TERMS: LegalDocByLang = {
   ],
   },
   es: {
-    lastUpdated: "11 de noviembre de 2026",
+    lastUpdated: "18 de diciembre de 2026",
     sections: [
     { type: "p", html: `Estos Términos de servicio (los "Términos") rigen su uso del mercado HoPetSit (el "Servicio"), operado por CARDELLI HERMANOS LIMITED (que opera como HoPetSit), una empresa constituida en Hong Kong (la "Compañía", "nosotros", "nos").` },
     { type: "h2", html: `1. El Servicio` },
@@ -311,6 +315,8 @@ export const TERMS: LegalDocByLang = {
     { type: "p", html: `Usted es responsable de la actividad de su cuenta y de mantener la confidencialidad de sus credenciales. Notifíquenos a <a href="mailto:contact@hopetsit.com">contact@hopetsit.com</a> tan pronto como sospeche de un acceso no autorizado.` },
     { type: "h2", html: `4. Reservas y pagos` },
     { type: "p", html: `Los propietarios pagan a través de nuestro procesador de pagos regulado (Airwallex). <strong>El proveedor recibe el 100 % de su tarifa.</strong> El propietario paga esa tarifa más una <strong>comisión HoPetSit del 20 %</strong> (15 % con la insignia Top). Ejemplo: tarifa de 18 € → 21,60 € pagados por el propietario, 18 € recibidos por el proveedor. Los fondos se mantienen en custodia durante el servicio y HoPetSit no accede a ellos; se <strong>liberan en el monedero del proveedor cuando el propietario confirma el servicio, o 48 horas después de su fin previsto</strong>, y luego pueden retirarse a su IBAN. Este plazo da al propietario tiempo para abrir una disputa.` },
+    { type: "h2", html: `4 bis. Pagar en HoPetSit` },
+    { type: "p", html: `Cuando un propietario y un cuidador o un paseador se conocen gracias a HoPetSit, la reserva y el pago se realizan en HoPetSit. No está permitido proponer o aceptar un pago fuera de HoPetSit por esta puesta en contacto. Un servicio pagado en otro lugar no da acceso al código de entrega, al seguimiento, al historial, a las reseñas ni a la ayuda de HoPetSit. En caso de incumplimiento, HoPetSit puede enviar una advertencia y, si se repite, suspender la cuenta. La decisión la toma una persona, y usted puede impugnarla escribiendo a <a href="mailto:contact@hopetsit.com">contact@hopetsit.com</a>.` },
     { type: "h2", html: `5. Cancelaciones y reembolsos` },
     { type: "p", html: `Los propietarios pueden cancelar su reserva de forma gratuita hasta <strong>72 horas antes de que comience el servicio</strong>: la reserva se cancela inmediatamente y se emite un reembolso 100% automático. Dentro del plazo de 72 horas, las cancelaciones requieren un acuerdo mutuo con el proveedor o una disputa formal. Las cancelaciones iniciadas por el proveedor siempre resultan en un reembolso completo al propietario. Consulte la Política de reembolso <a href="/refund"></a> completa para conocer el proceso completo, los plazos y el procedimiento de disputa.` },
     { type: "h2", html: `6. Conducta` },
@@ -348,7 +354,7 @@ export const TERMS: LegalDocByLang = {
   ],
   },
   de: {
-    lastUpdated: "11. November 2026",
+    lastUpdated: "18. Dezember 2026",
     sections: [
     { type: "p", html: `Diese Nutzungsbedingungen (die „Bedingungen“) regeln Ihre Nutzung des HoPetSit-Marktplatzes (der „Dienst“), der von CARDELLI HERMANOS LIMITED (firmierend als HoPetSit), einem in Hongkong eingetragenen Unternehmen (das „Unternehmen“, „wir“, „uns“), betrieben wird.` },
     { type: "h2", html: `1. Der Dienst` },
@@ -363,6 +369,8 @@ export const TERMS: LegalDocByLang = {
     { type: "p", html: `Sie sind für die Aktivitäten auf Ihrem Konto und für die Geheimhaltung Ihrer Zugangsdaten verantwortlich. Benachrichtigen Sie uns unter <a href="mailto:contact@hopetsit.com">contact@hopetsit.com</a>, sobald Sie den Verdacht eines unbefugten Zugriffs haben.` },
     { type: "h2", html: `4. Buchungen &amp; Zahlungen` },
     { type: "p", html: `Eigentümer zahlen über unseren regulierten Zahlungsabwickler (Airwallex). <strong>Der Anbieter erhält 100 % seines Tarifs.</strong> Der Eigentümer zahlt diesen Tarif zuzüglich einer <strong>HoPetSit-Provision von 20 %</strong> (15 % mit dem Top-Abzeichen). Beispiel: Tarif 18 € → 21,60 € vom Eigentümer gezahlt, 18 € vom Anbieter erhalten. Die Gelder werden während des Dienstes treuhänderisch verwahrt und HoPetSit hat keinen Zugriff darauf; sie werden <strong>in das Wallet des Anbieters freigegeben, sobald der Eigentümer den Dienst bestätigt, oder 48 Stunden nach dem geplanten Ende</strong>, und können dann auf seine IBAN abgehoben werden. Dieser Zeitraum gibt dem Eigentümer Zeit, einen Streitfall zu eröffnen.` },
+    { type: "h2", html: `4a. Bezahlen über HoPetSit` },
+    { type: "p", html: `Wenn sich ein Tierhalter und ein Tiersitter oder Gassigeher über HoPetSit kennenlernen, erfolgen Buchung und Zahlung über HoPetSit. Eine Zahlung außerhalb von HoPetSit für diese Vermittlung anzubieten oder anzunehmen, ist nicht erlaubt. Eine anderswo bezahlte Leistung gibt keinen Zugang zum Übergabecode, zur Verfolgung, zum Verlauf, zu den Bewertungen oder zur Hilfe von HoPetSit. Bei einem Verstoß kann HoPetSit eine Verwarnung senden und, wenn sich dies wiederholt, das Konto sperren. Die Entscheidung trifft ein Mensch, und Sie können sie anfechten, indem Sie an <a href="mailto:contact@hopetsit.com">contact@hopetsit.com</a> schreiben.` },
     { type: "h2", html: `5. Stornierungen &amp; Rückerstattungen` },
     { type: "p", html: `Eigentümer können bis zu <strong>72 Stunden vor Beginn des Dienstes kostenlos selbst stornieren. Die Buchung wird sofort storniert und eine 100-prozentige automatische Rückerstattung erfolgt. Innerhalb des 72-Stunden-Fensters erfordern Stornierungen eine gegenseitige Vereinbarung mit dem Anbieter oder eine formelle Streitigkeit. Vom Anbieter veranlasste Stornierungen führen immer zu einer vollständigen Rückerstattung des Mietpreises durch den Eigentümer. Den vollständigen Prozess, die Fristen und das Streitbeilegungsverfahren finden Sie in der vollständigen <a href="/refund">Rückerstattungsrichtlinie</a>.` },
     { type: "h2", html: `6. Verhalten` },
@@ -400,7 +408,7 @@ export const TERMS: LegalDocByLang = {
   ],
   },
   it: {
-    lastUpdated: "11 novembre 2026",
+    lastUpdated: "18 dicembre 2026",
     sections: [
     { type: "p", html: `I presenti Termini di servizio (i "Termini") regolano l'utilizzo del mercato HoPetSit (il "Servizio"), gestito da CARDELLI HERMANOS LIMITED (operante come HoPetSit), una società costituita a Hong Kong (la "Società", "noi", "ci").` },
     { type: "h2", html: `1. Il Servizio` },
@@ -415,6 +423,8 @@ export const TERMS: LegalDocByLang = {
     { type: "p", html: `Sei responsabile dell'attività del tuo account e della riservatezza delle tue credenziali. Avvisateci a <a href="mailto:contact@hopetsit.com">contact@hopetsit.com</a> non appena sospetti un accesso non autorizzato.` },
     { type: "h2", html: `4. Prenotazioni e pagamenti` },
     { type: "p", html: `I proprietari pagano tramite il nostro sistema di pagamento regolamentato (Airwallex). <strong>Il fornitore riceve il 100 % della sua tariffa.</strong> Il proprietario paga tale tariffa più una <strong>commissione HoPetSit del 20 %</strong> (15 % con il badge Top). Esempio: tariffa 18 € → 21,60 € pagati dal proprietario, 18 € ricevuti dal fornitore. I fondi sono tenuti in garanzia durante il servizio e HoPetSit non vi accede; vengono <strong>rilasciati nel portafoglio del fornitore quando il proprietario conferma il servizio, o 48 ore dopo la fine prevista</strong>, e possono poi essere prelevati sul suo IBAN. Questo periodo lascia al proprietario il tempo di aprire una controversia.` },
+    { type: "h2", html: `4 bis. Pagare su HoPetSit` },
+    { type: "p", html: `Quando un proprietario e un pet sitter o un dog walker si incontrano grazie a HoPetSit, la prenotazione e il pagamento avvengono su HoPetSit. Proporre o accettare un pagamento al di fuori di HoPetSit per questa messa in contatto non è consentito. Una prestazione pagata altrove non dà accesso al codice di consegna, al monitoraggio, alla cronologia, alle recensioni né all'assistenza di HoPetSit. In caso di violazione, HoPetSit può inviare un avvertimento e poi, se si ripete, sospendere l'account. La decisione viene presa da una persona, e Lei può contestarla scrivendo a <a href="mailto:contact@hopetsit.com">contact@hopetsit.com</a>.` },
     { type: "h2", html: `5. Cancellazioni e rimborsi` },
     { type: "p", html: `I proprietari possono annullare autonomamente la prenotazione gratuitamente fino a <strong>72 ore prima dell'inizio del servizio</strong>: la prenotazione viene annullata immediatamente e viene emesso un rimborso automatico al 100%. Entro la finestra di 72 ore, le cancellazioni richiedono un accordo reciproco con il fornitore o una controversia formale. Le cancellazioni avviate dal fornitore comportano sempre un rimborso completo al proprietario. Consulta la <a href="/refund">Politica di rimborso</a> per il processo completo, le scadenze e la procedura di controversia.` },
     { type: "h2", html: `6. Condotta` },
@@ -452,7 +462,7 @@ export const TERMS: LegalDocByLang = {
   ],
   },
   pt: {
-    lastUpdated: "11 de novembro de 2026",
+    lastUpdated: "18 de dezembro de 2026",
     sections: [
     { type: "p", html: `Estes Termos de Serviço (os "Termos") regem o uso do mercado HoPetSit (o "Serviço"), operado pela CARDELLI HERMANOS LIMITED (negociando como HoPetSit), uma empresa constituída em Hong Kong (a "Empresa", "nós", "nos").` },
     { type: "h2", html: `1. O serviço` },
@@ -467,6 +477,8 @@ export const TERMS: LegalDocByLang = {
     { type: "p", html: `Você é responsável pela atividade em sua conta e por manter a confidencialidade de suas credenciais. Notifique-nos em <a href="mailto:contact@hopetsit.com">contact@hopetsit.com</a> assim que suspeitar de acesso não autorizado.` },
     { type: "h2", html: `4. Reservas e pagamentos` },
     { type: "p", html: `Os proprietários pagam através do nosso processador de pagamentos regulamentado (Airwallex). <strong>O prestador recebe 100 % da sua tarifa.</strong> O proprietário paga essa tarifa acrescida de uma <strong>comissão HoPetSit de 20 %</strong> (15 % com o selo Top). Exemplo: tarifa de 18 € → 21,60 € pagos pelo proprietário, 18 € recebidos pelo prestador. Os fundos são mantidos em custódia durante o serviço e a HoPetSit não tem acesso a eles; são <strong>libertados na carteira do prestador quando o proprietário confirma o serviço, ou 48 horas após o fim previsto</strong>, e podem depois ser levantados para o seu IBAN. Este prazo dá ao proprietário tempo para abrir uma disputa.` },
+    { type: "h2", html: `4-A. Pagar na HoPetSit` },
+    { type: "p", html: `Quando um dono e um pet sitter ou um passeador se encontram graças à HoPetSit, a reserva e o pagamento são feitos na HoPetSit. Propor ou aceitar um pagamento fora da HoPetSit para este contacto não é permitido. Um serviço pago noutro lugar não dá acesso ao código de entrega, ao acompanhamento, ao histórico, às avaliações nem à ajuda da HoPetSit. Em caso de incumprimento, a HoPetSit pode enviar um aviso e depois, se voltar a acontecer, suspender a conta. A decisão é tomada por uma pessoa, e pode contestá-la escrevendo para <a href="mailto:contact@hopetsit.com">contact@hopetsit.com</a>.` },
     { type: "h2", html: `5. Cancelamentos e reembolsos` },
     { type: "p", html: `Os proprietários podem cancelar gratuitamente até <strong>72 horas antes do início do serviço</strong> — a reserva é cancelada imediatamente e um reembolso 100% automático é emitido. Dentro do período de 72 horas, os cancelamentos exigem um acordo mútuo com o fornecedor ou uma disputa formal. Os cancelamentos iniciados pelo provedor sempre resultam em um reembolso total ao proprietário. Consulte a Política de Reembolso <a href="/refund"> completa</a> para o processo completo, prazos e procedimento de disputa.` },
     { type: "h2", html: `6. Conduta` },
@@ -504,7 +516,7 @@ export const TERMS: LegalDocByLang = {
   ],
   },
   ko: {
-    lastUpdated: "2026년 11월 11일",
+    lastUpdated: "2026년 12월 18일",
     sections: [
     { type: "p", html: `본 서비스 이용약관(이하 "약관")은 홍콩에서 설립된 회사인 CARDELLI HERMANOS LIMITED(HoPetSit이라는 상호로 영업, 이하 "회사", "당사")가 운영하는 HoPetSit 마켓플레이스(이하 "서비스")의 이용에 적용됩니다.` },
     { type: "h2", html: `1. 서비스` },
@@ -519,6 +531,8 @@ export const TERMS: LegalDocByLang = {
     { type: "p", html: `귀하는 귀하의 계정에서 이루어지는 활동과 계정 정보의 기밀 유지에 대한 책임이 있습니다. 무단 접근이 의심되는 즉시 <a href="mailto:contact@hopetsit.com">contact@hopetsit.com</a>으로 알려 주십시오.` },
     { type: "h2", html: `4. 예약 및 결제` },
     { type: "p", html: `소유자는 규제 대상 결제 처리업체(Airwallex)를 통해 결제합니다. <strong>제공자는 자신의 요금 100%를 받습니다.</strong> 소유자는 이 요금에 <strong>HoPetSit 수수료 20%</strong>(Top 배지 보유 시 15%)를 더한 금액을 지불합니다. 예: 요금 18€ → 소유자 지불 21.60€, 제공자 수령 18€. 자금은 서비스 기간 동안 에스크로에 보관되며 HoPetSit은 이에 접근하지 않습니다. 자금은 <strong>소유자가 서비스를 확인한 시점 또는 예정된 종료 후 48시간이 지난 시점에 제공자의 지갑으로 해제</strong>되며, 이후 제공자의 IBAN으로 출금할 수 있습니다. 이 기간 동안 소유자는 분쟁을 제기할 수 있습니다.` },
+    { type: "h2", html: `4-1. HoPetSit에서 결제하기` },
+    { type: "p", html: `소유자와 펫시터 또는 도그워커가 HoPetSit을 통해 만나게 된 경우, 예약과 결제는 HoPetSit에서 이루어집니다. 이 연결에 대해 HoPetSit 외부에서 결제를 제안하거나 수락하는 것은 허용되지 않습니다. 다른 곳에서 결제된 서비스는 HoPetSit의 인계 코드, 추적, 이용 내역, 후기 및 도움을 이용할 수 없습니다. 위반 시 HoPetSit은 경고를 보낼 수 있으며, 위반이 반복되면 계정을 정지할 수 있습니다. 결정은 사람이 내리며, <a href="mailto:contact@hopetsit.com">contact@hopetsit.com</a>으로 글을 보내 이의를 제기할 수 있습니다.` },
     { type: "h2", html: `5. 취소 및 환불` },
     { type: "p", html: `소유자는 <strong>서비스 시작 72시간 전</strong>까지 무료로 직접 취소할 수 있으며, 이 경우 예약은 즉시 취소되고 100% 자동 환불이 이루어집니다. 72시간 이내에는 취소를 위해 제공자와의 상호 합의 또는 공식 분쟁 절차가 필요합니다. 제공자가 취소한 경우에는 언제나 소유자에게 전액 환불됩니다. 전체 절차, 기한 및 분쟁 절차는 <a href="/refund">환불 정책</a> 전문을 참조하십시오.` },
     { type: "h2", html: `6. 행동 규범` },
@@ -556,7 +570,7 @@ export const TERMS: LegalDocByLang = {
   ],
   },
   ja: {
-    lastUpdated: "2026年11月11日",
+    lastUpdated: "2026年12月18日",
     sections: [
     { type: "p", html: `本利用規約（以下「本規約」）は、香港で設立された会社であるCARDELLI HERMANOS LIMITED（HoPetSitとして事業を行う。以下「当社」）が運営するHoPetSitマーケットプレイス（以下「本サービス」）のご利用に適用されます。` },
     { type: "h2", html: `1. 本サービス` },
@@ -571,6 +585,8 @@ export const TERMS: LegalDocByLang = {
     { type: "p", html: `お客様は、ご自身のアカウント上での活動および認証情報の機密保持について責任を負います。不正アクセスの疑いが生じた場合は、直ちに<a href="mailto:contact@hopetsit.com">contact@hopetsit.com</a>までご連絡ください。` },
     { type: "h2", html: `4. 予約と支払い` },
     { type: "p", html: `飼い主は、規制を受けた決済処理業者（Airwallex）を通じてお支払いいただきます。<strong>提供者は自身の料金の100%を受け取ります。</strong>飼い主はその料金に<strong>HoPetSit手数料20%</strong>（Topバッジ保有者は15%）を加えた金額をお支払いいただきます。例：料金18€ → 飼い主の支払い21.60€、提供者の受取18€。資金はサービス期間中エスクローに保管され、HoPetSitがこれにアクセスすることはありません。資金は<strong>飼い主がサービスを確認した時点、または予定終了の48時間後に提供者のウォレットへ解放</strong>され、その後、提供者のIBANへ出金できます。この期間中、飼い主は異議を申し立てることができます。` },
+    { type: "h2", html: `4の2. HoPetSitでのお支払い` },
+    { type: "p", html: `飼い主とペットシッターまたはドッグウォーカーがHoPetSitを通じて出会った場合、予約と支払いはHoPetSit上で行われます。このマッチングについて、HoPetSitの外での支払いを提案または受け入れることは認められていません。他の場所で支払われたサービスでは、HoPetSitの引き渡しコード、追跡、履歴、レビュー、サポートを利用できません。違反があった場合、HoPetSitは警告を送ることがあり、繰り返される場合はアカウントを停止することがあります。決定は人が行い、<a href="mailto:contact@hopetsit.com">contact@hopetsit.com</a>宛てに連絡することで異議を申し立てることができます。` },
     { type: "h2", html: `5. キャンセルと返金` },
     { type: "p", html: `飼い主は<strong>サービス開始の72時間前</strong>まで無料でご自身によるキャンセルが可能で、この場合、予約は直ちにキャンセルされ、100%の自動返金が行われます。72時間を切ってからのキャンセルには、提供者との相互合意または正式な異議申立てが必要です。提供者によるキャンセルの場合は、常に飼い主へ全額返金されます。手続きの全体、期限および紛争処理手順については、<a href="/refund">返金ポリシー</a>の全文をご覧ください。` },
     { type: "h2", html: `6. 行動規範` },
@@ -611,7 +627,7 @@ export const TERMS: LegalDocByLang = {
   // juridique ne se traduit pas automatiquement ; à faire relire par un
   // traducteur juridique avant une version polonaise).
   pl: {
-    lastUpdated: "November 11, 2026",
+    lastUpdated: "December 18, 2026",
     sections: [
     { type: "p", html: `These Terms of Service (the "Terms") govern your use of the HoPetSit marketplace (the "Service"), operated by CARDELLI HERMANOS LIMITED (trading as HoPetSit), a company incorporated in Hong Kong (the "Company", "we", "us").` },
     { type: "h2", html: `1. The Service` },
@@ -626,6 +642,8 @@ export const TERMS: LegalDocByLang = {
     { type: "p", html: `You are responsible for the activity on your account and for keeping your credentials confidential. Notify us at <a href="mailto:contact@hopetsit.com">contact@hopetsit.com</a> as soon as you suspect unauthorised access.` },
     { type: "h2", html: `4. Bookings &amp; payments` },
     { type: "p", html: `Owners pay via our regulated payment processor (Airwallex). <strong>The provider receives 100% of their rate.</strong> The owner pays that rate plus a <strong>20% HoPetSit commission</strong> (15% with the Top badge). Example: an €18 rate → €21.60 paid by the owner, €18 received by the provider. Funds are held in escrow during the service and HoPetSit does not access them; they are <strong>released to the provider's wallet when the owner confirms the service, or 48 hours after its scheduled end</strong>, and can then be withdrawn to the provider's IBAN. This period gives the owner time to open a dispute.` },
+    { type: "h2", html: `4a. Paying on HoPetSit` },
+    { type: "p", html: `When a pet owner and a sitter or walker meet through HoPetSit, the booking and payment are made on HoPetSit. Offering or accepting a payment outside HoPetSit for this connection is not allowed. A service paid for elsewhere does not give access to HoPetSit's handover code, tracking, history, reviews or help. In the event of a breach, HoPetSit may send a warning and then, if it happens again, suspend the account. The decision is made by a person, and you can challenge it by writing to <a href="mailto:contact@hopetsit.com">contact@hopetsit.com</a>.` },
     { type: "h2", html: `5. Cancellations &amp; refunds` },
     { type: "p", html: `Owners can self-cancel for free up to <strong>72 hours before the service starts</strong> — the booking is cancelled immediately and a 100% automatic refund is issued. Within the 72-hour window, cancellations require a mutual agreement with the provider or a formal dispute. Provider-initiated cancellations always result in a full owner refund. See the full <a href="/refund">Refund Policy</a> for the complete process, deadlines and dispute procedure.` },
     { type: "h2", html: `6. Conduct` },

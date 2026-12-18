@@ -49,7 +49,7 @@ export const DEMANDE_0811: Record<Lang, D> = {
   en: {
     title: "Find a pet sitter in {city}",
     lead: "Sitters near you reply with their price. Post your request in 1 minute, no password.",
-    note: "Free · you choose and pay later, free cancellation up to 72 h before",
+    note: "Free · you choose and pay later, free cancellation up to 72 hours before",
     code_title: "Last step: the code you got by email",
     code_body: "We just sent a 6-digit code to {email}. Type it here: your request goes live right away and sitters are notified.",
     code_body_existing: "Your request was already live. Type the code sent to {email} to open it.",

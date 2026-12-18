@@ -11,6 +11,8 @@ import { useEffect, useRef, useState } from "react";
 import { useT } from "@/lib/i18n/LanguageProvider";
 // 1011 (ZOE, ordre de Daniel « les pages ne sont pas à jour dans les autres langues ») — textes en 9 langues.
 import { g1011 } from "@/lib/i18n/langues1011";
+import { errText667 } from "@/lib/err667";
+import { imperial667, petField667, petLabel667, petStore667 } from "@/lib/fmt667";
 import { k1011 } from "@/lib/i18n/conclure1011";
 import { breedSuggestions639 } from "@/lib/breeds639";
 import { SelectMenu } from "@/components/SelectMenu";
@@ -25,6 +27,7 @@ import {
   updatePet,
   uploadPetAvatar,
 } from "@/lib/api";
+import { Skeleton667 } from "@/components/Kit667";
 
 type EditMode =
   | { mode: "closed" }
@@ -100,9 +103,7 @@ export default function PetsPage() {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-24 text-center text-ink-muted">
-        {t("common_loading")}
-      </div>
+      <div className="mx-auto max-w-3xl px-4 pb-28 pt-5 md:pt-12"><Skeleton667 label={t("common_loading")} blocks={[44, 60, 140, 140]} /></div>
     );
   }
 
@@ -239,7 +240,7 @@ function PetCard({
   }
 
   return (
-    <div className="rounded-2xl border border-line bg-white p-5 shadow-card transition" data-pet-card-0612={pet.id} data-pet-focus-0612={focus ? "" : undefined} style={focus ? { boxShadow: "0 0 0 3px #CF3A0B, 0 14px 30px -18px rgba(229,55,21,.7)" } : undefined}>
+    <div className="rounded-3xl bg-white p-5 shadow-card transition" data-pet-card-0612={pet.id} data-pet-focus-0612={focus ? "" : undefined} style={focus ? { boxShadow: "0 0 0 3px #CF3A0B, 0 14px 30px -18px rgba(229,55,21,.7)" } : undefined}>
       <div className="flex items-start gap-4">
         <button
           type="button"
@@ -324,8 +325,12 @@ function PetFormModal({
   const [bio, setBio] = useState(initial?.bio || "");
   // v413 — parité app : fiche animal enrichie (synchro app↔web).
   const [gender, setGender] = useState(initial?.gender || "");
-  const [weight, setWeight] = useState(initial?.weight || "");
-  const [height, setHeight] = useState(initial?.height || "");
+  // 667 — l'unité est fixée à l'OUVERTURE du formulaire : libellé, champ et envoi parlent toujours de la même (jamais « 12 »
+  // saisi en kg puis lu comme des livres si la langue arrive après).
+  const [us] = useState(() => imperial667(lang));
+  const weight0 = String(initial?.weight || ""), height0 = String(initial?.height || "");
+  const [weight, setWeight] = useState(() => petField667(weight0, "weight", lang, us));
+  const [height, setHeight] = useState(() => petField667(height0, "height", lang, us));
   const [character, setCharacter] = useState((initial?.characterTraits || []).join(", "));
   const [vaccinationStatus, setVaccinationStatus] = useState(initial?.vaccinationStatus || "");
   const [allergies, setAllergies] = useState(initial?.medicationAllergies || "");
@@ -349,8 +354,9 @@ function PetFormModal({
         bio: bio.trim() || undefined,
         // v413 — champs enrichis (mêmes clés que l'app → synchro).
         gender: gender || undefined,
-        weight: weight.trim() || undefined,
-        height: height.trim() || undefined,
+        // 667 — compte américain : tapé en livres et pouces, envoyé en kg et cm ; non modifié = renvoyé tel quel.
+        weight: petStore667(weight, weight0, "weight", lang, us) || undefined,
+        height: petStore667(height, height0, "height", lang, us) || undefined,
         characterTraits: character.trim()
           ? character.split(",").map((s) => s.trim()).filter(Boolean)
           : undefined,
@@ -364,7 +370,7 @@ function PetFormModal({
         : await createPet(payload);
       onSaved(saved);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to save");
+      setError(errText667(e, lang));
     } finally {
       setSaving(false);
     }
@@ -404,13 +410,14 @@ function PetFormModal({
               value={petName}
               onChange={(e) => setPetName(e.target.value)}
               required
-              className="w-full rounded-xl border border-line-strong px-3 py-2 text-sm focus:border-owner focus:outline-none focus:ring-2 focus:ring-owner/20"
+              className="min-h-[50px] w-full rounded-[18px] border border-line px-3 py-2 text-[16px]"
             />
           </Field>
           <Field label={g("pets_f_species")}>
             <SelectMenu
               ariaLabel={g("pets_f_species_aria")}
-              value={category}
+              // 667 — l'app enregistre « dog » : le champ restait vide (« — ») sur le site.
+              value={/^(dog|cat|bird|rabbit|reptile|other)$/i.test(category) ? category[0].toUpperCase() + category.slice(1).toLowerCase() : category}
               onChange={setCategory}
               tone="owner"
               options={[
@@ -434,7 +441,7 @@ function PetFormModal({
               list={breedSuggestions639(category, lang).length ? "pet-breeds-639" : undefined}
               autoComplete="off"
               data-testid="pet-breed-639"
-              className="w-full rounded-xl border border-line-strong px-3 py-2 text-sm focus:border-owner focus:outline-none focus:ring-2 focus:ring-owner/20"
+              className="min-h-[50px] w-full rounded-[18px] border border-line px-3 py-2 text-[16px]"
             />
             {breedSuggestions639(category, lang).length > 0 && (
               <>
@@ -455,7 +462,7 @@ function PetFormModal({
               value={vaccination}
               onChange={(e) => setVaccination(e.target.value)}
               placeholder={g("pets_f_vacc_ph")}
-              className="w-full rounded-xl border border-line-strong px-3 py-2 text-sm focus:border-owner focus:outline-none focus:ring-2 focus:ring-owner/20"
+              className="min-h-[50px] w-full rounded-[18px] border border-line px-3 py-2 text-[16px]"
             />
           </Field>
           <Field label={g("pets_f_desc")}>
@@ -464,7 +471,7 @@ function PetFormModal({
               onChange={(e) => setBio(e.target.value)}
               rows={3}
               placeholder={g("pets_f_desc_ph")}
-              className="w-full resize-none rounded-xl border border-line-strong px-3 py-2 text-sm focus:border-owner focus:outline-none focus:ring-2 focus:ring-owner/20"
+              className="w-full resize-none rounded-[18px] border border-line px-3 py-2 text-[16px]"
             />
           </Field>
 
@@ -499,22 +506,22 @@ function PetFormModal({
             </Field>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <Field label={g("pets_f_weight")}>
+            <Field label={petLabel667(g("pets_f_weight"), "weight", lang, us)}>
               <input
                 type="text"
                 value={weight}
                 onChange={(e) => setWeight(e.target.value)}
-                placeholder={g("pets_f_weight_ph")}
-                className="w-full rounded-xl border border-line-strong px-3 py-2 text-sm focus:border-owner focus:outline-none focus:ring-2 focus:ring-owner/20"
+                placeholder={petLabel667(g("pets_f_weight_ph"), "weight", lang, us)}
+                className="min-h-[50px] w-full rounded-[18px] border border-line px-3 py-2 text-[16px]"
               />
             </Field>
-            <Field label={g("pets_f_height")}>
+            <Field label={petLabel667(g("pets_f_height"), "height", lang, us)}>
               <input
                 type="text"
                 value={height}
                 onChange={(e) => setHeight(e.target.value)}
-                placeholder={g("pets_f_height_ph")}
-                className="w-full rounded-xl border border-line-strong px-3 py-2 text-sm focus:border-owner focus:outline-none focus:ring-2 focus:ring-owner/20"
+                placeholder={petLabel667(g("pets_f_height_ph"), "height", lang, us)}
+                className="min-h-[50px] w-full rounded-[18px] border border-line px-3 py-2 text-[16px]"
               />
             </Field>
           </div>
@@ -524,7 +531,7 @@ function PetFormModal({
               value={character}
               onChange={(e) => setCharacter(e.target.value)}
               placeholder={g("pets_f_traits_ph")}
-              className="w-full rounded-xl border border-line-strong px-3 py-2 text-sm focus:border-owner focus:outline-none focus:ring-2 focus:ring-owner/20"
+              className="min-h-[50px] w-full rounded-[18px] border border-line px-3 py-2 text-[16px]"
             />
           </Field>
           <Field label={g("pets_f_allergies")}>
@@ -533,7 +540,7 @@ function PetFormModal({
               value={allergies}
               onChange={(e) => setAllergies(e.target.value)}
               placeholder={g("pets_f_allergies_ph")}
-              className="w-full rounded-xl border border-line-strong px-3 py-2 text-sm focus:border-owner focus:outline-none focus:ring-2 focus:ring-owner/20"
+              className="min-h-[50px] w-full rounded-[18px] border border-line px-3 py-2 text-[16px]"
             />
           </Field>
           <Field label={g("pets_f_story")}>
@@ -542,7 +549,7 @@ function PetFormModal({
               onChange={(e) => setHistory(e.target.value)}
               rows={2}
               placeholder={g("pets_f_story_ph")}
-              className="w-full resize-none rounded-xl border border-line-strong px-3 py-2 text-sm focus:border-owner focus:outline-none focus:ring-2 focus:ring-owner/20"
+              className="w-full resize-none rounded-[18px] border border-line px-3 py-2 text-[16px]"
             />
           </Field>
           <Field label={g("pets_f_habits")}>
@@ -551,7 +558,7 @@ function PetFormModal({
               onChange={(e) => setHabitsRemarks(e.target.value)}
               rows={2}
               placeholder={g("pets_f_habits_ph")}
-              className="w-full resize-none rounded-xl border border-line-strong px-3 py-2 text-sm focus:border-owner focus:outline-none focus:ring-2 focus:ring-owner/20"
+              className="w-full resize-none rounded-[18px] border border-line px-3 py-2 text-[16px]"
             />
           </Field>
 

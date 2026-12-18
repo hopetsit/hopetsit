@@ -74,7 +74,7 @@ export default function CitiesHubPage() {
               {L.flag} {L.name}
             </h2>
             <div className="mt-4 grid gap-6 md:grid-cols-2">
-              <div className="rounded-2xl border border-[#FFD6BD] bg-[#FFF1E5] p-5">
+              <div className="rounded-[20px] bg-tint-soft p-5">
                 <h3 className="text-sm font-bold uppercase tracking-wider text-owner-dark">{L.owner}</h3>
                 <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm">
                   {cities.map((c) => (

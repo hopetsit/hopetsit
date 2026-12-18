@@ -13,7 +13,7 @@ import Link from "@/components/SiteLink";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import BackLink from "@/components/BackLink";
 import { PlushVideo } from "@/components/PlushVideo";
-import { EarnGrid, RewardsGrid, PlushShowcase, PpTitle } from "@/components/PawPointsSections";
+import { EarnGrid, RewardsGrid, PlushShowcase, PpTitle, earnIcon667 } from "@/components/PawPointsSections";
 import { RankProgress611, RanksLadder611 } from "@/components/Rank611";
 import { parseRank611 } from "@/lib/ranks611";
 import { parseMonthly1910, parsePins1910 } from "@/lib/pins1910";
@@ -33,6 +33,9 @@ import {
   type Pp607Reward,
   type PawHistory611,
 } from "@/lib/api";
+import { Hero667 } from "@/components/Kit667";
+import { AppIcon } from "@/components/AppIcon";
+import { colon667 } from "@/lib/fmt667";
 
 const GOLD = "#C57200";
 const GOLD_BG = "#FFF1D6";
@@ -105,33 +108,26 @@ export default function PawPointsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 md:py-14">
-      <div className="mb-6">
+    <div className="mx-auto max-w-5xl px-4 pb-28 pt-5 md:pb-16 md:pt-12">
+      <div className="mb-4">
         <BackLink href="/dashboard" label={t("nav_dashboard")} />
       </div>
 
-      {/* ── EN-TÊTE ── */}
-      <header className="text-center">
-        <div className="mx-auto mb-3 grid h-16 w-16 place-items-center rounded-[20px] text-4xl" style={{ background: GOLD_BG }}>🐾</div>
-        <h1 className="font-display text-4xl font-extrabold tracking-tight md:text-5xl" style={{ color: INK }}>PawPoints</h1>
-        <p className="mx-auto mt-3 max-w-2xl text-base leading-relaxed md:text-lg" style={{ color: SOFT }}>{t("pp607_hero")}</p>
-      </header>
+      {/* ── EN-TÊTE ── 667 : vue « points » du pack (solde à dépenser, cumul, Rex). */}
+      {loggedIn && mine ? (
+        <Hero667 eyebrow={t("pp607_spendable")} title={<><span className="tabular-nums">{fmt(spendable)}</span> PawPoints</>} sub={<>{t("pp607_lifetime")}{colon667(lang)}<b className="tabular-nums">{fmt(lifetime)}</b></>} rex="happy" />
+      ) : (
+        <Hero667 eyebrow="HoPetSit" title="PawPoints" rex="happy" />
+      )}
+      <p className="mt-3 max-w-2xl text-[15px] leading-relaxed md:text-[17px]" style={{ color: SOFT }}>{t("pp607_hero")}</p>
 
-      {/* ── SOLDE + MON RANG (connecté) ── */}
+      {/* ── MON RANG (connecté) ── */}
       {loggedIn && mine && (
-        <section className="mt-8 grid gap-3 md:grid-cols-2" data-pp-balance="">
-          <div className="rounded-[22px] p-5 text-center ring-1 ring-[#FFDB98]" style={{ background: GOLD_BG }}>
-            <div className="text-[13px] font-bold uppercase tracking-[0.05em]" style={{ color: GOLD }}>{t("pp607_spendable")}</div>
-            <div className="mt-1 font-display text-4xl font-extrabold tabular-nums" style={{ color: INK }}>{fmt(spendable)}</div>
-          </div>
-          <div className="rounded-[22px] bg-white p-5 text-center ring-1 ring-line">
-            <div className="text-[13px] font-bold uppercase tracking-[0.05em]" style={{ color: SOFT }}>{t("pp607_lifetime")}</div>
-            <div className="mt-1 font-display text-4xl font-extrabold tabular-nums" style={{ color: INK }}>{fmt(lifetime)}</div>
-          </div>
+        <section className="mt-4 grid gap-3 md:grid-cols-2" data-pp-balance="">
           {/* Mon rang : pleine largeur sous les deux soldes (lisible à 768 px). */}
           <RankProgress611 rank={myRank} className="md:col-span-2" />
           {myPins && (
-            <div className="flex flex-wrap items-center gap-2 rounded-[22px] bg-white p-4 ring-1 ring-[#FFDB98] md:col-span-2" data-pp-pins="">
+            <div className="flex flex-wrap items-center gap-2 rounded-[24px] bg-white p-4 md:col-span-2" data-pp-pins="">
               <span className="text-[13px] font-bold uppercase tracking-[0.05em]" style={{ color: GOLD }}>{t("p1910_my_pins")}</span>
               <PinChips1910 pins={myPins} />
             </div>
@@ -140,7 +136,7 @@ export default function PawPointsPage() {
       )}
 
       {loaded && !loggedIn && (
-        <p className="mx-auto mt-8 max-w-md rounded-[20px] bg-white p-5 text-center text-sm ring-1 ring-line" style={{ color: SOFT }}>
+        <p className="mx-auto mt-8 max-w-md rounded-[20px] bg-white p-5 text-center text-sm " style={{ color: SOFT }}>
           <Link href={`/login?redirect=${encodeURIComponent("/pawpoints")}`} className="font-bold underline" style={{ color: GOLD }}>{t("pp607_btn_login")}</Link>{" · "}{t("pp607_login")}
         </p>
       )}
@@ -174,7 +170,7 @@ export default function PawPointsPage() {
       {loggedIn && (
         <section className="mt-12 rounded-[28px] p-5 md:p-8" style={{ background: "linear-gradient(160deg,#ECFCF2,#FFFFFF 70%)", boxShadow: "inset 0 0 0 1px #A9ECC6, 0 20px 40px -30px #078A3C" }} data-pp-plush="">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-display text-2xl font-extrabold tracking-[-0.02em] md:text-[28px]" style={{ color: "#054522" }}>{ppText(catalog?.collection?.texts.title, lang) || t("plush607_collection_title")} 🧸</h2>
+            <h2 className="font-display text-2xl font-extrabold tracking-[-0.02em] md:text-[28px]" style={{ color: "#054522" }}>{ppText(catalog?.collection?.texts.title, lang) || t("plush607_collection_title")}</h2>
             {plush && <span className="rounded-full bg-[#078A3C] px-3 py-1 text-[13px] font-extrabold text-white">{t("plush607_total").replace("{count}", String(plush.total))}</span>}
           </div>
           <div className="mb-5 grid items-center gap-5 md:grid-cols-[minmax(0,1fr)_240px]">
@@ -185,8 +181,8 @@ export default function PawPointsPage() {
           <PlushShowcase t={t} counts={plush?.counts ?? {}} golden={plush?.golden ?? 0}>
             {plush && (plush.streak > 0 || plush.badges.includes("collector")) && (
               <div className="mt-4 flex flex-wrap gap-2 text-[13px] font-bold">
-                {plush.badges.includes("collector") && <span className="rounded-full px-3 py-1 text-[#210702]" style={{ background: "linear-gradient(135deg,#FFC04F,#FFA91F)" }}>🏅 {t("plush607_collector_badge")}</span>}
-                {plush.streak > 0 && <span className="rounded-full bg-white px-3 py-1" style={{ color: "#054522" }}>📅 {t("plush607_streak").replace("{days}", String(plush.streak))}</span>}
+                {plush.badges.includes("collector") && <span className="rounded-full px-3 py-1 text-[#210702]" style={{ background: "linear-gradient(135deg,#FFC04F,#FFA91F)" }}>{t("plush607_collector_badge")}</span>}
+                {plush.streak > 0 && <span className="rounded-full bg-white px-3 py-1" style={{ color: "#054522" }}>{t("plush607_streak").replace("{days}", String(plush.streak))}</span>}
               </div>
             )}
             {plush && plush.total === 0 && <p className="mt-4 text-sm font-semibold" style={{ color: "#054522" }}>{t("plush607_collection_empty")}</p>}
@@ -199,10 +195,10 @@ export default function PawPointsPage() {
 
       {/* ── HONNÊTETÉ ── (textes du catalogue) */}
       {catalog?.notes && (
-        <section className="mt-12 space-y-2 rounded-[24px] bg-[#FFF3E9] p-5 ring-1 ring-line" data-pp-notes="">
+        <section className="mt-12 space-y-2 rounded-[24px] bg-[#FFF3E9] p-5 " data-pp-notes="">
           {Object.values(catalog.notes).map((n, i) => (
             <p key={i} className="flex items-start gap-2 text-[13px] leading-snug" style={{ color: INK }}>
-              <span aria-hidden="true">🐾</span><span className="min-w-0">{ppText(n, lang)}</span>
+              <AppIcon name="paw" size={16} color="#B06300" className="mt-0.5" /><span className="min-w-0">{ppText(n, lang)}</span>
             </p>
           ))}
         </section>
@@ -227,9 +223,9 @@ export default function PawPointsPage() {
         <section className="mt-12" data-pp-history611="">
           <PpTitle>{t("hist611_title")}</PpTitle>
           {hist.items.length === 0 && hist.beforeJournal === 0 ? (
-            <p className="mt-4 rounded-[20px] bg-white px-4 py-4 text-sm ring-1 ring-line" style={{ color: SOFT }} data-hist-empty="">{t("hist611_empty")}</p>
+            <p className="mt-4 rounded-[20px] bg-white px-4 py-4 text-sm " style={{ color: SOFT }} data-hist-empty="">{t("hist611_empty")}</p>
           ) : (
-            <ul className="mt-4 divide-y divide-line rounded-[20px] bg-white ring-1 ring-line">
+            <ul className="mt-4 divide-y divide-line rounded-[20px] bg-white ">
               {hist.items.map((h, i) => {
                 let when = "";
                 try { when = new Date(h.at).toLocaleDateString(lang, { day: "numeric", month: "short" }); } catch { /* */ }
@@ -258,14 +254,14 @@ export default function PawPointsPage() {
       {loggedIn && !hist && mine?.history && mine.history.length > 0 && (
         <section className="mt-12" data-pp-history="">
           <h2 className="font-display text-2xl font-extrabold" style={{ color: INK }}>{t("pp607_history")}</h2>
-          <ul className="mt-4 divide-y divide-line rounded-[20px] bg-white ring-1 ring-line">
+          <ul className="mt-4 divide-y divide-line rounded-[20px] bg-white ">
             {mine.history.slice(0, 20).map((h, i) => {
               const e = earnByKey.get(h.key);
               let when = "";
               try { when = new Date(h.at).toLocaleDateString(lang, { day: "numeric", month: "short" }); } catch { /* */ }
               return (
                 <li key={`${h.key}-${i}`} className="flex items-center gap-3 px-4 py-3">
-                  <span aria-hidden="true" className="text-lg">{e?.icon ?? "🐾"}</span>
+                  <AppIcon name={earnIcon667(e?.key)} size={20} color="#B06300" />
                   <span className="min-w-0 flex-1 break-words text-sm" style={{ color: INK }}>{e ? ppText(e.texts, lang) : h.key}</span>
                   <span className="shrink-0 text-[12px]" style={{ color: SOFT }}>{when}</span>
                   <span className="shrink-0 text-sm font-extrabold tabular-nums" style={{ color: GOLD }}>+{fmt(h.credited ?? h.points)}</span>
@@ -277,7 +273,7 @@ export default function PawPointsPage() {
       )}
 
       <div className="mt-10 text-center">
-        <Link href="/map" className="inline-flex min-h-[48px] items-center gap-2 rounded-full px-7 text-sm font-bold text-white" style={{ background: "linear-gradient(135deg,#F5551A,#E53715)" }}>
+        <Link href="/map" className="inline-flex min-h-[48px] items-center gap-2 rounded-full px-7 text-sm font-bold text-white" style={{ background: "#C73210" }}>
           {t("cta_open_pawmap")} →
         </Link>
       </div>

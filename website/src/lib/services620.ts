@@ -125,7 +125,7 @@ function dayMs(v: string | null | undefined): number | null {
   return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
 }
 
-/** Nombre de jours civils, début et fin COMPRIS (0 si incomplet ou inversé). */
+/** Nombre de jours civils, début et fin COMPRIS (0 si incomplet ou inversé) : garderie, visites, promenades. Garde : `stayDays667`. */
 export function daysBetween620(start: string | null | undefined, end: string | null | undefined): number {
   const a = dayMs(start), b = dayMs(end);
   if (a == null || b == null || b < a) return 0;
@@ -145,12 +145,32 @@ export function datesValid620(mode: DateMode620, start: string, end: string): bo
   return daysBetween620(start, end) > 0;
 }
 
+/** 667 (BOB) — « 11 jours × 16,80 € » ne s'écrit que si la multiplication tombe JUSTE sur le montant du serveur. Tarif semaine, tarif
+ *  au mois, prix négocié ou fixé : non → le total seul, jamais un « environ ». */
+export function exactTimes667(quantity: number | null | undefined, rate: number | null | undefined, total: number | null | undefined): boolean {
+  return quantity != null && rate != null && total != null && Number.isInteger(quantity) && quantity > 0 && rate > 0 && Math.abs(Math.round(quantity * rate * 100) / 100 - total) < 0.005;
+}
+
 export type Quantity620 = { quantity: number | null; unit: PriceUnit620 };
 
 /**
- * Port de `quantityFor(post, serviceType)` (serveur) : jours (fin − début + 1),
- * nuits = jours − 1 quand l'animal dort chez le gardien, visites = jours ×
- * visitsPerDay, balades = 1 par jour (2610). Mode `tbd` → null (indicatif : tarif unitaire seul).
+ * 667 (Daniel, 17/12 : « 2 jours partout ») — jours d'une garde dont on ne connaît que les jours (la seule forme que le site
+ * envoie) : jour de fin − jour de début, 1 au minimum, comme backend/src/utils/dayRule667.billedDays. 0 si incomplet ou inversé.
+ * JAMAIS montré tel quel : le compte affiché est celui du SERVEUR (`billing667` d'une demande, `quantity` d'une estimation),
+ * qui suit l'ancienne règle tant que la nouvelle n'est pas allumée. Testé contre le vrai moteur (scripts/test-jours667.mjs).
+ */
+export function stayDays667(start: string | null | undefined, end: string | null | undefined): number {
+  const span = daysBetween620(start, end);
+  return span <= 0 ? 0 : Math.max(1, span - 1);
+}
+
+/** Garde facturée à la journée : le nombre de jours vient du serveur (tout service au jour, sauf la garderie). */
+export const isStay667 = (service: string | null | undefined): boolean => service === "house_sitting" || service === "pet_sitting" || service === "long_stay";
+
+/**
+ * Port de `quantityFor(post, serviceType)` (serveur), en attendant sa réponse : garde = jours de `stayDays667` (le même
+ * nombre chez le gardien, dit en nuits), garderie = jours de présence, visites = jours × visitsPerDay, balades = 1 par jour
+ * (2610). Mode `tbd` → null (indicatif : tarif unitaire seul).
  */
 export function quantityFor620(input: {
   service: string | null | undefined;
@@ -172,10 +192,9 @@ export function quantityFor620(input: {
     const per = v === 2 ? 2 : 1;
     return { quantity: days * per, unit: "visit" };
   }
-  if (input.service === "house_sitting" && input.venue === "sitters_home") {
-    return { quantity: Math.max(1, days - 1), unit: "night" };
-  }
-  return { quantity: days, unit: "day" };
+  if (input.service === "day_care") return { quantity: days, unit: "day" };
+  const atSitter = (input.service === "house_sitting" || input.service === "pet_sitting") && input.venue === "sitters_home";
+  return { quantity: stayDays667(input.startDate, input.endDate), unit: atSitter ? "night" : "day" };
 }
 
 export type Estimate620 = {

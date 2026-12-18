@@ -7,9 +7,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AppIcon, type AppIconName } from "@/components/AppIcon";
+import { PriceRows667 } from "@/components/PriceRows667";
+import { extraOf667, priceRows667 } from "@/lib/extraPets667";
 import { PetHeadText0612, PetThumbs0612, petsOf0612, type PetTone0612 } from "@/components/Pet0612";
 import { ServiceConfirmationCard } from "@/components/ServiceConfirmation";
 import { SignatureButton } from "@/components/SignatureButton";
+import { Rex667, rexOf667 } from "@/components/Kit667";
 import { trackSiteEvent } from "@/components/SiteAnalytics";
 import {
   ApiError, answerPriceOffer0512, apiErrorCode, applicationId, applicationProvider, confirmPickup664, getConversations, startConversationWithOwner, startProviderConversation, startService,
@@ -28,9 +31,9 @@ import { w663, whenText663 } from "@/lib/slot663";
 import { useT } from "@/lib/i18n/LanguageProvider";
 
 export const ROLE_TONE_664: Record<AuthRole, { main: string; dark: string; light: string; line: string }> = {
-  owner: { main: "#CF3A0B", dark: "#A82E06", light: "#FFEBDE", line: "#FFD7BE" },
-  sitter: { main: "#215DEB", dark: "#1A4FC9", light: "#E6EEFF", line: "#CCDCFF" },
-  walker: { main: "#078A3C", dark: "#066230", light: "#D9F8E6", line: "#A9ECC6" },
+  owner: { main: "#C73210", dark: "#A82E06", light: "#FFE5D6", line: "#FFDFCB" },
+  sitter: { main: "#204FC4", dark: "#1A47C2", light: "#E3EDFF", line: "#DCE6FF" },
+  walker: { main: "#08753B", dark: "#05652B", light: "#DDF7E7", line: "#CFEBDA" },
 };
 const PILL: Record<Tone664, { bg: string; fg: string; icon: AppIconName }> = {
   ok: { bg: "#D9F8E6", fg: "#054E27", icon: "check" },
@@ -115,10 +118,15 @@ function Amount({ i, isOwner, lang }: { i: HubItem664; isOwner: boolean; lang: L
   // confirmé · … » ; terminé = « Total payé » / « Gain net ».
   const closed = i.view === "history";
   const key = isOwner ? (a.paid ? (closed ? "total_paid" : "paid_total") : "total") : a.paid && !closed ? "paid_net" : "net";
+  // 667 — réservation directe avec un animal en plus : le détail, avant de payer comme après (montants du serveur).
+  const p = i.booking?.pricing, extra = extraOf667(p?.extraPets);
   return (
-    <p className="text-[14.5px] font-extrabold leading-snug" style={{ color: a.paid && !closed ? "#054E27" : INK }} data-hub-amount-664={key}>
-      {h664(lang, key, { amount: money664(a.value, a.currency, lang) })}{isOwner && !a.paid && <span className="text-[13px] font-semibold" style={{ color: INK2 }}> · {h664(lang, "fees_in")}</span>}
-    </p>
+    <>
+      <PriceRows667 lang={lang} currency={a.currency} extra={extra} rows={priceRows667({ base: p?.basePrice, fee: p?.platformFee, sum: a.value, extra, isOwner })} className="mb-2 text-[14px] text-[#210702]" />
+      <p className="text-[14.5px] font-extrabold leading-snug" style={{ color: a.paid && !closed ? "#054E27" : INK }} data-hub-amount-664={key}>
+        {h664(lang, key, { amount: money664(a.value, a.currency, lang) })}{isOwner && !a.paid && <span className="text-[13px] font-semibold" style={{ color: INK2 }}> · {h664(lang, "fees_in")}</span>}
+      </p>
+    </>
   );
 }
 
@@ -137,23 +145,34 @@ export function HubCard664({ item, role, now, paying, onOpen, onPay }: {
   const due = item.situation === "toPay" && later?.status === "waiting" && later.deadline ? whenText663(new Date(later.deadline), lang, { weekday: true }) : "";
   const petTone: PetTone0612 = role === "owner" ? "owner" : role;
   const showPrice = item.situation === "toPay" && isOwner ? amount664(item, true) : null;
+  const past = item.view === "history";
   return (
-    <li className="rounded-[22px] bg-white p-4 md:p-5" style={{ boxShadow: `inset 0 0 0 1.5px ${item.needsAction ? T.main : T.line}` }} data-hub-card-664={item.key} data-hub-situation-664={item.situation}>
-      {when && (
-        <p className="flex items-start gap-2 font-display text-[17px] font-extrabold leading-snug" style={{ color: INK }} data-hub-when-664="">
-          <AppIcon name="calendar" size={18} color={T.main} className="mt-[3px] shrink-0" /><When664 text={when} />
-        </p>
+    <li className={`overflow-hidden rounded-[28px] bg-white ${past ? "p-4 md:p-5" : "p-1.5"}`} style={{ boxShadow: "0 8px 24px -16px rgba(124,34,4,.28)" }} data-hub-card-664={item.key} data-hub-situation-664={item.situation}>
+      {/* 667 — planches « réservations » validées : la carte teintée (état, quand, Rex), puis l'animal, le montant, UN bouton. */}
+      {past ? (
+        <>
+          {when && <p className="flex items-start gap-2 font-display text-[16.5px] font-bold leading-snug" style={{ color: INK }} data-hub-when-664=""><AppIcon name="calendar" size={18} color={T.main} className="mt-[3px] shrink-0" /><When664 text={when} /></p>}
+          <div className={when ? "mt-2" : ""}><StatusPill664 tone={st.tone} text={st.text} /></div>
+        </>
+      ) : (
+        <div className={`k667-hero ${item.situation === "inProgress" || st.tone === "live" ? "k-follow" : st.tone === "bad" ? "k-spot" : `k-${role}`}`} style={{ borderRadius: 23 }}>
+          <div className="k667-hero-txt">
+            <p className="k667-eyebrow" data-hub-status-664={st.tone}>{st.text}</p>
+            <div className="font-display text-[19px] font-bold leading-snug md:text-[23px]" style={{ color: INK }} data-hub-when-664="">{when ? <When664 text={when} /> : f.service}</div>
+          </div>
+          <Rex667 pose={st.tone === "live" ? "gps" : rexOf667(role)} size={96} />
+        </div>
       )}
-      <div className={when ? "mt-2" : ""}><StatusPill664 tone={st.tone} text={st.text} /></div>
-      {st.line && <p className="mt-1.5 text-[14px] font-semibold leading-snug" style={{ color: INK2 }} data-hub-line-664="">{st.line}</p>}
-      {due && <p className="mt-1.5 text-[13px] font-bold" style={{ color: "#6C3800" }} data-paylater-due-0612={isOwner ? "owner" : "provider"}>{v655(lang, isOwner ? "pay_before" : "pay_expected", { date: due })}</p>}
+      <div className={past ? "" : "px-3 pb-3 pt-1 md:px-5 md:pb-5"}>
+      {st.line && <p className="mt-2.5 text-[15px] leading-snug" style={{ color: INK2 }} data-hub-line-664="">{st.line}</p>}
+      {due && <p className="mt-1.5 text-[14px] font-bold" style={{ color: "#6C3800" }} data-paylater-due-0612={isOwner ? "owner" : "provider"}>{v655(lang, isOwner ? "pay_before" : "pay_expected", { date: due })}</p>}
       <div className="mt-3 flex items-center gap-3">
-        {(f.pets.pets.length > 0 || f.pets.species.length > 0) && <PetThumbs0612 pets={f.pets.pets} species={f.pets.species} count={f.pets.count} tone={petTone} size={48} />}
+        {(f.pets.pets.length > 0 || f.pets.species.length > 0) && <PetThumbs0612 pets={f.pets.pets} species={f.pets.species} count={f.pets.count} tone={petTone} size={52} />}
         <div className="min-w-0 flex-1">
           {f.pets.pets.length > 0 || f.pets.species.length > 0
-            ? <PetHeadText0612 data={f.pets} className="text-[16px] font-extrabold leading-snug text-[#210702]" />
-            : f.petName ? <p className="text-[16px] font-extrabold leading-snug" style={{ color: INK }}>{f.petName}</p> : null}
-          <p className="text-[14px] font-bold leading-snug" style={{ color: T.dark }} data-hub-who-664="">{[f.service, f.withName].filter(Boolean).join(" · ")}</p>
+            ? <PetHeadText0612 data={f.pets} className="font-display text-[16px] font-bold leading-snug text-[#210702]" />
+            : f.petName ? <p className="font-display text-[16px] font-bold leading-snug" style={{ color: INK }}>{f.petName}</p> : null}
+          <p className="text-[15px] font-semibold leading-snug" style={{ color: T.dark }} data-hub-who-664="">{[f.service, f.withName].filter(Boolean).join(" · ")}</p>
         </div>
       </div>
       <div className="mt-3 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
@@ -166,6 +185,7 @@ export function HubCard664({ item, role, now, paying, onOpen, onPay }: {
             onClick={act.kind === "pay" ? () => { if (item.booking) onPay(item.booking); } : act.kind === "open" ? () => onOpen(item.key) : undefined}
           />
         </div>
+      </div>
       </div>
     </li>
   );
@@ -218,7 +238,7 @@ function HandoverBlock({ item, role, now, name, pet, onDone }: { item: HubItem66
       <label htmlFor="code664" className="text-[14px] font-extrabold" style={{ color: T.dark }}>{h664(lang, "code_input")}</label>
       <div className="mt-2 flex flex-wrap gap-2.5">
         <input id="code664" inputMode="numeric" autoComplete="one-time-code" maxLength={4} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 4))}
-          className="h-14 w-[150px] rounded-[16px] bg-white text-center font-display text-[28px] font-extrabold tracking-[0.2em] text-[#210702] focus:outline-none" style={{ border: `2px solid ${T.main}` }} />
+          className="min-h-[50px] h-14 w-[150px] rounded-[18px] bg-white text-center font-display text-[28px] font-extrabold tracking-[0.2em] text-[#210702]" style={{ border: `2px solid ${T.main}` }} />
         <div className="min-w-[150px] flex-1"><SignatureButton tone={role} icon="check" label={h664(lang, "rdv661_validate")} loading={busy} disabled={code.length !== 4} type="submit" /></div>
       </div>
       {err && <p className="mt-2 text-[14px] font-bold text-[#A82E06]" role="alert">{err}</p>}
@@ -291,7 +311,7 @@ export function HubFiche664({ item, role, now, paying, responding, onBack, onPay
   };
 
   return (
-    <article className="rounded-[26px] bg-white p-5 md:p-7" style={{ boxShadow: `inset 0 0 0 1.5px ${T.line}` }} data-hub-fiche-664={item.key}>
+    <article className="rounded-[26px] bg-white p-5 md:p-7" style={{ boxShadow: "0 8px 24px -16px rgba(124,34,4,.28)" }} data-hub-fiche-664={item.key}>
       <button type="button" onClick={onBack} className="inline-flex min-h-[44px] items-center gap-2 rounded-full py-1 pl-1 pr-4 text-[14px] font-bold" style={{ color: T.dark, background: T.light }} data-hub-back-664="">
         <span className="grid h-9 w-9 place-items-center rounded-full bg-white" aria-hidden="true"><AppIcon name="arrow-right" size={16} color={T.dark} className="rotate-180" /></span>{h664(lang, "back")}
       </button>

@@ -5,16 +5,17 @@
 // active à droite), stack vertical sur mobile (clic ouvre la conversation).
 // Temps réel via socket.io : nouveaux messages arrivent live.
 
-import { Mascotte } from "@/components/Logo";
 import { setOpenConversation664 } from "@/lib/openConversation664";
 import { trackSiteEvent } from "@/components/SiteAnalytics";
 import { c3110 } from "@/lib/i18n/cand3110";
 import Link from "@/components/SiteLink";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import BackLink from "@/components/BackLink";
 import {
+  preMeetStatus667,
+  getMeetConversation667,
   ApiError,
   applicationId,
   applicationProvider,
@@ -47,6 +48,18 @@ import { getSocket } from "@/lib/socket";
 import { usePresence } from "@/lib/usePresence";
 import { c2610 } from "@/lib/i18n/cand2610";
 import { g1011 } from "@/lib/i18n/langues1011";
+// 667 — messages automatiques dans la langue de celui qui lit, heures et montants de sa langue.
+import { isSystem667, messageText667, previewText667, systemBooking667, systemSlot667 } from "@/lib/chatSystem667";
+import { clockOf663 } from "@/lib/clock663";
+import { errText667 } from "@/lib/err667";
+import { money667, pickCurrency667 } from "@/lib/fmt667";
+import { u667 } from "@/lib/i18n/us667";
+import { ds667 } from "@/lib/i18n/design667";
+import { date667, hourMinute667 } from "@/lib/fmt667";
+import { w663 } from "@/lib/slot663";
+import { AppIcon } from "@/components/AppIcon";
+import { Empty667, Rex667, rexOf667 } from "@/components/Kit667";
+import { MeetThreadCard667, MeetThreadTop667 } from "@/components/MeetGate667";
 
 // v565 (point 10) — identité de l'autre personne d'une conversation (chat
 // ami : `otherParty`, chat réservation : l'autre rôle que le mien).
@@ -58,11 +71,11 @@ function otherUserId(c: Conversation, myRole?: string): string | undefined {
 
 // v565 (point 36/18) — résumé lisible d'un message cité (réponse).
 function replyPreview(r: ChatReplyTo, t: (k: string) => string): string {
-  if (r.kind === "image") return `📷 ${t("chat_reply_photo")}`;
-  if (r.kind === "video") return `🎬 ${t("chat_reply_video")}`;
-  if (r.kind === "audio") return `🎤 ${t("chat_reply_voice")}`;
-  if (r.kind === "phone_share") return `📞 ${t("chat_reply_phone")}`;
-  if (r.kind === "address_share") return `📍 ${t("chat_reply_address")}`;
+  if (r.kind === "image") return t("chat_reply_photo");
+  if (r.kind === "video") return t("chat_reply_video");
+  if (r.kind === "audio") return t("chat_reply_voice");
+  if (r.kind === "phone_share") return t("chat_reply_phone");
+  if (r.kind === "address_share") return t("chat_reply_address");
   return r.body || "…";
 }
 
@@ -95,40 +108,53 @@ function isAudioAttachment(a: { resourceType?: string; type?: string; url: strin
   return rt === "audio" || /\.(m4a|aac|mp3|ogg|wav|webm)(\?|$)/i.test(a.url || "");
 }
 
-// v566 — coches façon WhatsApp. Sur une bulle colorée, le bleu « lu » est posé
-// sur une mini-pastille blanche pour rester lisible.
-function ReceiptTicks({
-  status,
-  label,
-  onColor = false,
-}: {
-  status: ChatReceiptStatus;
-  label: string;
-  onColor?: boolean;
-}) {
-  const read = status === "read";
-  const glyph = status === "sent" ? "✓" : "✓✓";
+// v566 — coches façon WhatsApp (667 : sur la bulle teintée, à la couleur du rôle ; bleu quand c'est lu).
+function ReceiptTicks({ status, label }: { status: ChatReceiptStatus; label: string }) {
   return (
-    <span
-      title={label}
-      aria-label={label}
-      className={`shrink-0 text-[11px] font-bold leading-none tracking-[-0.15em] ${
-        read
-          ? onColor
-            ? "rounded-full bg-cream/95 px-1 py-px text-[#477EFE]"
-            : "text-[#477EFE]"
-          : onColor
-            ? "text-white/70"
-            : "text-ink-muted"
-      }`}
-    >
-      {glyph}
+    <span title={label} aria-label={label} role="img" className={`shrink-0 text-[12px] font-bold leading-none tracking-[-0.15em] ${status === "read" ? "text-[#204FC4]" : ""}`}>
+      {status === "sent" ? "✓" : "✓✓"}
     </span>
   );
 }
 
+function TrashIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-[18px] w-[18px]" aria-hidden="true">
+      <polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /><path d="M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+    </svg>
+  );
+}
+
+/** Photo d'une personne, sinon son initiale, avec le point « en ligne ». */
+function Face667({ name, src, online, size = 52 }: { name: string; src?: string | null; online?: boolean; size?: number }) {
+  const [broken, setBroken] = useState(false);
+  return (
+    <span className="relative shrink-0" style={{ width: size, height: size }} aria-hidden="true">
+      <span className="grid h-full w-full place-items-center overflow-hidden rounded-full font-display text-[18px] font-bold" style={{ background: "var(--k-tint)", color: "var(--k-deep)" }}>
+        {src && !broken
+          // eslint-disable-next-line @next/next/no-img-element
+          ? <img src={src} alt="" className="h-full w-full object-cover" onError={() => setBroken(true)} />
+          : (name.trim()[0] || "?").toUpperCase()}
+      </span>
+      {online && <span className="absolute bottom-0 right-0 h-[14px] w-[14px] rounded-full bg-[#09B950]" style={{ boxShadow: "0 0 0 2.5px #FFFAF1" }} />}
+    </span>
+  );
+}
+const sameDay667 = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+/** « 4:00 PM » aujourd'hui, « Dec 15 » avant. */
+function listTime667(iso: string | undefined, lang: string): string {
+  const d = iso ? new Date(iso) : null;
+  if (!d || !hourMinute667(d)) return "";
+  return sameDay667(d, new Date()) ? clockOf663(d, lang) : date667(d, lang, { year: false });
+}
+
 export default function ChatPage() {
   const { t, lang } = useT();
+  // 667 — « Tous · Non lus · Amis » (planche « Messages » validée).
+  const [filter, setFilter] = useState<"all" | "unread" | "friends">("all");
+  // 667 — notification « Alors, cette rencontre ? » : /chat?c=…&rencontre=suite ouvre l'écran d'après rencontre.
+  const [openAfter667, setOpenAfter667] = useState(false);
+  useEffect(() => { try { setOpenAfter667(new URLSearchParams(window.location.search).get("rencontre") === "suite"); } catch { /* sans paramètre */ } }, []);
   const router = useRouter();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -206,7 +232,7 @@ export default function ChatPage() {
         router.replace(`/login?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`);
         return;
       }
-      setError(e instanceof Error ? e.message : "Failed to load conversations");
+      setError(errText667(e, lang));
     } finally {
       if (!silent) setLoading(false);
     }
@@ -252,7 +278,7 @@ export default function ChatPage() {
         });
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load messages");
+      setError(errText667(e, lang));
     } finally {
       setLoadingMessages(false);
     }
@@ -342,7 +368,8 @@ export default function ChatPage() {
             c.id === msg.conversationId
               ? {
                   ...c,
-                  lastMessage: msg.body || c.lastMessage,
+                  lastMessage: (isSystem667(msg) ? messageText667(msg, lang) : msg.body) || c.lastMessage,
+                  lastMessageKind: "",
                   lastMessageAt: msg.createdAt,
                   lastMessageMine: !fromOther,
                   lastMessageStatus: "sent" as ChatReceiptStatus,
@@ -368,7 +395,8 @@ export default function ChatPage() {
           const next = [...prev];
           const target = {
             ...next[idx],
-            lastMessage: msg.body,
+            lastMessage: isSystem667(msg) ? messageText667(msg, lang) : msg.body,
+            lastMessageKind: "",
             lastMessageAt: msg.createdAt,
             unreadCount: (next[idx].unreadCount || 0) + (fromOther ? 1 : 0),
             lastMessageMine: !fromOther,
@@ -464,6 +492,29 @@ export default function ChatPage() {
     },
   );
 
+  // 667 — rencontre gratuite du fil (éteinte côté serveur = `null` : rien ne s'affiche). Relue à chaque geste et quand l'autre
+  // personne répond (`premeet667:update`) : la carte change sur place.
+  const [meetRaw, setMeetRaw] = useState<unknown>(null);
+  const [meetTick, setMeetTick] = useState(0);
+  const meetFor = useRef("");
+  useEffect(() => {
+    const cid = activeId || "";
+    if (meetFor.current !== cid) { meetFor.current = cid; setMeetRaw(null); }
+    if (!cid) return;
+    let alive = true;
+    void (async () => {
+      if (!(await preMeetStatus667())) { if (alive) setMeetRaw(null); return; }
+      try { const raw = await getMeetConversation667(cid); if (alive) setMeetRaw(raw); } catch (e) { if (alive && e instanceof ApiError && e.status !== 0) setMeetRaw(null); }
+    })();
+    return () => { alive = false; };
+  }, [activeId, meetTick]);
+  useSocketEvent<{ conversationId?: string; messageId?: string; metadata?: Record<string, unknown>; body?: string }>("premeet667:update", (d) => {
+    if (!d || String(d.conversationId || "") !== activeId) return;
+    if (d.messageId && d.metadata) setMessages((prev) => prev.map((m) => (m.id === d.messageId ? { ...m, metadata: d.metadata as typeof m.metadata, body: d.body || m.body } : m)));
+    setMeetTick((n) => n + 1);
+  });
+  const meetChanged = () => { setMeetTick((n) => n + 1); if (activeId) void getMessages(activeId).then((l) => setMessages(l)).catch(() => { /* la carte est déjà à jour */ }); };
+
   // 604 (ZOE) — une carte de suivi en direct change de statut côté serveur
   // (acceptée → « ended » quand la balade, la durée ou le partage s'arrête) :
   // le serveur émet `message:updated { conversationId, message }`. On relit
@@ -543,6 +594,7 @@ export default function ChatPage() {
             ? {
                 ...c,
                 lastMessage: body,
+                lastMessageKind: "",
                 lastMessageAt: saved.createdAt,
                 lastMessageMine: true,
                 lastMessageStatus: chatReceiptStatus(saved),
@@ -555,7 +607,7 @@ export default function ChatPage() {
         e instanceof ApiError &&
         e.status === 403 &&
         (e.details as { code?: string } | null)?.code === "FEATURE_DISABLED";
-      alert(disabled ? t("chat_feature_disabled") : e instanceof Error ? e.message : "Failed to send");
+      alert(disabled ? t("chat_feature_disabled") : errText667(e, lang, "err_send"));
       setDraft(body); // restore le draft si erreur
       if (quoted) setReplyTo(quoted);
       if (disabled) setFeatures((f) => ({ ...f, reply: false }));
@@ -583,7 +635,7 @@ export default function ChatPage() {
       const list = await getMessages(activeId);
       setMessages(list);
     } catch (e) {
-      alert(e instanceof Error ? e.message : g1011(lang, "common_error"));
+      alert(errText667(e, lang));
     } finally {
       setFollowBusy(false);
     }
@@ -607,7 +659,7 @@ export default function ChatPage() {
         err instanceof ApiError &&
         err.status === 403 &&
         (err.details as { code?: string } | null)?.code === "FEATURE_DISABLED";
-      alert(disabled ? t("chat_feature_disabled") : err instanceof Error ? err.message : g1011(lang, "common_error"));
+      alert(disabled ? t("chat_feature_disabled") : errText667(err, lang, "err_send"));
       if (disabled) setFeatures((f) => ({ ...f, media: false }));
     } finally {
       setSending(false);
@@ -624,7 +676,7 @@ export default function ChatPage() {
         setMessages(list);
       }
     } catch (e) {
-      alert(e instanceof Error ? e.message : g1011(lang, "common_error"));
+      alert(errText667(e, lang));
     } finally {
       setFollowBusy(false);
     }
@@ -646,7 +698,7 @@ export default function ChatPage() {
         );
         setFriends(accepted);
       } catch (e) {
-        alert(e instanceof Error ? e.message : "Failed to load friends");
+        alert(errText667(e, lang));
       } finally {
         setLoadingFriends(false);
       }
@@ -663,7 +715,7 @@ export default function ChatPage() {
         targetUserRole: role,
       });
       if (!conversationId) {
-        alert("Failed to start chat.");
+        alert(errText667(null, lang));
         return;
       }
       // Refresh la liste pour que la nouvelle conv apparaisse en haut.
@@ -679,7 +731,7 @@ export default function ChatPage() {
       // si la conv existait deja, on retombe simplement sur la meme).
       openConversation(conversationId);
     } catch (e) {
-      alert(e instanceof Error ? e.message : "Failed to start chat");
+      alert(errText667(e, lang));
     } finally {
       setStartingChatWith(null);
     }
@@ -713,148 +765,92 @@ export default function ChatPage() {
         next.splice(index < 0 ? next.length : index, 0, target);
         return next;
       });
-      setError(e instanceof Error ? e.message : t("chatdel569_failed_body"));
+      setError(errText667(e, lang));
       setDeleteTarget(null);
     } finally {
       setDeleting(false);
     }
   }
 
+  // 667 — l'autre personne du fil, pour la carte de la rencontre ; « Choisir et payer » déjà affiché au-dessus = pas de 2e bouton.
+  const activeConv667 = conversations.find((x) => x.id === activeId) || null;
+  const meetPeer = {
+    name: activeConv667?.participantName || activeConv667?.otherParty?.name || "", avatar: activeConv667?.participantAvatar || activeConv667?.otherParty?.avatar || "",
+    id: (activeConv667 && otherUserId(activeConv667, user?.role)) || "", role: activeConv667?.otherParty?.role || (activeConv667?.walkerId ? "walker" : activeConv667?.sitterId ? "sitter" : ""),
+  };
+  const chooseAbove667 = user?.role === "owner" && !!meetPeer.id && myApps.some((x) => { const w = applicationProvider(x).who; return x.status === "pending" && String(w?.id || w?._id || "") === meetPeer.id; });
+  const unreadTotal = conversations.reduce((n, c) => n + ((c.unreadCount ?? 0) > 0 ? 1 : 0), 0);
+  const friendsTotal = conversations.filter((c) => c.friendChat).length;
+  const listed = conversations.filter((c) => (filter === "unread" ? (c.unreadCount ?? 0) > 0 : filter === "friends" ? !!c.friendChat : true));
+
   if (loading) {
     return (
-      <div className="mx-auto max-w-5xl px-4 py-24 text-center text-ink-muted">
-        {t("common_loading")}
+      <div className="mx-auto max-w-5xl px-4 py-8 md:py-14" aria-busy="true" aria-label={t("common_loading")}>
+        <h1 className="font-display text-[30px] font-bold md:text-4xl">{t("chat_page_title")}</h1>
+        <div className="mt-6 space-y-2.5 md:max-w-[340px]">{[0, 1, 2].map((k) => <div key={k} className="h-[78px] animate-pulse rounded-[24px] bg-tint" />)}</div>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-12 md:py-16">
-      <div className="mb-6">
+    <div className="mx-auto max-w-5xl px-4 pb-28 pt-5 md:pb-16 md:pt-12" data-chat-667="">
+      {/* 667 — sur téléphone, une conversation ouverte prend tout l'écran : l'en-tête de page s'efface. */}
+      <div className={activeId ? "hidden md:block" : ""}>
         <BackLink href="/dashboard" label={t("nav_dashboard")} />
-      </div>
-
-      {/* v248 — Header avec titre + bouton "Nouvelle conversation" qui
-          renvoie vers /friends/live ou l'user peut piquer un ami pour
-          lancer une conv (parite mobile FAB v244c). */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="font-display text-3xl font-extrabold md:text-4xl">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+          <h1 className="flex items-center gap-3 font-display text-[30px] font-bold leading-tight md:text-4xl">
             {t("chat_page_title")}
+            {unreadTotal > 0 && <span className="k667-count text-[14px]">{unreadTotal}</span>}
           </h1>
-          <p className="mt-2 text-ink-muted">{t("chat_page_subtitle")}</p>
+          <button type="button" onClick={handleOpenNewConvModal} className="k667-btn !min-h-[46px] !w-auto !px-5 !text-[15px]">
+            <AppIcon name="chat" size={19} color="#fff" />
+            <span>{t("chat_new_conversation_btn")}</span>
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={handleOpenNewConvModal}
-          className="inline-flex items-center gap-2 rounded-full hps-role-bg px-5 py-2.5 text-sm font-bold text-white shadow-card"
-        >
-          <span aria-hidden="true">💬</span>
-          <span>{t("chat_new_conversation_btn")}</span>
-        </button>
+        <div className="k667-chips mt-4" role="group" aria-label={t("chat_page_title")}>
+          {([["all", ds667(lang, "all")], ["unread", `${ds667(lang, "unread")}${unreadTotal ? ` · ${unreadTotal}` : ""}`], ["friends", `${ds667(lang, "friends")}${friendsTotal ? ` · ${friendsTotal}` : ""}`]] as const).map(([k, label]) => (
+            <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)}>{label}</button>
+          ))}
+        </div>
       </div>
 
-      {error && (
-        <div className="mt-6 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </div>
-      )}
+      {error && <div className="k667-alert mt-4" role="alert">{error}</div>}
 
-      <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-[280px_minmax(0,1fr)] md:gap-6">
+      <div className="mt-4 grid grid-cols-1 gap-4 md:mt-6 md:grid-cols-[330px_minmax(0,1fr)] md:gap-5">
         {/* Liste conversations */}
-        <div
-          className={`${
-            activeId ? "hidden md:block" : "block"
-          } space-y-2 md:max-h-[600px] md:overflow-y-auto`}
-        >
-          {conversations.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-line-strong px-4 py-12 text-center text-sm text-ink-muted">
-              {t("chat_empty_state")}
+        <div className={`${activeId ? "hidden md:block" : "block"} space-y-2.5 md:max-h-[680px] md:overflow-y-auto md:pb-4 md:pr-1`}>
+          {listed.length === 0 ? (
+            <div className="rounded-[28px] bg-white">
+              <Empty667 rex={rexOf667(user?.role)} title={conversations.length === 0 ? t("chat_empty_state") : ds667(lang, "none_filter")} />
             </div>
           ) : (
-            conversations.map((c) => {
+            listed.map((c) => {
               const online = resolveOnline(otherUserId(c, user?.role), c.isOnline);
+              const name = c.participantName || c.otherParty?.name || "HoPetSit";
+              const on = activeId === c.id;
               return (
-              <div
-                key={c.id}
-                className={`group relative w-full rounded-xl border px-4 py-3 transition ${
-                  activeId === c.id
-                    ? "hps-role-line hps-role-tint"
-                    : "border-line bg-white hover:border-line-strong"
-                }`}
-              >
-                <button
-                  type="button"
-                  onClick={() => openConversation(c.id)}
-                  className="w-full text-left"
-                >
-                  <div className="flex items-center justify-between gap-2 pr-8">
-                    {/* v23.1 part 243 round 3 — fallback otherParty pour les
-                        friendChats (backend v23.1.200) afin que les
-                        conversations entre amis apparaissent avec le bon nom
-                        sur le web aussi (parite Android/iOS). */}
-                    <span className="flex min-w-0 items-center gap-2 text-sm font-semibold text-ink">
-                      {/* v565 (point 10) — point vert « en ligne » réel. */}
-                      <span
-                        aria-label={online ? t("chat_online") : t("chat_offline")}
-                        title={online ? t("chat_online") : t("chat_offline")}
-                        className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${
-                          online ? "bg-emerald-500" : "bg-[#FFBF99]"
-                        }`}
-                      />
-                      <span className="truncate">
-                        {c.participantName ||
-                          c.otherParty?.name ||
-                          "Conversation"}
-                      </span>
+              <div key={c.id} className="group relative rounded-[24px] bg-white" style={on ? { background: "var(--k-tint)" } : undefined} data-conv-667={c.id}>
+                <button type="button" onClick={() => openConversation(c.id)} aria-current={on ? "true" : undefined} className="flex min-h-[78px] w-full items-center gap-3 rounded-[24px] px-3.5 py-3 text-left">
+                  <Face667 name={name} src={c.participantAvatar || c.otherParty?.avatar} online={online} />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-baseline justify-between gap-2">
+                      <span className="truncate font-display text-[16px] font-bold text-ink">{name}</span>
+                      <span className="shrink-0 text-[12.5px] font-semibold text-ink-muted">{listTime667(c.lastMessageAt, lang)}</span>
                     </span>
-                    {(c.unreadCount ?? 0) > 0 && (
-                      <span className="hps-role-bg rounded-full px-2 py-0.5 text-xs font-bold text-white">
-                        {c.unreadCount}
-                      </span>
-                    )}
-                  </div>
-                  {c.lastMessage && (
-                    <div className="mt-1 flex items-center gap-1 text-xs text-ink-muted">
+                    <span className="mt-0.5 flex items-center gap-1.5 text-[14.5px] text-ink-muted">
                       {/* v566 — coches quand le dernier message est le mien. */}
-                      {c.lastMessageMine && c.lastMessageStatus && (
-                        <ReceiptTicks
-                          status={c.lastMessageStatus}
-                          label={t(`chat_receipt_${c.lastMessageStatus}`)}
-                        />
-                      )}
-                      <span className="truncate">{c.lastMessage}</span>
-                    </div>
-                  )}
+                      {c.lastMessageMine && c.lastMessageStatus && <ReceiptTicks status={c.lastMessageStatus} label={t(`chat_receipt_${c.lastMessageStatus}`)} />}
+                      <span className={`min-w-0 flex-1 truncate ${(c.unreadCount ?? 0) > 0 ? "font-bold text-ink" : ""}`} data-apercu-667="">{previewText667(c, lang, t("chat_follow_card_title"))}</span>
+                      {(c.unreadCount ?? 0) > 0 && <span className="k667-count">{c.unreadCount}</span>}
+                    </span>
+                    <span className="sr-only">{online ? t("chat_online") : t("chat_offline")}</span>
+                  </span>
                 </button>
-                {/* v248 — bouton effacer conversation (icone poubelle) :
-                    visible au hover sur desktop, toujours visible sur mobile. */}
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setDeleteTarget(c);
-                  }}
-                  aria-label={t("chat_delete_btn")}
-                  title={t("chat_delete_btn")}
-                  className="absolute right-2 top-2 inline-flex h-7 w-7 items-center justify-center rounded-full text-ink-muted opacity-60 transition hover:bg-red-50 hover:text-red-600 hover:opacity-100 md:opacity-0 md:group-hover:opacity-60"
-                >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className="h-4 w-4"
-                  >
-                    <polyline points="3 6 5 6 21 6" />
-                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-                    <path d="M10 11v6" />
-                    <path d="M14 11v6" />
-                    <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
-                  </svg>
+                {/* v248 — bouton effacer (corbeille) : au survol sur ordinateur, toujours là au clavier. Sur téléphone, il est
+                    dans l'en-tête de la conversation : l'appui sur la ligne n'ouvre plus la suppression par erreur. */}
+                <button type="button" onClick={(e) => { e.stopPropagation(); setDeleteTarget(c); }} aria-label={t("chat_delete_btn")} title={t("chat_delete_btn")}
+                  className="absolute bottom-2 right-2 hidden h-9 w-9 place-items-center rounded-full bg-tint text-ink-muted opacity-0 transition hover:bg-red-100 hover:text-red-700 focus-visible:opacity-100 group-hover:opacity-100 md:grid">
+                  <TrashIcon />
                 </button>
               </div>
               );
@@ -866,59 +862,45 @@ export default function ChatPage() {
         <div
           className={`${
             activeId ? "block" : "hidden md:flex md:items-center md:justify-center"
-          } flex max-h-[calc(100dvh-6rem)] min-h-[400px] w-full min-w-0 flex-col rounded-2xl border border-line bg-white shadow-card md:min-h-[600px]`}
+          } flex h-[calc(100dvh-5.75rem)] min-h-[440px] w-full min-w-0 flex-col overflow-hidden rounded-[28px] bg-white md:h-[680px]`}
           data-chat-panel=""
         >
           {!activeId ? (
-            <div className="p-10 text-center font-display text-[17px] font-bold text-ink">
-              <Mascotte size={170} className="mx-auto mb-4 h-[170px] w-[170px]" />
+            <div className="p-10 text-center font-display text-[18px] font-bold text-ink">
+              <Rex667 pose={rexOf667(user?.role)} size={150} className="mx-auto mb-4" />
               {t("chat_select_conv")}
             </div>
           ) : (
             <>
-              <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-line p-3">
-                <button
-                  type="button"
-                  onClick={() => setActiveId(null)}
-                  className="text-sm text-ink-muted hover:text-ink md:hidden"
-                >
-                  ← {t("chat_back")}
-                </button>
-                {/* v565 (point 10) — nom + état en ligne du correspondant. */}
-                {(() => {
-                  const c = conversations.find((x) => x.id === activeId);
-                  const online = c ? resolveOnline(otherUserId(c, user?.role), c.isOnline) : false;
-                  return (
-                    <span className="hidden min-w-0 items-center gap-2 md:flex">
-                      <span
-                        className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${
-                          online ? "bg-emerald-500" : "bg-[#FFBF99]"
-                        }`}
-                      />
-                      <span className="truncate text-sm font-semibold text-ink">
-                        {c?.participantName || c?.otherParty?.name || ""}
-                      </span>
-                      <span className={`text-xs ${online ? "text-emerald-600" : "text-ink-muted"}`}>
-                        {online ? t("chat_online") : t("chat_offline")}
-                      </span>
+              {(() => {
+                const c = conversations.find((x) => x.id === activeId);
+                const online = c ? resolveOnline(otherUserId(c, user?.role), c.isOnline) : false;
+                const name = c?.participantName || c?.otherParty?.name || "";
+                return (
+                  <div className="flex min-w-0 items-center gap-2.5 px-2.5 py-2.5 md:px-4">
+                    <button type="button" onClick={() => setActiveId(null)} aria-label={t("chat_back")} title={t("chat_back")} className="grid h-11 w-9 shrink-0 place-items-center rounded-full md:hidden">
+                      <span className="k667-chevron !m-0 !rotate-[225deg]" aria-hidden="true" />
+                    </button>
+                    <Face667 name={name || "?"} src={c?.participantAvatar || c?.otherParty?.avatar} online={online} size={44} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-display text-[16.5px] font-bold leading-tight text-ink">{name}</span>
+                      {/* v565 (point 10) — état en ligne réel. */}
+                      <span className={`block truncate text-[13px] font-semibold ${online ? "text-emerald-700" : "text-ink-muted"}`}>{online ? t("chat_online") : t("chat_offline")}</span>
                     </span>
-                  );
-                })()}
-                {/* v413 — Demander à suivre l'animal en direct (PawFollow). */}
-                <button
-                  type="button"
-                  onClick={handleRequestFollow}
-                  disabled={followBusy}
-                  // 604 — sous 400 px : icône seule (libellé gardé pour les
-                  // lecteurs d'écran), sinon le bouton poussait la page à 410 px.
-                  aria-label={t("chat_request_follow")}
-                  title={t("chat_request_follow")}
-                  className="inline-flex min-w-0 shrink items-center gap-1.5 rounded-full border border-owner/40 px-3 py-1.5 text-xs font-semibold text-owner transition hover:bg-[#FFF1E5] disabled:opacity-60"
-                >
-                  <span aria-hidden="true">📍</span>
-                  <span className="hidden truncate min-[400px]:inline">{t("chat_request_follow")}</span>
-                </button>
-              </div>
+                    {/* v413 — Demander à suivre l'animal en direct (PawFollow). 604 — sous 400 px : icône seule. */}
+                    <button type="button" onClick={handleRequestFollow} disabled={followBusy} aria-label={t("chat_request_follow")} title={t("chat_request_follow")}
+                      className="k-follow inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-bold disabled:opacity-60" style={{ background: "var(--k-tint)", color: "var(--k-deep)" }}>
+                      <AppIcon name="pin" size={18} color="currentColor" />
+                      <span className="hidden max-w-[150px] truncate lg:inline">{t("chat_request_follow")}</span>
+                    </button>
+                    {c && (
+                      <button type="button" onClick={() => setDeleteTarget(c)} aria-label={t("chat_delete_btn")} title={t("chat_delete_btn")} className="grid h-11 w-10 shrink-0 place-items-center rounded-full text-ink-muted hover:text-red-700">
+                        <TrashIcon />
+                      </button>
+                    )}
+                  </div>
+                );
+              })()}
               {(() => {
                 if (user?.role !== "owner") return null;
                 const c = conversations.find((x) => x.id === activeId);
@@ -935,27 +917,30 @@ export default function ChatPage() {
                 const payable = total > 0 && a.pricing?.indicative !== true && a.pricing?.stale !== true;
                 let price = "";
                 if (payable) {
-                  try { price = new Intl.NumberFormat(lang, { style: "currency", currency: (a.pricing?.currency || "EUR").toUpperCase(), maximumFractionDigits: 2 }).format(total); } catch { price = `${total}`; }
+                  price = money667(total, pickCurrency667(a.pricing?.currency), lang);
                 }
                 return (
-                  <div className="border-b border-[#FFDBC5] px-4 py-3" style={{ background: "#FFF4EA" }} data-chat-choose-2910="">
-                    <p className="text-[13px] font-bold" style={{ color: "#A82E06" }}>{c2610(lang, "chat_title", { name: first })}</p>
+                  <div className="px-4 pb-3" data-chat-choose-2910="">
+                    <p className="text-[14px] font-bold" style={{ color: "#A82E06" }}>{c2610(lang, "chat_title", { name: first })}</p>
                     <Link
                       href={`/application/${applicationId(a)}?choose=1&from=chat`}
-                      className="mt-2 flex w-full items-center justify-center rounded-xl px-4 py-2.5 text-center text-[14px] font-extrabold text-white"
-                      style={{ background: "#E53715" }}
+                      className="k667-btn k-owner mt-2"
                     >
                       {payable ? `${c2610(lang, "fast_cta", { name: first })} · ${price}` : c2610(lang, "chat_see")}
                     </Link>
                     {payable && (
-                      <p className="mt-1.5 text-center text-[11px] font-semibold" style={{ color: "#077A38" }}>
+                      <p className="mt-1.5 text-center text-[13px] font-semibold" style={{ color: "#05652B" }}>
                         {c2610(lang, "g_escrow")}
                       </p>
                     )}
                   </div>
                 );
               })()}
-              <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-4">
+              {meetRaw != null && activeId && (
+                <MeetThreadTop667 raw={meetRaw} metas={messages.map((m) => m.metadata)} lang={lang} conversationId={activeId} peer={meetPeer} reload={meetChanged} chooseAbove={chooseAbove667}
+                  onDraft={(x) => setDraft(x)} openAfter={openAfter667} />
+              )}
+              <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto bg-tint-soft p-3 md:p-5" data-chat-fil-667="">
                 {loadingMessages ? (
                   <div className="text-center text-sm text-ink-muted">{t("common_loading")}</div>
                 ) : messages.length === 0 ? (
@@ -969,7 +954,7 @@ export default function ChatPage() {
                       return (
                         <div className="mx-auto mt-3 flex max-w-md flex-col items-stretch gap-2">
                           {[c3110(lang, "q_meet"), c3110(lang, "q_call"), c3110(lang, "q_dates")].map((q) => (
-                            <button key={q} type="button" className="min-h-[40px] rounded-2xl bg-owner-light px-3 py-2 text-left text-[13px] font-bold leading-snug text-owner-dark" onClick={() => { setDraft(q); trackSiteEvent("cta_click", { label: "chat_vide_phrase" }); }}>
+                            <button key={q} type="button" className="min-h-[48px] rounded-[20px] bg-white px-4 py-2 text-left text-[15px] font-bold leading-snug text-owner-dark" onClick={() => { setDraft(q); trackSiteEvent("cta_click", { label: "chat_vide_phrase" }); }}>
                               {q}
                             </button>
                           ))}
@@ -978,8 +963,43 @@ export default function ChatPage() {
                     })()}
                   </div>
                 ) : (
-                  messages.map((m) => {
-                    const mine = m.senderId === user?.id;
+                  messages.map((m, idx) => {
+                    const day = new Date(m.createdAt);
+                    const prev = idx > 0 ? new Date(messages[idx - 1].createdAt) : null;
+                    const head = !prev || !sameDay667(prev, day) ? (
+                      <p className="py-1 text-center text-[12.5px] font-bold text-ink-muted" data-chat-jour-667="">{sameDay667(day, new Date()) ? w663(lang, "form663_s_today") : date667(day, lang, { weekday: true, year: day.getFullYear() !== new Date().getFullYear() })}</p>
+                    ) : null;
+                    const row = (() => {
+                    const mine = m.senderId === user?.id && !isSystem667(m);
+                    // 667 — message AUTOMATIQUE de HoPetSit : au centre, dans la langue du lecteur, avec le créneau de la
+                    // réservation (heure du lieu) et le lien vers elle. Le serveur le signe du nom du propriétaire : sur le
+                    // site, il s'affichait donc comme s'il l'avait écrit lui-même.
+                    if (isSystem667(m)) {
+                      const slot = systemSlot667(m, lang);
+                      // Deux messages automatiques à la suite pour la même réservation : le créneau et le lien une seule fois.
+                      const before = idx > 0 ? messages[idx - 1] : null;
+                      const twin = !!before && isSystem667(before) && systemBooking667(before) !== "" && systemBooking667(before) === systemBooking667(m);
+                      const bid = twin ? "" : systemBooking667(m);
+                      return (
+                        <div key={m.id} className="flex justify-center py-1" data-chat-systeme-667={String(m.metadata?.kind || "")}>
+                          <div className="k667-sys" aria-label={u667(lang, "sys_label")}>
+                            <p className="text-[14px] font-semibold leading-snug">{messageText667(m, lang)}</p>
+                            {slot && !twin && <p className="mt-1 text-[14px] font-bold">{slot}</p>}
+                            {bid && <Link href={`/bookings?id=${bid}`} className="k667-link mt-1.5 text-[13px]">{u667(lang, "sys_see_booking")}</Link>}
+                          </div>
+                        </div>
+                      );
+                    }
+                    // 667 — LA carte de la rencontre gratuite. Interrupteur éteint : le texte lisible du serveur, sans bouton.
+                    if (String(m.metadata?.kind || "") === "pre_meet_667") {
+                      return (
+                        <div key={m.id} className="mx-auto w-full max-w-[520px] py-1" data-chat-rencontre-667="">
+                          {meetRaw != null && activeId
+                            ? <MeetThreadCard667 raw={meetRaw} meta={m.metadata} body={m.body || ""} lang={lang} conversationId={activeId} peer={meetPeer} onChanged={meetChanged} onDraft={(x) => setDraft(x)} chooseAbove={chooseAbove667} />
+                            : <div className="flex justify-center"><div className="k667-sys"><p className="text-[14px] font-semibold leading-snug">{m.body}</p></div></div>}
+                        </div>
+                      );
+                    }
                     // v413 — carte « Demande de suivi en direct » (pawfollow).
                     if (m.type === "pawfollow_request") {
                       const status = (m.metadata?.status as string) || "pending";
@@ -997,9 +1017,9 @@ export default function ChatPage() {
                                 : t("chat_follow_pending");
                       return (
                         <div key={m.id} className="flex justify-center">
-                          <div className="w-full max-w-[88%] rounded-2xl border border-[#FFD6BD] bg-[#FFF1E5] p-3">
-                            <div className="flex items-center gap-2 text-sm font-bold text-owner">
-                              <span>📍</span>
+                          <div className="k-follow w-full max-w-[88%] rounded-[24px] p-4" style={{ background: "var(--k-tint)" }}>
+                            <div className="flex items-center gap-2 font-display text-[16px] font-bold text-ink">
+                              <AppIcon name="pin" size={19} color="var(--k-deep)" />
                               {t("chat_follow_card_title")}
                             </div>
                             {status === "ended" ? (
@@ -1019,7 +1039,7 @@ export default function ChatPage() {
                                   type="button"
                                   disabled={followBusy}
                                   onClick={() => handleRespondFollow(m.id, "accept")}
-                                  className="rounded-full bg-[#078A3C] px-4 py-1.5 text-xs font-semibold text-white disabled:opacity-60"
+                                  className="k667-btn k-walker !min-h-[44px] !text-[14px]"
                                 >
                                   {t("chat_follow_accept")}
                                 </button>
@@ -1027,7 +1047,7 @@ export default function ChatPage() {
                                   type="button"
                                   disabled={followBusy}
                                   onClick={() => handleRespondFollow(m.id, "refuse")}
-                                  className="rounded-full border border-line-strong px-4 py-1.5 text-xs font-semibold text-ink-muted disabled:opacity-60"
+                                  className="k667-btn k667-btn--plain !min-h-[44px] !text-[14px]"
                                 >
                                   {t("chat_follow_refuse")}
                                 </button>
@@ -1040,9 +1060,9 @@ export default function ChatPage() {
                                     ? `/walk/${bookingId}`
                                     : "/friends/live"
                                 }
-                                className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-owner px-4 py-1.5 text-xs font-semibold text-white"
+                                className="k667-btn mt-3 !min-h-[44px] !text-[14px]"
                               >
-                                🗺️ {t("chat_follow_view_map")}
+                                <AppIcon name="map" size={18} color="#fff" />{t("chat_follow_view_map")}
                               </a>
                             )}
                           </div>
@@ -1063,19 +1083,14 @@ export default function ChatPage() {
                         className={`group/msg flex items-end gap-1 ${mine ? "flex-row-reverse" : "flex-row"}`}
                       >
                         <div
-                          className={`max-w-[75%] rounded-2xl px-4 py-2 text-sm ${
-                            mine
-                              ? "hps-role-bg text-white"
-                              : "bg-tint text-ink"
-                          }`}
+                          className={`max-w-[80%] px-4 py-2.5 text-[15.5px] leading-snug text-ink ${mine ? "rounded-[20px] rounded-br-[6px]" : "rounded-[20px] rounded-bl-[6px] bg-white"}`}
+                          style={mine ? { background: "var(--k-tile)" } : undefined}
                         >
                           {/* v565 — citation du message auquel on répond. */}
                           {quote && (
                             <div
                               className={`mb-1.5 rounded-lg border-l-4 px-2.5 py-1.5 text-xs ${
-                                mine
-                                  ? "border-white/70 bg-white/15 text-white/90"
-                                  : "border-walker bg-cream/70 text-ink-muted"
+                                mine ? "border-[var(--k-action)] bg-white text-ink-muted" : "border-[var(--k-action)] bg-tint-soft text-ink-muted"
                               }`}
                             >
                               <div className="font-semibold">
@@ -1090,8 +1105,8 @@ export default function ChatPage() {
                           )}
                           {isVoice && (
                             <div className="flex flex-col gap-1">
-                              <span className={`text-xs font-semibold ${mine ? "text-white/85" : "text-ink-muted"}`}>
-                                🎤 {t("chat_voice_message")}
+                              <span className="text-[13px] font-semibold text-ink-muted">
+                                {t("chat_voice_message")}
                                 {typeof audios[0]?.duration === "number" && audios[0].duration > 0
                                   ? ` · ${Math.floor(audios[0].duration / 60)}:${String(Math.round(audios[0].duration % 60)).padStart(2, "0")}`
                                   : ""}
@@ -1123,34 +1138,26 @@ export default function ChatPage() {
                               </div>
                             )}
                           <div
-                            className={`mt-0.5 flex items-center gap-1 text-[10px] ${
-                              mine ? "justify-end text-white/70" : "text-ink-muted"
-                            }`}
+                            className={`mt-1 flex items-center gap-1.5 text-[12px] font-semibold ${mine ? "justify-end" : "text-ink-muted"}`}
+                            style={mine ? { color: "var(--k-deep)" } : undefined}
                           >
                             <span>
-                              {new Date(m.createdAt).toLocaleTimeString("fr-FR", {
-                                hour: "2-digit",
-                                minute: "2-digit",
-                              })}
+                              {clockOf663(new Date(m.createdAt), lang)}
                             </span>
                             {/* v566 — ✓ envoyé / ✓✓ remis / ✓✓ bleu lu. */}
                             {mine && (
                               <ReceiptTicks
                                 status={chatReceiptStatus(m)}
                                 label={t(`chat_receipt_${chatReceiptStatus(m)}`)}
-                                onColor
                               />
                             )}
                           </div>
                           {/* v566 — « Lu · heure » sous le DERNIER message lu. */}
                           {mine && m.id === lastReadId && m.readAt && (
-                            <div className="mt-0.5 text-right text-[10px] font-semibold text-white/85">
+                            <div className="mt-0.5 text-right text-[12px] font-semibold" style={{ color: "var(--k-deep)" }}>
                               {t("chat_read_at").replace(
                                 "{time}",
-                                new Date(m.readAt).toLocaleTimeString("fr-FR", {
-                                  hour: "2-digit",
-                                  minute: "2-digit",
-                                }),
+                                clockOf663(new Date(m.readAt), lang),
                               )}
                             </div>
                           )}
@@ -1162,20 +1169,22 @@ export default function ChatPage() {
                             onClick={() => startReply(m)}
                             aria-label={t("chat_reply")}
                             title={t("chat_reply")}
-                            className="mb-1 shrink-0 rounded-full px-2 py-1 text-[11px] font-semibold text-ink-muted opacity-70 transition hover:bg-owner-light hover:text-owner-dark hover:opacity-100 md:opacity-0 md:group-hover/msg:opacity-100"
+                            className="mb-1 grid h-9 w-9 shrink-0 place-items-center rounded-full text-[15px] font-semibold text-ink-muted transition hover:bg-tint hover:text-ink md:opacity-0 md:focus-visible:opacity-100 md:group-hover/msg:opacity-100"
                           >
-                            ↩ {t("chat_reply")}
+                            ↩
                           </button>
                         )}
                       </div>
                     );
+                    })();
+                    return <Fragment key={m.id}>{head}{row}</Fragment>;
                   })
                 )}
                 <div ref={messagesEndRef} />
               </div>
               {/* v565 — aperçu « Réponse à … » au-dessus du composeur. */}
               {replyTo && (
-                <div className="flex items-center gap-3 border-t border-line bg-[#FFF1E5] px-4 py-2">
+                <div className="flex items-center gap-3 bg-tint-soft px-4 py-2">
                   <div className="min-w-0 flex-1 border-l-4 border-owner pl-3">
                     <div className="text-xs font-semibold text-owner-dark">
                       {t("chat_replying_to")}{" "}
@@ -1202,7 +1211,7 @@ export default function ChatPage() {
               )}
               <form
                 onSubmit={handleSend}
-                className="flex items-center gap-2 border-t border-line p-3"
+                className="flex items-center gap-2 p-2.5 md:p-3.5"
               >
                 {/* v413 — envoi de photo dans le chat web ; v565 : masqué si
                     l'admin a coupé les médias (drapeau `media`). */}
@@ -1221,9 +1230,9 @@ export default function ChatPage() {
                     disabled={sending}
                     aria-label={t("chat_photo")}
                     title={t("chat_photo")}
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line-strong text-lg hover:bg-bg-soft disabled:opacity-60"
+                    className="grid h-12 w-12 shrink-0 place-items-center rounded-full disabled:opacity-60" style={{ background: "var(--k-tint)", color: "var(--k-action)" }}
                   >
-                    📷
+                    <AppIcon name="camera" size={21} color="currentColor" />
                   </button>
                 )}
                 <input
@@ -1235,12 +1244,12 @@ export default function ChatPage() {
                     if (e.key === "Escape" && replyTo) setReplyTo(null);
                   }}
                   placeholder={t("chat_placeholder")}
-                  className="min-w-0 flex-1 rounded-full border border-line-strong px-4 py-2 text-sm focus:border-walker focus:outline-none focus:ring-2 focus:ring-walker/20"
+                  className="min-h-[48px] min-w-0 flex-1 rounded-[24px] border border-line bg-tint-soft px-4 text-[16px]"
                 />
                 <button
                   type="submit"
                   disabled={sending || !draft.trim()}
-                  className="hps-role-bg rounded-full px-5 py-2 text-sm font-semibold text-white disabled:opacity-60"
+                  className="k667-btn !min-h-[48px] !w-auto shrink-0 !px-5 !text-[15px]"
                 >
                   {t("chat_send")}
                 </button>

@@ -24,6 +24,7 @@ const PAGES_SANS_BANDEAU = [
   "/posts/merci", "/posts/confirmer", "/posts/create", "/post", "/application",
   "/demande", "/request", // 09/11 (BOB) : pages de pub — le bandeau recouvrait le titre à 375 px ; le Lead CAPI serveur suffit
   "/pay", "/book", "/bookings", "/checkout", "/login", "/signup", "/verify-email",
+  "/chat", // 17/12 (LEO) : le bandeau recouvrait le nom de la personne à qui l'on écrit
 ];
 import { CONSENT_EVENT, readConsent, writeConsent } from "@/lib/metaPixel0611";
 

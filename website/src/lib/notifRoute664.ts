@@ -21,6 +21,8 @@ export function notifRoute664(n: NotifLike664, role: string): string | null {
   // Messages
   if (ty === "new_message" || ty === "message" || ty === "chat_auto_welcome" || ty === "chat_addon_activated") return chat;
   if (ty === "booking_paid_chat_unlocked") return dossier || chat;
+  // 667 — rencontre gratuite : sa carte est dans la conversation ; après la rencontre, l'écran « Alors, cette rencontre ? ».
+  if (ty.startsWith("pre_meet_")) return conv ? (ty.startsWith("pre_meet_after_owner") ? `${chat}&rencontre=suite` : chat) : "/chat";
   // 620b (24/10) — candidature recalculée : le propriétaire voit ses candidats ; le prestataire ses tarifs ou son dossier.
   if (ty === "post_dates_required") return app ? `/posts?application=${q(app)}` : "/posts";
   if (ty === "application_service_changed" && !isOwner) return "/dashboard#rates-620";

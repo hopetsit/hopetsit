@@ -64,6 +64,9 @@ for (const [f, keys] of Object.entries(FILES)) {
     }
   }
 }
+// 667 — l'anglais du site est AMÉRICAIN (Daniel, 17/12) : « canceled », « color »… Même orthographe à l'écriture et au contrôle.
+const US_667 = [[/\b([Cc])ancelled\b/g, "$1anceled"], [/\b([Cc])olour/g, "$1olor"], [/\b([Ff])avourite/g, "$1avorite"], [/\b([Nn])eighbour/g, "$1eighbor"], [/\bmetres\b/g, "meters"], [/\b([Cc])entre\b/g, "$1enter"], [/\b([Cc])ustomise/g, "$1ustomize"]];
+for (const k of Object.keys(all.en)) all.en[k] = US_667.reduce((s, [r, b]) => s.replace(r, b), all.en[k]);
 const keys = [...new Set(Object.values(FILES).flat())];
 const vars = (s) => (s.match(/\{[a-z]+\}/g) || []).sort().join(",");
 const gone = LANGS.flatMap((l) => keys.filter((k) => !all[l][k]).map((k) => `${l}.${k}`));

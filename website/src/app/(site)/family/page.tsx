@@ -88,11 +88,11 @@ export default function FamilyPage() {
         <BackLink href="/dashboard" label={t("nav_dashboard")} />
       </div>
       <h1 className="font-display text-3xl font-extrabold text-ink">
-        👨‍👩‍👧 {t("family_title")}
+        {t("family_title")}
       </h1>
       <p className="mt-2 text-sm text-ink-muted">{t("family_subtitle")}</p>
 
-      <div className="mt-6 rounded-2xl border border-line bg-white p-5 shadow-card">
+      <div className="mt-6 rounded-3xl bg-white p-5 shadow-card">
         <div className="mb-3 flex items-center justify-between">
           <span className="font-display text-lg font-extrabold text-ink">
             {t("family_members_title")}

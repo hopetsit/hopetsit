@@ -129,7 +129,7 @@ export default function ArticleHaustiersitterJobsDuesseldorf() {
       </ul>
 
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">Die üblichen Preise in Düsseldorf, Köln und Essen</h2>
-      <div className="mt-5 overflow-hidden rounded-2xl border border-line bg-white shadow-card">
+      <div className="mt-5 overflow-hidden rounded-3xl bg-white shadow-card">
         <table className="w-full text-left text-sm">
           <thead>
             <tr className="border-b border-line text-ink">
@@ -168,8 +168,8 @@ export default function ArticleHaustiersitterJobsDuesseldorf() {
         Bezahlt wird bei der Buchung in der App, du musst keinem Bargeld hinterherlaufen. Das Geld wird in
         deinem Wallet freigegeben, sobald der Halter den Service bestätigt, oder 48 Stunden nach dem geplanten
         Ende. Danach überweist du es auf dein Bankkonto (IBAN). Die Regeln stehen in unseren{" "}
-        <Link href="/terms" className={LINK}>Nutzungsbedingungen</Link>. Die Anmeldung kostet nichts; nur die
-        freiwillige Identitätsprüfung für das ✓-Abzeichen kostet einmalig 3 €.
+        <Link href="/terms" className={LINK}>Nutzungsbedingungen</Link>. Die Anmeldung kostet nichts; die
+        freiwillige Identitätsprüfung für das ✓-Abzeichen ist davon getrennt, ein möglicher Preis steht dort vor dem Start.
       </p>
 
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">Regeln, die du in NRW kennen solltest</h2>
@@ -202,7 +202,7 @@ export default function ArticleHaustiersitterJobsDuesseldorf() {
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">Häufige Fragen</h2>
       <div className="mt-6 space-y-4">
         {FAQ.map((f) => (
-          <div key={f.q} className="rounded-2xl border border-line bg-white p-5 shadow-card">
+          <div key={f.q} className="rounded-3xl bg-white p-5 shadow-card">
             <h3 className="font-bold text-ink">{f.q}</h3>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">{f.a}</p>
           </div>

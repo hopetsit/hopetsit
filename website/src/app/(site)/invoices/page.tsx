@@ -28,6 +28,8 @@ import {
   type AuthRole,
   type WalletView664,
 } from "@/lib/api";
+import { date667 } from "@/lib/fmt667";
+import { Skeleton667 } from "@/components/Kit667";
 
 export default function InvoicesPage() {
   const { t, lang } = useT();
@@ -98,9 +100,7 @@ export default function InvoicesPage() {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-24 text-center text-ink-muted">
-        {t("common_loading")}
-      </div>
+      <div className="mx-auto max-w-3xl px-4 pb-28 pt-5 md:pt-12"><Skeleton667 label={t("common_loading")} blocks={[44, 60, 120, 120, 120]} /></div>
     );
   }
 
@@ -122,7 +122,7 @@ export default function InvoicesPage() {
 
       {/* Portefeuille du gardien / promeneur : lu sur le serveur (GET /wallet) ; illisible = pas de carte, jamais un 0 inventé. */}
       {wallet && (
-        <section className="mt-5 rounded-[22px] bg-white p-5" style={{ boxShadow: `inset 0 0 0 1.5px ${T.line}` }} data-wallet-664="">
+        <section className="mt-5 rounded-[22px] bg-white p-5" style={{ boxShadow: "0 8px 24px -16px rgba(124,34,4,.28)" }} data-wallet-664="">
           <h2 className="flex items-center gap-2 text-[15px] font-extrabold" style={{ color: T.dark }}><AppIcon name="wallet" size={18} color={T.dark} />{h664(lang, "wallet")}</h2>
           <p className="mt-2 font-display text-[34px] font-extrabold leading-none text-[#210702]">{money664(wallet.balance, wallet.currency, lang)}</p>
           <p className="mt-1 text-[14px] font-semibold text-[#5F2D1B]">{h664(lang, "w_free")}</p>
@@ -151,7 +151,7 @@ export default function InvoicesPage() {
 
       {invoices.length === 0 ? (
         error ? null : (
-        <div className="mt-4 rounded-[22px] bg-white px-5 py-9 text-center" style={{ boxShadow: `inset 0 0 0 1.5px ${T.line}` }}>
+        <div className="mt-4 rounded-[22px] bg-white px-5 py-9 text-center" style={{ boxShadow: "0 8px 24px -16px rgba(124,34,4,.28)" }}>
           <span className="mx-auto grid h-14 w-14 place-items-center rounded-full" style={{ background: T.light }}><AppIcon name="invoice" size={26} color={T.main} /></span>
           <p className="mt-3 font-display text-[19px] font-extrabold text-[#210702]">{t("invoices_empty_title")}</p>
           <p className="mt-1 text-[15px] font-semibold text-[#5F2D1B]">{t("invoices_empty_sub")}</p>
@@ -160,11 +160,11 @@ export default function InvoicesPage() {
       ) : (
         <ul className="mt-4 space-y-3">
           {invoices.map((inv) => (
-            <li key={inv.id} className="rounded-[20px] bg-white p-4" style={{ boxShadow: `inset 0 0 0 1.5px ${T.line}` }}>
+            <li key={inv.id} className="rounded-[20px] bg-white p-4" style={{ boxShadow: "0 8px 24px -16px rgba(124,34,4,.28)" }}>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-[16px] font-extrabold leading-snug text-[#210702]">{service(inv.serviceType)}</p>
-                  <p className="text-[14px] font-semibold text-[#5F2D1B]">{new Date(inv.issuedAt).toLocaleDateString(lang, { day: "numeric", month: "short", year: "numeric" })}</p>
+                  <p className="text-[14px] font-semibold text-[#5F2D1B]">{date667(inv.issuedAt, lang)}</p>
                   <p className="break-all text-[13px] font-semibold text-[#5F2D1B]">{inv.invoiceNumber}</p>
                 </div>
                 <p className="whitespace-nowrap text-[17px] font-extrabold text-[#210702]">{money664(Number(inv.total ?? inv.grossAmount ?? 0), inv.currency, lang)}</p>

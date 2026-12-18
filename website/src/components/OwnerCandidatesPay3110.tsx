@@ -60,16 +60,25 @@
 //   · A6 — le pays (déduit de la devise) part aussi vers la page de repli /pay ;
 //   · Purchase du pixel Meta : montant, devise et id de réservation transmis.
 
-import { PetReminder0612, petsOf0612 } from "@/components/Pet0612";
+import { petsOf0612 } from "@/components/Pet0612";
+import { pt0612 } from "@/lib/i18n/pet0612";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "@/components/SiteLink";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import { AppIcon } from "@/components/AppIcon";
 import { SignatureButton } from "@/components/SignatureButton";
-import { PostDatesEditor620 } from "@/components/PostDatesEditor620";
-import { d620, qtyLabel620, unitShort620 } from "@/lib/i18n/dates620";
-import { dateModeOf620 } from "@/lib/services620";
+import { PostDatesEditor620, DatesNotes667, PriceMoves667, datesNotes667 } from "@/components/PostDatesEditor620";
+import { postDays667, totalBefore667, type PriceMove667 } from "@/lib/datesPreview667";
+import { u667 } from "@/lib/i18n/us667";
+import { ds667 } from "@/lib/i18n/design667";
+import BackLink from "@/components/BackLink";
+import { PayWait667 } from "@/components/PayWait667";
+import { pay667 } from "@/lib/i18n/pay667";
+import { payIntentOf667, payRefusal667, whileBusy667, type DatesResult667 } from "@/lib/payState667";
+import { Rex667, Skeleton667 } from "@/components/Kit667";
+import { billedLabel667, d620, qtyLabel620, unitShort620 } from "@/lib/i18n/dates620";
+import { exactTimes667, dateModeOf620 } from "@/lib/services620";
 import { c3110 } from "@/lib/i18n/cand3110";
 import { markCandidatesViewed } from "@/lib/candidatesView2610";
 import { MagicLinkBox0611 } from "@/components/MagicLinkBox0611";
@@ -91,7 +100,7 @@ import type { CandPin0512 } from "@/components/CandidatesMap0512";
 import { k1011 } from "@/lib/i18n/conclure1011";
 import { EmailVerifyBox0412 } from "@/components/EmailVerifyBox0412";
 import { p0412 } from "@/lib/i18n/pay0412";
-import { isBookingReleased0412, isEmailNotVerified0412, isNetworkError0412, payPageHref0412 } from "@/lib/pay0412";
+import { isBookingReleased0412, isEmailNotVerified0412, isNetworkError0412, payPageHref0412, payIntentErrorText0412 } from "@/lib/pay0412";
 import { FAR_KM_2211, countryForCurrency3110, isFar2211, kmOf3110, pickPostId3110, point3110, sortCandidates3110, totalOf3110 } from "@/lib/cand3110";
 import {
   ApiError,
@@ -114,6 +123,7 @@ import {
   markProviderViewed0512,
   videoOf0512,
 } from "@/lib/api";
+import { daySpan667, locale667, money667, pickCurrency667, quote667, units667 } from "@/lib/fmt667";
 
 const ROLE = {
   sitter: { dark: "#1B50CC", pale: "#DDE8FF" },
@@ -121,7 +131,8 @@ const ROLE = {
 } as const;
 
 // 04/12 — "verify" : le serveur exige un e-mail vérifié pour payer → encart du code à 6 chiffres dans le panneau.
-type PayStep = "idle" | "accepting" | "intent" | "card" | "paid" | "error" | "verify";
+// 667 — "wait" : un paiement précédent est encore à la banque → on relit son état, jamais un deuxième débit.
+type PayStep = "idle" | "accepting" | "intent" | "card" | "paid" | "error" | "verify" | "wait";
 type PayInfo = { intentId: string; secret: string; currency: string; amount: number; bookingId: string; name: string; appId: string };
 
 // Le SDK Airwallex (elements.bundle) expose aussi createElement('dropIn') : encart carte dans la page.
@@ -132,20 +143,9 @@ type AwxSdk = {
   destroyElement?: (type: "dropIn") => void;
 };
 
-function money(v: number, currency: string, lang: string): string {
-  try {
-    return new Intl.NumberFormat(lang, { style: "currency", currency, maximumFractionDigits: 2 }).format(v);
-  } catch {
-    return `${v.toFixed(2)} ${currency}`;
-  }
-}
-function moneyCompact(v: number, currency: string, lang: string): string {
-  try {
-    return new Intl.NumberFormat(lang, { style: "currency", currency, maximumFractionDigits: Number.isInteger(v) ? 0 : 2 }).format(v);
-  } catch {
-    return `${v.toFixed(2)} ${currency}`;
-  }
-}
+// 667 — une seule écriture des montants (lib/fmt667) : « 144,00 € », « $144.00 » ; court sur la carte.
+const money = (v: number, currency: string, lang: string) => money667(v, currency, lang, { cents: true });
+const moneyCompact = (v: number, currency: string, lang: string) => money667(v, currency, lang, { kind: "rate" });
 
 function linkedBooking(a: ApplicationItem): { id: string; paid: boolean } | null {
   const b = (a.booking || (a.bookingId && typeof a.bookingId === "object" ? (a.bookingId as Booking) : null)) as (Booking & { _id?: string }) | null;
@@ -211,6 +211,10 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
   const [askText, setAskText] = useState("");
   const [askBusy, setAskBusy] = useState(false);
   const [askSent, setAskSent] = useState<Record<string, string>>({});
+  // 667 — après « Changer mes dates » : l'ancien et le nouveau prix de chaque candidat (nouveaux prix lus au serveur).
+  const [waitKind, setWaitKind] = useState<"processing" | "unknown">("processing");
+  const [datesNote, setDatesNote] = useState<string[]>([]);
+  const [priceMoves, setPriceMoves] = useState<PriceMove667[]>([]);
   // 06/11 (LEO, mesure de FLO) — pas de session (adresse tapée, favori, jeton périmé) : au lieu de renvoyer
   // vers le mot de passe, on montre ICI l'encart « Pas de mot de passe ? Reçois ton lien par e-mail ».
   const [needLink, setNeedLink] = useState("");
@@ -366,7 +370,7 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
   }, [step, pay, lang]);
 
   useEffect(() => {
-    if ((step === "accepting" || step === "intent" || step === "card" || step === "paid" || step === "verify") && panelRef.current) {
+    if ((step === "accepting" || step === "intent" || step === "card" || step === "paid" || step === "verify" || step === "wait") && panelRef.current) {
       panelRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }, [step]);
@@ -388,6 +392,14 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
       window.setTimeout(() => { try { document.getElementById(`application-${focusId}`)?.scrollIntoView({ behavior: "smooth", block: "start" }); } catch { /* sans défilement */ } }, 300);
       return;
     }
+    // 667 — « Proposer un autre prix » depuis l'écran d'après rencontre (?prix=1) : la zone de ce candidat, déjà ouverte.
+    if (q && q.get("prix") === "1") {
+      setOfferId(focusId);
+      setOfferText("");
+      trackSiteEvent("cta_click", { label: "cand_prix_auto_667" });
+      window.setTimeout(() => { try { document.getElementById(`application-${focusId}`)?.scrollIntoView({ behavior: "smooth", block: "start" }); } catch { /* sans défilement */ } }, 300);
+      return;
+    }
     if (!q || q.get("ask") !== "1") return;
     const a = items.find((x) => applicationId(x) === focusId && x.status === "pending");
     if (!a) return;
@@ -401,9 +413,10 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
   const autoDatesRef = useRef<"pending" | "done">("pending");
   useEffect(() => {
     if (autoDatesRef.current === "done" || !post || step === "paid") return;
-    if (dateModeOf620(post) !== "tbd") { autoDatesRef.current = "done"; return; }
     let q: URLSearchParams | null = null;
     try { q = new URLSearchParams(window.location.search); } catch { q = null; }
+    // 667 — « ?dates=1 » ouvre aussi l'éditeur d'une demande déjà datée (« Changer mes dates »).
+    if (dateModeOf620(post) !== "tbd" && (!q || q.get("dates") !== "1")) { autoDatesRef.current = "done"; return; }
     autoDatesRef.current = "done";
     if (!q || !(q.get("dates") === "1" || q.get("from") === "email")) return;
     setEditingDates(true);
@@ -461,8 +474,8 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
     if (!pt) return [];
     const total = totalOf3110(a);
     const km = kmOf3110(a, postPoint);
-    const cur = (a.pricing?.currency || post?.budgetCurrency || post?.currency || "EUR").toUpperCase();
-    const label = total != null ? moneyCompact(total, cur, lang) : km != null ? c3110(lang, "map_km", { km }) : "";
+    const cur = pickCurrency667(a.pricing?.currency, post?.budgetCurrency, post?.currency);
+    const label = total != null ? moneyCompact(total, cur, lang) : km != null ? units667(c3110(lang, "map_km", { km }), lang) : "";
     if (!label) return [];
     const id = applicationId(a);
     const pidF = String(who?.id || who?._id || "");
@@ -502,14 +515,18 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
   const svcLabel = (post?.serviceTypes || []).map((s) => d620(lang, `svc_${s}`)).filter((x) => !x.startsWith("svc_")).join(" · ");
   // 3011 (ZOE) : une promenade seule parle de « promeneur » et de « promenade », pas de « gardien ».
   const walkOnly = (post?.serviceTypes || []).length > 0 && (post?.serviceTypes || []).every((s) => s === "dog_walking");
-  const dtLocale = lang === "en" ? "en-US" : lang;
   // 663 — demande d'un jour avec une heure : le créneau exact (« Demain, dimanche 13 décembre · 10 h 30–11 h 30 ·
   // 1 h »), le même que dans l'app ; sinon les dates comme avant.
   // Le créneau est long : il a sa propre ligne, jamais tronquée (le rappel « Pour Rex · … » coupe à une ligne).
   const slotLabel663 = hourSlot663(post, { now: new Date(), lang });
   const dateLabel = slotLabel663 ? "" : (tbd
     ? d620(lang, "card_tbd")
-    : [post?.startDate, post?.endDate].filter(Boolean).map((d) => new Date(d as string).toLocaleDateString(dtLocale, { day: "numeric", month: "short" })).join(" → "));
+    : daySpan667(post?.startDate, post?.endDate, lang, { startDay: post?.startDay, endDay: post?.endDay, year: false }));
+  // 667 — « Changer mes dates » : une date est posée, aucun candidat choisi ni payé, aucun paiement en cours.
+  // 667 (17/12, 2e lot) — aussi quand un gardien est DÉJÀ choisi mais pas payé : le serveur recalcule sa réservation
+  // (chosenRepriced667). Jamais une fois payé, ni pendant un paiement (il répond alors PAYMENT_IN_PROGRESS).
+  const anyPaid667 = visible.some((a) => !!linkedBooking(a)?.paid);
+  const canChangeDates = !!post && !tbd && !!post.startDate && !anyPaid667 && step === "idle" && (pendingCount > 0 || visible.some((a) => a.status === "accepted"));
 
   function nameOf(a: ApplicationItem): string {
     const { who } = applicationProvider(a);
@@ -521,14 +538,14 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
     return (
       <ul className="mt-2 space-y-1" data-guarantees-3110="">
         {freeCancel && (
-          <li className="flex items-start gap-1.5 text-[12px] font-bold leading-snug" style={{ color: "#077A38" }}>
+          <li className="flex items-start gap-1.5 text-[14px] font-bold leading-snug" style={{ color: "#077A38" }}>
             <AppIcon name="shield-check" size={14} color="#077A38" /><span>{c3110(lang, "g_cancel")}</span>
           </li>
         )}
-        <li className="flex items-start gap-1.5 text-[12px] font-bold leading-snug" style={{ color: "#077A38" }}>
+        <li className="flex items-start gap-1.5 text-[14px] font-bold leading-snug" style={{ color: "#077A38" }}>
           <AppIcon name="lock" size={14} color="#077A38" /><span>{c3110(lang, walkOnly ? "g_escrow_walk" : "g_escrow", { name })}</span>
         </li>
-        <li className="flex items-start gap-1.5 text-[12px] font-bold leading-snug" style={{ color: "#077A38" }}>
+        <li className="flex items-start gap-1.5 text-[14px] font-bold leading-snug" style={{ color: "#077A38" }}>
           <AppIcon name="chat" size={14} color="#077A38" /><span>{c3110(lang, "g_chat", { name })}</span>
         </li>
       </ul>
@@ -617,7 +634,7 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
   /** 05/12 — échéance d'une proposition dans la langue du propriétaire. 663 (D12) — en français « 7 déc. à 14 h »,
    *  « 13 déc. à 17 h 54 » comme l'app (lib/clock663.ts) ; les autres langues gardent leur format. */
   function fmtWhen0512(iso: string): string {
-    return whenText663(new Date(iso), lang, { locale: dtLocale });
+    return whenText663(new Date(iso), lang, { locale: locale667(lang) });
   }
 
   /** 22/11 — envoie la proposition : le serveur vérifie les bornes, écrit au gardien (conversation + e-mail avec
@@ -625,7 +642,7 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
   async function offerSend(a: ApplicationItem) {
     const id = applicationId(a);
     if (offerBusy) return;
-    const currency = (a.pricing?.currency || post?.budgetCurrency || post?.currency || "EUR").toUpperCase();
+    const currency = pickCurrency667(a.pricing?.currency, post?.budgetCurrency, post?.currency);
     // 661 — bornes du serveur (des TOTAUX) : hausse ET baisse quand `canRaise` (sinon strictement sous le total).
     const bounds = offerBounds661(a.priceOffer2211View, totalOf3110(a));
     // 663 (G7) — on tape le prix POUR LE PRESTATAIRE : `typed` est ce prix, `amount` le TOTAL qui part au serveur
@@ -706,14 +723,24 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
     }
   }
 
-  async function onDatesSaved(updated: RequestPost) {
+  async function onDatesSaved(updated: RequestPost, preview: PriceMove667[] = [], result?: DatesResult667) {
+    // 667 — dit clairement ce qui a changé pour le candidat déjà choisi et les prix négociés tombés avec les anciennes dates.
+    setDatesNote(datesNotes667(lang, result, (id) => nameOf(items.find((a) => applicationId(a) === id) || ({} as ApplicationItem)), pickCurrency667(items.find((a) => applicationId(a) === result?.chosen?.applicationId)?.pricing?.currency, updated.budgetCurrency, updated.currency)));
+    const before = new Map(items.map((a) => [applicationId(a), totalBefore667(a)]));
     setPost(updated);
     setEditingDates(false);
+    if (!tbd) trackSiteEvent("cta_click", { label: "cand_dates_changees" });
+    setPriceMoves(preview);
+    if (result?.petsOnly) return;
     try {
       const all = await getMyApplications();
       const pid = String(postIdOf(updated) || viewPostId);
       const mine = all.filter((x) => String(x.postId || "") === pid);
-      if (mine.length) setItems(mine);
+      if (mine.length) {
+        setItems(mine);
+        // Les vrais prix du serveur remplacent l'aperçu.
+        setPriceMoves(tbd ? [] : mine.filter((a) => a.status === "pending" && applicationId(a) !== result?.chosen?.applicationId).map((a) => ({ id: applicationId(a), before: before.get(applicationId(a)) ?? null, after: totalBefore667(a), currency: pickCurrency667(a.pricing?.currency, updated.budgetCurrency, updated.currency), exact: true })));
+      }
     } catch { /* la page se rechargera avec les totaux */ }
   }
 
@@ -727,10 +754,12 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
     if (code === "CURRENCY_MISMATCH") return t("c1610_currency").replace("{a}", String(d.providerCurrency || "?")).replace("{b}", String(d.ownerCurrency || currency));
     if (code === "DATES_REQUIRED") { setEditingDates(true); return d620(lang, "cand_choose_blocked"); }
     // 663 — limite du serveur (`limitKm`, 250 km par défaut depuis le 12/12) et distance réelle quand il la donne.
-    if (code === "TOO_FAR") return tooFarOwner663(lang, d, t("c1610_too_far").replace("{km}", String(applyMaxKm663(d.limitKm))));
+    if (code === "TOO_FAR") return units667(tooFarOwner663(lang, d, t("c1610_too_far").replace("{km}", String(applyMaxKm663(d.limitKm)))), lang);
     if (code === "PRICE_TO_CONFIRM") return serverMsg || p0412(lang, "err_price_confirm");
     if (code === "RATE_PENDING") return serverMsg || p0412(lang, "err_rate_pending");
     if (code === "ALREADY_PAID") return p0412(lang, "err_already_paid");
+    if (code === "ACTION_BUSY") return pay667(lang, "busy");
+    if (payRefusal667(e) !== "other") return payIntentErrorText0412(lang, e, "list");
     if (code === "PAY_LATER_TOO_LATE") return c3110(lang, "later_err_late");
     if (code.startsWith("PAY_LATER_")) return c3110(lang, "later_err");
     if (isBookingReleased0412(e)) return p0412(lang, "err_released");
@@ -758,11 +787,11 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
   async function laterConfirm(a: ApplicationItem) {
     const id = applicationId(a);
     if (laterBusy || busyId !== null) return;
-    const currency = (a.pricing?.currency || post?.budgetCurrency || post?.currency || "EUR").toUpperCase();
+    const currency = pickCurrency667(a.pricing?.currency, post?.budgetCurrency, post?.currency);
     setLaterBusy(true);
     setErrors((er) => ({ ...er, [id]: "" }));
     try {
-      const res = await respondToApplication(id, "accept", { payLater: true });
+      const res = await whileBusy667(() => respondToApplication(id, "accept", { payLater: true }));
       const view = { enabled: true, canReserve: false, status: "waiting" as const, deadline: res.payLater2211?.deadline ?? null, at: res.payLater2211?.at ?? null, holdHours: res.payLater2211?.holdHours ?? null };
       setItems((prev) => prev.map((x) => {
         const xid = applicationId(x);
@@ -793,6 +822,16 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
     }
   }
 
+  /** 667 — le paiement de cette réservation est fait : confirmé une fois auprès du serveur (sans rien débiter), puis affiché. */
+  function markPaid667(bookingId: string, intentId: string, appId: string, o: { name: string; currency: string; amount: number }) {
+    if (intentId) void confirmBookingPayment(bookingId, intentId).catch(() => { /* le serveur le confirme aussi de son côté */ });
+    setPay({ intentId, secret: "", currency: o.currency, amount: o.amount, bookingId, name: o.name, appId });
+    setPayError("");
+    setErrors((er) => ({ ...er, [appId]: "" }));
+    setStep("paid");
+    setItems((prev) => prev.map((x) => (applicationId(x) === appId ? { ...x, status: "accepted", booking: { ...(x.booking || { id: bookingId }), id: bookingId, paymentStatus: "paid" } as Booking } : x)));
+  }
+
   /** Choisir et payer : accepte (les autres candidats restent jusqu'au paiement, 1011), prend l'intention, monte l'encart carte. */
   async function chooseAndPay(a: ApplicationItem, resumeBookingId?: string) {
     const id = applicationId(a);
@@ -805,7 +844,7 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
       return;
     }
     const total = totalOf3110(a);
-    const currency = (a.pricing?.currency || post?.budgetCurrency || post?.currency || "EUR").toUpperCase();
+    const currency = pickCurrency667(a.pricing?.currency, post?.budgetCurrency, post?.currency);
     trackSiteEvent("cta_click", { label: "cand_encart" });
     trackSiteEvent("cta_click", { label: "cand_choisir_payer" });
     setBusyId(id);
@@ -825,7 +864,7 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
       if (already) {
         bookingId = already.id;
       } else {
-        const res = await respondToApplication(id, "accept");
+        const res = await whileBusy667(() => respondToApplication(id, "accept"));
         trackSiteEvent("cta_click", { label: "cand_choix_ok" });
         const next = items.map((x) => {
           const xid = applicationId(x);
@@ -862,6 +901,20 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
         trackSiteEvent("cta_click", { label: "cand_erreur_email_not_verified" });
         setPay({ intentId: "", secret: "", currency, amount: total ?? 0, bookingId, name, appId: id });
         setStep("verify");
+        return;
+      }
+      // 667 — carte déjà débitée : on confirme CE paiement ; banque en train de répondre : on attend et on relit.
+      const refusal = payRefusal667(e);
+      if (bookingId && refusal === "already") {
+        trackSiteEvent("cta_click", { label: "cand_deja_debite_667" });
+        markPaid667(bookingId, payIntentOf667(e), id, { name, currency, amount: total ?? 0 });
+        return;
+      }
+      if (bookingId && (refusal === "processing" || refusal === "unknown")) {
+        trackSiteEvent("cta_click", { label: "cand_paiement_attente_667" });
+        setPay({ intentId: payIntentOf667(e), secret: "", currency, amount: total ?? 0, bookingId, name, appId: id });
+        setWaitKind(refusal);
+        setStep("wait");
         return;
       }
       const msg = acceptErrorMsg(e, currency);
@@ -918,44 +971,36 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-md px-4 py-24 text-center" data-cand3110-loading="">
-        <p className="text-base font-bold" style={{ color: "#210702" }}>{c3110(lang, "loading")}</p>
-        <div className="mx-auto mt-5 h-2 w-40 overflow-hidden rounded-full" style={{ background: "#FFEBDE" }}>
-          <div className="h-full w-1/3 animate-pulse" style={{ background: "#E53715" }} />
-        </div>
+      <div className="mx-auto w-full max-w-2xl px-4 pb-28 pt-5 md:pt-8" data-cand3110-loading="">
+        <BackLink href="/posts" label={c3110(lang, "back")} />
+        <Skeleton667 label={c3110(lang, "loading")} className="mt-4" blocks={[150, 70, 150, 110, 110, 110]} />
       </div>
     );
   }
 
   const paying = step !== "idle" && pay;
-  const petRem0612 = (() => { const d = petsOf0612(post as never); return d.pets.length || d.species.length ? d : null; })();
+  const petsView667 = petsOf0612(post as never), petsNum667 = petsView667.count;
+  const petName667 = petsNum667 > 1 ? "" : petsView667.pets[0]?.name || "";
 
   return (
     <div className="mx-auto w-full max-w-2xl px-4 pb-28 pt-5 md:pt-8" data-cand3110="" style={{ colorScheme: "light" }}>
-      <Link href="/posts" className="inline-flex items-center gap-1 text-[13px] font-bold underline-offset-2 hover:underline" style={{ color: "#A82E06" }}>
-        ‹ {c3110(lang, "back")}
-      </Link>
-      <h1 className="mt-2 font-display text-[26px] font-extrabold leading-tight tracking-tight md:text-[32px]" style={{ color: "#210702" }}>
-        {c3110(lang, walkOnly ? "title_walk" : "title")}
-      </h1>
-      {/* 06/12 (Daniel : « l'animal est essentiel ») — rappel discret : « Pour Rex · 15 → 18 déc. ». */}
-      {post && petRem0612 && <PetReminder0612 data={petRem0612} dates={dateLabel || undefined} />}
-      {post && slotLabel663 && <div className="mt-2" data-cand3110-slot-663=""><SlotRecap663 text={slotLabel663} /></div>}
-      {post && (
-        <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] font-bold" style={{ color: "#A82E06" }} data-cand3110-post="">
-          {svcLabel && <span>{svcLabel}</span>}
-          {dateLabel && !petRem0612 && <span className="rounded-full bg-white px-2 py-0.5 text-[12px]" style={{ boxShadow: "inset 0 0 0 1px #FFDBC5" }}>{dateLabel}</span>}
-          {post.location?.city && <span className="text-[12px] font-semibold" style={{ color: "#6A3825" }}>{post.location.city}</span>}
-        </p>
-      )}
-      <p className="mt-2 text-[13px] leading-snug" style={{ color: "#6A3825" }}>{c3110(lang, "sub")}</p>
+      <BackLink href="/posts" label={c3110(lang, "back")} />
+      {/* 667 — vue « compare » du pack : l'en-tête en dégradé, « Qui gardera Rex ? », les dates et la ville, Rex. */}
+      <div className="k667-hero k667-hero--grad mt-4" data-cand3110-post="">
+        <div className="k667-hero-txt">
+          <p className="k667-eyebrow">{ds667(lang, "cands_kicker")}</p>
+          <h1>{petName667 ? ds667(lang, walkOnly ? "cands_title_walk" : "cands_title", { pet: petName667 }) : c3110(lang, walkOnly ? "title_walk" : "title")}</h1>
+          {post && <p className="k667-hero-sub">{[svcLabel, slotLabel663 || dateLabel, post.location?.city].filter(Boolean).join(" · ")}</p>}
+        </div>
+        <Rex667 pose="heart" size={136} eager />
+      </div>
       {loadError && (
         <p className="mt-3 rounded-xl px-3 py-2 text-[13px] font-bold" style={{ background: "#FFEBDE", color: "#A82E06" }} role="alert">{loadError}</p>
       )}
 
       {/* Paiement sur la même page : résumé, garanties, encart carte Airwallex, repli sécurisé. */}
       {paying && (
-        <div ref={panelRef} className="mt-4 scroll-mt-20 rounded-2xl bg-white p-4" style={{ boxShadow: "0 0 0 2px #CF3A0B, 0 14px 30px -18px rgba(33,7,2,.5)" }} data-cand3110-panel={step}>
+        <div ref={panelRef} className="mt-4 scroll-mt-20 rounded-[28px] bg-white p-4 md:p-6" style={{ boxShadow: "0 10px 30px -14px rgba(124,34,4,.35)" }} data-cand3110-panel={step}>
           {step === "paid" ? (
             <>
               <p className="flex items-center gap-2 text-[20px] font-extrabold" style={{ color: "#077A38" }}>
@@ -975,8 +1020,11 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                 <p className="text-[18px] font-extrabold leading-tight" style={{ color: "#210702" }}>{c3110(lang, "panel_title", { name: pay.name })}</p>
                 {pay.amount > 0 && <p className="text-[22px] font-extrabold leading-none" style={{ color: "#A82E06" }} data-cand3110-amount="">{money(pay.amount, pay.currency, lang)}</p>}
               </div>
-              <p className="mt-1 text-[13px] leading-snug" style={{ color: "#6A3825" }}>{c3110(lang, "panel_sub", { name: pay.name })}</p>
-              {guarantees(pay.name)}
+              {step === "wait" ? (
+                <div className="mt-3"><PayWait667 bare lang={lang} bookingId={pay.bookingId} start={waitKind} onPaid={(i) => markPaid667(pay.bookingId, i || pay.intentId, pay.appId, pay)} onRetry={() => { const a = items.find((x) => applicationId(x) === pay.appId); if (a) void chooseAndPay(a, pay.bookingId); }} /></div>
+              ) : (<>
+              <p className="mt-1 text-[15px] leading-snug" style={{ color: "#6A3825" }}>{c3110(lang, "panel_sub", { name: pay.name })}</p>
+              {guarantees(pay.name)}</>)}
               <div className="mt-3 min-h-[56px]">
                 {(step === "accepting" || step === "intent") && (
                   <div className="flex items-center gap-2 text-[13px] font-bold" style={{ color: "#A82E06" }}>
@@ -1024,7 +1072,7 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                   </div>
                 ))}
               </div>
-              <p className="mt-2 flex items-center justify-center gap-1 text-[11px] font-semibold" style={{ color: "#8B553F" }}>
+              <p className="mt-2 flex items-center justify-center gap-1 text-[13px] font-semibold" style={{ color: "#8B553F" }}>
                 <AppIcon name="lock" size={12} color="#8B553F" />{c3110(lang, "secure")}
               </p>
               {/* 04/12 — jamais de cul-de-sac : le panneau se ferme (les boutons des autres candidats redeviennent actifs). */}
@@ -1051,8 +1099,26 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
           {!editingDates ? (
             <div className="mt-2"><SignatureButton tone="owner" icon="calendar" label={c3110(lang, "dates_cta")} onClick={() => setEditingDates(true)} /></div>
           ) : (
-            <PostDatesEditor620 post={editorPost || post} lang={lang} onSaved={(u) => void onDatesSaved(u)} onCancel={() => setEditingDates(false)} startLabel={t("posts_start_label")} endLabel={t("posts_end_label")} />
+            <PostDatesEditor620 post={editorPost || post} lang={lang} onSaved={(u) => void onDatesSaved(u)} onCancel={() => setEditingDates(false)} startLabel={t("posts_start_label")} endLabel={t("posts_end_label")} applications={visible} />
           )}
+        </div>
+      )}
+
+      {/* 667 — dates DÉJÀ posées, demande non payée : les changer ici, ancien et nouveau prix sous les yeux. Un
+          gardien déjà choisi mais pas payé suit les nouvelles dates (réservation recalculée par le serveur). */}
+      {canChangeDates && post && (
+        <div ref={datesRef} className="mt-4 scroll-mt-20" data-changer-dates-667={editingDates ? "ouvert" : "ferme"}>
+          {!editingDates ? (
+            <button type="button" className="k667-row" data-cta-changer-dates-667="" onClick={() => { setPriceMoves([]); setDatesNote([]); setEditingDates(true); trackSiteEvent("cta_click", { label: "cand_changer_dates" }); }}>
+              <span className="k667-tile" aria-hidden="true"><AppIcon name="calendar" size={20} color="currentColor" /></span>
+              <span className="min-w-0 flex-1 text-left"><b className="block text-[16px] leading-snug">{u667(lang, "dates_change")}</b><span className="block text-[14px] leading-snug text-ink-muted">{[slotLabel663 || daySpan667(post.startDate, post.endDate, lang, { startDay: postDays667(post).start, endDay: postDays667(post).end }), billedLabel667(lang, post), petsNum667 > 1 && pt0612(lang, "m_n_animals", { n: petsNum667 }).replace(/ /g, "\u00A0")].filter(Boolean).join(" · ")}</span></span>
+              <span className="k667-chevron" aria-hidden="true" />
+            </button>
+          ) : (
+            <PostDatesEditor620 post={post} lang={lang} onSaved={(u, m, r) => void onDatesSaved(u, m, r)} onCancel={() => setEditingDates(false)} startLabel={t("posts_start_label")} endLabel={t("posts_end_label")} applications={visible} />
+          )}
+          {!editingDates && <DatesNotes667 notes={datesNote} />}
+          {!editingDates && priceMoves.length > 0 && <PriceMoves667 moves={priceMoves} apps={items} lang={lang} title={u667(lang, "dates_saved")} />}
         </div>
       )}
 
@@ -1060,24 +1126,22 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
         <div className="mt-6 rounded-2xl bg-white p-5 text-center" style={{ boxShadow: "0 6px 16px -10px rgba(33,7,2,.35)" }} data-cand3110-empty="">
           <AppIcon name="people" size={28} color="#CF3A0B" />
           <p className="mt-2 text-[17px] font-extrabold" style={{ color: "#210702" }}>{c3110(lang, "none_title")}</p>
-          <p className="mt-1 text-[13px] leading-snug" style={{ color: "#6A3825" }}>{c3110(lang, "none_sub")}</p>
+          <p className="mt-1 text-[15px] leading-snug" style={{ color: "#6A3825" }}>{c3110(lang, "none_sub")}</p>
         </div>
       ) : (
         <>
-          <p className="mt-5 flex items-center gap-1.5 text-[13px] font-extrabold" style={{ color: "#A82E06" }}>
-            <AppIcon name="people" size={15} color="#CF3A0B" />
+          <p className="mt-6 flex flex-wrap items-baseline gap-x-1.5 font-display text-[20px] font-bold" style={{ color: "#210702" }}>
             {visible.length === 1 ? c3110(lang, "count_one") : c3110(lang, "count_many", { n: visible.length })}
-            {pendingCount > 0 && pendingCount !== visible.length && <span className="font-semibold" style={{ color: "#6A3825" }}>· {pendingCount}</span>}
+            {!tbd && <span className="ml-auto text-[13.5px] font-semibold" style={{ color: "#6A3825", fontFamily: "inherit" }}>{ds667(lang, "totals_note")}</span>}
           </p>
           {favReady && visible.length > 0 && (
-            <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={v655(lang, "row_fav")} data-fav-filter-0512={favOnly ? "fav" : "all"}>
+            <div className="k667-chips mt-3" role="group" aria-label={v655(lang, "row_fav")} data-fav-filter-0512={favOnly ? "fav" : "all"}>
               {([false, true] as const).map((onlyFav) => {
                 const sel = favOnly === onlyFav;
                 return (
                   <button key={String(onlyFav)} type="button" aria-pressed={sel} onClick={() => { setFavOnly(onlyFav); trackSiteEvent("cta_click", { label: onlyFav ? "cand_filtre_preferes" : "cand_filtre_tous" }); }}
-                    className="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[13px] font-extrabold transition active:scale-95"
-                    style={sel ? { background: "#FFEBDE", color: "#A82E06", boxShadow: "inset 0 0 0 1.5px #FFCFB1" } : { background: "#fff", color: "#210702", boxShadow: "inset 0 0 0 1.5px #FFD1B5" }}>
-                    {onlyFav && <AppIcon name={favCount > 0 ? "heart-fill" : "heart"} size={14} color="#CF3A0B" />}
+                    className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                    {onlyFav && <AppIcon name={favCount > 0 ? "heart-fill" : "heart"} size={16} color="currentColor" />}
                     {onlyFav ? v655(lang, "filter_fav", { n: favCount }) : v655(lang, "filter_all", { n: visible.length })}
                   </button>
                 );
@@ -1126,7 +1190,7 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
               const rating = typeof who?.rating === "number" && who.rating > 0 ? who.rating : 0;
               const km = kmOf3110(a, postPoint);
               const total = totalOf3110(a);
-              const currency = (a.pricing?.currency || post?.budgetCurrency || post?.currency || "EUR").toUpperCase();
+              const currency = pickCurrency667(a.pricing?.currency, post?.budgetCurrency, post?.currency);
               const stale = a.pricing?.stale === true;
               const indicative = a.pricing?.indicative === true || (tbd && total == null);
               const ownerUnit = a.pricing?.ownerUnitRate != null && a.pricing.ownerUnitRate > 0 ? a.pricing.ownerUnitRate : null;
@@ -1136,9 +1200,9 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
               // 24/11 (BOB, question d'un propriétaire : « 184,80 € correspond à quoi ? ») — le total expliqué :
               // « 11 jours × 16,80 € » (tarif frais compris). Rien sans dates, pour une seule unité, ou si le tarif est à venir.
               const qty = Number(a.pricing?.quantity);
-              const perUnit = total != null && !indicative && !stale && Number.isInteger(qty) && qty > 1 ? Math.round((total / qty) * 100) / 100 : null;
-              const detailLabel = perUnit != null && perUnit > 0
-                ? `${Math.abs(perUnit * qty - (total as number)) < 0.005 ? "" : "≈ "}${qtyLabel620(lang, qty, unitOf(a))} × ${money(perUnit, currency, lang)}`
+              // 667 — le tarif réel du gardien (frais compris), et seulement si « jours × tarif » tombe juste sur le total.
+              const detailLabel = !indicative && !stale && qty > 1 && ownerUnit != null && exactTimes667(qty, ownerUnit, total)
+                ? `${qtyLabel620(lang, qty, unitOf(a))} × ${money(ownerUnit, currency, lang)}`
                 : "";
               const accepted = a.status === "accepted";
               const bk = accepted ? linkedBooking(a) : null;
@@ -1150,9 +1214,9 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
               const chosenHere = pay?.appId === id && step === "paid";
               const avatar = who?.avatar && !brokenAvatars[id] ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={who.avatar} alt="" className="h-12 w-12 shrink-0 rounded-full object-cover" style={{ boxShadow: `0 0 0 2.5px ${tone.dark}` }} onError={() => setBrokenAvatars((m) => ({ ...m, [id]: true }))} />
+                <img src={who.avatar} alt="" className="h-[74px] w-[74px] shrink-0 rounded-[22px] object-cover" onError={() => setBrokenAvatars((m) => ({ ...m, [id]: true }))} />
               ) : (
-                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full text-lg font-bold text-white" style={{ background: tone.dark }}>{firstName.slice(0, 1).toUpperCase()}</span>
+                <span className="grid h-[74px] w-[74px] shrink-0 place-items-center rounded-[22px] font-display text-[26px] font-bold" style={{ background: tone.pale, color: tone.dark }}>{firstName.slice(0, 1).toUpperCase()}</span>
               );
               const canPay = !stale && (tbd || total != null) && !(bk?.paid) && !chosenHere;
               // 22/11 — « Proposer mon prix » : seulement sur une candidature en attente au total connu, si le serveur l'autorise.
@@ -1197,7 +1261,7 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
               const later = a.payLater2211View || null;
               const held = accepted && later?.status === "waiting" && !!later.deadline && !(bk?.paid || chosenHere);
               // 663 (D12) — « sam. 13 déc. à 17 h 54 » en français.
-              const heldDate = held && later?.deadline ? whenText663(new Date(later.deadline), lang, { weekday: true, locale: dtLocale }) : "";
+              const heldDate = held && later?.deadline ? whenText663(new Date(later.deadline), lang, { weekday: true, locale: locale667(lang) }) : "";
               const canLater = later?.canReserve === true && a.status === "pending" && !tbd && total != null && !stale && !(bk?.paid || chosenHere);
               // 663 — bouton principal : « Choisir à 12,00 € » (candidat en attente) puis « Payer 12,00 € » (candidat choisi,
               // pas encore payé). Aucun paiement ne part tout seul : c'est toujours cet appui qui ouvre la page de carte.
@@ -1217,16 +1281,16 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                 <Fragment key={id}>
                 {firstFarId === id && (
                   <li className="col-span-full mt-1 flex items-center gap-1.5 text-[13px] font-extrabold" style={{ color: "#6A3825" }} data-cand3110-far="">
-                    <AppIcon name="pin" size={15} color="#6A3825" />{c3110(lang, "far_title", { km: FAR_KM_2211 })}
+                    <AppIcon name="pin" size={15} color="#6A3825" />{units667(c3110(lang, "far_title", { km: FAR_KM_2211 }), lang)}
                   </li>
                 )}
-                <li id={`application-${id}`} className="flex min-w-0 scroll-mt-20 flex-col rounded-2xl bg-white p-3" data-candidate-3110={role} data-candidate-km={km ?? ""} data-candidate-total={total ?? ""} data-cand-open-0512={open ? "1" : "0"}
-                    style={{ boxShadow: isFocus || isPick ? "0 0 0 2px #CF3A0B, 0 6px 16px -10px rgba(33,7,2,.35)" : "0 6px 16px -10px rgba(33,7,2,.35)" }}>
+                <li id={`application-${id}`} className="flex min-w-0 scroll-mt-20 flex-col rounded-[26px] bg-white p-3.5 md:p-4" data-candidate-3110={role} data-candidate-km={km ?? ""} data-candidate-total={total ?? ""} data-cand-open-0512={open ? "1" : "0"}
+                    style={{ boxShadow: isFocus || isPick || open ? "0 0 0 2px #C73210, 0 10px 24px -16px rgba(124,34,4,.35)" : "0 8px 24px -16px rgba(124,34,4,.3)" }}>
                   {/* 05/12 (retouche BOB) — LIGNE REPLIÉE COMPACTE (~100 px) : photo (+ lecture posée dessus), prénom, UNE ligne
                       d'infos courtes, au plus UN badge ; à droite le total et le chevron ; cœur discret. Le reste est dans la fiche. */}
                   <div className="flex items-center gap-2.5" data-cand-head-0512="">
                     <span className="relative shrink-0">
-                      {pid ? <a href={`/p/${role}/${pid}?cand=${encodeURIComponent(id)}`} aria-label={firstName} className="block rounded-full" onClick={(e) => { e.stopPropagation(); trackSiteEvent("cta_click", { label: "cand_profil" }); }}>{avatar}</a> : avatar}
+                      {pid ? <a href={`/p/${role}/${pid}?cand=${encodeURIComponent(id)}`} aria-label={firstName} className="block rounded-[22px]" onClick={(e) => { e.stopPropagation(); trackSiteEvent("cta_click", { label: "cand_profil" }); }}>{avatar}</a> : avatar}
                       {vid && (role === "sitter" || role === "walker") && (
                         <VideoDot0512 role={role} name={firstName} attrs={{ "data-cand-play-0512": id }}
                           onPlay={() => { setOpenRows((m) => ({ ...m, [id]: true })); setVideoStart((m) => ({ ...m, [id]: Date.now() })); if (!open) seen0512(id); window.setTimeout(() => { try { document.querySelector(`#cand-body-${CSS.escape(id)} [data-video-0512]`)?.scrollIntoView({ behavior: "smooth", block: "center" }); } catch { /* rien */ } }, 80); }} />
@@ -1234,30 +1298,29 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                     </span>
                     <button type="button" className="flex min-h-[44px] min-w-0 flex-1 items-center gap-1.5 rounded-xl text-left outline-none focus-visible:ring-2 focus-visible:ring-[#CF3A0B]" aria-expanded={open} aria-controls={`cand-body-${id}`} onClick={() => toggleRow(id, open)} data-cand-row-0512="">
                       <span className="block min-w-0 flex-1">
-                        <span className="block min-w-0 break-words text-[16px] font-extrabold leading-tight" style={{ color: "#210702" }}>{firstName}</span>
-                        <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[12px] font-semibold leading-snug" style={{ color: "#6A3825" }} data-cand-info-0512="">
-                          {km != null ? <span className="whitespace-nowrap">{v655(lang, "row_km", { km })}</span> : (who?.city || who?.location?.city) ? <span className="whitespace-nowrap">{who?.city || who?.location?.city}</span> : null}
+                        <span className="flex min-w-0 items-center gap-1.5 break-words font-display text-[17.5px] font-bold leading-tight" style={{ color: "#210702" }}>{firstName}{who?.identityVerified && <span className="inline-flex shrink-0" role="img" aria-label={t("trust_id_title")} title={t("trust_id_title")}><AppIcon name="shield-check" size={17} color="#08753B" /></span>}</span>
+                        <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[14px] font-semibold leading-snug" style={{ color: "#6A3825" }} data-cand-info-0512="">
+                          {km != null ? <span className="whitespace-nowrap">{units667(v655(lang, "row_km", { km }), lang)}</span> : (who?.city || who?.location?.city) ? <span className="whitespace-nowrap">{who?.city || who?.location?.city}</span> : null}
                           {km != null || who?.city || who?.location?.city ? <span aria-hidden="true">·</span> : null}
                           <span className="whitespace-nowrap">{rating > 0 ? `★ ${rating.toFixed(1)}` : v655(lang, "row_new")}</span>
-                          {who?.identityVerified && <span className="inline-flex shrink-0" role="img" aria-label={t("trust_id_title")} title={t("trust_id_title")}><AppIcon name="shield-check" size={14} color="#077A38" /></span>}
                         </span>
                         {(() => {
                           const closest = a.status === "pending" && km != null && badges2411.current.km === km;
                           const cheapest = !closest && a.status === "pending" && total != null && badges2411.current.total === total;
-                          if (closest) return <span className="mt-1 inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-extrabold" style={{ background: "#E4FAED", color: "#077A38" }} data-badge-2411="closest"><AppIcon name="pin" size={11} color="#077A38" />{c3110(lang, "badge_closest")}</span>;
-                          if (cheapest) return <span className="mt-1 inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-extrabold" style={{ background: "#FFEFD1", color: "#6C3800" }} data-badge-2411="cheapest"><AppIcon name="coins" size={11} color="#6C3800" />{c3110(lang, "badge_cheapest")}</span>;
+                          if (closest) return <span className="mt-1 inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[13px] font-extrabold" style={{ background: "#E4FAED", color: "#077A38" }} data-badge-2411="closest"><AppIcon name="pin" size={11} color="#077A38" />{c3110(lang, "badge_closest")}</span>;
+                          if (cheapest) return <span className="mt-1 inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[13px] font-extrabold" style={{ background: "#FFEFD1", color: "#6C3800" }} data-badge-2411="cheapest"><AppIcon name="coins" size={11} color="#6C3800" />{c3110(lang, "badge_cheapest")}</span>;
                           return null;
                         })()}
                       </span>
                       {priceLabel ? (
                         <span className="shrink-0 text-right">
-                          <span className="block whitespace-nowrap text-[17px] font-extrabold leading-tight" style={{ color: "#A82E06" }} data-total-3110="">{priceLabel}</span>
-                          <span className="flex items-center justify-end gap-0.5 text-[10px] font-bold uppercase tracking-wide" style={{ color: "#8B553F" }}>{c3110(lang, "total")}<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" className="shrink-0 transition-transform duration-200" style={{ transform: open ? "rotate(180deg)" : "none" }} data-cand-chev-0512=""><path d="M6 9l6 6 6-6" fill="none" stroke="#A82E06" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
+                          <span className="block whitespace-nowrap text-[18px] font-extrabold leading-tight" style={{ color: "#210702" }} data-total-3110="">{priceLabel}</span>
+                          <span className="flex items-center justify-end gap-0.5 text-[12px] font-bold uppercase tracking-wide" style={{ color: "#8B553F" }}>{c3110(lang, "total")}<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" className="shrink-0 transition-transform duration-200" style={{ transform: open ? "rotate(180deg)" : "none" }} data-cand-chev-0512=""><path d="M6 9l6 6 6-6" fill="none" stroke="#A82E06" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
                         </span>
                       ) : rateLabel ? (
                         <span className="shrink-0 text-right">
                           <span className="block whitespace-nowrap text-[15px] font-extrabold leading-tight" style={{ color: "#A82E06" }} data-rate-3110="">{rateLabel}</span>
-                          <span className="flex items-center justify-end gap-0.5 text-[10px] font-bold uppercase tracking-wide" style={{ color: "#8B553F" }}>{c3110(lang, "rate")}<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" className="shrink-0 transition-transform duration-200" style={{ transform: open ? "rotate(180deg)" : "none" }} data-cand-chev-0512=""><path d="M6 9l6 6 6-6" fill="none" stroke="#A82E06" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
+                          <span className="flex items-center justify-end gap-0.5 text-[12px] font-bold uppercase tracking-wide" style={{ color: "#8B553F" }}>{c3110(lang, "rate")}<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" className="shrink-0 transition-transform duration-200" style={{ transform: open ? "rotate(180deg)" : "none" }} data-cand-chev-0512=""><path d="M6 9l6 6 6-6" fill="none" stroke="#A82E06" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
                         </span>
                       ) : (
                         <span className="flex max-w-[96px] shrink-0 items-center gap-0.5 text-right text-[12px] font-extrabold leading-tight" style={{ color: "#A82E06" }}>{c3110(lang, "stale")}<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" className="shrink-0 transition-transform duration-200" style={{ transform: open ? "rotate(180deg)" : "none" }} data-cand-chev-0512=""><path d="M6 9l6 6 6-6" fill="none" stroke="#A82E06" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
@@ -1268,36 +1331,36 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                   {open && (
                   <div id={`cand-body-${id}`} data-cand-body-0512="">
                   <div className="mt-3 flex flex-wrap items-center gap-1" data-cand-badges-0512="">
-                    {detailLabel && <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: "#FFF2E7", color: "#6A3825" }} data-detail-2411="">{detailLabel}</span>}
+                    {detailLabel && <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[13px] font-bold" style={{ background: "#FFF2E7", color: "#6A3825" }} data-detail-2411="">{detailLabel}</span>}
                     {vid && (role === "sitter" || role === "walker") && <VideoBadge0512 role={role} sec={vid.durationSec} />}
-                    <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: tone.pale, color: tone.dark }}>
+                    <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[13px] font-bold" style={{ background: tone.pale, color: tone.dark }}>
                       <AppIcon name={role === "walker" ? "walker" : "home"} size={11} color={tone.dark} />{t(role === "walker" ? "role_walker" : "role_sitter")}
                     </span>
                     {who?.identityVerified && (
-                      <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: "#CFF5DF", color: "#077A38" }}>
+                      <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[13px] font-bold" style={{ background: "#CFF5DF", color: "#077A38" }}>
                         <AppIcon name="shield-check" size={11} color="#077A38" />{t("trust_id_title")}
                       </span>
                     )}
-                    {rating > 0 && reviews > 0 && <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: "#FFEFD1", color: "#6C3800" }}>★ {rating.toFixed(1)} · {reviews}</span>}
-                    {rating <= 0 && <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: "#FFF2E7", color: "#6A3825" }}>{c3110(lang, "new_here")}</span>}
+                    {rating > 0 && reviews > 0 && <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[13px] font-bold" style={{ background: "#FFEFD1", color: "#6C3800" }}>★ {rating.toFixed(1)} · {reviews}</span>}
+                    {rating <= 0 && <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[13px] font-bold" style={{ background: "#FFF2E7", color: "#6A3825" }}>{c3110(lang, "new_here")}</span>}
                     {who?.hasVehicle === true && (
                       post?.ownerNoCar === true ? (
-                        <span data-vehicle-1011="pickup" className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-extrabold text-white" style={{ background: "#E53715" }}>
+                        <span data-vehicle-1011="pickup" className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[13px] font-extrabold text-white" style={{ background: "#E53715" }}>
                           <AppIcon name="route" size={12} color="#fff" />{k1011(lang, "vehicle_pickup")}
                         </span>
                       ) : (
-                        <span data-vehicle-1011="badge" className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: "#FFECDF", color: "#A82E06" }}>
+                        <span data-vehicle-1011="badge" className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[13px] font-bold" style={{ background: "#FFECDF", color: "#A82E06" }}>
                           <AppIcon name="route" size={12} color="#A82E06" />{k1011(lang, "vehicle_badge")}
                         </span>
                       )
                     )}
-                    {isFocus && a.status === "pending" && <span className="rounded-full px-2 py-0.5 text-[11px] font-bold text-white" style={{ background: "#E53715" }}>{t("c1610_new")}</span>}
+                    {isFocus && a.status === "pending" && <span className="rounded-full px-2 py-0.5 text-[13px] font-bold text-white" style={{ background: "#E53715" }}>{t("c1610_new")}</span>}
                   </div>
                   {vid && pid && (role === "sitter" || role === "walker") && (
                     <PresentationVideo0512 video={vid} name={firstName} role={role} providerId={pid} where="cand" start={videoStart[id] || 0} className="mt-3" />
                   )}
                   {a.description && a.description.trim() && (
-                    <p className="mt-2 line-clamp-3 whitespace-pre-wrap text-[13px] leading-snug" style={{ color: "#210702" }}>« {a.description.trim()} »</p>
+                    <p className="mt-2 line-clamp-3 whitespace-pre-wrap text-[15px] leading-snug" style={{ color: "#210702" }}>{quote667(a.description.trim(), lang)}</p>
                   )}
                   <div className="pt-3">
                     {/* 05/12 (Daniel : « consulter le profil, lui parler sur le chat, que ce soit facile ») — deux boutons de même
@@ -1310,10 +1373,10 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                         <div className={`mb-2 grid gap-2 ${pid && talk ? "grid-cols-2" : "grid-cols-1"}`} data-cand-top-0512="">
                           {pid && (
                             <a href={`/p/${role}/${pid}?cand=${encodeURIComponent(id)}`} data-cand-profile-0512="" aria-label={`${c3110(lang, "profile")} · ${firstName}`}
-                              className="hps-btn relative inline-flex min-h-[48px] w-full min-w-0 cursor-pointer select-none items-center justify-center gap-2 overflow-hidden rounded-[16px] px-2.5 transition-transform active:scale-[0.97]"
-                              style={{ background: "#FFFFFF", color: tone.dark, border: `1.5px solid ${tone.dark}` }}
+                              className="hps-btn relative inline-flex min-h-[46px] w-full min-w-0 cursor-pointer select-none items-center justify-center gap-2 overflow-hidden rounded-[24px] px-2.5 transition-transform active:scale-[0.97]"
+                              style={{ background: tone.pale, color: tone.dark }}
                               onClick={() => trackSiteEvent("cta_click", { label: "cand_profil" })}>
-                              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full" style={{ background: tone.pale }} aria-hidden="true"><AppIcon name="profile" size={16} color={tone.dark} /></span>
+                              <AppIcon name="profile" size={18} color={tone.dark} />
                               <span className="min-w-0 whitespace-nowrap text-center font-display text-[14px] font-bold leading-[1.15]">{c3110(lang, "profile_short")}</span>
                             </a>
                           )}
@@ -1334,10 +1397,10 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                     {!(bk?.paid || chosenHere) && (askId === id ? (
                       <div className="mb-2 rounded-xl p-3" style={{ background: tone.pale }} data-ask-3110="open">
                         <p className="text-[13px] font-extrabold leading-snug" style={{ color: tone.dark }}>{c3110(lang, "ask_title", { name: firstName })}</p>
-                        <p className="mt-0.5 text-[11px] font-semibold leading-snug" style={{ color: "#6A3825" }}>{c3110(lang, "ask_hint", { name: firstName })}</p>
+                        <p className="mt-0.5 text-[13px] font-semibold leading-snug" style={{ color: "#6A3825" }}>{c3110(lang, "ask_hint", { name: firstName })}</p>
                         <div className="mt-2 flex flex-wrap gap-1.5" data-ask-3110-questions="">
                           {questionsFor(a).map((q) => (
-                            <button key={q} type="button" className="min-h-[36px] max-w-full rounded-2xl bg-white px-3 py-1.5 text-left text-[12px] font-bold leading-snug" style={{ color: tone.dark, boxShadow: askText === q ? `0 0 0 2px ${tone.dark}` : `inset 0 0 0 1px ${tone.dark}` }} onClick={() => { setAskText(q); trackSiteEvent("cta_click", { label: "cand_parler_pret" }); try { askRef.current?.focus({ preventScroll: true }); } catch { /* sans focus */ } }}>
+                            <button key={q} type="button" className="min-h-[36px] max-w-full rounded-2xl bg-white px-3 py-1.5 text-left text-[14px] font-bold leading-snug" style={{ color: tone.dark, boxShadow: askText === q ? `0 0 0 2px ${tone.dark}` : `inset 0 0 0 1px ${tone.dark}` }} onClick={() => { setAskText(q); trackSiteEvent("cta_click", { label: "cand_parler_pret" }); try { askRef.current?.focus({ preventScroll: true }); } catch { /* sans focus */ } }}>
                               {q}
                             </button>
                           ))}
@@ -1353,7 +1416,7 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                       </div>
                     ) : askSent[id] ? (
                       <div className="mb-2 rounded-xl px-3 py-2" style={{ background: "#CFF5DF" }} data-ask-3110="sent">
-                        <p className="flex items-start gap-1.5 text-[12px] font-bold leading-snug" style={{ color: "#077A38" }}>
+                        <p className="flex items-start gap-1.5 text-[14px] font-bold leading-snug" style={{ color: "#077A38" }}>
                           <AppIcon name="check" size={14} color="#077A38" /><span>{c3110(lang, "ask_sent")}</span>
                         </p>
                         <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] font-bold" style={{ color: tone.dark }}>
@@ -1373,12 +1436,12 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                             <p className="flex items-start gap-1.5 text-[13px] font-extrabold leading-snug" style={{ color: "#077A38" }}>
                               <AppIcon name="check" size={15} color="#077A38" /><span>{c3110(lang, "later_held", { date: heldDate })}</span>
                             </p>
-                            <p className="mt-0.5 text-[11px] font-semibold leading-snug" style={{ color: "#6A3825" }}>{c3110(lang, "later_held_sub", { name: firstName })}</p>
+                            <p className="mt-0.5 text-[13px] font-semibold leading-snug" style={{ color: "#6A3825" }}>{c3110(lang, "later_held_sub", { name: firstName })}</p>
                           </div>
                         )}
                         {/* 05/12 (audit P2 n°9) — proposition en attente : AU-DESSUS de « Choisir », avec son échéance. */}
                         {offerNote && offerWait && (
-                          <p className="mb-2 flex items-start gap-1.5 rounded-xl px-3 py-2 text-[12px] font-bold leading-snug" style={offerGood ? { background: "#CFF5DF", color: "#077A38" } : { background: "#FFEBDE", color: "#A82E06" }} data-offer-2211={offer?.status || ""}>
+                          <p className="mb-2 flex items-start gap-1.5 rounded-xl px-3 py-2 text-[14px] font-bold leading-snug" style={offerGood ? { background: "#CFF5DF", color: "#077A38" } : { background: "#FFEBDE", color: "#A82E06" }} data-offer-2211={offer?.status || ""}>
                             {offerGood && <AppIcon name="check" size={14} color="#077A38" />}<span data-prix663-wait="">{offerNote}{offerWho ? <span className="block font-semibold" data-prix663-who="">{offerWho}</span> : null}{offerUntil ? <span className="block font-semibold" data-offer-until-0512="">{c3110(lang, "offer_wait_until", { date: offerUntil })}</span> : null}</span>
                           </p>
                         )}
@@ -1395,11 +1458,11 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                           ariaLabel={`${offerWait && !accepted ? `${c3110(lang, "choose_pay", { name: firstName })} · ${c3110(lang, "choose_now")}` : accepted || held ? mainLabel : `${c3110(lang, "choose_pay", { name: firstName })}`}${priceLabel && !(accepted && !held) ? ` · ${priceLabel}` : ""}`}
                         />
                         {whyOff && (
-                          <p className="mt-1.5 text-[12px] font-semibold leading-snug" style={{ color: "#6A3825" }} data-cand3110-why="">{whyOff}</p>
+                          <p className="mt-1.5 text-[14px] font-semibold leading-snug" style={{ color: "#6A3825" }} data-cand3110-why="">{whyOff}</p>
                         )}
                         {offerWait && !tbd && canPay && priceLabel && (
                           // 663 — candidat déjà choisi : payer maintenant = payer le prix affiché, pas le prix proposé.
-                          <p className="mt-1.5 text-[12px] font-semibold leading-snug" style={{ color: "#A82E06" }} data-offer-choose-note-0512="">{accepted ? s663(lang, "pay_now_note", { price: priceLabel }) : c3110(lang, "offer_choose_note", { price: priceLabel })}</p>
+                          <p className="mt-1.5 text-[14px] font-semibold leading-snug" style={{ color: "#A82E06" }} data-offer-choose-note-0512="">{accepted ? s663(lang, "pay_now_note", { price: priceLabel }) : c3110(lang, "offer_choose_note", { price: priceLabel })}</p>
                         )}
                         {/* 22/11 (lot B) — second bouton, plus discret : réserver sans carte, payer dans le délai annoncé. */}
                         {canLater && laterId !== id && (
@@ -1419,13 +1482,13 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                           </div>
                         )}
                         {later?.status === "released" && a.status === "pending" && (
-                          <p className="mt-2 rounded-xl px-3 py-2 text-[12px] font-bold leading-snug" style={{ background: "#FFEBDE", color: "#A82E06" }} data-later-2211="released">{c3110(lang, "later_released")}</p>
+                          <p className="mt-2 rounded-xl px-3 py-2 text-[14px] font-bold leading-snug" style={{ background: "#FFEBDE", color: "#A82E06" }} data-later-2211="released">{c3110(lang, "later_released")}</p>
                         )}
                       </>
                     )}
                     {/* 22/11 — état de la proposition de prix (en attente / acceptée / refusée / sans réponse). */}
                     {offerNote && !offerWait && (
-                      <p className="mt-2 flex items-start gap-1.5 rounded-xl px-3 py-2 text-[12px] font-bold leading-snug" style={offerGood ? { background: "#CFF5DF", color: "#077A38" } : { background: "#FFEBDE", color: "#A82E06" }} data-offer-2211={offer?.status || ""}>
+                      <p className="mt-2 flex items-start gap-1.5 rounded-xl px-3 py-2 text-[14px] font-bold leading-snug" style={offerGood ? { background: "#CFF5DF", color: "#077A38" } : { background: "#FFEBDE", color: "#A82E06" }} data-offer-2211={offer?.status || ""}>
                         {offerGood && <AppIcon name="check" size={14} color="#077A38" />}<span>{offerNote}{offerUntil ? <span className="block font-semibold" data-offer-until-0512="">{c3110(lang, "offer_wait_until", { date: offerUntil })}</span> : null}</span>
                       </p>
                     )}
@@ -1434,7 +1497,7 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                         <p className="text-[13px] font-extrabold leading-snug" style={{ color: tone.dark }}>{c3110(lang, "offer_title", { name: firstName })}</p>
                         {/* 663 (G7) — « Le prix pour Paul, entre 2,40 € et 18,00 €. Les frais de service s'ajoutent : tu vois le
                             total avant d'envoyer. » (mots de l'app, bornes en prix de prestation). Serveur d'avant : le total. */}
-                        <p className="mt-0.5 text-[11px] font-semibold leading-snug" style={{ color: "#6A3825" }} data-offer-hint-663="">
+                        <p className="mt-0.5 text-[13px] font-semibold leading-snug" style={{ color: "#6A3825" }} data-offer-hint-663="">
                           {offerBase
                             ? w663(lang, offerB.raise ? "prix663_base_hint" : "prix663_base_hint_lower", { name: firstName, min: money(offerB.min ?? 0, currency, lang), max: money(offerB.max ?? 0, currency, lang) })
                             : offerB.raise
@@ -1454,9 +1517,9 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                             service, total payé. G7 : le montant saisi EST le prix de la prestation ; les frais s'ajoutent. Mêmes
                             mots que l'app. */}
                         {offerRows && (
-                          <dl className="mt-2 space-y-1 rounded-xl bg-white px-3 py-2" style={{ boxShadow: "inset 0 0 0 1px #FFD5BB" }} data-offer-661-preview="" data-prix663-rows="">
+                          <dl className="mt-2 space-y-1 rounded-xl bg-white px-3 py-2" style={{ boxShadow: "0 8px 24px -16px rgba(124,34,4,.28)" }} data-offer-661-preview="" data-prix663-rows="">
                             <div className="flex items-baseline justify-between gap-3">
-                              <dt className="min-w-0 text-[12.5px] font-semibold leading-snug" style={{ color: "#210702" }}>{w663(lang, "prix663_row_base")}<span className="block text-[11px] font-semibold" style={{ color: "#6A3825" }}>{w663(lang, "prix663_row_base_hint", { name: firstName })}</span></dt>
+                              <dt className="min-w-0 text-[12.5px] font-semibold leading-snug" style={{ color: "#210702" }}>{w663(lang, "prix663_row_base")}<span className="block text-[13px] font-semibold" style={{ color: "#6A3825" }}>{w663(lang, "prix663_row_base_hint", { name: firstName })}</span></dt>
                               <dd className="shrink-0 text-[13px] font-extrabold" style={{ color: "#210702" }} data-offer-661-net="">{money(offerRows.base, currency, lang)}</dd>
                             </div>
                             <div className="flex items-baseline justify-between gap-3">
@@ -1482,8 +1545,7 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                       // 663 — le deuxième choix simple, sous « Choisir à … » / « Payer … » : « Proposer un autre prix ».
                       <div className="mt-2">
                         <button type="button" disabled={offerBusy || busyId !== null} onClick={() => offerOpen(a)} data-offer-2211="btn" data-prix663-offer={accepted ? "chosen" : "candidate"}
-                          className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-[16px] bg-white px-4 text-center text-[14px] font-extrabold leading-tight transition active:scale-[0.98] disabled:opacity-60"
-                          style={{ color: "#A82E06", boxShadow: "inset 0 0 0 1.5px #CF3A0B" }}>
+                          className="k667-btn k667-btn--soft k-owner !min-h-[46px] !text-[15px] disabled:opacity-60">
                           <AppIcon name="coins" size={16} color="#A82E06" />
                           <span>{w663(lang, "prix663_offer_btn")}</span>
                         </button>
@@ -1491,7 +1553,7 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                     )}
                     {err && (
                       <div className="mt-2 rounded-xl px-3 py-2" style={{ background: "#FFEBDE" }} data-offer-err-0512={errAct[id] || "none"}>
-                        <p className="text-[12px] font-bold leading-snug" style={{ color: "#A82E06" }} role="alert">{err}</p>
+                        <p className="text-[14px] font-bold leading-snug" style={{ color: "#A82E06" }} role="alert">{err}</p>
                         {/* 05/12 (audit P1 n°4) — l'action qui a un sens pour ce refus, à côté du message. */}
                         {errAct[id] === "talk" && !(bk?.paid || chosenHere) && askId !== id && (
                           <button type="button" className="mt-1 min-h-[36px] text-[12px] font-extrabold underline underline-offset-2" style={{ color: tone.dark }}

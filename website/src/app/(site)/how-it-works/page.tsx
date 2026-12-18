@@ -6,6 +6,7 @@ import { useT } from "@/lib/i18n/LanguageProvider";
 import { PageHero, SectionTitle } from "@/components/PageHero";
 import { SubscriptionsExplainer } from "@/components/SubscriptionsExplainer";
 import StoreBadges from "@/components/StoreBadges";
+import { AppIcon } from "@/components/AppIcon";
 
 /**
  * v556 — « Comment ça marche » en version premium (Daniel). Même langage que
@@ -16,21 +17,21 @@ import StoreBadges from "@/components/StoreBadges";
 export default function HowItWorksPage() {
   const { t } = useT();
   const steps = [
-    { n: "01", emoji: "✨", title: t("how_step1_title"), body: t("how_step1_body"), tone: "bg-owner text-white" },
-    { n: "02", emoji: "🔎", title: t("how_step2_title"), body: t("how_step2_body"), tone: "bg-sitter text-white" },
-    { n: "03", emoji: "💳", title: t("how_step3_title"), body: t("how_step3_body"), tone: "bg-walker text-white" },
-    { n: "04", emoji: "⭐", title: t("how_step4_title"), body: t("how_step4_body"), tone: "bg-amber-400 text-ink" },
+    { n: "01", emoji: "megaphone" as const, title: t("how_step1_title"), body: t("how_step1_body"), tone: "bg-owner text-white" },
+    { n: "02", emoji: "search" as const, title: t("how_step2_title"), body: t("how_step2_body"), tone: "bg-sitter text-white" },
+    { n: "03", emoji: "wallet" as const, title: t("how_step3_title"), body: t("how_step3_body"), tone: "bg-walker text-white" },
+    { n: "04", emoji: "star" as const, title: t("how_step4_title"), body: t("how_step4_body"), tone: "bg-amber-400 text-ink" },
   ] as const;
 
   const roles = [
-    { e: "🐾", ti: t("role_owner_title"), bo: t("role_owner_body"), c: "owner" },
-    { e: "🏠", ti: t("role_sitter_title"), bo: t("role_sitter_body"), c: "sitter" },
-    { e: "🚶", ti: t("role_walker_title"), bo: t("role_walker_body"), c: "walker" },
+    { e: "paw" as const, ti: t("role_owner_title"), bo: t("role_owner_body"), c: "owner" },
+    { e: "home" as const, ti: t("role_sitter_title"), bo: t("role_sitter_body"), c: "sitter" },
+    { e: "walker" as const, ti: t("role_walker_title"), bo: t("role_walker_body"), c: "walker" },
   ] as const;
 
   return (
     <>
-      <PageHero title={t("how_title")} subtitle={t("how_sub")} badge={<>🐾 HoPetSit</>}>
+      <PageHero title={t("how_title")} subtitle={t("how_sub")} badge={<>HoPetSit</>}>
         <div className="flex flex-wrap justify-center gap-3">
           <Link
             href="/signup"
@@ -55,7 +56,7 @@ export default function HowItWorksPage() {
             {steps.map((s) => (
               <div key={s.n} className="group relative rounded-[26px] border border-line bg-white p-7 shadow-card transition hover:-translate-y-1.5 hover:shadow-xl">
                 <div className="flex items-center gap-3">
-                  <span className={`grid h-[4.5rem] w-[4.5rem] shrink-0 place-items-center rounded-2xl text-3xl shadow-lg ${s.tone}`}>{s.emoji}</span>
+                  <span className={`grid h-[4.5rem] w-[4.5rem] shrink-0 place-items-center rounded-2xl text-3xl ${s.tone}`}><AppIcon name={s.emoji} size={32} color="currentColor" /></span>
                   <span className="font-display text-4xl font-extrabold tracking-tight text-[#FFBE97]">{s.n}</span>
                 </div>
                 <h2 className="mt-5 text-lg font-extrabold text-ink">{s.title}</h2>
@@ -75,7 +76,7 @@ export default function HowItWorksPage() {
               <div key={r.ti} className="group relative overflow-hidden rounded-[26px] border border-line bg-white p-8 shadow-card transition hover:-translate-y-1.5 hover:shadow-xl">
                 <div className={`absolute inset-x-0 top-0 h-1.5 bg-${r.c}`} />
                 <div aria-hidden className={`pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-${r.c}-light opacity-70 blur-2xl`} />
-                <div className={`grid h-14 w-14 place-items-center rounded-2xl bg-${r.c}-light text-3xl shadow-sm transition group-hover:scale-110`}>{r.e}</div>
+                <span className={`k667-tile k-${r.c} !h-14 !w-14`}><AppIcon name={r.e} size={27} color="currentColor" /></span>
                 <h3 className="mt-5 text-lg font-extrabold text-ink">{r.ti}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-ink-muted">{r.bo}</p>
               </div>
@@ -109,7 +110,7 @@ export default function HowItWorksPage() {
       {/* ── Appel final ── */}
       <section className="mx-auto max-w-6xl px-4 py-20">
         <div className="relative overflow-hidden rounded-[26px] bg-gradient-to-br from-owner to-[#E73B16] p-10 text-white shadow-2xl md:p-14">
-          <span aria-hidden className="pointer-events-none absolute -bottom-6 right-8 -rotate-12 select-none text-[110px] leading-none opacity-10">🐾</span>
+          <span aria-hidden className="pointer-events-none absolute -bottom-6 right-8 -rotate-12 select-none text-[110px] leading-none opacity-10"><AppIcon name="paw" size={110} color="currentColor" /></span>
           <div className="relative">
             <h2 className="font-display text-3xl font-extrabold tracking-tight md:text-4xl">{t("cta_join_title")}</h2>
             <p className="mt-3 max-w-2xl text-white/90">{t("cta_join_sub")}</p>

@@ -29,6 +29,7 @@ import { AppIcon } from "@/components/AppIcon";
 import { ensureOwnerProfile, isMyProfile, needsOwnerSwitch } from "@/lib/bookAsOwner";
 import { trackSiteEvent } from "@/components/SiteAnalytics";
 import { askHref, askLabel, askNote, dm } from "@/lib/i18n/demander2809";
+import { x667 } from "@/lib/extraPets667";
 import { ownerPays0512, providerCurrency, providerFrom, providerRateLines, formatMoney, type ProviderRateSource } from "@/lib/providerRates";
 import { RankPill611 } from "@/components/Rank611";
 import { PinChips1910 } from "@/components/Pins1910";
@@ -36,6 +37,9 @@ import { parsePins1910 } from "@/lib/pins1910";
 import { parseRank611 } from "@/lib/ranks611";
 import { FicheSkeleton2910 } from "@/components/Skeleton2910";
 import { FavHeart0512, PresentationVideo0512 } from "@/components/V655";
+import { date667, money667, pickCurrency667, units667 } from "@/lib/fmt667";
+import { Empty667, rexOf667 } from "@/components/Kit667";
+import { pay667 } from "@/lib/i18n/pay667";
 
 // 25/09/2026 (PawMap 584, point 8) — fiche refaite : bouton principal PLEIN
 // « Réserver · dès 20 €/j » (dégradé du rôle, texte blanc, devise du
@@ -64,7 +68,7 @@ type Fiche = ProviderRateSource & {
   /** 19/10 (618) — pins ; absent = rien affiché. */
   pins?: unknown;
   /** 05/12 (audit #20) — avis renvoyés par /sitters/:id et /walkers/:id (les plus récents d'abord). */
-  reviews?: { id?: string; reviewer?: { name?: string } | null; rating?: number; comment?: string; createdAt?: string }[] | null;
+  reviews?: { id?: string; reviewer?: { name?: string } | null; rating?: number; comment?: string; createdAt?: string; verifiedBooking?: boolean }[] | null;
   /** Position de profil, floutée ~1 km par le serveur (GeoJSON [lng, lat]). */
   location?: { coordinates?: number[]; lat?: number; lng?: number } | null;
 };
@@ -75,7 +79,7 @@ type CandCtx0512 = { appId: string; total: number | null; currency: string; acce
 
 function money0512(v: number, currency: string, lang: string): string {
   // Même format que la carte du candidat (OwnerCandidatesPay3110 : money) : « 144,00 € ».
-  try { return new Intl.NumberFormat(lang, { style: "currency", currency, maximumFractionDigits: 2 }).format(v); } catch { return `${v.toFixed(2)} ${currency}`; }
+  return money667(v, currency, lang, { cents: true });
 }
 function profilePoint0512(loc: Fiche["location"]): LatLng | null {
   const c = loc?.coordinates;
@@ -112,7 +116,7 @@ function OwnerSharePage({ id }: { id: string }) {
   }
   return (
     <div className="mx-auto max-w-lg px-4 py-8 md:py-14">
-      <section className="rounded-[28px] bg-white p-6 text-center shadow-[0_18px_50px_-22px_rgba(33,7,2,0.35)] ring-1 ring-line">
+      <section className="rounded-[28px] bg-white p-6 text-center">
         <span className="mx-auto grid h-20 w-20 place-items-center rounded-full" style={{ background: "linear-gradient(160deg,#F5551A,#E53715)", boxShadow: "0 0 0 3px #fff, 0 0 0 6px #CF3A0B" }}>
           <AppIcon name="paw" size={34} color="#fff" />
         </span>
@@ -180,7 +184,7 @@ function ProviderSharePage() {
       if (a && sameProvider && (a.status === "pending" || a.status === "accepted")) {
         const post = posts.find((p) => String(postIdOf(p) || "") === String(a.postId || "")) || null;
         const pp = post ? point3110(post.location) : null;
-        const currency = String(a.pricing?.currency || post?.budgetCurrency || post?.currency || "EUR").toUpperCase();
+        const currency = pickCurrency667(a.pricing?.currency, post?.budgetCurrency, post?.currency);
         setCand({ appId: candId, total: totalOf3110(a), currency, accepted: a.status === "accepted", km: kmOf3110(a, pp) });
         setOwnerPoint(pp);
         trackSiteEvent("cta_click", { label: "prof_cand_vu" });
@@ -233,11 +237,8 @@ function ProviderSharePage() {
   const fichePoint = fiche ? profilePoint0512(fiche.location) : null;
   const distKm = cand?.km != null ? cand.km : ownerPoint && fichePoint ? Math.max(1, Math.round(haversineKm3110(ownerPoint, fichePoint))) : null;
   const derniersAvis = (fiche?.reviews || []).filter((x) => x && (String(x.comment || "").trim() || Number(x.rating) > 0)).slice(0, 3);
-  const dtLoc = lang === "en" ? "en-US" : lang;
   const avisDate = (iso?: string) => {
-    const d = iso ? new Date(iso) : null;
-    if (!d || !Number.isFinite(d.getTime())) return "";
-    try { return d.toLocaleDateString(dtLoc, { day: "numeric", month: "short", year: "numeric" }); } catch { return ""; }
+    return iso ? date667(iso, lang) : "";
   };
 
   const cible = `/book/${type}/${id}`;
@@ -283,54 +284,55 @@ function ProviderSharePage() {
   }
   if (etat === "absent" || !fiche) {
     return (
-      <div className="mx-auto max-w-md px-4 py-24 text-center">
-        <p className="text-sm text-[#6A3825]">{t("provider_not_found")}</p>
-        <Link href="/" className="mt-6 inline-block rounded-full bg-owner px-6 py-3 text-sm font-semibold text-white">
-          HoPetSit
-        </Link>
+      <div className="mx-auto max-w-md px-4 py-12">
+        <div className="rounded-[28px] bg-white"><Empty667 rex={rexOf667(type)} title={t("provider_not_found")}><Link href="/" className="k667-btn">HoPetSit</Link></Empty667></div>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-lg px-4 py-8 md:py-14">
-      {/* ── EN-TÊTE ── photo, prénom, ville, badges, puis LES DEUX BOUTONS. */}
-      <section className="relative rounded-[28px] bg-white p-6 text-center shadow-[0_18px_50px_-22px_rgba(33,7,2,0.35)] ring-1 ring-line">
-        <div className="relative mx-auto h-24 w-24">
-          {photo ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={photo} alt="" className="h-24 w-24 rounded-full object-cover" style={{ boxShadow: `0 0 0 3px #fff, 0 0 0 6px ${r.c}` }} />
-          ) : (
-            <span className="grid h-24 w-24 place-items-center rounded-full text-3xl font-bold text-white" style={{ background: `linear-gradient(160deg, ${r.g1}, ${r.g2})`, boxShadow: `0 0 0 3px #fff, 0 0 0 6px ${r.c}` }}>
-              {prenom.charAt(0).toUpperCase() || <AppIcon name={r.icon} size={36} color="#fff" />}
+    <div className={`k-${type} mx-auto max-w-lg px-4 pb-16 pt-5 md:max-w-xl md:pt-12`}>
+      {/* ── EN-TÊTE ── 667, vue « ficheL » du pack : photo carrée à gauche, prénom, identité, note et distance, cœur à droite ;
+          puis LES DEUX BOUTONS. */}
+      <section className="relative rounded-[28px] bg-white p-4 md:p-6">
+        <div className="flex items-start gap-4">
+          <div className="relative h-[96px] w-[96px] shrink-0 md:h-[112px] md:w-[112px]">
+            {photo ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={photo} alt="" className="h-full w-full rounded-[28px] object-cover" />
+            ) : (
+              <span className="grid h-full w-full place-items-center rounded-[28px] font-display text-[38px] font-bold" style={{ background: "var(--k-tint)", color: "var(--k-deep)" }}>
+                {prenom.charAt(0).toUpperCase() || <AppIcon name={r.icon} size={38} color="currentColor" />}
+              </span>
+            )}
+            <span className="absolute -bottom-1.5 -right-1.5 grid h-9 w-9 place-items-center rounded-full" style={{ background: "var(--k-action)", boxShadow: "0 0 0 3px #FFFAF1" }}>
+              <AppIcon name={r.icon} size={17} color="#fff" />
             </span>
-          )}
-          <span className="absolute -bottom-1 -right-1 grid h-9 w-9 place-items-center rounded-full border-[2.5px] border-white" style={{ background: r.c }}>
-            <AppIcon name={r.icon} size={17} color="#fff" />
-          </span>
+          </div>
+          <div className="min-w-0 flex-1">
+            <h1 className="break-words font-display text-[26px] font-bold leading-tight text-[#210702] md:text-[30px]">{prenom}</h1>
+            <p className="mt-0.5 text-[15px] font-bold" style={{ color: r.dark }}>
+              {t(type === "walker" ? "role_walker" : "role_sitter")}{ville ? <span className="font-semibold text-[#6A3825]"> · {ville}</span> : null}
+            </p>
+            {(avis > 0 || (distKm != null && !mine)) && (
+              <p className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[14.5px] font-bold text-[#210702]">
+                {avis > 0 && <span className="inline-flex items-center gap-1 whitespace-nowrap"><AppIcon name="star" size={15} color="#D07A00" />{note.toFixed(1)} ({avis})</span>}
+                {distKm != null && !mine && <span className="inline-flex items-center gap-1 text-[#6A3825]" data-prof-km-0512=""><AppIcon name="pin" size={15} color={r.c} />{units667(c3110(lang, "prof_km", { km: distKm }), lang)}</span>}
+              </p>
+            )}
+          </div>
         </div>
 
-        {connecte && !mine && <FavHeart0512 id={id} role={type} name={prenom} where="profil" label size={40} className="mt-3" />}
-        <h1 className="mt-4 font-display text-[1.75rem] font-bold leading-tight tracking-[-0.02em] text-[#210702]">{prenom}</h1>
-        <p className="mt-1 text-sm font-semibold" style={{ color: r.dark }}>
-          {t(type === "walker" ? "role_walker" : "role_sitter")}{ville ? <span className="font-medium text-[#6A3825]"> · {ville}</span> : null}
-        </p>
-        {distKm != null && !mine && (
-          <p className="mt-1 inline-flex items-center gap-1 text-[13px] font-bold text-[#6A3825]" data-prof-km-0512=""><AppIcon name="pin" size={14} color={r.c} />{c3110(lang, "prof_km", { km: distKm })}</p>
-        )}
-
-        <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs font-semibold">
+        <div className="mt-3.5 flex flex-wrap items-center gap-2 text-[14px] font-bold">
+          {fiche.identityVerified && (
+            <span className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full bg-[#DDF7E7] px-3 text-[#054522]"><AppIcon name="shield-check" size={15} color="#08753B" />{t("trust_id_title")}</span>
+          )}
+          {(fiche.isTopSitter || fiche.isTopWalker) && (
+            <span className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full bg-[#FFEBB5] px-3 text-[#6C3800]"><AppIcon name="star" size={14} color="#B26500" />{t("provider_top")}</span>
+          )}
           {rang && <RankPill611 rank={rang} />}
           <PinChips1910 pins={parsePins1910(fiche.pins)} />
-          {(fiche.isTopSitter || fiche.isTopWalker) && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF1D6] px-3 py-1 text-[#6C3800]"><AppIcon name="star" size={13} color="#B26500" />{t("provider_top")}</span>
-          )}
-          {avis > 0 && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF1D6] px-3 py-1 text-[#210702]"><AppIcon name="star" size={13} color="#D07A00" />{note.toFixed(1)} · {avis}</span>
-          )}
-          {fiche.identityVerified && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#E4FAED] px-3 py-1 text-[#054522]"><AppIcon name="shield-check" size={13} color="#078A3C" />{t("trust_id_title")}</span>
-          )}
+          {connecte && !mine && <FavHeart0512 id={id} role={type} name={prenom} where="profil" label size={40} />}
         </div>
 
         {/* 05/12 (655) — présentation vidéo en tête du profil (miniature, lecture au toucher seulement). */}
@@ -343,31 +345,27 @@ function ProviderSharePage() {
         <Link
           href={askHref(ville, type, id, lang)}
           onClick={() => trackSiteEvent("cta_click", { label: "demander_profil" })}
-          className="relative mt-6 flex min-h-[56px] w-full items-center justify-center gap-3 overflow-hidden rounded-[18px] px-5 text-[15px] font-bold text-white shadow-[0_12px_28px_-10px_rgba(106,29,4,0.45)] transition active:scale-[0.97]"
-          style={{ background: `linear-gradient(90deg, ${r.g1}, ${r.g2})`, color: "#fff" }}
+          className="k667-btn mt-5 !min-h-[54px]"
         >
-          <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-white/15" />
-          <span className="relative grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white"><AppIcon name="megaphone" size={18} color={r.c} /></span>
-          <span className="relative text-balance leading-tight">
+          <AppIcon name="megaphone" size={21} color="#fff" />
+          <span className="text-balance leading-tight">
             {askLabel(lang, prenom)}
             {des && <span className="block text-[12px] font-semibold opacity-90">{t("map_member_price_from")} {formatMoney(paid(des.value), devise, lang)}/{t(des.unitKey)}</span>}
           </span>
         </Link>
-        <p className="mt-2 text-[12px] leading-snug text-[#6A3825]">{askNote(lang, ville, prenom)}</p>
-        <div className="mt-3 flex items-center justify-center gap-2">
+        <p className="mt-2 text-center text-[14px] leading-snug text-[#6A3825]">{askNote(lang, ville, prenom)}</p>
+        <div className="mt-2.5 grid grid-cols-2 gap-2">
           <Link
             href={lienReserver}
             onClick={() => trackSiteEvent("cta_click", { label: "reserver_profil" })}
-            className="flex min-h-[44px] items-center justify-center gap-2 rounded-[16px] border-[1.5px] bg-white px-4 text-sm font-bold transition active:scale-[0.97]"
-            style={{ borderColor: r.c, color: r.dark }}
+            className="k667-btn k667-btn--soft !min-h-[48px] !text-[15px]"
           >
             <AppIcon name="calendar" size={16} color={r.c} />{dm(lang, "book")}
           </Link>
           <button
             type="button"
             onClick={() => { trackSiteEvent("cta_click", { label: "message_profil" }); void onMessage(); }}
-            className="flex min-h-[44px] items-center justify-center gap-2 rounded-[16px] border-[1.5px] bg-white px-4 text-sm font-bold transition active:scale-[0.97]"
-            style={{ borderColor: r.c, color: r.dark }}
+            className="k667-btn k667-btn--soft !min-h-[48px] !text-[15px]"
           >
             <AppIcon name="chat" size={16} color={r.c} />{t("prov_message")}
           </button>
@@ -380,24 +378,21 @@ function ProviderSharePage() {
             <Link
               href={`/application/${cand.appId}?from=profil`}
               onClick={() => trackSiteEvent("cta_click", { label: "prof_cand_choisir" })}
-              className="relative flex min-h-[56px] w-full items-center justify-center gap-3 overflow-hidden rounded-[18px] px-5 text-[15px] font-bold text-white shadow-[0_12px_28px_-10px_rgba(106,29,4,0.45)] transition active:scale-[0.97]"
-              style={{ background: "linear-gradient(135deg,#F5551A,#E53715)", color: "#fff" }}
+              className="k667-btn k-owner !min-h-[54px]"
               data-prof-cand-choose=""
             >
-              <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-white/15" />
-              <span className="relative grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white"><AppIcon name="wallet" size={18} color="#CF3A0B" /></span>
-              <span className="relative text-balance leading-tight">
+              <AppIcon name="wallet" size={21} color="#fff" />
+              <span className="text-balance leading-tight">
                 {cand.accepted ? c3110(lang, "pay") : c3110(lang, "prof_choose", { name: prenom })}
                 {cand.total != null ? <span className="whitespace-nowrap"> · {money0512(cand.total, cand.currency, lang)}</span> : null}
               </span>
             </Link>
-            <p className="mt-2 text-[12px] leading-snug text-[#6A3825]">{c3110(lang, "prof_note", { name: prenom })}</p>
+            <p className="mt-2 text-center text-[14px] leading-snug text-[#6A3825]">{c3110(lang, "prof_note", { name: prenom })}</p>
             <div className="mt-3 grid grid-cols-2 gap-2">
               <Link
                 href={`/application/${cand.appId}?ask=1&from=profil`}
                 onClick={() => trackSiteEvent("cta_click", { label: "prof_cand_parler" })}
-                className="flex min-h-[48px] min-w-0 items-center justify-center gap-2 rounded-[16px] border-[1.5px] bg-white px-2.5 text-sm font-bold transition active:scale-[0.97]"
-                style={{ borderColor: r.c, color: r.dark }}
+                className="k667-btn k667-btn--soft !min-h-[48px] !text-[15px]"
                 data-prof-cand-talk=""
               >
                 <AppIcon name="chat" size={16} color={r.c} /><span className="whitespace-nowrap">{c3110(lang, "talk_btn")}</span>
@@ -405,7 +400,7 @@ function ProviderSharePage() {
               <Link
                 href={`/application/${cand.appId}?from=profil`}
                 onClick={() => trackSiteEvent("cta_click", { label: "prof_cand_retour" })}
-                className="flex min-h-[48px] min-w-0 items-center justify-center gap-2 rounded-[16px] border-[1.5px] border-[#CF3A0B] bg-white px-2.5 text-sm font-bold text-[#A82E06] transition active:scale-[0.97]"
+                className="k667-btn k667-btn--soft k-owner !min-h-[48px] !text-[15px]"
                 data-prof-cand-back=""
               >
                 <AppIcon name="arrow-right" size={16} color="#CF3A0B" style={{ transform: "rotate(180deg)" }} /><span className="whitespace-nowrap">{c3110(lang, "prof_back")}</span>
@@ -418,12 +413,10 @@ function ProviderSharePage() {
           href={lienReserver}
           onClick={onBook}
           aria-busy={bookBusy}
-          className="relative mt-6 flex min-h-[56px] w-full items-center justify-center gap-3 overflow-hidden rounded-[18px] px-5 text-[15px] font-bold text-white shadow-[0_12px_28px_-10px_rgba(106,29,4,0.45)] transition active:scale-[0.97]"
-          style={{ background: `linear-gradient(90deg, ${r.g1}, ${r.g2})`, color: "#fff" }}
+          className="k667-btn mt-5 !min-h-[54px]"
         >
-          <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-white/15" />
-          <span className="relative grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white"><AppIcon name="calendar" size={18} color={r.c} /></span>
-          <span className="relative text-balance leading-tight">{bookBusy ? t("m586_switching_owner") : libelleReserver}</span>
+          <AppIcon name="calendar" size={21} color="#fff" />
+          <span className="text-balance leading-tight">{bookBusy ? t("m586_switching_owner") : libelleReserver}</span>
         </Link>
         {asOwnerNote && (
           <p className="mt-2 inline-flex items-center justify-center gap-1.5 text-[12px] font-bold text-[#A82E06]">
@@ -435,28 +428,27 @@ function ProviderSharePage() {
           type="button"
           onClick={onMessage}
           disabled={msgBusy}
-          className="mx-auto mt-3 flex min-h-[44px] items-center justify-center gap-2 rounded-[16px] border-[1.5px] bg-white px-5 text-sm font-bold transition active:scale-[0.97] disabled:opacity-70"
-          style={{ borderColor: r.c, color: r.dark }}
+          className="k667-btn k667-btn--soft !min-h-[48px] !text-[15px] mt-3 disabled:opacity-70"
         >
           {msgBusy ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-t-transparent" style={{ borderColor: r.c, borderTopColor: "transparent" }} /> : <AppIcon name="chat" size={17} color={r.c} />}
           {t("prov_message")}
         </button>
         </>)}
-        <p className="mt-3 text-xs leading-relaxed text-[#6A3825]">{t("provider_reassure")}</p>
+        <p className="mt-3 text-center text-[14px] leading-relaxed text-[#6A3825]">{t("provider_reassure")}</p>
       </section>
 
       {/* ── TARIFS ── juste sous l'en-tête, lignes vides jamais affichées. */}
       {lignes.length > 0 && (
-        <section className="mt-4 rounded-[24px] p-5" style={{ background: r.light }}>
-          <h2 className="flex items-center gap-2 font-display text-lg font-bold" style={{ color: r.ink }}>
+        <section className="mt-3 rounded-[28px] bg-white p-5">
+          <h2 className="flex items-center gap-2 font-display text-lg font-bold text-ink">
             <AppIcon name="coins" size={19} color={r.c} />{t("prov_rates_title")}
           </h2>
-          {!mine && fees && <p className="mt-0.5 text-[12px] font-semibold" style={{ color: r.ink }} data-prof-fees-0512="">{c3110(lang, "prof_fees")}</p>}
+          {!mine && fees && <p className="mt-0.5 text-[14px] font-semibold text-ink-muted" data-prof-fees-0512="">{c3110(lang, "prof_fees")}</p>}
           <ul className="mt-3 divide-y" style={{ borderColor: `${r.c}22` }}>
             {lignes.map((l) => (
               <li key={l.key} className="flex items-center justify-between gap-3 py-2.5" style={{ borderColor: `${r.c}22` }}>
-                <span className="text-sm font-medium text-[#210702]">{t(l.labelKey)}</span>
-                <span className="font-display text-base font-bold tabular-nums" style={{ color: r.ink }}>{formatMoney(paid(l.value), devise, lang)}</span>
+                <span className="min-w-0 text-[15.5px] font-semibold text-[#210702]">{t(l.labelKey)}{l.key === "extra" && <span className="block text-[13.5px] font-medium leading-snug text-[#6A3825]" data-extra-une-fois-667="">{x667(lang, "xpet_once")}</span>}</span>
+                <span className="text-[17px] font-extrabold tabular-nums" style={{ color: "var(--k-action)" }}>{formatMoney(paid(l.value), devise, lang)}</span>
               </li>
             ))}
           </ul>
@@ -464,14 +456,14 @@ function ProviderSharePage() {
       )}
 
       {fiche.bio && (
-        <section className="mt-4 rounded-[24px] bg-[#FFF5EC] p-5 ring-1 ring-line">
-          <p className="whitespace-pre-line text-left text-sm leading-relaxed text-[#381308]">{fiche.bio}</p>
+        <section className="mt-3 rounded-[28px] p-5" style={{ background: "var(--k-tint)" }}>
+          <p className="whitespace-pre-line text-left text-[15.5px] leading-relaxed text-[#381308]">{fiche.bio}</p>
         </section>
       )}
 
       {/* 05/12 (audit #20) — les 2-3 derniers avis lisibles : prénom, date, note, texte. */}
       {derniersAvis.length > 0 && (
-        <section className="mt-4 rounded-[24px] bg-white p-5 ring-1 ring-line" data-prof-reviews-0512="">
+        <section className="mt-3 rounded-[28px] bg-white p-5" data-prof-reviews-0512="">
           <h2 className="flex items-center gap-2 font-display text-lg font-bold text-[#210702]">
             <AppIcon name="star" size={18} color="#D07A00" />{c3110(lang, "prof_reviews")}
           </h2>
@@ -481,12 +473,14 @@ function ProviderSharePage() {
               const note = Math.max(0, Math.min(5, Math.round(Number(rv.rating) || 0)));
               return (
                 <li key={rv.id || i} className="py-3 text-left">
-                  <p className="flex flex-wrap items-center gap-x-2 text-[13px] font-bold text-[#210702]">
+                  <p className="flex flex-wrap items-center gap-x-2 text-[15px] font-bold text-[#210702]">
                     <span>{who}</span>
                     {note > 0 && <span className="inline-flex items-center gap-0.5 text-[#6C3800]" aria-label={`${note}/5`}><AppIcon name="star" size={12} color="#D07A00" />{note}/5</span>}
                     {avisDate(rv.createdAt) && <span className="font-semibold text-[#6A3825]">· {avisDate(rv.createdAt)}</span>}
                   </p>
-                  {String(rv.comment || "").trim() && <p className="mt-1 whitespace-pre-line text-[13px] leading-relaxed text-[#381308]">{String(rv.comment).trim().slice(0, 400)}</p>}
+                  {/* 667 — seulement quand le serveur le dit (`verifiedBooking: true`), jamais déduit ici. */}
+                  {rv.verifiedBooking === true && <p className="mt-1 flex items-start gap-1.5 text-[14px] font-bold text-[#08753B]" data-avis-verifie-667=""><AppIcon name="shield-check" size={16} color="#08753B" className="mt-0.5" />{pay667(lang, "verified_review")}</p>}
+                  {String(rv.comment || "").trim() && <p className="mt-1 whitespace-pre-line text-[15px] leading-relaxed text-[#381308]">{String(rv.comment).trim().slice(0, 400)}</p>}
                 </li>
               );
             })}

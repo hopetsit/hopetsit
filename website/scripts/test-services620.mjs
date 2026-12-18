@@ -69,7 +69,7 @@ ok("validité : exact/approx exigent début ≤ fin ; tbd toujours valable", () 
 });
 ok("quantité : jours, nuits chez le gardien, visites × /jour, balade = 1 par jour (2610), tbd = null", () => {
   const S = "2026-11-02", E = "2026-11-06";
-  assert.deepEqual(quantityFor620({ service: "house_sitting", dateMode: "exact", startDate: S, endDate: E }), { quantity: 5, unit: "day" });
+  assert.deepEqual(quantityFor620({ service: "house_sitting", dateMode: "exact", startDate: S, endDate: E }), { quantity: 4, unit: "day" }); // 667 : fin − début
   assert.deepEqual(quantityFor620({ service: "house_sitting", dateMode: "approx", startDate: S, endDate: E, venue: "sitters_home" }), { quantity: 4, unit: "night" });
   assert.deepEqual(quantityFor620({ service: "house_sitting", dateMode: "exact", startDate: S, endDate: S, venue: "sitters_home" }), { quantity: 1, unit: "night" });
   assert.deepEqual(quantityFor620({ service: "home_visit", dateMode: "exact", startDate: S, endDate: E, visitsPerDay: 2 }), { quantity: 10, unit: "visit" });

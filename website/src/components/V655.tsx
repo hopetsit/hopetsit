@@ -14,8 +14,8 @@ import { reportPlan0512 } from "@/lib/video0512";
 import { loadFavs0512, toggleFav0512, useFavs0512 } from "@/lib/favStore0512";
 
 export const TONE_0512 = {
-  sitter: { c: "#215DEB", dark: "#215DEB", pale: "#EDF3FF", grad: "linear-gradient(135deg,#2B6AFD,#215DEB)" },
-  walker: { c: "#078A3C", dark: "#077A38", pale: "#E4FAED", grad: "linear-gradient(135deg,#0A9A45,#078A3C)" },
+  sitter: { c: "#215DEB", dark: "#215DEB", pale: "#EDF3FF", grad: "#204FC4" },
+  walker: { c: "#078A3C", dark: "#077A38", pale: "#E4FAED", grad: "#08753B" },
 } as const;
 const OWNER = "#CF3A0B";
 const INK = "#210702";
@@ -102,7 +102,7 @@ export function VideoModal0512({ video, name, role, providerId, where, onClose }
       <div className="relative max-h-[94vh] w-full max-w-[380px] overflow-y-auto rounded-[26px] bg-[#FFF2E7] px-3 pb-3 pt-12" style={{ boxShadow: "0 24px 60px -20px rgba(106,29,4,.6)" }}>
         <p className="absolute left-4 top-3.5 max-w-[calc(100%-72px)] truncate text-[15px] font-extrabold" style={{ color: INK }}>{name}</p>
         <button ref={closeRef} type="button" onClick={onClose} aria-label={v655(lang, "vid_close")} data-video-modal-close=""
-          className="absolute right-2 top-2 grid h-11 w-11 place-items-center rounded-full bg-white" style={{ boxShadow: "inset 0 0 0 1px #FFD1B5" }}>
+          className="absolute right-2 top-2 grid h-11 w-11 place-items-center rounded-full bg-white" style={{ boxShadow: "0 8px 24px -16px rgba(124,34,4,.28)" }}>
           <AppIcon name="close" size={16} color={INK} />
         </button>
         <PresentationVideo0512 video={video} name={name} role={role} providerId={providerId} where={where} start={start} />
@@ -149,7 +149,7 @@ export function PresentationVideo0512({ video, name, role, providerId, where, st
     }
   }
 
-  if (gone) return <p className={`mx-auto max-w-[340px] rounded-2xl bg-white px-4 py-3 text-center text-[13px] font-bold ${className}`} style={{ color: INK2, boxShadow: "inset 0 0 0 1px #FFD1B5" }} data-video-0512="gone">{repMsg}</p>;
+  if (gone) return <p className={`mx-auto max-w-[340px] rounded-2xl bg-white px-4 py-3 text-center text-[13px] font-bold ${className}`} style={{ color: INK2, boxShadow: "0 8px 24px -16px rgba(124,34,4,.28)" }} data-video-0512="gone">{repMsg}</p>;
   return (
     <div className={className} data-video-0512={where}>
       <div className="relative mx-auto aspect-[4/5] w-full max-w-[340px] overflow-hidden rounded-[20px]" style={{ background: INK, boxShadow: "0 10px 28px -14px rgba(33,7,2,.55)" }}>
@@ -193,15 +193,15 @@ export function PresentationVideo0512({ video, name, role, providerId, where, st
           ) : null
         )}
         {(rep === "open" || rep === "busy") && (
-          <div className="mt-1 rounded-2xl bg-white p-3 text-left" style={{ boxShadow: "inset 0 0 0 1px #FFD1B5" }} data-video-report-0512="open">
+          <div className="mt-1 rounded-2xl bg-white p-3 text-left" style={{ boxShadow: "0 8px 24px -16px rgba(124,34,4,.28)" }} data-video-report-0512="open">
             <label className="block text-[12px] font-bold" style={{ color: INK }}>{v655(lang, "vid_report")}
               <textarea value={repText} onChange={(e) => setRepText(e.target.value.slice(0, 300))} maxLength={300} rows={2} placeholder={v655(lang, "vid_report_ph")}
-                className="mt-1 w-full resize-none rounded-xl border border-[#FFD1B5] bg-white px-3 py-2 text-[13px] font-normal outline-none focus:ring-2 focus:ring-[#CF3A0B]/40" />
+                className="mt-1 w-full resize-none rounded-[18px] border border-[#FFD1B5] bg-white px-3 py-2 text-[16px] font-normal outline-none" />
             </label>
             {repMsg && <p className="mt-1 text-[12px] font-bold text-[#A82E06]" role="alert">{repMsg}</p>}
             <div className="mt-2 flex flex-wrap gap-2">
               <button type="button" disabled={rep === "busy"} onClick={() => void sendReport()} className="inline-flex min-h-[40px] flex-[1_1_auto] items-center justify-center rounded-[14px] px-3 text-[13px] font-extrabold text-white disabled:opacity-60" style={{ background: OWNER }}>{rep === "busy" ? "…" : v655(lang, "vid_report_send")}</button>
-              <button type="button" onClick={() => { setRep("closed"); setRepText(""); setRepMsg(""); }} className="inline-flex min-h-[40px] flex-[1_1_auto] items-center justify-center rounded-[14px] bg-white px-3 text-[13px] font-bold" style={{ color: INK, boxShadow: "inset 0 0 0 1.5px #FFD1B5" }}>{v655(lang, "vid_report_cancel")}</button>
+              <button type="button" onClick={() => { setRep("closed"); setRepText(""); setRepMsg(""); }} className="inline-flex min-h-[40px] flex-[1_1_auto] items-center justify-center rounded-[14px] bg-white px-3 text-[13px] font-bold" style={{ color: INK, boxShadow: "0 8px 24px -16px rgba(124,34,4,.28)" }}>{v655(lang, "vid_report_cancel")}</button>
             </div>
           </div>
         )}

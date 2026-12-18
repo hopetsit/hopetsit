@@ -20,6 +20,8 @@ import {
   searchUsers,
   sendFriendRequest,
 } from "@/lib/api";
+import { AppIcon } from "@/components/AppIcon";
+import { Hero667 } from "@/components/Kit667";
 
 /**
  * v509 — Daniel : « sur le site web à côté de mon profil (dans mon espace)
@@ -56,11 +58,11 @@ function Avatar({ url, name, online }: { url?: string; name?: string; online?: b
         <img
           src={url}
           alt={name || ""}
-          className="h-10 w-10 rounded-full border border-line object-cover"
+          className="h-11 w-11 rounded-full object-cover"
         />
       ) : (
-        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-bg-soft text-lg">
-          🐶
+        <span className="grid h-11 w-11 place-items-center rounded-full font-display text-[17px] font-bold" style={{ background: "var(--k-tint)", color: "var(--k-deep)" }}>
+          {(name || "?").trim().charAt(0).toUpperCase()}
         </span>
       )}
       {dot}
@@ -187,22 +189,17 @@ export default function FriendsPage() {
     }
   }
 
-  const sectionCls = "mt-6 rounded-2xl border border-line bg-white p-5 shadow-card";
+  const sectionCls = "mt-4 rounded-[28px] bg-white p-5";
   const rowCls =
-    "flex items-center justify-between gap-3 rounded-xl border border-line bg-bg-soft/40 px-4 py-3";
-  const emptyCls = "rounded-xl bg-bg-soft px-4 py-6 text-center text-sm text-ink-muted";
+    "flex min-h-[64px] items-center justify-between gap-3 rounded-[20px] bg-tint-soft px-4 py-2.5";
+  const emptyCls = "rounded-[20px] bg-tint-soft px-4 py-5 text-center text-sm text-ink-muted";
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-16 md:py-24">
-      <div className="mb-6">
-        <BackLink href="/dashboard" label={t("nav_dashboard")} />
-      </div>
-      <h1 className="font-display text-3xl font-extrabold text-ink">
-        👥 {t("friends_title")}
-      </h1>
-      <p className="mt-2 text-sm text-ink-muted">{t("friends_subtitle")}</p>
+    <div className="mx-auto max-w-2xl px-4 pb-28 pt-5 md:pb-20 md:pt-12">
+      <BackLink href="/dashboard" label={t("nav_dashboard")} />
+      <Hero667 className="mt-4" eyebrow="HoPetSit" title={t("friends_title")} sub={t("friends_subtitle")} rex="gps" />
       {msg && (
-        <p className="mt-3 rounded-xl bg-red-50 px-4 py-2 text-sm font-semibold text-red-600">
+        <p className="mt-3 k667-alert">
           {msg}
         </p>
       )}
@@ -215,7 +212,7 @@ export default function FriendsPage() {
           <div className={sectionCls}>
             <div className="mb-3 flex items-center justify-between">
               <span className="font-display text-lg font-extrabold text-ink">
-                📥 {t("friends_req_in_title")}
+                {t("friends_req_in_title")}
               </span>
               {requests.incoming.length > 0 && (
                 <span className="rounded-full bg-owner-light px-3 py-1 text-sm font-bold text-owner">
@@ -233,7 +230,7 @@ export default function FriendsPage() {
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-sm font-semibold text-ink">
                         {r.other?.name || r.other?.city || "—"}
-                        {r.other?.isPremium ? " 👑" : ""}
+                        {r.other?.isPremium && <AppIcon name="crown" size={15} color="#B06300" className="ml-1 inline-block align-[-2px]" title="Paw Premium" />}
                       </div>
                       <div className="text-xs text-ink-muted">
                         {t(roleKey(r.other?.model))}
@@ -268,7 +265,7 @@ export default function FriendsPage() {
           {requests.outgoing.length > 0 && (
             <div className={sectionCls}>
               <div className="mb-3 font-display text-lg font-extrabold text-ink">
-                📤 {t("friends_req_out_title")}
+                {t("friends_req_out_title")}
               </div>
               <ul className="flex flex-col gap-2">
                 {requests.outgoing.map((r) => (
@@ -300,7 +297,7 @@ export default function FriendsPage() {
           <div className={sectionCls}>
             <div className="mb-3 flex items-center justify-between">
               <span className="font-display text-lg font-extrabold text-ink">
-                💚 {t("friends_list_title")}
+                {t("friends_list_title")}
               </span>
               <span className="rounded-full bg-owner-light px-3 py-1 text-sm font-bold text-owner">
                 {friends.length}
@@ -318,7 +315,7 @@ export default function FriendsPage() {
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-sm font-semibold text-ink">
                         {f.other?.name || f.other?.city || "—"}
-                        {f.other?.isPremium ? " 👑" : ""}
+                        {f.other?.isPremium && <AppIcon name="crown" size={15} color="#B06300" className="ml-1 inline-block align-[-2px]" title="Paw Premium" />}
                       </div>
                       <div className="text-xs text-ink-muted">
                         {t(roleKey(f.other?.model))}
@@ -334,7 +331,7 @@ export default function FriendsPage() {
                         href="/friends/live"
                         className="shrink-0 rounded-full bg-[#FC4076]/10 px-4 py-1.5 text-xs font-semibold text-[#B91D50] hover:bg-[#FC4076]/20"
                       >
-                        📍 {t("friends_live_link")}
+                        <AppIcon name="pin" size={18} color="currentColor" />{t("friends_live_link")}
                       </Link>
                     )}
                   </li>
@@ -351,7 +348,7 @@ export default function FriendsPage() {
           <div className={sectionCls}>
             <div className="mb-3 flex items-center justify-between">
               <span className="font-display text-lg font-extrabold text-ink">
-                👨‍👩‍👧 {t("family_title")}
+                {t("family_title")}
               </span>
               <Link
                 href="/family"
@@ -366,9 +363,7 @@ export default function FriendsPage() {
               <ul className="flex flex-col gap-2">
                 {family.map((m) => (
                   <li key={m.id} className={rowCls}>
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-pink-50 text-lg">
-                      💗
-                    </span>
+                    <span className="k667-tile k-follow" aria-hidden="true"><AppIcon name="heart" size={21} color="currentColor" /></span>
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-sm font-semibold text-ink">
                         {m.name || "—"}
@@ -386,7 +381,7 @@ export default function FriendsPage() {
           {/* ── Recherche / ajout ───────────────────────────────────────── */}
           <div className={sectionCls}>
             <div className="mb-3 font-display text-lg font-extrabold text-ink">
-              🔍 {t("friends_search_title")}
+              {t("friends_search_title")}
             </div>
             <input
               type="text"

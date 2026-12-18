@@ -101,7 +101,7 @@ export default function ServiceLocationPicker587({
             onChange={(e) => onMeetingPoint(e.target.value)}
             maxLength={200}
             placeholder={t("svc587_meeting_hint")}
-            className="w-full rounded-xl border bg-bg-soft py-2.5 pl-9 pr-3.5 text-sm text-ink focus:outline-none"
+            className="min-h-[50px] w-full rounded-[18px] border bg-bg-soft py-2.5 pl-9 pr-3.5 text-[16px] text-ink"
             style={{ borderColor: meetingPoint.trim() ? "#FFD1B5" : accent }}
           />
         </div>

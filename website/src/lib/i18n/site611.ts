@@ -45,7 +45,7 @@ export const SITE611: Record<Lang, D> = {
   },
   en: {
     directions_subscription_required: "Routes to your friends are free. Routes to spots and places are included in PawFollow, PawFamily and PawSpot.",
-    faq_a16: "Start a Walk in the app, then get within 30 metres of a plushie: it's yours, with PawPoints. Two plushies per person per day. Watch where you walk.",
+    faq_a16: "Start a Walk in the app, then get within 30 meters of a plushie: it's yours, with PawPoints. Two plushies per person per day. Watch where you walk.",
     hist611_before: "Points earned before 04/10: @n",
     hist611_correctReport: "Report confirmed",
     hist611_empty: "No points yet: a Walk or a PawSpot earns your first points.",

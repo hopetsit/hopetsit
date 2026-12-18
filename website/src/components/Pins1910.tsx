@@ -208,7 +208,7 @@ export function MonthlyCollection1910({ monthly, className = "" }: { monthly: Mo
           {t("p1910_month_t")}{monthly.label ? ` · ${monthly.label}` : ""}
         </h3>
         {monthly.complete ? (
-          <span className="rounded-full px-3 py-1 text-[12px] font-extrabold text-white" style={{ background: color }}>🏅 {t("p1910_month_badge").replace("{month}", month)}</span>
+          <span className="rounded-full px-3 py-1 text-[12px] font-extrabold text-white" style={{ background: color }}>{t("p1910_month_badge").replace("{month}", month)}</span>
         ) : (
           <span className="rounded-full bg-white px-3 py-1 text-[12px] font-extrabold tabular-nums" style={{ color, boxShadow: `inset 0 0 0 2px ${color}` }}>{t("p1910_month_progress").replace("{n}", String(caught.size))}</span>
         )}

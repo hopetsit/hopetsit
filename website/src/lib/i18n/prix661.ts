@@ -27,7 +27,7 @@ const P661: Record<Lang, Record<K661, string>> = {
     note: "You only pay after you have chosen someone.",
     more: "Add details (hours, price, car)",
     hint: "e.g. 20",
-    done_fixed: "They apply at your price ({price}). You get their replies by email — you choose, you pay, free cancellation up to 72 h before.",
+    done_fixed: "They apply at your price ({price}). You get their replies by email — you choose, you pay, free cancellation up to 72 hours before.",
     conf_fixed: "They apply at your price: {price} (price of the service).",
   },
   es: {

@@ -39,7 +39,7 @@ export const PAWMAP589: Record<Lang, D> = {
     p589_night: "Night mode",
     p589_link_copied: "Map link copied",
     p589_in_app: "In the app",
-    p589_custom_t: "Customise my buttons",
+    p589_custom_t: "Customize my buttons",
     p589_announce_ok: "Got it",
     p589_announce_open: "Open",
     p589_t_legendbtn: "The “?” button",
@@ -47,7 +47,7 @@ export const PAWMAP589: Record<Lang, D> = {
     p589_b_refresh: "The orange circle with a circular arrow, at the top right. Tap it to reload the map right away: members, friends, places, PawSpots and reports. While loading, it turns into a small spinning circle.",
     p589_b_options: "The orange gear at the top right, next to Refresh. It opens the options: your main button, “What I want to see”, shortcuts and your subscriptions. The cross puts them away.",
     p589_direct_account: "Your live follows your account: started on one device, it shows “Live · other phone” elsewhere, and stopping it on one stops it everywhere.",
-    p589_b_custom: "The white button with an orange border (arrows and pencil), at the bottom of the app's left bar. It opens “Customise my buttons”: one switch per button to show or hide it. To change the order, press and hold a row, then slide it. “Restore the original order” undoes everything.",
+    p589_b_custom: "The white button with an orange border (arrows and pencil), at the bottom of the app's left bar. It opens “Customize my buttons”: one switch per button to show or hide it. To change the order, press and hold a row, then slide it. “Restore the original order” undoes everything.",
   },
   es: {
     p589_b_night: "En las opciones (la rueda naranja), la herramienta «Modo noche» con la luna. Tócala para oscurecer el mapa, más suave por la noche; toca el sol para volver al día. La elección se queda en este navegador.",

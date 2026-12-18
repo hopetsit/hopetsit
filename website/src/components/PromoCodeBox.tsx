@@ -26,6 +26,7 @@ import {
   PublicPromo,
   redeemPromo,
 } from "@/lib/api";
+import { AppIcon } from "@/components/AppIcon";
 
 type PromoState =
   | { kind: "idle" }
@@ -107,7 +108,7 @@ export function PromoCodeBox({
           onClick={() => setOpen(true)}
           className="inline-flex items-center gap-2 rounded-full bg-tint px-4 py-2 text-sm font-semibold text-[var(--hps-role-ink)] transition hover:brightness-95"
         >
-          <span aria-hidden="true">🎁</span>
+          <AppIcon name="gift" size={18} color="currentColor" />
           {t("promo_have_code")}
           {publicPromo && (
             <span className="rounded-full bg-cream/80 px-2 py-0.5 font-mono text-xs tracking-wide text-[var(--hps-role-ink)]">
@@ -122,7 +123,7 @@ export function PromoCodeBox({
   return (
     <div className={`rounded-[24px] bg-[#FFEFE3] p-5 ${className}`}>
       <div className="flex items-center gap-2">
-        <span aria-hidden="true" className="text-lg">🎁</span>
+        <span className="k667-tile !h-9 !w-9" aria-hidden="true"><AppIcon name="gift" size={19} color="currentColor" /></span>
         <p className="text-sm font-semibold text-[#210702]">{t("promo_title")}</p>
       </div>
       <p className="mt-1 text-xs text-[#6A3825]">{t("promo_check_hint")}</p>
@@ -131,7 +132,7 @@ export function PromoCodeBox({
           d'origine n'est montré qu'en anglais. */}
       {publicPromo && loggedIn && (
         <p className="mt-2 rounded-2xl bg-tint px-3 py-2 text-xs font-medium text-[var(--hps-role-ink)]" data-promo-line="">
-          🎉 {lang === "en" && publicPromo.message ? <>{publicPromo.message}{" "}<span className="font-mono font-semibold">{publicPromo.code}</span></> : (() => {
+          {lang === "en" && publicPromo.message ? <>{publicPromo.message}{" "}<span className="font-mono font-semibold">{publicPromo.code}</span></> : (() => {
             const [a, b] = t("promo607_current").split("{code}");
             return <>{a}<span className="font-mono font-semibold">{publicPromo.code}</span>{b}</>;
           })()}

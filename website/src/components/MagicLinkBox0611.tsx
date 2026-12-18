@@ -63,9 +63,9 @@ export function MagicLinkBox0611({ next, lang, onHasPassword, defaultEmail = "" 
   const busy = state === "busy";
 
   return (
-    <div className="rounded-2xl bg-white p-4 md:p-5" style={{ boxShadow: "0 0 0 2px #CF3A0B, 0 14px 30px -18px rgba(33,7,2,.5)", colorScheme: "light" }} data-magic0611={state}>
-      <p className="flex items-start gap-2 text-[18px] font-extrabold leading-tight md:text-[20px]" style={{ color: "#210702" }}>
-        <span className="mt-0.5 shrink-0"><AppIcon name="lock" size={20} color="#CF3A0B" /></span>
+    <div className="rounded-3xl bg-white p-5 md:p-6" style={{ colorScheme: "light" }} data-magic0611={state}>
+      <p className="flex items-center gap-3 font-display text-[17px] font-bold leading-snug md:text-[19px]" style={{ color: "#210702" }}>
+        <span className="k667-tile k-owner"><AppIcon name="chat" size={20} color="currentColor" /></span>
         <span>{t("magic_title")}</span>
       </p>
       {state === "sent" ? (
@@ -92,9 +92,9 @@ export function MagicLinkBox0611({ next, lang, onHasPassword, defaultEmail = "" 
             value={email}
             onChange={(e) => { setEmail(e.target.value); if (state === "bad") setState("idle"); }}
             disabled={busy}
-            className="mt-1.5 w-full rounded-xl bg-white px-3.5 py-3 text-[16px] focus:outline-none"
-            style={{ color: "#210702", boxShadow: state === "bad" ? "0 0 0 2px #CF3A0B" : "inset 0 0 0 1px #FFBC94" }}
-            placeholder="prenom@exemple.com"
+            className="mt-1.5 min-h-[50px] w-full rounded-[18px] border border-line bg-bg-soft px-4 text-[16px]"
+            style={{ color: "#210702", boxShadow: state === "bad" ? "0 0 0 2px #C73210" : undefined }}
+            placeholder={lang === "fr" ? "prenom@exemple.com" : "name@example.com"}
           />
           {state === "bad" && <p className="mt-1.5 text-[13px] font-bold" style={{ color: "#A82E06" }} role="alert">{t("magic_bad_email")}</p>}
           {state === "again" && <p className="mt-1.5 text-[13px] font-bold" style={{ color: "#A82E06" }} role="alert">{t("magic_again")}</p>}

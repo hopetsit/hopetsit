@@ -9,12 +9,18 @@
 
 import type { ReactNode } from "react";
 import { ppText, type Pp607Earn, type Pp607Reward } from "@/lib/api";
+import { AppIcon, type AppIconName } from "@/components/AppIcon";
 
 export const PP_INK = "#210702";
 export const PP_SOFT = "#6A3825";
 export const PP_GOLD = "#C57200";
 export const PP_GOLD_BG = "#FFF1D6";
 const GOLD_GRAD = "linear-gradient(135deg,#FFC04F,#FFA91F)";
+
+/** 667 — le catalogue du serveur porte des emojis : le site montre les icônes maison (clé inconnue = la patte). */
+const EARN_ICON_667: Record<string, AppIconName> = { spotCreated: "pin", photoAdded: "camera", spotValidated: "check", usefulComment: "chat", correctReport: "bell", spotPopular: "heart", plushCaught: "gift", plushGolden: "star", plushCollector: "crown", plushStreak7: "calendar", walkCompleted: "walker", firstReviewReceived: "star", profileComplete: "profile", pioneer: "rocket", streak7: "calendar" };
+export const earnIcon667 = (key?: string | null): AppIconName => EARN_ICON_667[String(key || "")] || "paw";
+export const rewardIcon667 = (id?: string | null, kind?: string | null): AppIconName => (kind === "pawboost" ? "rocket" : kind === "avatar_frame" ? "gallery" : /_pp_/.test(String(id)) ? "crown" : /_ps_/.test(String(id)) ? "star" : /_pf_/.test(String(id)) ? "pin" : "gift");
 
 /** Mélange PLEIN de deux couleurs hex (t = part de b). */
 export function mix(a: string, b: string, t: number): string {
@@ -43,13 +49,13 @@ export function EarnGrid({ earn, lang, t, fmt }: { earn: Pp607Earn[]; lang: stri
   return (
     <ul className="flex flex-wrap gap-3" data-pp-earn-grid="">
       {earn.map((e) => (
-        <li key={e.key} className="flex min-w-[min(100%,260px)] grow basis-[260px] items-center gap-3 rounded-[24px] bg-white p-4 shadow-[0_14px_30px_-22px_rgba(197,114,0,0.7)] ring-1 ring-[#FFE6B7]">
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[16px] text-[22px]" style={{ background: "linear-gradient(160deg,#FFEFD1,#FFDFA3)" }} aria-hidden="true">{e.icon}</span>
+        <li key={e.key} className="flex min-w-[min(100%,260px)] grow basis-[260px] items-center gap-3 rounded-[24px] bg-white p-4">
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[16px]" style={{ background: "#FFE9B8" }} aria-hidden="true"><AppIcon name={earnIcon667(e.key)} size={23} color="#7A4A00" /></span>
           <span className="min-w-0 flex-1">
             <span className="block break-words text-[14px] font-semibold leading-snug" style={{ color: PP_INK }}>{ppText(e.texts, lang)}</span>
             {limit(e.limit) && <span className="mt-0.5 inline-block rounded-full bg-[#FFECDF] px-2 py-0.5 text-[11px] font-bold" style={{ color: PP_SOFT }}>{limit(e.limit)}</span>}
           </span>
-          <span className="shrink-0 rounded-full px-3 py-1.5 text-[15px] font-extrabold tabular-nums text-[#210702]" style={{ background: GOLD_GRAD, boxShadow: "0 8px 16px -10px #9C5500" }}>+{fmt(e.points)}</span>
+          <span className="shrink-0 rounded-full px-3 py-1.5 text-[15px] font-extrabold tabular-nums text-[#210702]" style={{ background: "#FFD98A" }}>+{fmt(e.points)}</span>
         </li>
       ))}
     </ul>
@@ -80,7 +86,7 @@ export function RewardsGrid({ rewards, lang, t, fmt, spendable, claimed, loggedI
         return (
           <li key={r.id} className="flex min-w-[min(100%,300px)] grow basis-[400px] flex-col gap-3 rounded-[24px] p-4 ring-1 ring-[#FFE6B7]" style={{ background: can ? "linear-gradient(160deg,#FFEFD1,#FFFFFF 60%)" : "#FFFFFF", boxShadow: can ? "0 16px 32px -20px rgba(197,114,0,0.8)" : "0 12px 26px -22px rgba(197,114,0,0.6)" }}>
             <div className="flex items-center gap-3">
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full text-[22px]" style={{ background: "linear-gradient(160deg,#FFEFD1,#FFDFA3)" }} aria-hidden="true">{r.icon}</span>
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[16px]" style={{ background: "#FFE9B8" }} aria-hidden="true"><AppIcon name={rewardIcon667(r.id, r.kind)} size={23} color="#7A4A00" /></span>
               <span className="min-w-0 flex-1 break-words text-[14px] font-bold leading-snug" style={{ color: PP_INK }}>{ppText(r.texts, lang)}</span>
               <span className="shrink-0 text-[15px] font-extrabold tabular-nums" style={{ color: PP_GOLD }}>{fmt(r.cost)} pts</span>
             </div>

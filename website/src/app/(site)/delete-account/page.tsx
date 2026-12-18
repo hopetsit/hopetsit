@@ -47,7 +47,7 @@ export default function DeleteAccountPage() {
       <p className="mt-3 text-ink-muted">{t("del_subtitle")}</p>
 
       {/* Explication (toujours visible, publique). */}
-      <div className="mt-8 rounded-2xl border border-line bg-white p-5 shadow-card">
+      <div className="mt-8 rounded-3xl bg-white p-5 shadow-card">
         <p className="text-sm font-extrabold text-ink">{t("del_what")}</p>
         <ul className="mt-3 space-y-2 text-sm text-ink-muted">
           <li className="flex gap-2"><span>•</span><span>{t("del_b1")}</span></li>
@@ -55,7 +55,7 @@ export default function DeleteAccountPage() {
           <li className="flex gap-2"><span>•</span><span>{t("del_b3")}</span></li>
         </ul>
         <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
-          ⚠️ {t("del_irreversible")}
+          {t("del_irreversible")}
         </p>
       </div>
 
@@ -66,7 +66,7 @@ export default function DeleteAccountPage() {
             {t("del_done")}
           </div>
         ) : loggedIn === false ? (
-          <div className="rounded-2xl border border-line bg-white p-5 shadow-card">
+          <div className="rounded-3xl bg-white p-5 shadow-card">
             <p className="text-sm text-ink">{t("del_login_required")}</p>
             <Link
               href="/login?redirect=/delete-account"

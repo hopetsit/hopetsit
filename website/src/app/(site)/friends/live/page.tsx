@@ -11,6 +11,7 @@ import Link from "@/components/SiteLink";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useT } from "@/lib/i18n/LanguageProvider";
+import { AppIcon } from "@/components/AppIcon";
 
 export default function FriendsLiveRedirectPage() {
   const { t } = useT();
@@ -28,7 +29,7 @@ export default function FriendsLiveRedirectPage() {
         href="/map"
         className="mt-4 inline-block text-sm font-semibold text-walker underline"
       >
-        🗺️ {t("nav_pawmap")}
+        <AppIcon name="map" size={18} color="currentColor" />{t("nav_pawmap")}
       </Link>
     </div>
   );

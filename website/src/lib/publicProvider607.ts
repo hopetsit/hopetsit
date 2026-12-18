@@ -4,7 +4,7 @@
 import type { ProviderRateSource } from "@/lib/providerRates";
 import { deepMask655 } from "./masked655";
 
-export type PublicRate = { unit: "hour" | "day" | "week" | "month" | "walk"; durationMinutes?: number; amount: number; currency?: string };
+export type PublicRate = { unit: "hour" | "day" | "week" | "month" | "walk" | "visit"; durationMinutes?: number; amount: number; currency?: string };
 export type PublicReview = { rating: number; comment: string; reviewerName: string; createdAt: string | null };
 export type PublicProvider607 = {
   slug: string;
@@ -78,6 +78,7 @@ export function rateSourceOf(p: PublicProvider607): ProviderRateSource {
       else if (r.unit === "day") src.dailyRate = r.amount;
       else if (r.unit === "week") src.weeklyRate = r.amount;
       else if (r.unit === "month") src.monthlyRate = r.amount;
+      else if (r.unit === "visit") { src.visitRate = r.amount; src.visitDurationMinutes = r.durationMinutes; }
     }
   }
   return src;

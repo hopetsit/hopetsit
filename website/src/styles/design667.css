@@ -1,0 +1,182 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   17/12/2026 — LE SITE AU NOUVEAU DESIGN DE L'APP (LEO ; Daniel : « il faudra aligner le nouveau design de l'app au site
+   web aussi, vérifier chaque page »). Source : design_complet_1612/recu/HoPetSit (guide/tokens.json) et les jetons de
+   l'app (frontend/lib/utils/design667.dart).
+     · fond crème pour les TROIS rôles (le rôle se lit dans les boutons, les pastilles et les cartes teintées) ;
+     · cartes crème claire #FFFAF1, rayon 24, SANS filet ni reflet, ombre très douce teintée du rôle ;
+     · boutons principaux à plat : #C73210 propriétaire, #204FC4 gardien, #08753B promeneur, 50 px, rayon 24 ;
+     · titres Poppins 700, texte Nunito ; zones tactiles de 44 px au moins ;
+     · cartes d'accueil teintées avec Rex (classe .k667-hero), lignes à icône (.k667-row), onglets pleins (.k667-seg).
+   Importée EN DERNIER par RootShell : elle l'emporte sur globals, zerogris1112, chill1112 et identite1412.
+   Habillage seulement : aucun texte, aucune adresse, aucune donnée structurée.
+   ═══════════════════════════════════════════════════════════════════════════ */
+:root, html[data-role="owner"] {
+  --k-main: #E53715; --k-action: #C73210; --k-deep: #A82E06; --k-tint: #FFE5D6; --k-tile: #FFE4D4; --k-line: #FFDFCB; --k-ring: #FD6D1C;
+  --k-grad: linear-gradient(135deg, #FD6D1C 0%, #E53715 100%); --k-shadow: 229, 55, 21;
+  --z-surface: #FFFAF1; --z-surface-rgb: 255 250 241; --z-tint-soft: #FFF1E6; --z-tint: #FFE5D6; --z-accent: #C73210;
+  --hps-role-grad: #C73210; --hps-role-ink: #A82E06;
+}
+html[data-role="sitter"] {
+  --k-main: #2563EB; --k-action: #204FC4; --k-deep: #1A47C2; --k-tint: #E3EDFF; --k-tile: #E1E9FF; --k-line: #DCE6FF; --k-ring: #2563EB;
+  --k-grad: linear-gradient(135deg, #4D86FF 0%, #1F55E0 100%); --k-shadow: 37, 99, 235;
+  --z-surface: #FFFAF1; --z-surface-rgb: 255 250 241; --z-accent: #204FC4; --hps-role-grad: #204FC4; --hps-role-ink: #1A47C2;
+}
+html[data-role="walker"] {
+  --k-main: #16A34A; --k-action: #08753B; --k-deep: #05652B; --k-tint: #DDF7E7; --k-tile: #DCF2E3; --k-line: #CFEBDA; --k-ring: #16A34A;
+  --k-grad: linear-gradient(135deg, #14A44E 0%, #066F31 100%); --k-shadow: 22, 163, 74;
+  --z-surface: #FFFAF1; --z-surface-rgb: 255 250 241; --z-accent: #08753B; --hps-role-grad: #08753B; --hps-role-ink: #05652B;
+}
+/* Un bloc d'un autre rôle que le mien (carte d'un gardien vue par un propriétaire…). */
+.k-owner  { --k-main: #E53715; --k-action: #C73210; --k-deep: #A82E06; --k-tint: #FFE5D6; --k-line: #FFDFCB; --k-ring: #FD6D1C; --k-shadow: 229, 55, 21; }
+.k-sitter { --k-main: #2563EB; --k-action: #204FC4; --k-deep: #1A47C2; --k-tint: #E3EDFF; --k-line: #DCE6FF; --k-ring: #2563EB; --k-shadow: 37, 99, 235; }
+.k-walker { --k-main: #16A34A; --k-action: #08753B; --k-deep: #05652B; --k-tint: #DDF7E7; --k-line: #CFEBDA; --k-ring: #16A34A; --k-shadow: 22, 163, 74; }
+.k-follow { --k-main: #FC4076; --k-action: #B3134A; --k-deep: #A01A49; --k-tint: #FFE0EA; --k-line: #FFD3E0; --k-ring: #FC4076; --k-shadow: 252, 64, 118; }
+.k-spot   { --k-main: #B06300; --k-action: #7A4A00; --k-deep: #7A4A00; --k-tint: #FFEBB5; --k-line: #FBE3A6; --k-ring: #FFC83D; --k-shadow: 176, 99, 0; }
+
+/* ── Fond : la même crème pour tout le monde, motif très pâle ── */
+html[data-chill], html[data-chill][data-role] { --chill-bg: #FFF7F0; --chill-glow: 255, 250, 241; --chill-head: 255, 247, 240; --chill-quiet: var(--z-tint-soft); --chill-quiet-line: var(--k-line); --chill-line: var(--k-line); --chill-alpha: 0.038; }
+html[data-chill][data-role="sitter"] { --chill-ink: #2563EB; --z-tint-soft: #EEF4FF; --z-tint: #E3EDFF; }
+html[data-chill][data-role="walker"] { --chill-ink: #16A34A; --z-tint-soft: #E9FAF0; --z-tint: #DDF7E7; }
+html[data-chill] header.sticky, html[data-chill][data-role] header.sticky { background-color: rgba(255, 247, 240, 0.92); border-bottom-color: rgba(255, 247, 240, 0); }
+
+/* ── Texte : Nunito ; titres : Poppins 700 ── */
+body { font-weight: 500; }
+h1, h2, h3, h4, .font-display { font-weight: 700; letter-spacing: -0.02em; }
+.font-display.font-extrabold, h1.font-extrabold, h2.font-extrabold, h3.font-extrabold { font-weight: 700; }
+button, [role="button"], .hps-btn, a[class*="rounded-full"], a[class*="rounded-xl"] { letter-spacing: -0.01em; }
+
+/* ── Cartes : rayon 24, sans filet, ombre douce du rôle ── */
+html[data-chill] main [class*="rounded-2xl"].bg-white,
+html[data-chill] main [class*="rounded-3xl"].bg-white { border-radius: 24px; }
+html[data-chill] main [class*="rounded"].bg-white:not([class*="ring-"]):not([class*="rounded-full"]),
+html[data-chill] footer [class*="rounded"].bg-white:not([class*="ring-"]):not([class*="rounded-full"]) {
+  border-color: rgba(var(--k-shadow), 0);
+  box-shadow: 0 8px 24px -12px rgba(var(--k-shadow), 0.16);
+}
+html[data-chill] main a.rounded-full.bg-white, html[data-chill] main button.rounded-full.bg-white, html[data-chill] footer a.rounded-full.bg-white { border-color: rgba(var(--k-shadow), 0); box-shadow: 0 4px 14px -8px rgba(var(--k-shadow), 0.25); }
+
+/* ── Boutons : à plat, couleur d'action du rôle ── */
+:is(a, button, summary, [role="button"]).bg-owner { background-image: none; background-color: #C73210; }
+:is(a, button, summary, [role="button"]).bg-owner:hover { background-image: none; background-color: #B22B0C; }
+:is(a, button, summary, [role="button"]).bg-sitter { background-color: #204FC4; }
+:is(a, button, summary, [role="button"]).bg-walker { background-color: #08753B; }
+.hps-role-bg { background: var(--k-action); }
+.hps-btn { box-shadow: none; }
+.k667-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 50px; padding: 10px 20px;
+  border-radius: 24px; background: var(--k-action); color: #fff; font-family: var(--hps-font-title); font-size: 16px; font-weight: 700; line-height: 1.2; text-align: center; text-wrap: balance;
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+.k667-btn:active { transform: scale(0.98); }
+.k667-btn:is(:disabled, [aria-disabled="true"]) { background: var(--k-tint); color: var(--k-deep); cursor: default; }
+/* Secondaire (NORME_DESIGN) : blanc cerclé de la couleur du rôle. (Teinté sans contour, il avait exactement l'air d'un bouton éteint : « Itinéraire ».) */
+.k667-btn--soft { background: #fff; color: var(--k-action); box-shadow: inset 0 0 0 1.5px var(--k-action); }
+.k667-btn--soft:is(:disabled, [aria-disabled="true"]) { box-shadow: none; }
+.k667-btn--plain { background: rgb(var(--z-surface-rgb)); color: #210702; box-shadow: 0 4px 14px -8px rgba(var(--k-shadow), 0.3); }
+.k667-link { color: var(--k-action); font-weight: 800; text-underline-offset: 4px; display: inline-flex; align-items: center; }
+.k667-link:hover { text-decoration: underline; }
+.k667-price { color: var(--k-action); font-weight: 800; }
+
+/* Compteur « − 2 + » (nombre d'animaux). */
+.k667-step { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--k-tint); color: var(--k-action); font-size: 24px; font-weight: 700; line-height: 1; }
+.k667-step:disabled { opacity: 0.45; }
+button.k667-step:not(:disabled):hover { filter: none; background: var(--k-line); }
+
+/* ── Icône dans sa case teintée ── */
+.k667-tile { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; border-radius: 14px; background: var(--k-tint); color: var(--k-action); }
+
+/* ── Ligne à icône : titre, précision, flèche (menus, réglages, réservations) ── */
+.k667-row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 10px 16px 10px 12px; border-radius: 24px; background: rgb(var(--z-surface-rgb)); color: #210702; text-align: left; box-shadow: 0 8px 24px -14px rgba(var(--k-shadow), 0.18); transition: transform 0.12s ease; }
+:is(a, button).k667-row:hover { background: var(--z-tint-soft); }
+:is(a, button).k667-row:active { transform: scale(0.99); }
+.k667-row b { font-family: var(--hps-font-title); font-weight: 700; }
+.k667-chevron { flex-shrink: 0; width: 9px; height: 9px; margin-right: 4px; border-right: 2.4px solid var(--k-action); border-top: 2.4px solid var(--k-action); transform: rotate(45deg); border-radius: 1px; }
+.k667-list { display: grid; gap: 10px; }
+
+/* ── Carte d'accueil teintée, Rex à droite ── */
+.k667-hero { position: relative; overflow: hidden; display: flex; align-items: center; gap: 12px; min-height: 116px; padding: 18px 8px 18px 20px; border-radius: 28px; background: var(--k-tint); color: #210702; }
+.k667-hero > .k667-hero-txt { min-width: 0; flex: 1 1 auto; }
+.k667-eyebrow { margin: 0 0 4px; font-family: var(--hps-font-title); font-size: 12.5px; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; color: var(--k-deep); }
+.k667-hero :is(h1, h2, .k667-hero-title) { margin: 0; font-family: var(--hps-font-title); font-size: clamp(1.35rem, 5.4vw, 1.75rem); font-weight: 700; line-height: 1.18; overflow-wrap: break-word; }
+.k667-hero-sub { margin: 6px 0 0; font-size: 15px; line-height: 1.4; color: #6A3825; }
+.k667-hero > img { flex: 0 0 auto; width: 96px; height: 96px; object-fit: contain; }
+@media (min-width: 768px) {
+  .k667-hero { min-height: 168px; padding: 26px 26px 26px 32px; gap: 24px; }
+  .k667-hero > img { width: 136px; height: 136px; }
+  .k667-hero :is(h1, h2, .k667-hero-title) { font-size: 2.1rem; }
+  .k667-hero-sub { font-size: 17px; }
+}
+/* Même carte, en plein dégradé (candidats, paiement, profil). */
+.k667-hero--grad { background: var(--k-grad); color: #fff; }
+.k667-hero--grad > .k667-hero-txt :is(.k667-eyebrow, .k667-hero-sub, h1, h2) { color: #fff; }
+/* Tableau de bord. */
+.hps-hello { background: var(--k-grad); border-radius: 28px; }
+
+/* ── Onglets pleins ── */
+.k667-seg { display: flex; gap: 4px; padding: 5px; border-radius: 22px; background: rgb(var(--z-surface-rgb)); box-shadow: 0 8px 24px -14px rgba(var(--k-shadow), 0.18); }
+.k667-seg > * { position: relative; flex: 1 1 0; min-width: 0; min-height: 46px; padding: 6px 8px; border-radius: 18px; background: transparent; color: #6A3825; font-family: var(--hps-font-title); font-size: 14.5px; font-weight: 700; line-height: 1.15; text-align: center; letter-spacing: -0.02em; }
+.k667-seg > :is([aria-selected="true"], [aria-checked="true"], [aria-pressed="true"], [aria-current="page"]) { background: var(--k-action); color: #fff; }
+@media (max-width: 420px) { .k667-seg > * { font-size: 13px; padding-inline: 4px; } }
+.k667-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.k667-chips > * { min-height: 44px; padding: 8px 18px; border-radius: 22px; background: rgb(var(--z-surface-rgb)); color: #210702; font-family: var(--hps-font-title); font-size: 14.5px; font-weight: 700; }
+.k667-chips > :is([aria-selected="true"], [aria-checked="true"], [aria-pressed="true"]) { background: var(--k-action); color: #fff; }
+
+/* ── Pastilles, alertes, message automatique ── */
+.k667-pill { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 3px 12px; border-radius: 14px; background: var(--k-tint); color: var(--k-deep); font-size: 13px; font-weight: 800; }
+.k667-count { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 12px; background: #E02F68; color: #fff; font-size: 13px; font-weight: 800; }
+.k667-alert { padding: 12px 16px; border-radius: 18px; background: #FFE0DC; color: #8E1717; font-size: 15px; font-weight: 700; line-height: 1.4; }
+.k667-ok { padding: 12px 16px; border-radius: 18px; background: #DDF7E7; color: #05652B; font-size: 15px; font-weight: 700; line-height: 1.4; }
+.k667-sys { max-width: 88%; padding: 12px 18px; border-radius: 20px; background: var(--k-tint); color: #210702; text-align: center; }
+
+/* ── Champs ── */
+html[data-chill] main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]), select, textarea) { border-color: var(--k-line); }
+html[data-chill] main :is(input, select, textarea):focus { outline: none; border-color: var(--k-action); box-shadow: 0 0 0 3px var(--k-tint); }
+
+/* ── Panneaux de titre des articles, villes et pages légales : même dégradé que les en-têtes de l'app, Rex ── */
+.hps-head { border-radius: 28px; background: linear-gradient(135deg, #FD6D1C 0%, #E53715 100%); }
+.hps-head--sitter { background: linear-gradient(135deg, #4D86FF 0%, #1F55E0 100%); }
+.hps-head--walker { background: linear-gradient(135deg, #14A44E 0%, #066F31 100%); }
+html[data-chill] .hps-footer, html[data-chill][data-role] .hps-footer, .hps-footer { background: #FFE9DC; border-radius: 32px 32px 0 0; }
+
+/* ── Étapes (inscription, publication) et choix en carte ── */
+.k667-steps { display: flex; gap: 6px; margin-top: 8px; }
+.k667-steps > i { flex: 1 1 0; height: 5px; border-radius: 3px; background: var(--k-tint); }
+.k667-steps > i[data-on] { background: var(--k-action); }
+.k667-choice { display: flex; align-items: center; gap: 12px; min-height: 76px; padding: 8px 16px 8px 12px; border-radius: 24px; background: var(--k-tint); cursor: pointer; transition: box-shadow 0.12s ease; }
+.k667-choice[data-on] { box-shadow: inset 0 0 0 2.5px var(--k-action); }
+.k667-choice:focus-within { outline: 2px solid var(--k-action); outline-offset: 2px; }
+.k667-radio { flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background: #FFFAF1; box-shadow: inset 0 0 0 1.5px var(--k-action); }
+[data-on] > .k667-radio { background: radial-gradient(circle, var(--k-action) 0 44%, #FFFAF1 48%); }
+
+/* ── Menu du bas (téléphone, connecté) : la barre de l'app ── */
+.k667-nav { position: fixed; z-index: 45; left: 10px; right: 10px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 2px; max-width: 520px; margin-inline: auto; padding: 5px; border-radius: 28px; background: var(--k-grad); box-shadow: 0 10px 26px -8px rgba(var(--k-shadow), 0.6); }
+.k667-nav > a { position: relative; flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: 56px; border-radius: 23px; color: #fff; }
+.k667-nav > a > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-inline: 3px; font-size: 11.5px; font-weight: 800; letter-spacing: -0.02em; }
+.k667-nav > a[aria-current="page"] { background: #FFFAF1; color: var(--k-action); }
+.k667-nav > a[aria-current="page"] > span { color: #210702; }
+.k667-nav img { width: 30px; height: 30px; object-fit: contain; }
+.k667-nav .k667-count { position: absolute; top: 2px; right: 12%; min-width: 20px; height: 20px; padding: 0 5px; font-size: 12px; }
+@media (min-width: 768px) { .k667-nav { display: none; } }
+@media (max-width: 767px) { html[data-barre667] .hps-footer { padding-bottom: 92px; } }
+.hps-hello::after { background-image: url("/rex/rex-heart.webp"); }
+html[data-role="sitter"] .hps-hello::after { background-image: url("/rex/rex-house.webp"); }
+html[data-role="walker"] .hps-hello::after { background-image: url("/rex/rex-leash.webp"); }
+
+/* ── PawMap (pack « trois rôles ») : pastille des quatre boutons du haut ── */
+.k667-maptop { display: flex; align-items: center; padding: 1px 4px; border-radius: 22px; background: #FFFAF1; box-shadow: 0 8px 22px -10px rgba(124, 34, 4, 0.45); }
+.hps-top667 { color: #3A1408; }
+.hps-top667 [data-on667] { background: var(--k-tint); color: var(--k-action); }
+.hps-top667:hover > span { background: var(--k-tint); }
+[data-nuit667].k667-maptop, [data-nuit667] .k667-maptop { background: #3B1A0E; }
+[data-nuit667] .hps-top667 { color: #FFEDE1; }
+[data-nuit667] .hps-top667 [data-on667], [data-nuit667] .hps-top667:hover > span { background: #5E2C18; color: #FFC5A1; }
+
+/* Le pied de page commence sous le premier écran : il ne surgit plus au milieu de la page pendant l'attente. */
+html[data-chill] body > main, html[data-chill] main.k667-page { min-height: calc(100dvh - 64px); }
+/* Survol d'un bouton PLEIN : juste un peu plus foncé. (La règle « zéro gris » ravive de 60 % les surfaces crème : sur
+   l'orange d'action, elle donnait un rouge criard, mesuré #FF1F00.) */
+:is(.hps-btn, .k667-btn, [class*="text-white"], [aria-pressed="true"], [aria-selected="true"]):is(a, button):not(:disabled):hover { filter: brightness(0.93); }
+/* Bouton pâle : la teinte se renforce, sans s'assombrir (assombrie, elle devenait beige-gris). Cerclé : il se teinte. */
+:is(.k667-btn--plain, .hps-btn[data-pale667=""]):is(a, button):not(:disabled):hover { filter: saturate(1.5); }
+.k667-btn--soft:is(a, button):not(:disabled):hover { filter: none; background: var(--k-tint); }
+.hps-btn[data-pale667="cercle"]:is(a, button):hover { filter: none; background: var(--pale667) !important; }

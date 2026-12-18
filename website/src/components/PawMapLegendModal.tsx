@@ -116,9 +116,9 @@ type SecId = "people" | "live" | "buttons" | "reports" | "places" | "more" | "fa
 const SEC: Record<SecId, { icon: AppIconName; bg: string }> = {
   people: { icon: "people", bg: "linear-gradient(135deg,#FD6D1C,#E53715)" },
   live: { icon: "walker", bg: "linear-gradient(135deg,#FC4076,#E02F68)" },
-  buttons: { icon: "pin", bg: "linear-gradient(135deg,#2B6AFD,#215DEB)" },
+  buttons: { icon: "pin", bg: "#204FC4" },
   reports: { icon: "megaphone", bg: "linear-gradient(135deg,#F04A3A,#C22323)" },
-  places: { icon: "map", bg: "linear-gradient(135deg,#0A9A45,#078A3C)" },
+  places: { icon: "map", bg: "#08753B" },
   more: { icon: "star", bg: "linear-gradient(135deg,#F09300,#B86B00)" },
   faq: { icon: "question", bg: "linear-gradient(135deg,#3D1609,#210702)" },
 };
@@ -153,7 +153,7 @@ function Fold({ id, pic, title, children }: { id: string; pic: ReactNode; title:
 const P = ({ children }: { children: ReactNode }) => <p className="mt-2 whitespace-pre-line text-[13px] leading-snug [overflow-wrap:break-word]" style={SUB}>{children}</p>;
 
 /** Badge « Pionnier » : rond drapeau (même dessin que la fiche membre de /map). */
-const PIONEER = '<span style="display:grid;place-items:center;width:40px;height:40px;border-radius:999px;background:linear-gradient(135deg,#F5551A,#E53715);border:1.5px solid #fff"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg></span>';
+const PIONEER = '<span style="display:grid;place-items:center;width:40px;height:40px;border-radius:999px;background:#C73210;border:1.5px solid #fff"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg></span>';
 
 // ── La scène du direct : repère 340 × 232. Le tracé passe par les mêmes 5 morceaux fondus que sur la carte. ──
 const SCENE_W = 340;
@@ -164,7 +164,7 @@ const WALK_PATH: TrailPoint[] = Array.from({ length: 41 }, (_, i) => {
 });
 const [KX, KY] = WALK_PATH[WALK_PATH.length - 1];
 function Num({ n, x, y }: { n: number; x: number; y: number }) {
-  return <span aria-hidden="true" className="absolute z-[3] grid h-[26px] w-[26px] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full font-display text-[13px] font-extrabold text-white" style={{ left: `${(x / SCENE_W) * 100}%`, top: `${(y / SCENE_H) * 100}%`, background: "linear-gradient(135deg,#F5551A,#E53715)", boxShadow: "0 0 0 2px #fff" }}>{n}</span>;
+  return <span aria-hidden="true" className="absolute z-[3] grid h-[26px] w-[26px] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full font-display text-[13px] font-extrabold text-white" style={{ left: `${(x / SCENE_W) * 100}%`, top: `${(y / SCENE_H) * 100}%`, background: "#C73210", boxShadow: "0 0 0 2px #fff" }}>{n}</span>;
 }
 function LiveScene({ caption, status, meLabel, me, dark }: { caption: string; status: string; meLabel: string; me: Role; dark: boolean }) {
   const at = (x: number, y: number) => ({ left: `${(x / SCENE_W) * 100}%`, top: `${(y / SCENE_H) * 100}%` });
@@ -187,7 +187,7 @@ function LiveScene({ caption, status, meLabel, me, dark }: { caption: string; st
           <span aria-hidden="true" className="relative inline-flex min-h-[44px] items-center gap-2 rounded-full bg-cream py-1 pl-1 pr-3 text-xs font-bold text-[#210702] shadow-[0_8px_24px_-6px_rgba(164,27,75,0.45)] ring-1 ring-[#FFDCE6]">
             <FollowPillBody1412 name="Kathy" avatar={KATHY} role="owner" lost={false} status={status} />
             <AppIcon name="arrow-right" size={14} color="#E13069" className="-rotate-90" />
-            <span className="absolute -right-2 -top-3 grid h-[26px] w-[26px] place-items-center rounded-full font-display text-[13px] font-extrabold text-white" style={{ background: "linear-gradient(135deg,#F5551A,#E53715)", boxShadow: "0 0 0 2px #fff" }}>3</span>
+            <span className="absolute -right-2 -top-3 grid h-[26px] w-[26px] place-items-center rounded-full font-display text-[13px] font-extrabold text-white" style={{ background: "#C73210", boxShadow: "0 0 0 2px #fff" }}>3</span>
           </span>
         </span>
       </div>
@@ -232,7 +232,7 @@ const CATS: [string, string][] = [["vet", "map_cat_vet"], ["shop", "map_cat_shop
 const LEVELS: { t: HelpKey1412; bg: string; types: string[] }[] = [
   { t: "r_red", bg: "linear-gradient(135deg,#E63131,#C22323)", types: ["poison", "trap", "aggressive_dog"] },
   { t: "r_orange", bg: "linear-gradient(135deg,#F5551A,#CF3A0B)", types: ["construction", "water_broken", "heat_hot_ground"] },
-  { t: "r_blue", bg: "linear-gradient(135deg,#2B6AFD,#215DEB)", types: ["lost_pet", "found_pet", "water_active"] },
+  { t: "r_blue", bg: "#204FC4", types: ["lost_pet", "found_pet", "water_active"] },
 ];
 
 /**
@@ -448,7 +448,7 @@ export function PawMapLegendModal({ open, onClose, role, compact = false, dark =
               <ol className="space-y-3">
                 {([["l1_t", "l1"], ["l2_t", "l2"], ["l3_t", "l3"]] as [HelpKey1412, HelpKey1412][]).map(([a, b], i) => (
                   <li key={a} className="flex items-start gap-3">
-                    <span aria-hidden="true" className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full font-display text-[15px] font-extrabold text-white" style={{ background: "linear-gradient(135deg,#F5551A,#E53715)" }}>{i + 1}</span>
+                    <span aria-hidden="true" className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full font-display text-[15px] font-extrabold text-white" style={{ background: "#C73210" }}>{i + 1}</span>
                     <span className="min-w-0 pt-0.5">
                       <span className="block font-display text-[15px] font-bold leading-tight" style={INK}>{h(a)}</span>
                       <span className="mt-0.5 block text-[13.5px] leading-snug" style={SUB}>{h(b)}</span>
@@ -578,7 +578,7 @@ export function PawMapLegendModal({ open, onClose, role, compact = false, dark =
               <ul>
                 {full && <Row w={50} pic={<Still><PawJewel palette={JEWEL.feed} icon="tour" label="" badge={<JewelDot />} /></Still>} body={h("r_show")} />}
                 <Row w={50} pic={<Pin html={alertPin("poison", 44, true)} />} body={h("r_fresh")} />
-                <Row w={50} pic={<span aria-hidden="true" className="grid h-10 w-10 place-items-center rounded-full" style={{ background: "linear-gradient(135deg,#0A9A45,#078A3C)" }}><AppIcon name="check" size={20} color="#fff" /></span>} body={h("r_confirm")} />
+                <Row w={50} pic={<span aria-hidden="true" className="grid h-10 w-10 place-items-center rounded-full" style={{ background: "#08753B" }}><AppIcon name="check" size={20} color="#fff" /></span>} body={h("r_confirm")} />
               </ul>
             </Box>
             <Box>
@@ -671,13 +671,13 @@ export function PawMapLegendModal({ open, onClose, role, compact = false, dark =
           </Section>
 
           {!full && (
-            <Link href="/signup" className="mt-6 flex min-h-[52px] w-full items-center justify-center rounded-[18px] px-5 text-center text-[15px] font-bold text-white transition hover:brightness-105" style={{ background: "linear-gradient(135deg,#F5551A,#E53715)" }}>{t("ppg_cta_signup")}</Link>
+            <Link href="/signup" className="mt-6 flex min-h-[52px] w-full items-center justify-center rounded-[18px] px-5 text-center text-[15px] font-bold text-white transition hover:brightness-105" style={{ background: "#C73210" }}>{t("ppg_cta_signup")}</Link>
           )}
           <button
             type="button"
             onClick={onClose}
             className={`${full ? "mt-6 text-white" : "mt-2.5"} flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[18px] px-5 text-[15px] font-bold transition hover:brightness-105`}
-            style={full ? { background: "linear-gradient(135deg,#F5551A,#E53715)" } : { background: "var(--h-card)", color: "var(--h-accent)", boxShadow: "inset 0 0 0 1.5px var(--h-accent)" }}
+            style={full ? { background: "#C73210" } : { background: "var(--h-card)", color: "var(--h-accent)", boxShadow: "inset 0 0 0 1.5px var(--h-accent)" }}
           >
             <AppIcon name="check" size={18} color="currentColor" />
             {t("legend_close")}

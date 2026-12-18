@@ -20,7 +20,7 @@ export default function FAQPage() {
 
   return (
     <>
-      <PageHero title={t("faq_title")} badge={<>❓ FAQ</>} />
+      <PageHero title={t("faq_title")} badge={<>FAQ</>} />
 
       <section className="bg-white py-16">
         <div className="mx-auto max-w-5xl px-4">
@@ -28,7 +28,7 @@ export default function FAQPage() {
             {items.map((it, i) => (
               <details
                 key={it.q}
-                className="group rounded-2xl border border-line bg-white p-5 shadow-sm transition open:border-[#FFD6BD] open:shadow-lg"
+                className="group rounded-3xl bg-white p-5 shadow-sm transition open:border-[#FFD6BD] open:shadow-lg"
                 open={i === 0}
               >
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[15px] font-bold text-ink [&::-webkit-details-marker]:hidden">

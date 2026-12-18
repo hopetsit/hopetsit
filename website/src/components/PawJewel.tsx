@@ -154,7 +154,9 @@ export function PawJewel({
   /** Contenu à la place de l'icône (sablier…). */
   children?: React.ReactNode;
 }) {
-  const glyph = iconSize ?? Math.round(size * 0.52);
+  // 667 (17/12, pack « PawMap, trois rôles ») — plus de pierre ronde dégradée : l'icône pleine à SA couleur, posée sur la
+  // barre ; l'outil actif a un fond teinté. La couleur suit le mode nuit par variable (JEWEL_CSS), sans rien recalculer.
+  const glyph = iconSize ?? Math.round(size * 0.63);
   return (
     <button
       type="button"
@@ -162,24 +164,12 @@ export function PawJewel({
       aria-label={label}
       title={label}
       aria-pressed={active || undefined}
-      className="hps-jewel group relative grid shrink-0 place-items-center"
-      style={{ width: tap, height: tap }}
+      className="hps-jewel hps-flat667 group relative grid shrink-0 place-items-center"
+      style={{ width: tap, height: tap, "--j1": palette[2], "--j2": palette[0] } as React.CSSProperties}
     >
-      <span
-        className="hps-jewel-disc relative grid place-items-center rounded-full"
-        style={{
-          width: size,
-          height: size,
-          background: jewelGradient(palette),
-          boxShadow: [
-            `inset 0 0 0 ${active ? 2.2 : 1.5}px rgba(255,255,255,${active ? 0.85 : 0.3})`,
-            "0 0 0 1px rgba(33,7,2,0.12)",
-            `0 6px 12px -5px ${palette[1]}${active ? "" : "CC"}`,
-          ].join(", "),
-        }}
-      >
-        <span className="relative grid place-items-center">{children ?? (icon ? <PawSymbol name={icon} size={glyph} gradient /> : null)}</span>
-        {badge ? <span className="absolute -right-1.5 -top-1.5">{badge}</span> : null}
+      <span className="hps-jewel-disc relative grid place-items-center rounded-[14px]" style={{ width: size, height: size }}>
+        <span className="relative grid place-items-center">{children ?? (icon ? <PawSymbol name={icon} size={glyph} /> : null)}</span>
+        {badge ? <span className="absolute -right-1 -top-1">{badge}</span> : null}
       </span>
     </button>
   );
@@ -190,26 +180,19 @@ export function JewelDot() {
   return <span className="block h-[9px] w-[9px] rounded-full" style={{ background: "#F75C1B", boxShadow: "0 0 0 1.5px #FFFFFF" }} />;
 }
 
-/**
- * Verre des barres (§3.3, `pawSiteGlass` de l'app) : clair = blanc → pêche,
- * sombre = encre chaude ; liseré 1 px, ombre chaude. Les deux barres sont
- * symétriques (même matière, même rayon 25).
- */
+/** Fond des barres et des pastilles de la carte (667, pack PawMap) : crème plein de jour, brun chaud la nuit, une ombre
+ *  douce, aucun filet. (Avant : verre flouté — le flou au-dessus d'une carte qui bouge coûtait cher au téléphone.) */
 export function barGlass(dark: boolean): React.CSSProperties {
   return dark
     ? {
-        background: "linear-gradient(180deg, rgba(45,14,5,0.92), rgba(33,7,2,0.90))",
-        boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.08), 0 14px 30px -14px rgba(33,7,2,0.7)",
-        backdropFilter: "blur(14px)",
-        WebkitBackdropFilter: "blur(14px)",
+        background: "#3B1A0E",
+        boxShadow: "0 8px 22px -10px rgba(33,7,2,0.75)",
       }
     : {
-        background: "linear-gradient(180deg, rgba(255,255,255,0.95), rgba(255,243,233,0.88))",
-        boxShadow: "inset 0 0 0 1px rgba(148,41,5,0.08), 0 14px 30px -14px rgba(33,7,2,0.45)",
-        backdropFilter: "blur(14px)",
-        WebkitBackdropFilter: "blur(14px)",
+        background: "#FFFAF1",
+        boxShadow: "0 8px 22px -10px rgba(124,34,4,0.45)",
       };
 }
 
 /** Feuille de style des bijoux (survol / appui, 150 ms). */
-export const JEWEL_CSS = `.hps-jewel .hps-jewel-disc{transition:transform 150ms ease}.hps-jewel:hover .hps-jewel-disc{transform:translateY(-1px) scale(1.05)}.hps-jewel:active .hps-jewel-disc{transform:scale(.94)}.hps-jewel:focus-visible{outline:none}.hps-jewel:focus-visible .hps-jewel-disc{outline:2.5px solid #FFFFFF;outline-offset:2px}@media (prefers-reduced-motion: reduce){.hps-jewel .hps-jewel-disc{transition:none}}`;
+export const JEWEL_CSS = `.hps-flat667{color:var(--j1)}[data-nuit667] .hps-flat667{color:var(--j2)}.hps-flat667:hover .hps-jewel-disc,.hps-flat667[aria-pressed="true"] .hps-jewel-disc{background:#FFE9DC}[data-nuit667] .hps-flat667:hover .hps-jewel-disc,[data-nuit667] .hps-flat667[aria-pressed="true"] .hps-jewel-disc{background:#5E2C18}.hps-jewel .hps-jewel-disc{transition:transform 150ms ease}.hps-jewel:hover .hps-jewel-disc{transform:translateY(-1px) scale(1.05)}.hps-jewel:active .hps-jewel-disc{transform:scale(.94)}.hps-jewel:focus-visible{outline:none}.hps-jewel:focus-visible .hps-jewel-disc{outline:2.5px solid #C73210;outline-offset:1px}@media (prefers-reduced-motion: reduce){.hps-jewel .hps-jewel-disc{transition:none}}`;

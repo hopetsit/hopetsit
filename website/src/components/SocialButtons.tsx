@@ -115,7 +115,7 @@ export function SocialButtons({ defaultRole = "owner", city, next }: Props) {
         type="button"
         onClick={onGoogle}
         disabled={busy === "google"}
-        className="flex w-full items-center justify-center gap-3 rounded-full border border-line-strong bg-white px-4 py-2.5 text-sm font-semibold text-ink hover:border-line-bold disabled:opacity-60"
+        className="flex min-h-[50px] w-full items-center justify-center gap-3 rounded-[24px] bg-tint-soft px-4 text-[15px] font-bold text-ink disabled:opacity-60"
       >
         <GoogleIcon />
         {busy === "google" ? t("common_loading") : (SOCIAL_TXT[lang]?.google ?? SOCIAL_TXT.en.google)}
@@ -128,7 +128,7 @@ export function SocialButtons({ defaultRole = "owner", city, next }: Props) {
         type="button"
         onClick={onApple}
         disabled={busy === "apple"}
-        className="flex w-full items-center justify-center gap-3 rounded-full border border-line-strong bg-black px-4 py-2.5 text-sm font-semibold text-white hover:bg-ink disabled:opacity-60"
+        className="flex min-h-[50px] w-full items-center justify-center gap-3 rounded-[24px] bg-black px-4 text-[15px] font-bold text-white hover:bg-ink disabled:opacity-60"
       >
         <AppleIcon />
         {busy === "apple" ? t("common_loading") : (SOCIAL_TXT[lang]?.apple ?? SOCIAL_TXT.en.apple)}
@@ -158,7 +158,7 @@ export function SocialButtons({ defaultRole = "owner", city, next }: Props) {
         </div>
       )}
 
-      {err && <p className="text-center text-xs text-owner-dark">{err}</p>}
+      {err && <p className="k667-alert" role="alert">{err}</p>}
 
       <div className="my-2 flex items-center gap-3 text-[11px] uppercase tracking-wider text-ink-soft">
         <span className="h-px flex-1 bg-tint-strong" />

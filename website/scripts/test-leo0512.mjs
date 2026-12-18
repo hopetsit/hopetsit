@@ -109,6 +109,9 @@ ok("demandes : tri du plus proche, distance inconnue en dernier ; dates en un se
   assert.equal(feed.dateSpan0512("2026-12-15T10:00:00", "2026-12-15T18:00:00", "fr-FR", now), "15 déc.");
   assert.equal(feed.dateSpan0512("2026-12-28T10:00:00", "2027-01-03T10:00:00", "fr-FR", now), "28 déc. 2026 → 3 janv. 2027");
   assert.equal(feed.dateSpan0512("", "", "fr-FR", now), "");
+  // 667 — « jour seul » = minuit UTC : le jour choisi, dans tous les fuseaux (à Dallas, on lisait la veille).
+  assert.equal(feed.dateSpan0512("2026-12-24T00:00:00.000Z", "2026-12-27T00:00:00.000Z", "en-US", now), "Dec 24 → Dec 27");
+  assert.equal(feed.dateSpan0512("2026-12-24T00:00:00.000Z", "2026-12-24T00:00:00.000Z", "en-US", now, true), "Dec 24");
   assert.equal(/\d+\/\d+\/\d+/.test(feed.dateSpan0512("2026-12-15", "2026-12-18", "en-GB", now)), false);
   assert.deepEqual(feed.viewerPoint0512({ location: { coordinates: [2.35, 48.85] } }), { lat: 48.85, lng: 2.35 });
   assert.deepEqual(feed.viewerPoint0512({ location: { lat: 48.85, lng: 2.35 } }), { lat: 48.85, lng: 2.35 });

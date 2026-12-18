@@ -59,7 +59,7 @@ export function whenText663(d: Date, lang?: string | null, o: { weekday?: boolea
   const dayOpts: Intl.DateTimeFormatOptions = { ...(o.weekday ? { weekday: "short" } : {}), day: "numeric", month: "short" };
   try {
     if (isFrench(lang)) return `${d.toLocaleDateString("fr-FR", dayOpts)} à${NBSP_663}${clockOf663(d, "fr")}`;
-    return d.toLocaleString(o.locale || (String(lang || "").toLowerCase().slice(0, 2) === "en" ? "en-US" : String(lang || "fr")), { ...dayOpts, hour: "2-digit", minute: "2-digit" });
+    return d.toLocaleString(o.locale || (String(lang || "").toLowerCase().slice(0, 2) === "en" ? "en-US" : String(lang || "fr")), { ...dayOpts, hour: "numeric", minute: "2-digit" });
   } catch {
     return "";
   }

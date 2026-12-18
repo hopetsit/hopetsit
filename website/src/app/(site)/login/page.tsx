@@ -1,6 +1,6 @@
 "use client";
 
-import { Mascotte } from "@/components/Logo";
+import { Hero667 } from "@/components/Kit667";
 import Link from "@/components/SiteLink";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -9,6 +9,7 @@ import { ApiError, login } from "@/lib/api";
 import { SocialButtons } from "@/components/SocialButtons";
 import { MagicLinkBox0611 } from "@/components/MagicLinkBox0611";
 import type { Lang } from "@/lib/i18n/langs";
+import { safeBack1812 } from "@/lib/i18n/shop1812";
 
 // 26/10 — « Mot de passe oublié ? » dans les 9 langues du site.
 const FORGOT = { fr: "Mot de passe oublié ?", en: "Forgot password?", es: "¿Olvidaste tu contraseña?", de: "Passwort vergessen?", it: "Password dimenticata?", pt: "Esqueceste-te da palavra-passe?", ko: "비밀번호를 잊으셨나요?", ja: "パスワードをお忘れですか？", pl: "Nie pamiętasz hasła?" } as const;
@@ -33,9 +34,13 @@ export default function LoginPage() {
   // passe reste visible dessous dans le cas général (gardiens, promeneurs, comptes de l'app).
   const [magicNext, setMagicNext] = useState("/posts");
   const [showPwd, setShowPwd]     = useState(true);
+  // 18/12 — page de retour (ex. /boutique) : ?redirect= (historique) ou ?next= (lien « Se connecter » de /signup).
+  // Chemin interne uniquement. Transmise aussi à Google/Apple et au lien « Créer un compte ».
+  const [back, setBack]           = useState("");
   useEffect(() => {
     try {
       const q = new URLSearchParams(window.location.search);
+      setBack(safeBack1812(q.get("redirect")) || safeBack1812(q.get("next")));
       const r = q.get("redirect") || "";
       if (r.startsWith("/application/") || r.startsWith("/posts")) {
         setMagicNext(r);
@@ -56,8 +61,7 @@ export default function LoginPage() {
       // de build Next "useSearchParams must be wrapped in Suspense". On
       // n'accepte que les chemins internes (commençant par "/") par sécurité.
       const params = new URLSearchParams(window.location.search);
-      const redirect = params.get("redirect");
-      router.push(redirect && redirect.startsWith("/") ? redirect : "/dashboard");
+      router.push(safeBack1812(params.get("redirect")) || safeBack1812(params.get("next")) || "/dashboard");
     } catch (e) {
       // v402 — compte non vérifié : le backend renvoie 403 et renvoie un
       // nouveau code par email → on bascule sur la page de vérification.
@@ -77,24 +81,20 @@ export default function LoginPage() {
 
   return (
     <div className="mx-auto max-w-md px-4 pb-12 pt-6 md:pb-20 md:pt-12">
-      <Mascotte size={104} className="mx-auto mb-2 h-[84px] w-[84px] md:h-[104px] md:w-[104px]" />
-      <h1 className="text-center font-display text-3xl font-extrabold tracking-tight md:text-4xl">
-        {t("login_title")}
-      </h1>
-      <p className="mt-3 text-center text-sm text-ink-muted">{t("login_sub")}</p>
+      <Hero667 eyebrow="HoPetSit" title={t("login_title")} sub={t("login_sub")} rex="happy" />
 
       {magicNext && (
-        <div className="mt-8" data-login-magic0611="" data-login-magic2411={magicNext === "/posts" ? "toujours" : "retour"}>
+        <div className="mt-4" data-login-magic0611="" data-login-magic2411={magicNext === "/posts" ? "toujours" : "retour"}>
           <MagicLinkBox0611 next={magicNext} lang={lang as Lang} onHasPassword={showPwd ? undefined : () => setShowPwd(true)} />
         </div>
       )}
 
       <form
         onSubmit={onSubmit}
-        className={`${magicNext ? "mt-6" : "mt-10"} space-y-4 rounded-3xl border border-line bg-white p-7 shadow-card ${magicNext && !showPwd ? "hidden" : ""}`}
+        className={`${magicNext ? "mt-4" : "mt-5"} space-y-4 rounded-3xl bg-white p-5 md:p-7 ${magicNext && !showPwd ? "hidden" : ""}`}
         data-login-form0611={magicNext && !showPwd ? "replie" : "ouvert"}
       >
-        <SocialButtons />
+        <SocialButtons next={back || undefined} />
         <Field label={t("login_email")} value={email} onChange={setEmail} type="email" required autoComplete="email" />
         <Field label={t("login_password")} value={password} onChange={setPassword} type="password" required autoComplete="current-password" />
         {/* 26/10 (LEO — retour de FLO) : le lien manquait ; les propriétaires venus de la pub n'ont
@@ -108,7 +108,7 @@ export default function LoginPage() {
                 if (r && r.startsWith("/")) { e.preventDefault(); router.push(`/forgot-password?redirect=${encodeURIComponent(r)}${email.trim() ? `&email=${encodeURIComponent(email.trim())}` : ""}`); }
               } catch { /* lien simple */ }
             }}
-            className="inline-flex min-h-[44px] items-center font-semibold text-owner"
+            className="k667-link k-owner min-h-[44px]"
             data-forgot-link-2610=""
           >
             {FORGOT[lang as keyof typeof FORGOT] || FORGOT.fr}
@@ -116,16 +116,16 @@ export default function LoginPage() {
         </p>
         <button
           disabled={busy}
-          className="w-full rounded-full bg-owner py-3 text-sm font-semibold text-white shadow-cta hover:bg-owner-dark disabled:opacity-60"
+          className="k667-btn k-owner"
         >
           {busy ? t("common_loading") : t("login_submit")}
         </button>
-        {err && <p className="text-center text-sm text-owner-dark">{err}</p>}
+        {err && <p className="k667-alert" role="alert">{err}</p>}
       </form>
 
-      <p className="mt-6 text-center text-sm text-ink-muted">
+      <p className="mt-4 text-center text-[15px] text-ink-muted">
         {t("login_no_account")}{" "}
-        <Link href="/signup" className="font-semibold text-owner">
+        <Link href={back ? `/signup?next=${encodeURIComponent(back)}` : "/signup"} className="k667-link k-owner min-h-[44px]">
           {t("login_signup_link")}
         </Link>
       </p>
@@ -161,7 +161,7 @@ function Field({
   const inputType = isPwd ? (show ? "text" : "password") : type;
   return (
     <div>
-      <label className="block text-sm font-medium text-ink">{label}</label>
+      <label className="block text-[14px] font-bold text-ink">{label}</label>
       <div className="relative">
         <input
           type={inputType}
@@ -169,7 +169,7 @@ function Field({
           onChange={(e) => onChange(e.target.value)}
           required={required}
           autoComplete={autoComplete}
-          className={`mt-1.5 w-full rounded-xl border border-line-strong bg-bg-soft px-3.5 py-2.5 text-sm text-ink focus:border-owner focus:outline-none ${isPwd ? "pr-11" : ""}`}
+          className={`mt-1.5 min-h-[50px] w-full rounded-[18px] border border-line bg-bg-soft px-4 text-[16px] text-ink ${isPwd ? "pr-11" : ""}`}
         />
         {isPwd && (
           <button

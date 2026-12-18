@@ -136,7 +136,7 @@ export default function PostalCity652({ code, country, lang, onPick, onRetype, o
         <span className="sr-only">{l653(lang, "cc")}</span>
         <span aria-hidden="true">{flag653(shown)}</span>
         <select value={shown} onChange={(e) => setCcPick(e.target.value)} data-testid="postal-country-653" aria-label={l653(lang, "cc")}
-          className="min-h-[36px] max-w-[70vw] rounded-lg bg-white px-2 py-1 text-[13px] font-bold text-ink" style={{ boxShadow: "inset 0 0 0 1px #FFCFB1" }}>
+          className="min-h-[36px] max-w-[70vw] rounded-lg bg-white px-2 py-1 text-[13px] font-bold text-ink" style={{ boxShadow: "0 8px 24px -16px rgba(124,34,4,.28)" }}>
           {(COUNTRIES_653 as readonly string[]).includes(shown) ? null : <option value={shown}>{countryName(shown, lang)}</option>}
           {COUNTRIES_653.map((c) => <option key={c} value={c}>{countryName(c, lang)}</option>)}
         </select>
@@ -153,7 +153,7 @@ export default function PostalCity652({ code, country, lang, onPick, onRetype, o
               <div className="mt-1 flex flex-wrap gap-1.5">
                 {elsewhere.map((p) => (
                   <button key={`${p.city}|${p.country}`} type="button" onClick={() => chooseElsewhere(p)} data-testid="postal-elsewhere-653"
-                    className="min-h-[36px] rounded-full px-3 text-[13px] font-bold" style={{ background: "#FFF4EA", color: "#210702", boxShadow: "inset 0 0 0 1px #FFCFB1" }}>
+                    className="min-h-[36px] rounded-full px-3 text-[13px] font-bold" style={{ background: "#FFF4EA", color: "#210702", boxShadow: "0 8px 24px -16px rgba(124,34,4,.28)" }}>
                     {flag653(p.country)} {cityCountry653(p.city, p.country, lang)}
                   </button>
                 ))}
@@ -176,7 +176,7 @@ export default function PostalCity652({ code, country, lang, onPick, onRetype, o
           <div className="mt-1 flex flex-wrap gap-1.5">
             {homeAlt.map((p) => (
               <button key={`${p.city}|${p.country}`} type="button" onClick={() => chooseElsewhere(p)} data-testid="postal-home-alt-653"
-                className="min-h-[36px] rounded-full px-3 text-[13px] font-bold" style={{ background: "#FFF4EA", color: "#210702", boxShadow: "inset 0 0 0 1px #FFCFB1" }}>
+                className="min-h-[36px] rounded-full px-3 text-[13px] font-bold" style={{ background: "#FFF4EA", color: "#210702", boxShadow: "0 8px 24px -16px rgba(124,34,4,.28)" }}>
                 {flag653(p.country)} {cityCountry653(p.city, p.country, lang)}
               </button>
             ))}
@@ -187,14 +187,14 @@ export default function PostalCity652({ code, country, lang, onPick, onRetype, o
         <p className={`mt-0.5 ${text} font-semibold`} style={{ color: "#A82E06" }}>{l652(lang, "pc_fix")}</p>
       )}
       {status === "ok" && places.length >= 1 && listOpen && (
-        <div className="mt-1 rounded-xl bg-white p-2" style={{ boxShadow: "inset 0 0 0 1.5px #FFD5BB" }} data-testid="postal-list-652">
+        <div className="mt-1 rounded-xl bg-white p-2" style={{ boxShadow: "0 8px 24px -16px rgba(124,34,4,.28)" }} data-testid="postal-list-652">
           {places.length > 1 && <p className={`${text} font-bold text-ink`}>{l652(lang, "pc_many")}</p>}
           <div className="mt-1.5 flex flex-wrap gap-1.5" role="listbox">
             {places.map((p, i) => (
               <button key={`${p.city}|${p.country}`} type="button" role="option" aria-selected={i === chosen} onClick={() => choose(i)}
                 className="min-h-[36px] rounded-full px-3 text-[13px] font-bold"
-                style={i === chosen ? { background: "#E53715", color: "#fff" } : { background: "#FFF4EA", color: "#210702", boxShadow: "inset 0 0 0 1px #FFCFB1" }}>
-                {places.length === 1 ? "📍 " : ""}{p.city}{p.country !== cc ? ` (${countryName(p.country, lang)})` : ""}
+                style={i === chosen ? { background: "#C73210", color: "#fff" } : { background: "#FFF4EA", color: "#210702", boxShadow: "0 8px 24px -16px rgba(124,34,4,.28)" }}>
+                {p.city}{p.country !== cc ? ` (${countryName(p.country, lang)})` : ""}
               </button>
             ))}
           </div>

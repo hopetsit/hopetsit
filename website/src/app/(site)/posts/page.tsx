@@ -15,7 +15,7 @@ import { OwnerRequestsCard } from "@/components/OwnerRequestsCard";
 // sur la carte, et l'éditeur de dates pour le propriétaire sans candidat.
 import { PostDatesEditor620 } from "@/components/PostDatesEditor620";
 import { FromRateLine620 } from "@/components/DateMode620";
-import { d620 } from "@/lib/i18n/dates620";
+import { billedLabel667, d620 } from "@/lib/i18n/dates620";
 import { k1011 } from "@/lib/i18n/conclure1011";
 import { dateModeOf620 } from "@/lib/services620";
 import {
@@ -41,6 +41,9 @@ import { clockOf663, hmText663, hourSlot663, slotNoBreak663 } from "@/lib/slot66
 import { haversineKm3110, point3110 } from "@/lib/cand3110";
 import { PetHeadText0612, PetNudge0612, PetReminder0612, PetSheet0612, PetThumbs0612, petHead0612, petsOf0612, useSpeciesLabel0612, type PetTone0612 } from "@/components/Pet0612";
 import { pt0612 } from "@/lib/i18n/pet0612";
+import { date667, locale667, money667, units667 } from "@/lib/fmt667";
+import { Row667, Skeleton667 } from "@/components/Kit667";
+import { u667 } from "@/lib/i18n/us667";
 
 // v402 — Annonces sur le SITE (parité app), 100% additif :
 //   • Owner   : ses annonces + bouton "Publier une annonce".
@@ -179,7 +182,7 @@ export default function PostsPage() {
         )}
       </div>
 
-      {loading && <p className="mt-10 text-center text-sm text-ink-muted">{t("common_loading")}</p>}
+      {loading && <Skeleton667 label={t("common_loading")} className="mt-5" blocks={[150, 110, 110, 110]} />}
       {error && <p className="mt-10 text-center text-sm text-owner-dark">{error}</p>}
 
       {!loading && !error && posts.length === 0 && (
@@ -256,9 +259,7 @@ function PostCard({
   // façon US, perçu comme une erreur de traduction).
   // 05/12 (audit #26) — les 9 langues (pl, ko, ja tombaient sur le format français).
   const dtLocale =
-    { fr: "fr-FR", en: "en-GB", es: "es-ES", de: "de-DE", it: "it-IT", pt: "pt-PT", pl: "pl-PL", ko: "ko-KR", ja: "ja-JP" }[
-      lang as string
-    ] || "fr-FR";
+    locale667(lang); // 667 : anglais = américain (« Dec 18 », plus « 18 Dec »)
 
   const id = postId(post);
   const ownerObj =
@@ -288,7 +289,7 @@ function PostCard({
   const [locked, setLocked] = useState(false);
   const [deleting, setDeleting] = useState(false);
   // 620 — dates posées depuis la carte (propriétaire, demande « à prévoir »).
-  const [datesNow, setDatesNow] = useState<{ dateMode?: string | null; startDate?: string; endDate?: string } | null>(null);
+  const [datesNow, setDatesNow] = useState<Pick<RequestPost, "dateMode" | "startDate" | "endDate" | "startDay" | "endDay" | "dayOnly" | "animalCount" | "billing667"> | null>(null);
   const [showDates, setShowDates] = useState(false);
   const post620 = datesNow ? { ...post, ...datesNow } : post;
   const mode620 = dateModeOf620(post620);
@@ -309,7 +310,7 @@ function PostCard({
       const myName = String(me?.firstName || me?.name || "").trim().split(/\s+/)[0] || "";
       const myCity = String(me?.city || me?.location?.city || "").trim();
       const svc = (Array.isArray(post.serviceTypes) ? post.serviceTypes : []).map((x) => svcLabel(String(x))).filter(Boolean).join(" · ");
-      const dts = [post620.startDate, post620.endDate].filter(Boolean).map((d) => new Date(d as string).toLocaleDateString(lang === "en" ? "en-US" : lang, { day: "numeric", month: "long", timeZone: "UTC" }));
+      const dts = [post620.startDate, post620.endDate].filter(Boolean).map((d) => date667(d, lang, { long: true, year: false, tz: "UTC" }));
       const what = [svc, dts.length === 2 && dts[0] !== dts[1] ? `${dts[0]} → ${dts[1]}` : dts[0] || ""].filter(Boolean).join(", ");
       const intro = myName && myCity && what
         ? t("posts_contact_intro").replace("{name}", myName).replace("{city}", myCity).replace("{what}", what)
@@ -344,7 +345,7 @@ function PostCard({
   }
 
   // 05/12 (audit #26) — un seul format de date sur l'écran : « 15 déc. → 18 janv. » (plus de « 15/12/2026 »).
-  const dateRangeRaw = dateSpan0512(post620.startDate, post620.endDate, dtLocale);
+  const dateRangeRaw = dateSpan0512(post620.startDate, post620.endDate, dtLocale, undefined, post620.dayOnly);
   // 620 — « Dates à prévoir » quand il n'y en a pas ; « Période approximative · 2/11 → 6/11 ».
   // 663 — demande d'un jour avec une heure (instant réel) : « Demain, dimanche 13 décembre · 10 h 30–11 h 30 · 1 h »
   // à la place de la date ET de la ligne « heure » (même texte que l'app, la PawMap et la notification).
@@ -361,10 +362,10 @@ function PostCard({
     if (!d) return "";
     const dt = new Date(d);
     if (Number.isNaN(dt.getTime())) return "";
-    if (dt.getHours() === 0 && dt.getMinutes() === 0) return "";
+    // 667 — minuit UTC = « jour seul » : jamais une heure (à Dallas, la carte affichait « 6:00 PM »).
+    if ((dt.getHours() === 0 && dt.getMinutes() === 0) || (dt.getUTCHours() === 0 && dt.getUTCMinutes() === 0 && post.dayOnly !== false)) return "";
     // 663 (D12) — français : « 17 h 54 » comme l'app ; les autres langues gardent leur format.
-    if (lang === "fr") return clockOf663(dt, "fr");
-    return dt.toLocaleTimeString(dtLocale, { hour: "2-digit", minute: "2-digit" });
+    return clockOf663(dt, lang);
   };
   const startTime = fmtTime(post.startDate);
   const endTime = fmtTime(post.endDate);
@@ -397,24 +398,17 @@ function PostCard({
 
   const pets = post.pets || [];
   const serviceLabels = (post.serviceTypes || []).map(svcLabel).join(" · ");
-  // Résumé animaux pour la grille : nombre + types (legacy animalTypes quand
-  // aucun animal détaillé n'est attaché au post).
-  const animalTypesLabel = (post.animalTypes || [])
-    .map((k) => animalLabel(t, k))
-    .join(" · ");
-  const animalsSummary =
-    pets.length > 0
-      ? String(pets.length)
-      : post.animalCount
-        ? `${post.animalCount}${animalTypesLabel ? ` · ${animalTypesLabel}` : ""}`
-        : animalTypesLabel || "";
+  // Résumé animaux pour la grille : nombre + espèces. Affiché quand les fiches ne disent pas tout (aucune, ou moins que
+  // le nombre annoncé : 667, deux chihuahuas et une seule fiche).
+  const petData = petsOf0612(post620);
+  const animalTypesLabel = (post.animalTypes || []).map((k) => animalLabel(t, k)).join(" · ");
+  const animalsSummary = petData.count > petData.pets.length ? [petData.count, animalTypesLabel].filter(Boolean).join(" · ") : "";
 
   // 06/12 (Daniel : « l'animal est essentiel dans l'annonce ») — une vraie fiche par animal, en tête de la demande.
-  const petData = petsOf0612(post);
   const tone0612: PetTone0612 = isOwner ? "owner" : (post.serviceTypes || []).includes("dog_walking") && !(post.serviceTypes || []).some((x) => x !== "dog_walking") ? "walker" : "sitter";
 
   return (
-    <div className="rounded-2xl border border-line bg-white p-5 shadow-card" data-post-card-0612={id}>
+    <div className="rounded-3xl bg-white p-5 shadow-card" data-post-card-0612={id}>
       {/* 06/12 — prestataire : « Fiche de Rex » EN HAUT de la demande ouverte, une par animal. */}
       {!isOwner && petData.pets.length > 0 && (
         <div className="mb-4 space-y-3" data-pet-sheets-0612="provider">
@@ -438,7 +432,7 @@ function PostCard({
             )}
             {post.isOwnerBoosted && (
               <span className="mt-0.5 inline-block rounded-full bg-owner-light px-2 py-0.5 text-xs font-bold text-owner-dark">
-                🚀 {t("posts_boosted")}
+                <AppIcon name="rocket" size={13} color="currentColor" className="mr-1 inline-block align-[-2px]" />{t("posts_boosted")}
               </span>
             )}
           </div>
@@ -478,10 +472,10 @@ function PostCard({
 
       {/* 06/12 — « Où et quand » d'abord (dates, lieu — rendez-vous masqué tant que rien n'est payé —, horaire), puis
           le reste de la demande. L'animal a sa propre fiche, plus de cellule « Animaux ». */}
-      <div className="mt-3 rounded-2xl border border-[#FFD6BD] bg-[#FFF1E5] p-3" data-post-where-0612="">
-        <p className="mb-2 text-xs font-bold uppercase tracking-wide text-owner-dark">{pt0612(lang, "m_where_when")}</p>
+      <div className="mt-3 rounded-[20px] bg-tint-soft p-3" data-post-where-0612="">
+        <p className="mb-2 font-display text-[15px] font-bold text-ink">{pt0612(lang, "m_where_when")}</p>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {dateRange && <ResCell icon="calendar" label={t("posts_field_dates")} value={dateRange} wide={!!slot663} />}
+          {dateRange && <ResCell icon="calendar" label={t("posts_field_dates")} value={[dateRange, billedLabel667(lang, post620)].filter(Boolean).join(" · ")} wide={!!slot663} />}
           {visitsLabel && <ResCell icon="clock" label={d620(lang, "visits_title")} value={visitsLabel} />}
           {locationLabel && <ResCell icon="pin" label={t("posts_field_location")} value={locationLabel} wide={locationLabel.length > 22} hidden={post.meetingPointHidden655 === true && !String(post.meetingPoint || "").trim()} />}
           {timeLabel && <ResCell icon="clock" label={t("posts_field_time")} value={timeLabel} />}
@@ -490,11 +484,11 @@ function PostCard({
           )}
         </div>
       </div>
-      {(serviceLabels || foodLabel || budgetLabel || post.notes || (!petData.pets.length && animalsSummary)) && (
-        <div className="mt-2 rounded-2xl border border-[#FFD6BD] bg-[#FFF1E5] p-3">
-          <p className="mb-2 text-xs font-bold uppercase tracking-wide text-owner-dark">{t("posts_reservation_title")}</p>
+      {(serviceLabels || foodLabel || budgetLabel || post.notes || animalsSummary) && (
+        <div className="mt-2 rounded-[20px] bg-tint-soft p-3">
+          <p className="mb-2 font-display text-[15px] font-bold text-ink">{t("posts_reservation_title")}</p>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {!petData.pets.length && animalsSummary && <ResCell icon="pets" label={t("posts_field_animals")} value={animalsSummary} />}
+            {animalsSummary && <ResCell icon="pets" label={t("posts_field_animals")} value={animalsSummary} />}
             {serviceLabels && <ResCell icon="paw" label={t("posts_field_service")} value={serviceLabels} />}
             {foodLabel && <ResCell icon="paw" label={k1011(lang, "f639_food_label")} value={foodLabel} />}
             {/* v587 — budget saisi par le propriétaire (absent sans budget, jamais « 0 € »). */}
@@ -512,17 +506,14 @@ function PostCard({
         <FromRateLine620 lang={lang} postId={id} service={(post.serviceTypes || [])[0] || null} currency={post.budgetCurrency || post.currency || null} dateMode={mode620} />
       )}
 
-      {/* 620 — propriétaire, « dates à prévoir » sans candidat : poser les dates ici. */}
-      {isOwner && mode620 === "tbd" && applications.length === 0 && (
+      {/* 620 — propriétaire, sans candidat : poser les dates ici ; 667 — ou les changer quand elles sont déjà posées. */}
+      {isOwner && applications.length === 0 && openForFromRate && (mode620 === "tbd" || !!post620.startDate) && (
         showDates ? (
-          <PostDatesEditor620 post={post620} lang={lang} onSaved={(u) => { setDatesNow({ dateMode: u.dateMode, startDate: u.startDate, endDate: u.endDate }); setShowDates(false); }} onCancel={() => setShowDates(false)} startLabel={t("posts_start_label")} endLabel={t("posts_end_label")} />
+          <PostDatesEditor620 post={post620} lang={lang} onSaved={(u) => { setDatesNow({ dateMode: u.dateMode, startDate: u.startDate, endDate: u.endDate, startDay: u.startDay, endDay: u.endDay, dayOnly: u.dayOnly, animalCount: u.animalCount, billing667: u.billing667 }); setShowDates(false); }} onCancel={() => setShowDates(false)} startLabel={t("posts_start_label")} endLabel={t("posts_end_label")} />
         ) : (
-          <button type="button" onClick={() => setShowDates(true)} data-testid="set-dates-620" className="mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-full border-2 border-owner bg-white px-4 text-sm font-bold text-owner-dark transition hover:bg-owner-light">
-            <AppIcon name="calendar" size={16} color="#CF3A0B" /> {d620(lang, "cand_set_dates")}
-          </button>
+          <Row667 icon="calendar" title={mode620 === "tbd" ? d620(lang, "cand_set_dates") : u667(lang, "dates_change")} sub={mode620 === "tbd" ? undefined : [dateRange, billedLabel667(lang, post620)].filter(Boolean).join(" · ") || undefined} onClick={() => setShowDates(true)} className="mt-3 !bg-tint-soft" data={{ "data-testid": "set-dates-620" }} />
         )
       )}
-
 
       {/* 06/12 — propriétaire : sa fiche, telle que les gardiens la voient, + invitation douce si la photo ou les infos
           clés manquent (→ la fiche de l'animal à compléter). */}
@@ -557,9 +548,9 @@ function PostCard({
               type="button"
               onClick={onContact}
               disabled={contacting || !ownerId}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-[16px] border-2 border-[#FFDAC3] bg-white px-4 text-sm font-bold text-[#210702] transition hover:bg-[#FFEBDE] active:scale-[0.97] disabled:opacity-60"
+              className="k667-btn k667-btn--soft !w-auto disabled:opacity-60"
             >
-              <AppIcon name="chat" size={16} color="#CF3A0B" />
+              <AppIcon name="chat" size={18} color="currentColor" />
               {contacting ? t("common_loading") : t("posts_contact")}
             </button>
           </div>
@@ -596,7 +587,7 @@ function ProviderRow0512({ post, role, km, gain, open, onToggle, otherChosen }: 
   const color = role === "walker" ? "#078A3C" : "#215DEB";
   const dark = role === "walker" ? "#066230" : "#1B50CC";
   const light = role === "walker" ? "#E4FAED" : "#EDF3FF";
-  const dtLocale = ({ fr: "fr-FR", en: "en-GB", es: "es-ES", de: "de-DE", it: "it-IT", pt: "pt-PT", pl: "pl-PL", ko: "ko-KR", ja: "ja-JP" } as Record<string, string>)[lang as string] || "fr-FR";
+  const dtLocale = locale667(lang);
   const svcKey = (post.serviceTypes || [])[0] || "";
   const svc = svcKey === "house_sitting" || svcKey === "pet_sitting" ? t("posts_svc_house_sitting")
     : svcKey === "day_care" ? t("posts_svc_day_care")
@@ -609,8 +600,8 @@ function ProviderRow0512({ post, role, km, gain, open, onToggle, otherChosen }: 
   const petLine = petHead0612(lang, speciesLabel, petData);
   const mode = dateModeOf620(post);
   // 663 (D12) — heures et durée d'un seul tenant (« 17 h 54–18 h 54 », « 1 h » ne se coupent jamais en deux lignes).
-  const dates = slotNoBreak663(hourSlot663(post, { now: new Date(), lang })) || (mode === "tbd" ? d620(lang, "card_tbd") : dateSpan0512(post.startDate, post.endDate, dtLocale));
-  const fmtMoney = (v: number, c: string) => { try { return new Intl.NumberFormat(lang, { style: "currency", currency: c, maximumFractionDigits: Number.isInteger(v) ? 0 : 2 }).format(v); } catch { return `${v} ${c}`; } };
+  const dates = slotNoBreak663(hourSlot663(post, { now: new Date(), lang })) || (mode === "tbd" ? d620(lang, "card_tbd") : dateSpan0512(post.startDate, post.endDate, dtLocale, undefined, post.dayOnly));
+  const fmtMoney = (v: number, c: string) => money667(v, c, lang);
   return (
     <li className="overflow-hidden rounded-[22px] bg-white" style={{ boxShadow: open ? `0 0 0 2px ${color}, 0 8px 22px -14px rgba(33,7,2,.45)` : "0 6px 18px -12px rgba(33,7,2,.4)" }} data-post-row-0512={id} data-post-km={km ?? ""}>
       <button type="button" onClick={onToggle} aria-expanded={open} aria-controls={`post-body-${id}`} className="block w-full min-h-[64px] p-3.5 text-left md:p-4">
@@ -632,7 +623,7 @@ function ProviderRow0512({ post, role, km, gain, open, onToggle, otherChosen }: 
                   </span>
                 </span>
               )}
-              <span className="inline-flex items-center gap-1 whitespace-nowrap" data-post-km-label=""><AppIcon name="pin" size={13} color="#6A3825" />{km != null ? l0512(lang, "km", { km: km < 1 ? "<1" : Math.round(km) }) : l0512(lang, "km_unknown")}</span>
+              <span className="inline-flex items-center gap-1 whitespace-nowrap" data-post-km-label=""><AppIcon name="pin" size={13} color="#6A3825" />{km != null ? units667(l0512(lang, "km", { km: km < 1 ? "<1" : Math.round(km) }), lang) : l0512(lang, "km_unknown")}</span>
             </span>
           </span>
           <svg className="mt-1 shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={dark} strokeWidth="2.4" strokeLinecap="round" aria-hidden="true" style={{ transform: open ? "rotate(180deg)" : "none", transition: "transform .2s" }}><path d="M6 9l6 6 6-6" /></svg>
@@ -664,8 +655,8 @@ function ProviderRow0512({ post, role, km, gain, open, onToggle, otherChosen }: 
 // Cellule de la grille « Demande de réservation » (icône + libellé + valeur).
 function ResCell({ icon, label, value, hidden, wide }: { icon: AppIconName; label: string; value: string; hidden?: boolean; wide?: boolean }) {
   return (
-    <div className={`rounded-xl bg-white px-2.5 py-2 ${wide ? "col-span-2" : ""}`} data-meeting-hidden-0612={hidden ? "" : undefined}>
-      <p className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-[#6A3825]">
+    <div className={`rounded-[16px] bg-white px-3 py-2.5 ${wide ? "col-span-2" : ""}`} data-meeting-hidden-0612={hidden ? "" : undefined}>
+      <p className="flex items-center gap-1.5 text-[13px] font-semibold text-[#6A3825]">
         <AppIcon name={icon} size={13} color="#CF3A0B" /> {label}
       </p>
       <p className="mt-0.5 break-words text-sm font-semibold text-ink">{value}</p>

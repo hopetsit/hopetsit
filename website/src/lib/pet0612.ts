@@ -114,7 +114,8 @@ export function petsOf0612(x: { pets?: unknown; animalTypes?: unknown; animalCou
   const pets = Array.isArray(x?.pets) ? (x!.pets as unknown[]).map(petView0612).filter((p): p is PetView0612 => !!p) : [];
   const species = Array.isArray(x?.animalTypes) ? (x!.animalTypes as unknown[]).map(speciesOf0612) : [];
   const n = Number(x?.animalCount);
-  const count = pets.length || (Number.isFinite(n) && n > 0 ? Math.round(n) : species.length);
+  // 667 (cas réel : 2 chihuahuas, une seule fiche) — le nombre dit par le propriétaire compte, même avec une fiche jointe.
+  const count = Math.max(pets.length, Number.isFinite(n) && n > 0 ? Math.round(n) : pets.length ? 0 : species.length);
   return { pets, species: species.filter((s, i) => species.indexOf(s) === i), count };
 }
 
@@ -139,6 +140,8 @@ export function ageText0612(lang: string, age: number | null | undefined): strin
  *  jamais commencer une ligne par un point médian (PetHeadText0612). Le dernier morceau est l'âge quand il existe. */
 export function petHeadParts0612(lang: string, speciesLabel: (s: Species0612) => string, data: { pets: PetView0612[]; species: Species0612[]; count: number }): string[] {
   const { pets, species, count } = data;
+  // 667 — plus d'animaux que de fiches : « 2 animaux » d'abord, puis ce qu'on sait d'eux.
+  if (pets.length && count > pets.length) return [pt0612(lang, "m_n_animals", { n: count }), ...petHeadParts0612(lang, speciesLabel, { ...data, count: pets.length })];
   if (pets.length === 1) {
     const p = pets[0];
     return [p.name || speciesLabel(p.species), p.breed || (p.name ? speciesLabel(p.species) : ""), ageText0612(lang, p.age)].filter(Boolean);

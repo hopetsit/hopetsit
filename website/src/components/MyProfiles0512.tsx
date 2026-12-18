@@ -12,6 +12,7 @@ import { v655 } from "@/lib/i18n/v655";
 import { getFavorites0512, getViewedProviders0512, removeViewedProvider661, clearViewedProviders661, restoreViewedProviders661, type ProfileEntry655, type ViewedRemoved661 } from "@/lib/api";
 import { TONE_0512, VideoDot0512 } from "@/components/V655";
 import { useFavs0512, loadFavs0512 } from "@/lib/favStore0512";
+import { money667, pickCurrency667 } from "@/lib/fmt667";
 
 const INK = "#210702";
 const INK2 = "#6A3825";
@@ -22,7 +23,7 @@ export function hrefOf0512(e: ProfileEntry655): string {
   return e.provider?.profilePath || `/p/${e.providerRole}/${encodeURIComponent(e.providerId)}`;
 }
 function money(v: number, cur: string, lang: string) {
-  try { return new Intl.NumberFormat(lang, { style: "currency", currency: cur || "EUR", maximumFractionDigits: Number.isInteger(v) ? 0 : 2 }).format(v); } catch { return `${v} ${cur}`; }
+  return money667(v, pickCurrency667(cur), lang, { kind: "rate" });
 }
 
 function Card({ e, lang, fav, row, onRemove }: { e: ProfileEntry655; lang: string; fav: boolean; row: "fav" | "vu"; onRemove?: () => void }) {
@@ -128,7 +129,7 @@ export function MyProfiles0512() {
     { key: "vu" as const, title: v655(lang, "row_viewed"), list: viewed },
   ].filter((r) => r.list.length > 0 || (r.key === "fav" && favState.status !== "off")); // préférés coupés : pas d'invitation à toucher un cœur absent
   return (
-    <section className="rounded-[24px] p-4 md:p-5" style={{ background: "#FFF4EA", boxShadow: "inset 0 0 0 1px #FFDBC5" }} data-my-profiles-0512={`${favs.length}/${viewed.length}`} aria-labelledby="myprofiles-title">
+    <section className="rounded-[24px] p-4 md:p-5" style={{ background: "#FFF4EA", boxShadow: "0 8px 24px -16px rgba(124,34,4,.28)" }} data-my-profiles-0512={`${favs.length}/${viewed.length}`} aria-labelledby="myprofiles-title">
       <div className="flex items-start gap-3">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white"><AppIcon name="heart-fill" size={18} color="#CF3A0B" /></span>
         <div className="min-w-0">

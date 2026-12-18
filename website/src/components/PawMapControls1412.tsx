@@ -4,23 +4,20 @@
 // carte du site, sortis TELS QUELS de app/(site)/map/page.tsx pour que l'aide « ? »
 // (PawMapLegendModal) montre les MÊMES composants que la carte, pas des copies qui vieillissent.
 // Rien n'a changé dans leur dessin ni dans leur comportement.
-import { JEWEL_ROLE, MENU_PALETTE, PawSymbol, ROLE_SOLID_UI } from "@/components/PawJewel";
-import { ROLE_2610, type Role2610 } from "@/lib/pawmap2610";
+import { PawSymbol, ROLE_SOLID_UI } from "@/components/PawJewel";
+import { type Role2610 } from "@/lib/pawmap2610";
 import { ROLE_COLOR, roleKey } from "@/lib/pawmapLegend";
 
 /** 26/10 (2610) — bouton du haut à droite : disque 38 px plein à la couleur du rôle actif, zone
  *  cliquable 45 × 44 px (le disque + l'écart de 7 px de la maquette). */
 export function TopBtn2610({ role, icon, label, onClick, children }: { role: Role2610; icon: string; label: string; onClick: () => void; children?: React.ReactNode }) {
-  const c = ROLE_2610[role];
-  // 26/10 (Daniel) — propriétaire : EXACTEMENT l'orange du menu (même jeton MENU_PALETTE que la
-  // barre du site et kPawTabBarPalettes de l'app : #CF3A0B → #A82E06). Gardien / promeneur : maquette.
-  const bg = role === "owner" ? `linear-gradient(180deg, ${MENU_PALETTE.owner.top}, ${MENU_PALETTE.owner.bottom})` : c.color;
-  const glow = role === "owner" ? MENU_PALETTE.owner.shadow : c.glow;
+  // 667 (pack PawMap) — les quatre boutons vivent dans UNE pastille crème : icônes pleines, la loupe sur fond teinté.
+  const on = icon === "search";
   return (
-    <button type="button" onClick={onClick} aria-label={label} title={label} className="hps2610-btn grid h-[44px] w-[45px] shrink-0 place-items-center">
-      <span data-top-btn-2610={role} className="grid h-[38px] w-[38px] place-items-center rounded-full transition-transform duration-150" style={{ background: bg, boxShadow: `0 3px 8px -2px ${glow}, 0 0 0 1.5px #fff, 0 0 0 2.5px rgba(106,29,4,.12)` }}>
+    <button type="button" onClick={onClick} aria-label={label} title={label} className="hps2610-btn hps-top667 grid h-[44px] w-[42px] shrink-0 place-items-center" data-role667={role}>
+      <span data-top-btn-2610={role} data-on667={on ? "" : undefined} className="grid h-[38px] w-[38px] place-items-center rounded-[14px] transition-transform duration-150">
         {children ?? (
-          <span aria-hidden="true" className="material-symbols-rounded select-none" style={{ fontFamily: "'Material Symbols Rounded'", fontSize: 19, width: 19, height: 19, lineHeight: 1, overflow: "hidden", display: "inline-block", color: "#fff", fontStyle: "normal", whiteSpace: "nowrap", fontVariationSettings: "'FILL' 1, 'wght' 500", WebkitFontSmoothing: "antialiased" }}>{icon}</span>
+          <span aria-hidden="true" className="material-symbols-rounded select-none" style={{ fontFamily: "'Material Symbols Rounded'", fontSize: 23, width: 23, height: 23, lineHeight: 1, overflow: "hidden", display: "inline-block", color: "currentColor", fontStyle: "normal", whiteSpace: "nowrap", fontVariationSettings: "'FILL' 1, 'wght' 500", WebkitFontSmoothing: "antialiased" }}>{icon}</span>
         )}
       </span>
     </button>
@@ -79,7 +76,7 @@ export function BarEditBtn({ dark, label, onClick }: { dark: boolean; label: str
     <button type="button" onClick={onClick} aria-label={label} title={label} data-bar-edit="" className="hps-jewel grid h-11 w-11 shrink-0 place-items-center">
       <span
         className="hps-jewel-disc inline-flex h-[28px] w-[38px] items-center justify-center gap-px rounded-full"
-        style={{ background: dark ? "linear-gradient(135deg,#210702,#210702)" : "linear-gradient(180deg,#FFFFFF,#FFEDE0)", border: "1.5px solid #E22F2F", boxShadow: "0 3px 8px rgba(226,47,47,0.28)", color: dark ? "#FFC5A1" : "#E22F2F" }}
+        style={{ background: dark ? "#5E2C18" : "#FFE5D6", color: dark ? "#FFD9C2" : "#8A2A08" }}
       >
         <PawSymbol name="swap_vert" size={17} />
         <PawSymbol name="edit" size={12} />
@@ -93,7 +90,7 @@ export function BarEditBtn({ dark, label, onClick }: { dark: boolean; label: str
  * verre teinté au bord INTÉRIEUR de la barre (elle suit la barre quand elle
  * glisse et reste seule visible au bord de l'écran). Zone tactile 44 × 48.
  */
-export function BarTab({ side, collapsed, label, onClick, menu, className = "" }: { side: "left" | "right"; collapsed: boolean; dark: boolean; label: string; onClick: () => void; color: string; menu: { top: string; bottom: string; shadow: string }; className?: string }) {
+export function BarTab({ side, collapsed, dark, label, onClick, menu, className = "" }: { side: "left" | "right"; collapsed: boolean; dark: boolean; label: string; onClick: () => void; color: string; menu: { top: string; bottom: string; shadow: string }; className?: string }) {
   // Barre gauche : « < » la range, « > » la ramène ; barre droite : l'inverse.
   // 29/09 (LEO) — même languette que l'app (598, `PawBarCollapseTab`) : fond
   // de verre teinté du rôle (mélange PLEIN, jamais gris), contour + chevron
@@ -102,8 +99,9 @@ export function BarTab({ side, collapsed, label, onClick, menu, className = "" }
   const pointLeft = side === "left" ? !collapsed : collapsed;
   // 02/10 (607, Daniel) — intérieur PLEIN à la couleur du menu du rôle
   // (kPawTabBarPalettes), contour blanc, flèche blanche ; clair et sombre.
-  const ink = "#FFFFFF";
-  const glass = `linear-gradient(180deg, ${menu.top}, ${menu.bottom})`;
+  // 667 (pack PawMap) — languette teintée du rôle, flèche à la couleur du rôle.
+  const ink = dark ? "#FFD9C2" : menu.bottom === "#215DEB" ? "#204FC4" : menu.bottom === "#078A3C" ? "#08753B" : "#C73210";
+  const glass = dark ? "#5E2C18" : menu.bottom === "#215DEB" ? "#DCE7FF" : menu.bottom === "#078A3C" ? "#CFF5DF" : "#FFDCC8";
   const radius = collapsed ? (side === "left" ? "0 14px 14px 0" : "14px 0 0 14px") : "14px";
   return (
     <button
@@ -118,7 +116,7 @@ export function BarTab({ side, collapsed, label, onClick, menu, className = "" }
     >
       <span
         className={`grid place-items-center transition-transform duration-200 hover:scale-[1.06] active:scale-95 ${collapsed ? "h-11 w-6" : "h-[46px] w-6"}`}
-        style={{ background: glass, borderRadius: radius, border: `1.6px solid ${ink}`, boxShadow: `0 3px 10px ${menu.shadow}` }}
+        style={{ background: glass, borderRadius: radius, boxShadow: "0 4px 12px -5px rgba(124,34,4,.5)" }}
       >
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke={ink} strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d={pointLeft ? "M14 7l-5 5 5 5" : "M10 7l5 5-5 5"} />
@@ -134,17 +132,12 @@ export function BarTab({ side, collapsed, label, onClick, menu, className = "" }
  * intérieur, reflet ; actif = teinte plus forte + liseré de sa couleur.
  */
 export function CapsuleBtn({ dark, label, onClick, pressed, color, badge, children }: { dark: boolean; label: string; onClick: () => void; pressed?: boolean; color: string; badge?: React.ReactNode; children: React.ReactNode }) {
-  const base = dark ? "#280B04" : "#FFFFFF";
-  const bg = mixHex(color, base, pressed ? (dark ? 0.34 : 0.2) : (dark ? 0.18 : 0.11));
+  const base = dark ? "#3B1A0E" : "#FFFAF1";
   return (
     <button type="button" onClick={onClick} aria-label={label} title={label} aria-pressed={pressed} className="hps-jewel relative grid h-11 w-11 shrink-0 place-items-center">
       <span
-        className="hps-jewel-disc relative grid h-[38px] w-[38px] place-items-center rounded-full"
-        style={{
-          background: bg,
-          color: dark ? mixHex(color, "#FFFFFF", 0.55) : color,
-          boxShadow: `inset 0 0 0 ${pressed ? 1.5 : 1}px ${pressed ? color : mixHex(color, base, 0.28)}`,
-        }}
+        className="hps-jewel-disc relative grid h-[38px] w-[38px] place-items-center rounded-[14px]"
+        style={{ background: pressed ? mixHex(color, base, dark ? 0.34 : 0.17) : "transparent", color: dark ? mixHex(color, "#FFFFFF", 0.55) : mixHex(color, "#210702", 0.88) }}
       >
         {children}
         {badge ? <span className="absolute -right-0.5 -top-0.5">{badge}</span> : null}
@@ -205,7 +198,7 @@ export function MainMapBtnBody1412({ role, dark, label }: { role: Role2610; dark
   return role === "owner" ? (
     <>
         <span className="grid h-11 w-11 place-items-center">
-          <span className="hps-jewel-disc relative grid h-10 w-10 place-items-center rounded-full" style={{ background: "linear-gradient(135deg,#F5551A,#E53715)", boxShadow: "inset 0 0 0 1.5px rgba(255,255,255,.3), 0 0 0 1px rgba(33,7,2,.12), 0 6px 12px -5px #CF3A0BCC" }}>
+          <span className="hps-jewel-disc relative grid h-10 w-10 place-items-center rounded-full" style={{ background: "#C73210" }}>
             <span className="relative grid place-items-center"><PawSymbol name="campaign" size={21} gradient /></span>
             <span aria-hidden="true" className="absolute -right-1 -top-1 grid h-[17px] w-[17px] place-items-center rounded-full bg-white" style={{ boxShadow: "inset 0 0 0 1.4px #E22F2F, 0 2px 5px -1px rgba(156,43,5,0.45)" }}>
               <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="#E22F2F" strokeWidth="3.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13" /></svg>
@@ -217,7 +210,7 @@ export function MainMapBtnBody1412({ role, dark, label }: { role: Role2610; dark
   ) : (
     <>
         <span className="grid h-11 w-11 place-items-center">
-          <span className="hps-jewel-disc relative grid h-10 w-10 place-items-center rounded-full" style={{ background: `linear-gradient(135deg,${JEWEL_ROLE[role][0]},${JEWEL_ROLE[role][1]})`, boxShadow: `inset 0 0 0 1.5px rgba(255,255,255,.3), 0 0 0 1px rgba(33,7,2,.12), 0 6px 12px -5px ${JEWEL_ROLE[role][1]}CC` }}>
+          <span className="hps-jewel-disc relative grid h-10 w-10 place-items-center rounded-full" style={{ background: role === "walker" ? "#08753B" : "#204FC4" }}>
             <span className="relative grid place-items-center"><PawSymbol name="assignment" size={21} gradient /></span>
           </span>
         </span>

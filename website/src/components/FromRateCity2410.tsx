@@ -30,6 +30,7 @@ import {
   publicEstimateKey2410,
 } from "@/lib/publicEstimate2410";
 import type { Estimate620 } from "@/lib/services620";
+import { colon667 } from "@/lib/fmt667";
 
 const ORANGE = "#CF3A0B";
 const ORANGE_DARK = "#A82E06";
@@ -136,14 +137,14 @@ export function FromRateCity2410({ name, slug, region, lang }: Props) {
           <ul className="mt-2 space-y-1.5 text-sm leading-snug" style={{ color: INK }}>
             {okS && (
               <li data-city-rate="house_sitting">
-                <span className="font-semibold">{d620(lang, "svc_house_sitting")} : </span>
+                <span className="font-semibold">{d620(lang, "svc_house_sitting")}{colon667(lang)}</span>
                 <span className="font-extrabold" style={{ color: ORANGE_DARK }}>{fromLine(lang, sitting)}</span>
                 <span style={{ color: INK_SOFT }}> · {basedLine(lang, sitting, false, cityQ)}</span>
               </li>
             )}
             {okW && (
               <li data-city-rate="dog_walking">
-                <span className="font-semibold">{d620(lang, "svc_dog_walking")} : </span>
+                <span className="font-semibold">{d620(lang, "svc_dog_walking")}{colon667(lang)}</span>
                 <span className="font-extrabold" style={{ color: ORANGE_DARK }}>{fromLine(lang, walking)}</span>
                 <span style={{ color: INK_SOFT }}> · {basedLine(lang, walking, true, cityQ)}</span>
               </li>

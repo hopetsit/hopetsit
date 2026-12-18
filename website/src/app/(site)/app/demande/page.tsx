@@ -7,6 +7,7 @@
 // site qui ouvre la session sans mot de passe (/posts/confirmer), avec exactement les mêmes paramètres.
 // Aucun contenu propre, aucun hook après un retour anticipé.
 import { useEffect } from "react";
+import { Rex667 } from "@/components/Kit667";
 
 export default function AppDemandeRedirect647() {
   useEffect(() => {
@@ -16,7 +17,7 @@ export default function AppDemandeRedirect647() {
   }, []);
   return (
     <main className="min-h-[60vh] bg-[#FFF5EB] px-4 py-16 text-center" data-testid="app-demande-647">
-      <div className="text-5xl" aria-hidden>🐾</div>
+      <Rex667 pose="happy" size={132} className="mx-auto" />
       <p className="mt-4 text-base font-semibold text-[#6A3825]">…</p>
     </main>
   );

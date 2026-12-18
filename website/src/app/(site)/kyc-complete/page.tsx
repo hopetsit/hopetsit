@@ -2,6 +2,7 @@
 
 import Link from "@/components/SiteLink";
 import { useT } from "@/lib/i18n/LanguageProvider";
+import { Rex667 } from "@/components/Kit667";
 
 /**
  * v510 — page de retour de la vérification d'identité Didit.
@@ -14,17 +15,15 @@ import { useT } from "@/lib/i18n/LanguageProvider";
 export default function KycCompletePage() {
   const { t } = useT();
   return (
-    <div className="mx-auto max-w-md px-4 py-24 text-center">
-      <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50 text-3xl">
-        ✅
-      </div>
+    <div className="mx-auto max-w-md px-4 py-12 text-center">
+      <Rex667 pose="happy" size={140} eager className="mx-auto" />
       <h1 className="mt-5 font-display text-2xl font-extrabold text-ink">
         {t("kyccb_title")}
       </h1>
       <p className="mt-3 text-sm text-ink-muted">{t("kyccb_body")}</p>
       <Link
         href="/dashboard"
-        className="mt-6 inline-block rounded-full bg-owner px-6 py-2.5 text-sm font-semibold text-white"
+        className="k667-btn mt-6"
       >
         {t("kyccb_back")}
       </Link>

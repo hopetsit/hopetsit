@@ -17,7 +17,7 @@
 // (debounce 600 ms, côté composant) ; même parité app/site.
 
 import type { DateMode620 } from "./services620";
-import { daysBetween620 } from "./services620";
+import { daysBetween620, isStay667 } from "./services620";
 
 export const PUBLIC_ESTIMATE_DEBOUNCE_MS = 600;
 
@@ -63,7 +63,9 @@ export function publicEstimateBody2410(input: PublicEstimateInput2410): PublicEs
   if (!serviceType) return null;
   const city = String(input.city || "").trim();
   const postalCode = String(input.postalCode || "").trim();
-  if (!city && postalCode.length < 3) return null;
+  // 667 — sans lieu, on n'interroge le serveur que pour le NOMBRE DE JOURS d'une garde datée (lui seul le compte).
+  const dated = isStay667(serviceType) && isDay(input.startDate) && isDay(input.endDate) && (input.dateMode || "exact") !== "tbd";
+  if (!city && postalCode.length < 3 && !dated) return null;
   const body: PublicEstimateBody2410 = { serviceType };
   if (city) body.city = city;
   if (postalCode.length >= 3) body.postalCode = postalCode;

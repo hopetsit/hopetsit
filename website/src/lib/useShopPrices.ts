@@ -10,6 +10,7 @@
 import { useEffect, useState } from "react";
 import { getPawSpotPlans, getSubscriptionPlans, PawSpotPlan, SubscriptionPlan } from "@/lib/api";
 import { useT } from "@/lib/i18n/LanguageProvider";
+import { money667 } from "@/lib/fmt667";
 
 type Prices = { plans: SubscriptionPlan[]; spot: PawSpotPlan[]; trialDays: number };
 
@@ -31,11 +32,7 @@ function load(): Promise<Prices> {
 }
 
 function money(amount: number, currency: string, lang: string): string {
-  try {
-    return new Intl.NumberFormat(lang, { style: "currency", currency }).format(amount);
-  } catch {
-    return `${amount.toFixed(2)} ${currency}`;
-  }
+  return money667(amount, currency, lang, { cents: true });
 }
 
 function fill(tpl: string, vars: Record<string, string>): string {

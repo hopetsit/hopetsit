@@ -11,6 +11,7 @@ import {
   ReactNode,
 } from "react";
 import { startMaskedSync655 } from "@/lib/masked655";
+import { imperial667, units667 } from "@/lib/fmt667";
 import { DEFAULT_LANG, Lang, LANGUAGES } from "./langs";
 import { getStoredUser, syncAppLocale } from "@/lib/api";
 import { localeToPushOnLoad } from "./localeSync3011";
@@ -206,13 +207,18 @@ export function LanguageProvider({
     pushLocaleToBackend(l);
   }, []);
 
+  // 667 — anglais + États-Unis : « within about 1 km » se lit « within about 0.6 mi ». Posé APRÈS l'affichage (le HTML du
+  // serveur ne connaît pas le pays) ; les textes à trou (« {km} km ») sont convertis par celui qui les remplit.
+  const [us, setUs] = useState(false);
+  useEffect(() => setUs(imperial667(lang)), [lang]);
   const t = useCallback(
     (key: string) => {
       // Chaque fichier de langue est déjà complété par le français (i18n-split).
       const dict = loaded[lang] || baseDict;
-      return dict[key] ?? baseDict[key] ?? key;
+      const s = dict[key] ?? baseDict[key] ?? key;
+      return us ? units667(s, lang, true) : s;
     },
-    [lang, baseDict]
+    [lang, baseDict, us]
   );
 
   // 06/12 (655e) — « (coordonnées masquées) » suit la langue affichée sans rechargement (lib/masked655.ts).

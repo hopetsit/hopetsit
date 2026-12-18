@@ -94,7 +94,7 @@ const HERO_BG_NEW_1111 = [
 ].join(", ");
 const PAWS_TILE_BAND = PAWS_TILE.replace("fill='%23F3C7B8'", "fill='%23B5230F'");
 
-const GRAD = "linear-gradient(135deg, #F5551A, #E53715)";
+const GRAD = "#C73210";
 
 // 10/11 — pays d'envoi par langue affichée (le serveur fixe la devise d'après le pays ; l'e-mail part en anglais
 // hors fr). La ville reste à saisir : celle-ci n'est que la proposition de départ.
@@ -529,7 +529,7 @@ export default function HomePage() {
           {t("video_title")}
         </h2>
         <div className="mt-6 overflow-hidden rounded-[24px] bg-black shadow-[0_0_0_2px_#210702,0_30px_60px_-30px_rgba(33,7,2,0.5)] md:mt-8">
-          <video controls playsInline preload="metadata" poster="/videos/hopetsit_presentation_poster.jpg" className="block h-auto w-full">
+          <video controls playsInline preload="none" width={1920} height={1080} poster="/videos/hopetsit_presentation_poster.webp" className="block h-auto w-full">
             <source src="/videos/hopetsit_presentation.mp4" type="video/mp4" />
           </video>
         </div>

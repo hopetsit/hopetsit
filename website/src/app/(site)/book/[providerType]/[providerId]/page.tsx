@@ -15,14 +15,14 @@
 //     domicile ;
 //   · même formulaire que l'app : gardien = garde à domicile / visites /
 //     garderie / long séjour ; promeneur = 30 min / 1 h / 2 h ;
-//   · prix estimé (port du calcul serveur, lib/bookingEstimate.ts).
+//   · prix estimé : celui du SERVEUR (667), supplément par animal compris.
 //
 // Flow inchangé : POST /bookings → statut `pending` → /bookings ; le
 // prestataire reçoit la demande (push + socket) ; paiement après acceptation.
 
 import Link from "@/components/SiteLink";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import BackLink from "@/components/BackLink";
 import { AppIcon, type AppIconName } from "@/components/AppIcon";
@@ -33,12 +33,14 @@ import { SignatureButton } from "@/components/SignatureButton";
 import {
   ApiError,
   createBooking,
+  estimateDirect667,
   getMyPets,
   getProvider,
   getProviderAvailability,
   getStoredUser,
   Pet,
   ProviderProfile,
+  type Direct667,
 } from "@/lib/api";
 import { formatMoney, ownerPays0512, providerCurrency, providerFrom } from "@/lib/providerRates";
 import { c3110 } from "@/lib/i18n/cand3110";
@@ -47,14 +49,18 @@ import {
   VISIT_DURATIONS,
   WALK_DURATIONS,
   bookingWindow,
-  daysBetween,
-  estimateBooking,
   type BookService,
 } from "@/lib/bookingEstimate";
+import { qtyLabel620 } from "@/lib/i18n/dates620";
+import { u667 } from "@/lib/i18n/us667";
+import { PriceRows667 } from "@/components/PriceRows667";
+import { priceRows667 } from "@/lib/extraPets667";
+import { whileBusy667 } from "@/lib/payState667";
+import { pay667 } from "@/lib/i18n/pay667";
 
 const ROLE = {
-  sitter: { accent: "#215DEB", dark: "#1B50CC", pale: "#DEE8FF", grad: "linear-gradient(135deg,#2B6AFD,#215DEB)" },
-  walker: { accent: "#078A3C", dark: "#077A38", pale: "#D2F6E1", grad: "linear-gradient(135deg,#0A9A45,#078A3C)" },
+  sitter: { accent: "#215DEB", dark: "#1B50CC", pale: "#DEE8FF", grad: "#204FC4" },
+  walker: { accent: "#078A3C", dark: "#077A38", pale: "#D2F6E1", grad: "#08753B" },
 } as const;
 
 const SERVICE_ICON: Record<BookService, AppIconName> = {
@@ -178,25 +184,33 @@ export default function BookPage() {
   }, [startDate, service]);
 
   const currency = provider ? providerCurrency(provider) : "EUR";
-  const estimate = useMemo(() => {
-    if (!provider) return null;
-    return estimateBooking(provider, {
-      role: providerType,
-      service,
-      startDate,
-      startTime,
-      endDate: multiDay ? endDate : undefined,
-      durationMinutes: durations.length ? duration : undefined,
-      pets: Math.max(1, selectedPetIds.length),
-    });
-  }, [provider, providerType, service, startDate, startTime, endDate, multiDay, duration, durations.length, selectedPetIds.length]);
+  // 667 — jours, supplément par animal et total comptés par le SERVEUR, comme la réservation elle-même ; redemandés dès que
+  // le service, les dates, le lieu ou le nombre d'animaux change.
+  const petCount = Math.max(1, selectedPetIds.length);
+  const win = bookingWindow({ role: providerType, service, startDate, startTime, endDate: multiDay ? endDate : undefined, durationMinutes: durations.length ? duration : undefined, pets: 1 });
+  const askKey = provider && win ? [service, win.start.toISOString(), win.end.toISOString(), durations.length ? duration : "", venue, svcLocation, petCount].join("|") : "";
+  const [answer, setAnswer] = useState<{ key: string; est: Direct667 | null } | null>(null);
+  useEffect(() => {
+    if (!askKey) { setAnswer(null); return; }
+    const [serviceType, start, end, minutes] = askKey.split("|");
+    let alive = true;
+    const h = window.setTimeout(() => {
+      void estimateDirect667({ providerRole: providerType, providerId, petCount, serviceType, startDate: start, endDate: end, durationMinutes: Number(minutes) || undefined, houseSittingVenue: serviceType === "house_sitting" ? venue : undefined, serviceLocation: locationToSend(service, svcLocation) || undefined })
+        .then((est) => { if (alive) setAnswer({ key: askKey, est }); });
+    }, 250);
+    return () => { alive = false; window.clearTimeout(h); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [askKey, providerId]);
+  const est = answer && answer.key === askKey ? answer.est : null;
+  const counting = !!askKey && answer?.key !== askKey;
   // 05/12 (audit #12) — le propriétaire voit le prix frais compris (20 %, 15 % pour un « Top »), comme sur le profil
   // et la carte. Affichage seulement : rien de ce montant n'est envoyé au serveur, qui calcule le vrai prix.
   const top0512 = !!provider && ((provider as { isTopSitter?: boolean }).isTopSitter === true || (provider as { isTopWalker?: boolean }).isTopWalker === true);
   const paid0512 = (v: number) => ownerPays0512(v, top0512);
+  const price = est ? est.total : null;
   const hasAnyRate = !!provider && (providerType === "walker"
     ? (provider.walkRates || []).some((r) => r.enabled !== false && (r.basePrice || 0) > 0) || (provider.hourlyRate || 0) > 0
-    : [provider.hourlyRate, provider.dailyRate, provider.weeklyRate, provider.monthlyRate].some((x) => (x || 0) > 0));
+    : [provider.hourlyRate, provider.dailyRate, provider.weeklyRate, provider.monthlyRate, provider.visitRate].some((x) => (x || 0) > 0));
 
   function togglePet(id: string) {
     setSelectedPetIds((curr) => (curr.includes(id) ? curr.filter((x) => x !== id) : [...curr, id]));
@@ -217,12 +231,11 @@ export default function BookPage() {
     if (!provider) return;
     const v = validate();
     if (v) { setError(v); return; }
-    const win = bookingWindow({ role: providerType, service, startDate, startTime, endDate: multiDay ? endDate : undefined, durationMinutes: durations.length ? duration : undefined, pets: selectedPetIds.length });
     if (!win) { setError(t("book_err_dates")); return; }
     setCreating(true);
     setError(null);
     try {
-      await createBooking({
+      await whileBusy667(() => createBooking({
         providerType,
         providerId: provider.id,
         petIds: selectedPetIds,
@@ -236,13 +249,17 @@ export default function BookPage() {
         houseSittingVenue: service === "house_sitting" ? venue : undefined,
         serviceLocation: locationToSend(service, svcLocation),
         meetingPoint: svcLocation === "meeting_point" ? meetingPoint.trim() : undefined,
-      });
+        extraPet667: !!est?.extra, // la ligne est à l'écran : sans elle, le serveur ne facture pas le supplément
+      }));
       router.push("/bookings?vue=demandes"); // 664 — la demande envoyée est dans « Demandes »
     } catch (e) {
       const msg = e instanceof Error ? e.message : "";
       const code = e instanceof ApiError ? String((e.details as { code?: string } | undefined)?.code || "") : "";
       if (code === "MIN_DURATION_DAY_CARE") setError(t("book_err_min5h"));
       else if (code === "INVALID_WALK_DURATION") setError(t("book_err_walk_duration"));
+      // 667 — double appui (déjà en cours) ; devises différentes : phrase du serveur, déjà dans la langue du propriétaire.
+      else if (code === "ACTION_BUSY") setError(pay667(lang, "busy"));
+      else if (code === "CURRENCY_MISMATCH" && msg) setError(msg);
       else if (/at least one (walk )?rate/i.test(msg)) setError(t("book_err_no_rate"));
       else if (e instanceof ApiError && e.status === 401) router.replace("/login");
       else setError(t("book_err_generic"));
@@ -278,7 +295,7 @@ export default function BookPage() {
     icon: <span className="grid h-8 w-8 place-items-center rounded-full" style={{ background: c.pale }}><AppIcon name={SERVICE_ICON[s]} size={17} color={c.dark} /></span>,
   }));
   const durLabel = (m: number) => (m === 30 ? t("unit_30") : m === 60 ? t("unit_60") : m === 120 ? t("unit_120") : `${m} min`);
-  const nights = multiDay && startDate && endDate ? daysBetween(startDate, endDate) : 0;
+  const days = multiDay && est ? est.days : null;
   const inputCls = "w-full min-h-[46px] rounded-[14px] border border-[#FFD1B5] bg-white px-3.5 text-sm font-semibold text-[#210702] outline-none transition focus:border-current focus:ring-2";
   const minDate = todayIso();
   const firstName = (provider.name || "").split(" ")[0] || provider.name;
@@ -423,7 +440,7 @@ export default function BookPage() {
             {multiDay ? (
               <Field label={`${t("book_end_date")} *`}>
                 <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} min={startDate ? addDaysIso(startDate, 1) : minDate} className={inputCls} />
-                {nights > 0 && <p className="mt-1 text-[11px] font-semibold" style={{ color: c.dark }}>{t("book_nights").replace("{n}", String(nights))}</p>}
+                {days != null && <p className="mt-1 text-[13px] font-semibold" style={{ color: c.dark }} data-book-jours-667={days}>{qtyLabel620(lang, days, est!.unit)}</p>}
               </Field>
             ) : (
               <Field label={t("book_time")}>
@@ -433,21 +450,24 @@ export default function BookPage() {
           </div>
 
           <Field label={providerType === "walker" ? t("book_message_walker") : t("book_message_sitter")}>
-            <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} placeholder={t("book_message_ph")} className="w-full resize-none rounded-[14px] border border-[#FFD1B5] bg-white px-3.5 py-3 text-sm text-[#210702] outline-none placeholder:text-[#FD7B31] focus:ring-2" />
+            <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} placeholder={t("book_message_ph")} className="w-full resize-none rounded-[18px] border border-[#FFD1B5] bg-white px-3.5 py-3 text-[16px] text-[#210702] outline-none placeholder:text-[#FD7B31]" />
           </Field>
 
           {/* Prix estimé. */}
           <div className="rounded-[20px] p-4" style={{ background: c.pale }}>
+            {est?.extra && <PriceRows667 lang={lang} currency={est.currency} extra={est.extra} rows={priceRows667({ base: est.base, fee: est.fee, sum: est.total, extra: est.extra, isOwner: true })} className="mb-3 border-b pb-3 text-[#210702]" />}
             <div className="flex items-baseline justify-between gap-3">
               <span className="text-sm font-bold" style={{ color: c.dark }}>{t("book_estimate_label")}</span>
-              <span className="font-display text-2xl font-extrabold" style={{ color: c.dark }}>{estimate != null ? formatMoney(paid0512(estimate), currency, lang) : "—"}</span>
+              <span className="font-display text-2xl font-extrabold" style={{ color: c.dark }} data-book-prix-667="">{price != null ? formatMoney(price, est?.currency || currency, lang) : "—"}</span>
             </div>
             <p className="mt-1 text-xs leading-snug" style={{ color: c.dark }}>
-              {!hasAnyRate
+              {!hasAnyRate && !est && !counting
                 ? t("book_estimate_none").replace(/\{name\}/g, firstName)
-                : estimate == null
-                  ? t("book_estimate_missing")
-                  : `${c3110(lang, "prof_fees")}. ${t("book_estimate_note").replace(/\{name\}/g, firstName)}`}
+                : counting
+                  ? u667(lang, "dates_recalc")
+                  : price == null && !askKey
+                    ? t("book_estimate_missing")
+                    : `${price != null ? `${c3110(lang, "prof_fees")}. ` : ""}${t("book_estimate_note").replace(/\{name\}/g, firstName)}`}
             </p>
           </div>
 
@@ -464,7 +484,7 @@ export default function BookPage() {
             earns
             loading={creating}
             label={creating ? t("book_sending") : t("book_submit").replace("{name}", firstName)}
-            price={estimate != null && !creating ? formatMoney(paid0512(estimate), currency, lang) : undefined}
+            price={price != null && !creating ? formatMoney(price, est?.currency || currency, lang) : undefined}
           />
         </form>
       )}

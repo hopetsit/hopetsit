@@ -3,6 +3,7 @@ import Link from "@/components/SiteLink";
 import { notFound } from "next/navigation";
 // 1011 (ZOE) — libellés visibles en 9 langues (la page reste un composant serveur).
 import Tx1011 from "@/components/Tx1011";
+import { alertPinHtml613 } from "@/lib/alerts613";
 
 // v552 — PAGE DE PARTAGE D'UN SIGNALEMENT / D'UN SOS ANIMAL.
 //
@@ -136,7 +137,6 @@ export default async function AlertPage({
   const report = await getReport(id);
   if (!report) notFound();
 
-  const emoji = TYPE_EMOJI[report.type] ?? "🔔";
   const label = TYPE_LABEL[report.type] ?? "Signalement";
   // 1011 — clé du même libellé dans la table en 9 langues (le français ne change pas).
   const labelKey = TYPE_LABEL[report.type] ? `alert_t_${report.type}` : "alert_t_default";
@@ -151,8 +151,8 @@ export default async function AlertPage({
       : null;
 
   return (
-    <main className="mx-auto max-w-2xl px-4 py-10">
-      <div className="overflow-hidden rounded-3xl border border-line bg-white shadow-sm">
+    <div className="mx-auto max-w-2xl px-4 py-6 md:py-10">
+      <div className="overflow-hidden rounded-[28px] bg-white">
         {report.photoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -161,12 +161,7 @@ export default async function AlertPage({
             className="h-64 w-full object-cover"
           />
         ) : (
-          <div
-            className="flex h-40 w-full items-center justify-center text-6xl"
-            style={{ background: report.isSos ? "#FFEDE1" : "#FFEBDE" }}
-          >
-            {emoji}
-          </div>
+          <div className="flex h-40 w-full items-center justify-center" style={{ background: "#FFE5D6" }} aria-hidden="true" dangerouslySetInnerHTML={{ __html: alertPinHtml613(report.type, { size: 76, emojiOk: false }) }} />
         )}
 
         <div className="p-6">
@@ -178,7 +173,6 @@ export default async function AlertPage({
                 : { background: "#FFEBDE", color: "#CF3A0B" }
             }
           >
-            <span>{emoji}</span>
             <span><Tx1011 k={report.isSos ? "alert_sos" : labelKey} /></span>
           </div>
 
@@ -200,7 +194,7 @@ export default async function AlertPage({
           <div className="mt-7 flex flex-col gap-3 sm:flex-row">
             <Link
               href={mapLink}
-              className="flex-1 rounded-2xl bg-owner px-5 py-3 text-center font-semibold text-white"
+              className="k667-btn flex-1"
             >
               <Tx1011 k="alert_see_map" />
             </Link>
@@ -209,7 +203,7 @@ export default async function AlertPage({
                 href={directions}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex-1 rounded-2xl border border-line-strong px-5 py-3 text-center font-semibold text-ink"
+                className="k667-btn k667-btn--soft flex-1"
               >
                 <Tx1011 k="common_directions" />
               </a>
@@ -224,6 +218,6 @@ export default async function AlertPage({
           </p>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

@@ -7,6 +7,7 @@ import { SubscriptionsExplainer } from "@/components/SubscriptionsExplainer";
 import { PromoCodeBox } from "@/components/PromoCodeBox";
 import { PawPointsTeaser } from "@/components/PawPointsTeaser";
 import { useShopPriceLines } from "@/lib/useShopPrices";
+import { AppIcon } from "@/components/AppIcon";
 
 /**
  * v556 — « Tarifs » en version premium (Daniel). En-tête commun, deux cartes
@@ -25,7 +26,7 @@ export default function PricingPage() {
       price: t("pricing_owner_price"),
       lines: [t("pricing_owner_l1"), t("pricing_owner_l2"), t("pricing_owner_l3")],
       color: "owner",
-      emoji: "🐾",
+      emoji: "paw" as const,
       href: "/signup",
     },
     {
@@ -33,14 +34,14 @@ export default function PricingPage() {
       price: t("pricing_provider_price"),
       lines: [t("pricing_provider_l1"), t("pricing_provider_l2"), t("pricing_provider_l3")],
       color: "sitter",
-      emoji: "🏠",
+      emoji: "home" as const,
       href: "/signup",
     },
   ] as const;
 
   return (
     <>
-      <PageHero title={t("pricing_title")} subtitle={t("pricing_sub")} badge={<>💳 {t("nav_pricing")}</>} />
+      <PageHero title={t("pricing_title")} subtitle={t("pricing_sub")} badge={<>{t("nav_pricing")}</>} />
 
       <section className="bg-white py-20">
         <div className="mx-auto max-w-5xl px-4">
@@ -52,7 +53,7 @@ export default function PricingPage() {
               >
                                 <div className="relative">
                   <div className="flex items-center gap-3">
-                    <span className={`grid h-12 w-12 place-items-center rounded-full bg-white text-2xl`}>{tier.emoji}</span>
+                    <span className="k667-tile" style={{ background: "#FFFAF1" }}><AppIcon name={tier.emoji} size={22} color="currentColor" /></span>
                     <h2 className="text-sm font-semibold uppercase tracking-wider text-[#6A3825]">{tier.title}</h2>
                   </div>
                   <div className="mt-6 font-display text-4xl font-bold tracking-[-0.02em] text-[#210702] md:text-5xl">

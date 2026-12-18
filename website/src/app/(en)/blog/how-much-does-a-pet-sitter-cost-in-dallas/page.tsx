@@ -129,7 +129,7 @@ export default function ArticlePetSitterCostDallas() {
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">
         Dog and pet sitting rates in Dallas: per walk, per day, per night
       </h2>
-      <div className="mt-5 overflow-x-auto rounded-2xl border border-line bg-white shadow-card">
+      <div className="mt-5 overflow-x-auto rounded-3xl bg-white shadow-card">
         <table className="w-full text-left text-sm">
           <thead>
             <tr className="border-b border-line text-ink">
@@ -214,7 +214,7 @@ export default function ArticlePetSitterCostDallas() {
       <h3 className="mt-8 font-display text-xl font-extrabold text-ink">
         Dog boarding costs vs in-home sitting in DFW: what each price covers
       </h3>
-      <div className="mt-5 overflow-x-auto rounded-2xl border border-line bg-white shadow-card">
+      <div className="mt-5 overflow-x-auto rounded-3xl bg-white shadow-card">
         <table className="w-full text-left text-sm">
           <thead>
             <tr className="border-b border-line text-ink">
@@ -381,7 +381,7 @@ export default function ArticlePetSitterCostDallas() {
         {FAQ.map((f) => (
           <div
             key={f.q}
-            className="rounded-2xl border border-line bg-white p-5 shadow-card"
+            className="rounded-3xl bg-white p-5 shadow-card"
           >
             <h3 className="font-bold text-ink">{f.q}</h3>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">{f.a}</p>

@@ -23,8 +23,12 @@ import { SignatureButton } from "@/components/SignatureButton";
 // 620 (LEO, 24/10 — §B.2) : demande « dates à prévoir » → tarif unitaire +
 // bandeau « Pose tes dates pour valider » (éditeur de dates), Choisir désactivé ;
 // après les dates : totaux réels. + « Ouvrir dans l'app » (le site ramène dans l'app).
-import { PostDatesEditor620 } from "@/components/PostDatesEditor620";
-import { d620, unitShort620 } from "@/lib/i18n/dates620";
+import { PostDatesEditor620, DatesNotes667, PriceMoves667, datesNotes667 } from "@/components/PostDatesEditor620";
+import { petsOf0612 } from "@/lib/pet0612";
+import { pt0612 } from "@/lib/i18n/pet0612";
+import { postDays667, totalBefore667, type PriceMove667 } from "@/lib/datesPreview667";
+import { u667 } from "@/lib/i18n/us667";
+import { billedLabel667, d620, unitShort620 } from "@/lib/i18n/dates620";
 // 26/10 (LEO — décision de Daniel, proposition B de SAM) : « écrire d'abord, choisir ensuite,
 // payer après » — cartes côte à côte, « Écrire à <prénom> » en bouton principal.
 import { c2610 } from "@/lib/i18n/cand2610";
@@ -39,7 +43,7 @@ import { trackSiteEvent } from "@/components/SiteAnalytics";
 // serveur en phrase locale ; A6 : pays déduit de la devise transmis à /pay.
 import { EmailVerifyBox0412 } from "@/components/EmailVerifyBox0412";
 import { p0412 } from "@/lib/i18n/pay0412";
-import { isEmailNotVerified0412, isNetworkError0412, payIntentErrorText0412, payPageHref0412 } from "@/lib/pay0412";
+import { isEmailNotVerified0412, isNetworkError0412, payIntentErrorText0412, payPageHref0412, payDoneHref667, payWaitHref667 } from "@/lib/pay0412";
 import {
   ApiError,
   type ApplicationItem,
@@ -55,6 +59,9 @@ import {
 } from "@/lib/api";
 // 663 — limite de candidature donnée par le serveur (250 km par défaut) et refus « trop loin » expliqué.
 import { applyMaxKm663, tooFarOwner663 } from "@/lib/i18n/site663";
+import { daySpan667, money667, pickCurrency667, quote667, units667 } from "@/lib/fmt667";
+import { payIntentOf667, payRefusal667, whileBusy667, type DatesResult667 } from "@/lib/payState667";
+import { pay667 } from "@/lib/i18n/pay667";
 
 const ROLE = {
   sitter: { dark: "#1B50CC", pale: "#DDE8FF" },
@@ -77,21 +84,9 @@ function point(o?: { lat?: number | null; lng?: number | null } | null): { lat: 
   return { lat: o.lat, lng: o.lng };
 }
 
-function money(v: number, currency: string, lang: string): string {
-  try {
-    return new Intl.NumberFormat(lang, { style: "currency", currency, maximumFractionDigits: 2 }).format(v);
-  } catch {
-    return `${v.toFixed(2)} ${currency}`;
-  }
-}
-
-function moneyCompact(v: number, currency: string, lang: string): string {
-  try {
-    return new Intl.NumberFormat(lang, { style: "currency", currency, maximumFractionDigits: Number.isInteger(v) ? 0 : 2 }).format(v);
-  } catch {
-    return `${v} ${currency}`;
-  }
-}
+// 667 — une seule écriture des montants (lib/fmt667).
+const money = (v: number, currency: string, lang: string) => money667(v, currency, lang, { cents: true });
+const moneyCompact = (v: number, currency: string, lang: string) => money667(v, currency, lang, { kind: "rate" });
 
 function fill(s: string, vars: Record<string, string | number>): string {
   return Object.entries(vars).reduce((acc, [k, v]) => acc.split(`{${k}}`).join(String(v)), s);
@@ -147,6 +142,9 @@ export function PostCandidates1610({
   // les dates, et dès qu'elles sont posées l'encart « Choisir <prénom> et payer · prix » apparaît
   // pour lui (choisir → dates → payer, un seul fil). Hooks AVANT tout retour anticipé.
   const [pickId, setPickId] = useState<string | null>(null);
+  // 667 — après « Changer mes dates » : ancien et nouveau prix de chaque candidat.
+  const [datesNote, setDatesNote] = useState<string[]>([]);
+  const [priceMoves, setPriceMoves] = useState<PriceMove667[]>([]);
   // 04/12 (A1) — candidature dont le paiement attend le code e-mail (encart sous la carte).
   const [verifyId, setVerifyId] = useState<string | null>(null);
   useEffect(() => setCur(post), [post]);
@@ -191,6 +189,7 @@ export function PostCandidates1610({
 
   const postPoint = point(cur.location);
   const pending = visible.filter((a) => a.status === "pending").length;
+  const petsNum667 = petsOf0612(cur as never).count;
   // 620 — « dates à prévoir » : tarif unitaire seul, Choisir bloqué jusqu'aux dates.
   const tbd = dateModeOf620(cur) === "tbd";
   // 2910 (BOB, ordre de Daniel « lancer la machine ») — garanties RÉELLES affichées au moment de choisir :
@@ -207,17 +206,17 @@ export function PostCandidates1610({
   const guarantees = (
     <ul className="mt-2 space-y-1" data-guarantees-2910="">
       {freeCancel && (
-        <li className="flex items-start gap-1.5 text-[12px] font-bold leading-snug" style={{ color: "#077A38" }}>
+        <li className="flex items-start gap-1.5 text-[14px] font-bold leading-snug" style={{ color: "#077A38" }}>
           <AppIcon name="shield-check" size={14} color="#077A38" />
           <span>{c2610(lang, "g_cancel")}</span>
         </li>
       )}
-      <li className="flex items-start gap-1.5 text-[12px] font-bold leading-snug" style={{ color: "#077A38" }}>
+      <li className="flex items-start gap-1.5 text-[14px] font-bold leading-snug" style={{ color: "#077A38" }}>
         <AppIcon name="lock" size={14} color="#077A38" />
         <span>{c2610(lang, "g_escrow")}</span>
       </li>
       {holidays && (
-        <li className="text-[12px] font-semibold leading-snug" style={{ color: "#A82E06" }}>{c2610(lang, "g_holiday")}</li>
+        <li className="text-[14px] font-semibold leading-snug" style={{ color: "#A82E06" }}>{c2610(lang, "g_holiday")}</li>
       )}
     </ul>
   );
@@ -229,9 +228,13 @@ export function PostCandidates1610({
   };
 
   /** Dates posées : le serveur a recalculé les candidatures → on les relit. */
-  async function onDatesSaved(updated: RequestPost) {
+  async function onDatesSaved(updated: RequestPost, preview: PriceMove667[] = [], result?: DatesResult667) {
+    setDatesNote(datesNotes667(lang, result, (id) => (applicationProvider(items.find((a) => applicationId(a) === id) || ({} as ApplicationItem)).who?.name || "").split(" ")[0], pickCurrency667(items.find((a) => applicationId(a) === result?.chosen?.applicationId)?.pricing?.currency, updated.budgetCurrency, updated.currency)));
+    const before = new Map(items.map((a) => [applicationId(a), totalBefore667(a)]));
     setCur(updated);
     setEditingDates(false);
+    setPriceMoves(tbd ? [] : preview);
+    if (result?.petsOnly) return;
     try {
       const all = await getMyApplications();
       const mine = all.filter((x) => String(x.postId || "") === String(updated.id || updated._id || cur.id || cur._id || ""));
@@ -239,6 +242,7 @@ export function PostCandidates1610({
         const next = items.map((x) => mine.find((m) => applicationId(m) === applicationId(x)) || x);
         setItems(next);
         onChanged?.(next);
+        if (!tbd) setPriceMoves(next.filter((a) => a.status === "pending").map((a) => ({ id: applicationId(a), before: before.get(applicationId(a)) ?? null, after: totalBefore667(a), currency: pickCurrency667(a.pricing?.currency, updated.budgetCurrency, updated.currency), exact: true })));
       }
     } catch { /* la page se rechargera avec les totaux */ }
   }
@@ -255,7 +259,7 @@ export function PostCandidates1610({
     setBusyId(id);
     setErrors((e) => ({ ...e, [id]: "" }));
     try {
-      const res = await respondToApplication(id, action);
+      const res = await whileBusy667(() => respondToApplication(id, action));
       const next = items.map((x) => {
         const xid = applicationId(x);
         if (xid === id) return { ...x, ...res.application, booking: res.booking || x.booking || null };
@@ -280,7 +284,7 @@ export function PostCandidates1610({
       if (code === "CURRENCY_MISMATCH") {
         msg = fill(t("c1610_currency"), {
           a: String(d.providerCurrency || "?"),
-          b: String(d.ownerCurrency || a.pricing?.currency || "EUR"),
+          b: pickCurrency667(d.ownerCurrency, a.pricing?.currency),
         });
       } else if (code === "DATES_REQUIRED") {
         // 620 — le serveur refuse d'accepter tant que la demande est « à prévoir ».
@@ -289,13 +293,15 @@ export function PostCandidates1610({
       } else if (code === "TOO_FAR") {
         // 663 — la limite vient du serveur (`limitKm`, 250 km par défaut depuis le 12/12 : « 250 km partout ») et la
         // distance réelle est dite quand il la donne.
-        msg = tooFarOwner663(lang, d, fill(t("c1610_too_far"), { km: String(applyMaxKm663(d.limitKm)) }));
+        msg = units667(tooFarOwner663(lang, d, fill(t("c1610_too_far"), { km: String(applyMaxKm663(d.limitKm)) })), lang);
       } else if (code === "PRICE_TO_CONFIRM") {
         // 3110 (FLO) — message du serveur, déjà dans la langue du propriétaire.
         msg = e instanceof Error && e.message && !/^Request failed/i.test(e.message) ? e.message : p0412(lang, "err_price_confirm");
       } else if (code === "RATE_PENDING") {
         // Message du serveur, déjà dans la langue du propriétaire (« tarif à venir »).
         msg = e instanceof Error && e.message && !/^Request failed/i.test(e.message) ? e.message : p0412(lang, "err_rate_pending");
+      } else if (code === "ACTION_BUSY") {
+        msg = pay667(lang, "busy");
       } else if (code === "ALREADY_PAID") {
         msg = p0412(lang, "err_already_paid");
       } else if (e instanceof ApiError && e.status === 409) {
@@ -348,7 +354,7 @@ export function PostCandidates1610({
     try {
       const intent = await createBookingPaymentIntent(bk.id);
       if (!intent.clientSecret || !intent.paymentIntentId) throw new Error(t("c1610_pay_fail"));
-      const currency = (intent.currency || a.pricing?.currency || "EUR").toUpperCase();
+      const currency = pickCurrency667(intent.currency, a.pricing?.currency);
       // ⚠️ `intent.amount` est en CENTIMES (mesuré le 16/10 : 2400 pour 24 €) → on affiche le
       // prix total de la candidature (en euros), jamais le montant brut de l'intention.
       const amount = a.pricing?.totalPrice ?? 0;
@@ -364,6 +370,10 @@ export function PostCandidates1610({
         setVerifyId(id);
         return;
       }
+      // 667 — carte déjà débitée : on confirme ce paiement ; banque en cours : la page d'attente relit l'état.
+      const refusal = payRefusal667(e);
+      if (refusal === "already") { router.push(payDoneHref667(bk.id, payIntentOf667(e))); return; }
+      if (refusal === "processing" || refusal === "unknown") { router.push(payWaitHref667(bk.id)); return; }
       trackSiteEvent("cta_click", { label: "cand_payer_echec" });
       setErrors((er) => ({ ...er, [id]: e instanceof ApiError ? payIntentErrorText0412(lang, e, "page") : e instanceof Error && e.message ? e.message : t("c1610_pay_fail") }));
     }
@@ -377,7 +387,7 @@ export function PostCandidates1610({
     const total = a.pricing?.totalPrice ?? null;
     const rate = a.pricing?.appliedRate ?? null;
     if (total == null || !(total > 0) || (rate != null && rate > 0 && total + 0.001 < rate)) return null;
-    const currency = (a.pricing?.currency || cur.budgetCurrency || cur.currency || "EUR").toUpperCase();
+    const currency = pickCurrency667(a.pricing?.currency, cur.budgetCurrency, cur.currency);
     const { who } = applicationProvider(a);
     const name = who?.name || t("c1610_provider");
     return { app: a, id: applicationId(a), firstName: name.split(" ")[0] || name, price: money(total, currency, lang) };
@@ -391,7 +401,7 @@ export function PostCandidates1610({
     <section
       ref={sectionRef}
       className="mt-3 scroll-mt-24 rounded-2xl p-3 sm:p-4"
-      style={{ background: "#FFF4EA", boxShadow: "inset 0 0 0 1px #FFDBC5", colorScheme: "light" }}
+      style={{ background: "#FFF4EA", boxShadow: "0 8px 24px -16px rgba(124,34,4,.28)", colorScheme: "light" }}
       aria-label={c2610(lang, "title")}
       data-candidates-1610={pending}
       data-candidates-2610=""
@@ -403,7 +413,7 @@ export function PostCandidates1610({
           {visible.length}
         </span>
       </h3>
-      <p className="mt-1 text-[13px] leading-snug" style={{ color: "#6A3825" }}>{c2610(lang, "sub")}</p>
+      <p className="mt-1 text-[15px] leading-snug" style={{ color: "#6A3825" }}>{c2610(lang, "sub")}</p>
       {!tbd && !fast && pending > 0 && guarantees}
 
       {/* 2710 (SAM, ordre de Daniel « que les propriétaires valident et paient ») — arrivée par le bouton
@@ -412,7 +422,7 @@ export function PostCandidates1610({
       {fast && (
         <div className="mt-3 rounded-xl bg-white p-3" style={{ boxShadow: "inset 0 0 0 2px #CF3A0B" }} data-fast-2710="">
           <p className="text-[16px] font-extrabold leading-snug" style={{ color: "#210702" }}>{c2610(lang, "fast_title", { name: fast.firstName })}</p>
-          <p className="mt-1 text-[13px] leading-snug" style={{ color: "#6A3825" }}>{c2610(lang, "fast_sub", { name: fast.firstName })}</p>
+          <p className="mt-1 text-[15px] leading-snug" style={{ color: "#6A3825" }}>{c2610(lang, "fast_sub", { name: fast.firstName })}</p>
           <div className="mt-2">
             <SignatureButton
               tone="owner"
@@ -426,7 +436,7 @@ export function PostCandidates1610({
             />
           </div>
           {guarantees}
-          <p className="mt-1.5 text-center text-[11px] font-semibold" style={{ color: "#8B553F" }}>{t("bookings_pay_secure")}</p>
+          <p className="mt-1.5 text-center text-[13px] font-semibold" style={{ color: "#8B553F" }}>{t("bookings_pay_secure")}</p>
           {errors[fast.id] && (
             <p className="mt-2 rounded-xl px-3 py-2 text-[12px] font-bold" style={{ background: "#FFEBDE", color: "#A82E06" }} role="alert">{errors[fast.id]}</p>
           )}
@@ -447,8 +457,25 @@ export function PostCandidates1610({
             </div>
           )}
           {editingDates && (
-            <PostDatesEditor620 post={cur} lang={lang} onSaved={(u) => void onDatesSaved(u)} onCancel={() => setEditingDates(false)} startLabel={t("posts_start_label")} endLabel={t("posts_end_label")} />
+            <PostDatesEditor620 post={cur} lang={lang} onSaved={(u) => void onDatesSaved(u)} onCancel={() => setEditingDates(false)} startLabel={t("posts_start_label")} endLabel={t("posts_end_label")} applications={visible} />
           )}
+        </div>
+      )}
+
+      {/* 667 — dates déjà posées, demande non payée : les changer ici, ancien et nouveau prix. */}
+      {!tbd && !!cur.startDate && !visible.some((a) => !!linkedBooking(a)?.paid) && (pending > 0 || visible.some((a) => a.status === "accepted")) && (
+        <div className="mt-3" data-changer-dates-667={editingDates ? "ouvert" : "ferme"}>
+          {!editingDates ? (
+            <button type="button" className="k667-row" data-cta-changer-dates-667="" onClick={() => { setPriceMoves([]); setDatesNote([]); setEditingDates(true); trackSiteEvent("cta_click", { label: "cand_changer_dates" }); }}>
+              <span className="k667-tile" aria-hidden="true"><AppIcon name="calendar" size={20} color="currentColor" /></span>
+              <span className="min-w-0 flex-1 text-left"><b className="block text-[16px] leading-snug">{u667(lang, "dates_change")}</b><span className="block text-[14px] leading-snug text-ink-muted">{[daySpan667(cur.startDate, cur.endDate, lang, { startDay: postDays667(cur).start, endDay: postDays667(cur).end }), billedLabel667(lang, cur), petsNum667 > 1 && pt0612(lang, "m_n_animals", { n: petsNum667 }).replace(/ /g, "\u00A0")].filter(Boolean).join(" · ")}</span></span>
+              <span className="k667-chevron" aria-hidden="true" />
+            </button>
+          ) : (
+            <PostDatesEditor620 post={cur} lang={lang} onSaved={(u, m, r) => void onDatesSaved(u, m, r)} onCancel={() => setEditingDates(false)} startLabel={t("posts_start_label")} endLabel={t("posts_end_label")} applications={visible} />
+          )}
+          {!editingDates && <DatesNotes667 notes={datesNote} />}
+          {!editingDates && priceMoves.length > 0 && <PriceMoves667 moves={priceMoves} apps={items} lang={lang} title={u667(lang, "dates_saved")} />}
         </div>
       )}
 
@@ -466,7 +493,7 @@ export function PostCandidates1610({
           // 06/12 (serveur 655) — la distance du serveur (point affiché, flouté) prime sur notre calcul.
           const km = typeof who?.distanceKm655 === "number" && who.distanceKm655 > 0 ? Math.max(1, Math.round(who.distanceKm655)) : postPoint && pp ? Math.max(1, Math.round(haversineKm(postPoint, pp))) : null;
           const total = a.pricing?.totalPrice ?? null;
-          const currency = (a.pricing?.currency || cur.budgetCurrency || cur.currency || "EUR").toUpperCase();
+          const currency = pickCurrency667(a.pricing?.currency, cur.budgetCurrency, cur.currency);
           // 620 — indicatif (dates à prévoir) : « 12 €/visite » au lieu d'un total.
           const indicative = a.pricing?.indicative === true || (tbd && !(total != null && total > 0));
           // 620b — « tarif à venir » : aucun montant, Choisir bloqué avec l'explication.
@@ -495,7 +522,7 @@ export function PostCandidates1610({
           const meta = [
             rating > 0 ? `★ ${rating.toFixed(1)}${reviews > 0 ? ` (${reviews})` : ""}` : c2610(lang, "no_reviews"),
             city,
-            km != null ? fill(t("c1610_km_about"), { km }) : "",
+            km != null ? units667(fill(t("c1610_km_about"), { km }), lang) : "",
           ].filter(Boolean).join(" · ");
 
           return (
@@ -517,12 +544,11 @@ export function PostCandidates1610({
                     <img
                       src={who.avatar}
                       alt=""
-                      className="h-14 w-14 shrink-0 rounded-full object-cover"
-                      style={{ boxShadow: `0 0 0 2.5px ${tone.dark}` }}
+                      className="h-[68px] w-[68px] shrink-0 rounded-[20px] object-cover"
                       onError={() => setBrokenAvatars((m) => ({ ...m, [id]: true }))}
                     />
                   ) : (
-                    <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full text-lg font-bold text-white" style={{ background: tone.dark }}>
+                    <span className="grid h-[68px] w-[68px] shrink-0 place-items-center rounded-[20px] font-display text-[24px] font-bold" style={{ background: tone.pale, color: tone.dark }}>
                       {firstName.slice(0, 1).toUpperCase()}
                     </span>
                   );
@@ -544,18 +570,18 @@ export function PostCandidates1610({
                     ) : nameEl;
                   })()}
                   <div className="mt-0.5 flex flex-wrap items-center gap-1">
-                    <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: tone.pale, color: tone.dark }}>
+                    <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[13px] font-bold" style={{ background: tone.pale, color: tone.dark }}>
                       <AppIcon name={role === "walker" ? "walker" : "home"} size={11} color={tone.dark} />
                       {t(role === "walker" ? "role_walker" : "role_sitter")}
                     </span>
                     {who?.identityVerified && (
-                      <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: "#CFF5DF", color: "#077A38" }}>
+                      <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[13px] font-bold" style={{ background: "#CFF5DF", color: "#077A38" }}>
                         <AppIcon name="shield-check" size={11} color="#077A38" />
                         {t("trust_id_title")}
                       </span>
                     )}
                     {isFocus && a.status === "pending" && (
-                      <span className="rounded-full px-2 py-0.5 text-[11px] font-bold text-white" style={{ background: "#E53715" }}>{t("c1610_new")}</span>
+                      <span className="rounded-full px-2 py-0.5 text-[13px] font-bold text-white" style={{ background: "#E53715" }}>{t("c1610_new")}</span>
                     )}
                   </div>
                   <p className="mt-1 text-[12px] leading-snug" style={{ color: "#6A3825" }}>{meta}</p>
@@ -566,20 +592,20 @@ export function PostCandidates1610({
               {(priceLabel || rateLabel || stale) && <div className="mt-2 flex items-baseline justify-between gap-2 rounded-xl px-3 py-2" style={{ background: "#FFF4EA" }}>
                 {priceLabel ? (
                   <>
-                    <span className="text-[11px] font-bold uppercase tracking-wide" style={{ color: "#8B553F" }}>{c2610(lang, "total")}</span>
+                    <span className="text-[13px] font-bold uppercase tracking-wide" style={{ color: "#8B553F" }}>{c2610(lang, "total")}</span>
                     <span className="text-right">
                       <span className="block text-[18px] font-extrabold leading-tight" style={{ color: "#A82E06" }} data-total-2610="">{priceLabel}</span>
-                      {unitLine && <span className="block text-[11px] font-bold" style={{ color: "#077A38" }} data-weekly-2610="">{unitLine}</span>}
+                      {unitLine && <span className="block text-[13px] font-bold" style={{ color: "#077A38" }} data-weekly-2610="">{unitLine}</span>}
                     </span>
                   </>
                 ) : rateLabel ? (
                   <>
-                    <span className="text-[11px] font-bold uppercase tracking-wide" style={{ color: "#8B553F" }}>{c2610(lang, "rate")}</span>
+                    <span className="text-[13px] font-bold uppercase tracking-wide" style={{ color: "#8B553F" }}>{c2610(lang, "rate")}</span>
                     <span className="text-[18px] font-extrabold leading-tight" style={{ color: "#A82E06" }} data-rate-620={unitRate ?? ""}>{rateLabel}</span>
                   </>
                 ) : (
                   <>
-                    <span className="text-[11px] font-bold uppercase tracking-wide" style={{ color: "#8B553F" }}>{c2610(lang, "rate")}</span>
+                    <span className="text-[13px] font-bold uppercase tracking-wide" style={{ color: "#8B553F" }}>{c2610(lang, "rate")}</span>
                     <span className="text-[14px] font-extrabold leading-tight" style={{ color: "#A82E06" }} data-stale-620="" data-price-to-confirm-3110={toConfirm ? "" : undefined}>{toConfirm ? toConfirmLabel : c2610(lang, "stale_short")}</span>
                   </>
                 )}
@@ -592,7 +618,7 @@ export function PostCandidates1610({
               )}
 
               {a.description && a.description.trim() && (
-                <p className="mt-2 line-clamp-4 whitespace-pre-wrap text-[13px] leading-snug" style={{ color: "#210702" }}>« {a.description.trim()} »</p>
+                <p className="mt-2 line-clamp-4 whitespace-pre-wrap text-[15px] leading-snug" style={{ color: "#210702" }}>{quote667(a.description.trim(), lang)}</p>
               )}
 
               <div className="mt-auto pt-3">
@@ -655,7 +681,7 @@ export function PostCandidates1610({
                         onClick={() => pay(a)}
                       />
                     </div>
-                    <p className="mt-1.5 text-center text-[11px] font-semibold" style={{ color: "#8B553F" }}>{t("bookings_pay_secure")}</p>
+                    <p className="mt-1.5 text-center text-[13px] font-semibold" style={{ color: "#8B553F" }}>{t("bookings_pay_secure")}</p>
                   </div>
                 )}
 

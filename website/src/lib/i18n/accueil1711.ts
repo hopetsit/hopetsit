@@ -11,7 +11,7 @@ type D = Record<string, string>;
 const A1711: Record<Lang, D> = {
   fr: {
     eyebrow: "Garde · Promenade · Visites à domicile",
-    lead: "Les gardiens et promeneurs près de chez toi te répondent avec leur prix. Sans compte, tout de suite.",
+    lead: "Les gardiens et promeneurs près de chez toi te répondent avec leur prix. Publiée tout de suite.",
     m_pay: "Paiement gardé jusqu'à la fin",
     m_cancel: "Annulation gratuite 72 h avant",
     m_id: "Badge « Identité vérifiée »",
@@ -35,9 +35,9 @@ const A1711: Record<Lang, D> = {
   },
   en: {
     eyebrow: "Sitting · Dog walking · Home visits",
-    lead: "Sitters and walkers near you reply with their price. No account, posted right away.",
+    lead: "Sitters and walkers near you reply with their price. Posted right away.",
     m_pay: "Payment held until the end",
-    m_cancel: "Free cancellation up to 72 h before",
+    m_cancel: "Free cancellation up to 72 hours before",
     m_id: "“Identity verified” badge",
     sitter_cta: "Become a sitter or walker",
     trust_title: "Why you can book with peace of mind",
@@ -59,7 +59,7 @@ const A1711: Record<Lang, D> = {
   },
   es: {
     eyebrow: "Cuidado · Paseos · Visitas a domicilio",
-    lead: "Los cuidadores y paseadores cerca de ti te responden con su precio. Sin cuenta, al momento.",
+    lead: "Los cuidadores y paseadores cerca de ti te responden con su precio. Publicada al momento.",
     m_pay: "Pago retenido hasta el final",
     m_cancel: "Cancelación gratis hasta 72 h antes",
     m_id: "Insignia «Identidad verificada»",
@@ -83,7 +83,7 @@ const A1711: Record<Lang, D> = {
   },
   de: {
     eyebrow: "Betreuung · Gassi-Service · Hausbesuche",
-    lead: "Tiersitter und Gassigeher in deiner Nähe antworten dir mit ihrem Preis. Ohne Konto, sofort.",
+    lead: "Tiersitter und Gassigeher in deiner Nähe antworten dir mit ihrem Preis. Sofort veröffentlicht.",
     m_pay: "Zahlung bis zum Ende verwahrt",
     m_cancel: "Kostenlos stornieren bis 72 Std. vorher",
     m_id: "Abzeichen „Identität geprüft“",
@@ -107,7 +107,7 @@ const A1711: Record<Lang, D> = {
   },
   it: {
     eyebrow: "Custodia · Passeggiate · Visite a domicilio",
-    lead: "I pet sitter e i dog walker vicino a te ti rispondono con il loro prezzo. Senza account, subito.",
+    lead: "I pet sitter e i dog walker vicino a te ti rispondono con il loro prezzo. Pubblicata subito.",
     m_pay: "Pagamento trattenuto fino alla fine",
     m_cancel: "Cancellazione gratuita fino a 72 h prima",
     m_id: "Badge «Identità verificata»",
@@ -131,7 +131,7 @@ const A1711: Record<Lang, D> = {
   },
   pt: {
     eyebrow: "Guarda · Passeios · Visitas ao domicílio",
-    lead: "Os pet sitters e passeadores perto de ti respondem com o respetivo preço. Sem conta, de imediato.",
+    lead: "Os pet sitters e passeadores perto de ti respondem com o respetivo preço. Publicado de imediato.",
     m_pay: "Pagamento retido até ao fim",
     m_cancel: "Cancelamento grátis até 72 h antes",
     m_id: "Selo «Identidade verificada»",
@@ -155,7 +155,7 @@ const A1711: Record<Lang, D> = {
   },
   pl: {
     eyebrow: "Opieka · Spacery · Wizyty domowe",
-    lead: "Opiekunowie i wyprowadzacze w Twojej okolicy odpowiadają z ceną. Bez konta, od razu.",
+    lead: "Opiekunowie i wyprowadzacze w Twojej okolicy odpowiadają z ceną. Publikacja od razu.",
     m_pay: "Płatność wstrzymana do końca",
     m_cancel: "Bezpłatne anulowanie do 72 h przed",
     m_id: "Odznaka „Tożsamość zweryfikowana”",
@@ -179,7 +179,7 @@ const A1711: Record<Lang, D> = {
   },
   ko: {
     eyebrow: "돌봄 · 산책 · 방문 돌봄",
-    lead: "가까운 곳의 펫시터와 산책 도우미가 가격과 함께 답해 드려요. 가입 없이, 바로.",
+    lead: "가까운 곳의 펫시터와 산책 도우미가 가격과 함께 답해 드려요. 바로 게시돼요.",
     m_pay: "돌봄이 끝날 때까지 결제 보관",
     m_cancel: "72시간 전까지 무료 취소",
     m_id: "‘신원 확인’ 배지",
@@ -203,7 +203,7 @@ const A1711: Record<Lang, D> = {
   },
   ja: {
     eyebrow: "お預かり · お散歩 · 訪問ケア",
-    lead: "お近くのペットシッターとお散歩代行が、料金を添えて返信します。登録不要、すぐに掲載。",
+    lead: "お近くのペットシッターとお散歩代行が、料金を添えて返信します。すぐに掲載されます。",
     m_pay: "終了までお支払いをお預かり",
     m_cancel: "72時間前まで無料キャンセル",
     m_id: "「本人確認済み」バッジ",

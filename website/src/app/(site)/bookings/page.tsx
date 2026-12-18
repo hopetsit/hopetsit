@@ -40,7 +40,11 @@ import { h664 } from "@/lib/i18n/hub664";
 import { EmailVerifyBox0412 } from "@/components/EmailVerifyBox0412";
 import { trackSiteEvent } from "@/components/SiteAnalytics";
 import { p0412 } from "@/lib/i18n/pay0412";
-import { isBookingReleased0412, isEmailNotVerified0412, payIntentErrorText0412, payPageHref0412 } from "@/lib/pay0412";
+import { isBookingReleased0412, isEmailNotVerified0412, payIntentErrorText0412, payPageHref0412, payDoneHref667, payWaitHref667 } from "@/lib/pay0412";
+import { pickCurrency667 } from "@/lib/fmt667";
+import { Rex667, rexOf667 } from "@/components/Kit667";
+import { MyMeetsGate667 } from "@/components/MeetGate667";
+import { payIntentOf667, payRefusal667 } from "@/lib/payState667";
 
 const VIEW_PARAM: Record<HubView664, string> = { rdv: "", asks: "demandes", history: "historique" };
 const viewFrom = (v: string | null): HubView664 => (v === "demandes" ? "asks" : v === "historique" ? "history" : "rdv");
@@ -189,7 +193,7 @@ function BookingsInner() {
     try {
       const intent = await createBookingPaymentIntent(booking.id);
       if (!intent.clientSecret || !intent.paymentIntentId) throw new Error(g1011(lang, "pay_unavailable"));
-      const currency = (intent.currency || booking.pricing?.currency || booking.currency || "EUR").toUpperCase();
+      const currency = pickCurrency667(intent.currency, booking.pricing?.currency, booking.currency);
       // 16/10 (LEO) — le montant s'affiche sur /pay pendant la redirection.
       // ⚠️ `intent.amount` est en CENTIMES (mesuré 16/10) → prix de la réservation, en euros.
       const amt = booking.pricing?.totalPrice ?? booking.totalAmount ?? booking.basePrice ?? 0;
@@ -204,6 +208,10 @@ function BookingsInner() {
         try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch { /* sans défilement */ }
         return;
       }
+      // 667 — carte déjà débitée : on confirme ce paiement ; banque en cours : la page d'attente relit l'état.
+      const refusal = payRefusal667(e);
+      if (refusal === "already") { router.push(payDoneHref667(booking.id, payIntentOf667(e))); return; }
+      if (refusal === "processing" || refusal === "unknown") { router.push(payWaitHref667(booking.id)); return; }
       trackSiteEvent("cta_click", { label: "resa_payer_echec" });
       if (isBookingReleased0412(e)) { setPayGone(true); void refresh(); }
       // 04/12 (A3) — phrase locale, jamais le texte anglais du serveur ni « Network error ».
@@ -278,33 +286,34 @@ function BookingsInner() {
 
       {/* La liste reste montée derrière la fiche : pas de rechargement ni de saut au retour. */}
       <div hidden={!!fiche}>
-        <h1 className="font-display text-[28px] font-extrabold leading-tight text-[#210702] md:text-4xl">{h664(lang, "title")}</h1>
+        <h1 className="font-display text-[30px] font-bold leading-tight text-[#210702] md:text-4xl">{h664(lang, "title")}</h1>
 
-        <div role="tablist" aria-label={h664(lang, "title")} className="mt-4 grid grid-cols-3 gap-1 rounded-[18px] p-1" style={{ background: T.light }}>
+        <div role="tablist" aria-label={h664(lang, "title")} className="k667-seg mt-4">
           {tabs.map((x) => {
             const on = view === x.v;
             return (
-              <button key={x.v} type="button" role="tab" aria-selected={on} onClick={() => { if (!on) go({ view: x.v }, true); }}
-                className="relative flex min-h-[48px] min-w-0 items-center justify-center gap-1.5 rounded-[14px] px-1 text-center text-[14px] font-extrabold leading-tight"
-                style={on ? { background: T.main, color: "#fff" } : { color: T.dark }} data-hub-tab-664={x.v}>
+              <button key={x.v} type="button" role="tab" aria-selected={on} onClick={() => { if (!on) go({ view: x.v }, true); }} data-hub-tab-664={x.v}>
                 <span className="min-w-0">{x.label}</span>
-                {x.badge > 0 && <span className="absolute -top-1.5 right-0.5 grid h-5 min-w-5 place-items-center rounded-full px-1 text-[12px] font-extrabold sm:static" style={on ? { background: "#fff", color: T.dark, boxShadow: `0 0 0 1.5px ${T.main}` } : { background: T.main, color: "#fff" }} data-hub-badge-664={x.badge}>{x.badge}</span>}
+                {x.badge > 0 && <span className="k667-count absolute -right-0.5 -top-1.5 sm:static sm:ml-1.5" data-hub-badge-664={x.badge}>{x.badge}</span>}
               </button>
             );
           })}
         </div>
 
+        {/* 667 — rencontres gratuites : avant les gardes payées, bien distinctes (rien si le serveur les a éteintes). */}
+        {view === "rdv" && <MyMeetsGate667 lang={lang} all className="mt-4" />}
+
         {/* « Action requise » : seulement si CE profil doit agir. */}
         {view === "rdv" && actions > 0 && (
-          <button type="button" onClick={openAction} className="mt-4 flex w-full items-center gap-3 rounded-[20px] p-3.5 text-left" style={{ background: "#FFEAC2", boxShadow: "inset 0 0 0 1.5px #FFBC48" }} data-hub-action-664={actions}>
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full" style={{ background: "#6C3800" }}><AppIcon name="bell" size={20} color="#fff" /></span>
+          <button type="button" onClick={openAction} className="k667-row k-spot mt-4" style={{ background: "#FFEBB5" }} data-hub-action-664={actions}>
+            <span className="k667-tile" style={{ background: "#FFD98A" }}><AppIcon name="bell" size={20} color="currentColor" /></span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[16px] font-extrabold leading-snug text-[#210702]">{h664(lang, actions === 1 ? "act_one" : "act_many", { n: actions })}</span>
+              <span className="block font-display text-[16px] font-bold leading-snug text-[#210702]">{h664(lang, actions === 1 ? "act_one" : "act_many", { n: actions })}</span>
               <span className="block text-[14px] font-semibold leading-snug" style={{ color: "#653400" }}>
                 {one && oneFacts ? [action664(one, role, lang, oneFacts.pet).label, oneFacts.pet, oneFacts.withName].filter(Boolean).join(" · ") : h664(lang, "act_see")}
               </span>
             </span>
-            <AppIcon name="arrow-right" size={20} color="#6C3800" className="shrink-0" />
+            <span className="k667-chevron" aria-hidden="true" />
           </button>
         )}
 
@@ -317,7 +326,7 @@ function BookingsInner() {
 
         {!loaded ? (
           <ul className="mt-4 space-y-3" aria-busy="true" aria-label={t("common_loading")}>
-            {[0, 1].map((k) => <li key={k} className="h-[196px] animate-pulse rounded-[22px]" style={{ background: T.light }} />)}
+            {[0, 1].map((k) => <li key={k} className="h-[220px] animate-pulse rounded-[28px]" style={{ background: T.light }} />)}
           </ul>
         ) : list.length > 0 ? (
           <div data-hub-list-664={view}>
@@ -332,8 +341,8 @@ function BookingsInner() {
             ))}
           </div>
         ) : loadFailed ? null : (
-          <div className="mt-4 rounded-[22px] bg-white px-5 py-9 text-center" style={{ boxShadow: `inset 0 0 0 1.5px ${T.line}` }} data-hub-empty-664={view}>
-            <span className="mx-auto grid h-14 w-14 place-items-center rounded-full" style={{ background: T.light }}><AppIcon name={view === "history" ? "clock" : view === "asks" ? "megaphone" : "calendar"} size={26} color={T.main} /></span>
+          <div className="mt-4 rounded-[28px] bg-white px-5 py-9 text-center" data-hub-empty-664={view}>
+            <Rex667 pose={rexOf667(role)} size={132} className="mx-auto" />
             <p className="mt-3 font-display text-[19px] font-extrabold text-[#210702]">{h664(lang, view === "rdv" ? "rdv_empty_t" : view === "asks" ? "asks_empty_t" : "history_empty_t")}</p>
             <p className="mx-auto mt-1 max-w-sm text-[15px] font-semibold leading-snug" style={{ color: "#5F2D1B" }}>
               {h664(lang, view === "rdv" ? "rdv_empty_s" : view === "asks" ? (isOwner ? "asks_empty_o" : "asks_empty_p") : "history_empty_s")}

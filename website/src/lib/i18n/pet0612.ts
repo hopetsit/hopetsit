@@ -696,7 +696,7 @@ export const PET0612: Record<string, Record<string, string>> = {
   "m_habits": "Nawyki",
   "m_health": "Zdrowie",
   "m_get_along": "Dogaduje się z",
-  "m_n_animals": "{n} zwierzęta",
+  "m_n_animals": "Zwierzęta: {n}",
   "m_more": "+{n}",
   "m_pet_word": "Zwierzę",
   "m_read_more": "Czytaj dalej",

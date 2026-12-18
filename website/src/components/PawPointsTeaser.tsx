@@ -10,6 +10,7 @@ import Link from "@/components/SiteLink";
 import { useEffect, useState } from "react";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import { getPawCatalog607, ppText, type PawCatalog607 } from "@/lib/api";
+import { AppIcon } from "@/components/AppIcon";
 
 export function PawPointsTeaser({ className = "", href = "/pawpoints" }: { className?: string; href?: string }) {
   const { t, lang } = useT();
@@ -34,7 +35,7 @@ export function PawPointsTeaser({ className = "", href = "/pawpoints" }: { class
       className={`rounded-[24px] bg-gradient-to-br from-[#FFF1D6] via-[#FFF9EC] to-white p-5 shadow-[0_18px_40px_-28px_rgba(197,114,0,0.9)] ring-1 ring-[#FFDB98] md:p-6 ${className}`}
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-[18px] text-[28px] shadow-[0_10px_20px_-12px_rgba(156,85,0,0.8)]" style={{ background: "linear-gradient(160deg,#FFDFA3,#FFB030)" }} aria-hidden="true">🐾</span>
+        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-[18px] text-[28px] shadow-[0_10px_20px_-12px_rgba(156,85,0,0.8)]" style={{ background: "#FFE39A" }} aria-hidden="true"><AppIcon name="star" size={28} color="#7A4A00" /></span>
         <span className="min-w-0 flex-1">
           <span className="block text-balance font-display text-lg font-extrabold leading-tight text-[#793F00] md:text-xl">{t("pp607_teaser_title")}</span>
           {honest && <span className="mt-1 block text-[13px] leading-snug text-[#6A3825]">{honest}</span>}

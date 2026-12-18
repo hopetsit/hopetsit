@@ -59,7 +59,7 @@ export function VehicleToggle1011({ role, lang, className = "" }: { role: "sitte
           style={{ accentColor: tone.mid }}
         />
         <span className="min-w-0">
-          <span className="block text-[15px] font-bold leading-tight" style={{ color: "#210702" }}><span aria-hidden className="mr-1.5">🚗</span>{k1011(lang, "vehicle_label")}</span>
+          <span className="block text-[15px] font-bold leading-tight" style={{ color: "#210702" }}>{k1011(lang, "vehicle_label")}</span>
           <span className="mt-0.5 block text-xs leading-snug" style={{ color: "#6A3825" }}>{k1011(lang, "vehicle_sub")}</span>
         </span>
       </label>

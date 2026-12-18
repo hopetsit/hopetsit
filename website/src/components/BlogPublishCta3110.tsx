@@ -30,7 +30,7 @@ export function BlogPublishCta3110({ lang }: { lang: "fr" | "en" }) {
   const t = TXT[lang];
   return (
     <aside className="mx-auto mt-12 max-w-3xl px-4" data-blog-cta-3110={lang}>
-      <div className="rounded-3xl p-5 md:p-7" style={{ background: "#FFF4EA", boxShadow: "inset 0 0 0 1.5px #FFDBC5" }}>
+      <div className="rounded-3xl p-5 md:p-7" style={{ background: "#FFF4EA", boxShadow: "0 8px 24px -16px rgba(124,34,4,.28)" }}>
         <p className="flex items-start gap-2 font-display text-[20px] font-extrabold leading-snug md:text-2xl" style={{ color: "#210702" }}>
           <AppIcon name="paw" size={22} color="#CF3A0B" />
           <span>{t.title}</span>
@@ -40,7 +40,7 @@ export function BlogPublishCta3110({ lang }: { lang: "fr" | "en" }) {
           href="/#publier"
           onClick={() => trackSiteEvent("cta_click", { label: "blog_publier" })}
           className="mt-4 block w-full rounded-full px-6 py-4 text-center text-[17px] font-extrabold text-white shadow-card md:inline-block md:w-auto md:px-8"
-          style={{ background: "linear-gradient(135deg,#F5551A,#E53715)" }}
+          style={{ background: "#C73210" }}
         >
           {t.cta}
         </Link>

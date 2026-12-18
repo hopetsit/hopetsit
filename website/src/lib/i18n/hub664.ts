@@ -43,7 +43,7 @@ const H664: Record<Lang, D> = {
     s_offer_answer: "{name} is offering another price", n_offer_answer: "Accept this price or keep yours.",
     s_app_sent: "Application sent", n_app_sent: "{name} needs to choose. You'll be notified.",
     s_app_other: "{name} is looking at another profile", n_app_other: "Your application stays open.",
-    s_app_rejected: "Application not selected", s_app_cancelled: "Application cancelled", s_ask_expired: "Date passed",
+    s_app_rejected: "Application not selected", s_app_cancelled: "Application canceled", s_ask_expired: "Date passed",
     fees_in: "service fee included",
     back: "Back to the list", details: "See details", next: "What's next?", refresh_fail: "Couldn't update. Try again.",
     code_hidden: "Your code will show up here on the day.", code_input: "The owner's 4 digits", pickup_ok: "Yes, {pet} is with {name}",

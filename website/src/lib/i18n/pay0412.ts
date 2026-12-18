@@ -65,7 +65,7 @@ export const PAY0412: Record<Lang, D> = {
     err_rate_pending: "This candidate's rate isn't known yet. Message them to ask, or choose someone else.",
     err_already_paid: "This request is already paid. You'll find it in your bookings.",
     err_released: "This booking is no longer waiting for payment: the deadline has passed. Your list is up to date, you can choose again.",
-    err_released_go: "This booking can no longer be paid: the deadline has passed or it was cancelled. Open your requests to choose again.",
+    err_released_go: "This booking can no longer be paid: the deadline has passed or it was canceled. Open your requests to choose again.",
     why_no_price: "The price isn't calculated yet for this candidate. Message them to ask.",
     why_busy: "A payment is already open at the top of the page. Finish it or close it to choose here.",
     open_requests: "See my requests",

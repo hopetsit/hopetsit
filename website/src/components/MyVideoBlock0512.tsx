@@ -188,7 +188,7 @@ export function MyVideoBlock0512({ role }: { role: "sitter" | "walker" }) {
                 <p className="text-[13px] font-bold leading-snug" style={{ color: INK }}>{v655(lang, "my_delete_confirm")}</p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   <button type="button" disabled={phase === "deleting"} onClick={() => void remove()} className="inline-flex min-h-[44px] flex-[1_1_auto] items-center justify-center rounded-[14px] px-4 text-[14px] font-extrabold text-white disabled:opacity-60" style={{ background: "#C22323" }} data-myvideo-delete-yes="">{phase === "deleting" ? "…" : v655(lang, "my_delete_yes")}</button>
-                  <button type="button" onClick={() => setConfirmDel(false)} className="inline-flex min-h-[44px] flex-[1_1_auto] items-center justify-center rounded-[14px] bg-white px-4 text-[14px] font-bold" style={{ color: INK, boxShadow: "inset 0 0 0 1.5px #FFD1B5" }}>{v655(lang, "my_delete_no")}</button>
+                  <button type="button" onClick={() => setConfirmDel(false)} className="inline-flex min-h-[44px] flex-[1_1_auto] items-center justify-center rounded-[14px] bg-white px-4 text-[14px] font-bold" style={{ color: INK, boxShadow: "0 8px 24px -16px rgba(124,34,4,.28)" }}>{v655(lang, "my_delete_no")}</button>
                 </div>
               </div>
             ) : (
@@ -240,7 +240,7 @@ export function MyVideoBlock0512({ role }: { role: "sitter" | "walker" }) {
                   <span className="relative grid h-7 w-7 place-items-center rounded-full bg-white"><AppIcon name="check" size={14} color={tone.dark} /></span>
                   <span className="relative whitespace-nowrap">{v655(lang, "my_send")}</span>
                 </button>
-                <button type="button" onClick={cancelPreview} className="inline-flex min-h-[44px] w-full items-center justify-center rounded-[16px] bg-white px-4 text-[14px] font-bold" style={{ color: INK, boxShadow: "inset 0 0 0 1.5px #FFD1B5" }}>{v655(lang, "my_other")}</button>
+                <button type="button" onClick={cancelPreview} className="inline-flex min-h-[44px] w-full items-center justify-center rounded-[16px] bg-white px-4 text-[14px] font-bold" style={{ color: INK, boxShadow: "0 8px 24px -16px rgba(124,34,4,.28)" }}>{v655(lang, "my_other")}</button>
               </div>
             )}
           </div>

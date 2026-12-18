@@ -199,13 +199,13 @@ export const DATES620: Record<Lang, D> = {
     rates_sitting: "House sitting",
     rates_sitting_hint: "Per day · per night when the pet sleeps at your place",
     rates_hour: "Short sitting",
-    rates_hour_hint: "Per hour · day care under 8 h",
+    rates_hour_hint: "Per hour · day care under 8 hours",
     rates_visit: "Home visit",
     rates_visit_hint: "Per visit · you stop by to feed and cuddle",
     rates_visit_duration: "Visit length",
     rates_30: "30 min",
-    rates_60: "1 h",
-    rates_120: "2 h",
+    rates_60: "1 hour",
+    rates_120: "2 hours",
     rates_daycare: "Day care",
     rates_daycare_hint: "Per day · same rate as sitting",
     rates_walk: "Dog walking",
@@ -977,6 +977,12 @@ export function qtyLabel620(lang: Lang, quantity: number, unit: string): string 
   const u = unit === "night" ? "night" : unit === "visit" ? "visit" : unit === "walk" ? "walk" : "day";
   const key = quantity === 1 ? `qty_${u}_1` : `qty_${u}_n`;
   return d620(lang, key).replace("{n}", String(quantity));
+}
+
+/** 667 — durée facturée d'une garde, comptée par le SERVEUR (`billing667` de la demande), montrée telle quelle : « 2 jours ». */
+export function billedLabel667(lang: Lang, post: { billing667?: { quantity?: number | null; unit?: string } | null } | null | undefined): string {
+  const b = post?.billing667, n = Number(b?.quantity);
+  return b && Number.isInteger(n) && n > 0 && (b.unit === "day" || b.unit === "night") ? qtyLabel620(lang, n, b.unit) : "";
 }
 
 /** Libellé court d'unité pour « 12 €/visite » : visite, jour, nuit, balade, h, sem, mois. */

@@ -26,6 +26,9 @@ import { useSocketEvent } from "@/lib/useSocket";
 import type { PresenceUpdate } from "@/lib/usePresence";
 import type { FriendItem } from "@/lib/api";
 import { photoPinHtml } from "@/lib/pawmapLegend";
+import { whenText663 } from "@/lib/clock663";
+import { useT } from "@/lib/i18n/LanguageProvider";
+import { u667 } from "@/lib/i18n/us667";
 
 // Hack standard Leaflet bundler-safe.
 // @ts-expect-error — Leaflet stocke ses defaults via _getIconUrl interne.
@@ -284,6 +287,7 @@ export default function FriendsLiveMap({
   followLabel?: string;
   stopLabel?: string;
 }) {
+  const { lang } = useT();
   const familySet = useMemo(() => new Set(familyIds), [familyIds]);
 
   // Index friends by userId pour resoudre le role/name lors d'un event socket.
@@ -474,11 +478,11 @@ export default function FriendsLiveMap({
                     <br />
                     <span className="text-xs uppercase tracking-wider opacity-70">
                       {p.role}
-                      {isFamily ? " · Famille" : ""}
+                      {isFamily ? ` · ${u667(lang, "family")}` : ""}
                     </span>
                     <br />
                     <span className="text-xs opacity-70">
-                      {new Date(p.at).toLocaleString()}
+                      {whenText663(new Date(p.at), lang)}
                     </span>
                   </div>
                 </Popup>
@@ -513,13 +517,12 @@ export default function FriendsLiveMap({
       <div className="absolute right-3 top-3 z-[400] rounded-full bg-cream/95 px-3 py-1.5 text-xs font-semibold shadow-lg backdrop-blur">
         {positionsList.length === 0 ? (
           <span className="text-ink-muted">
-            ⌛ Aucun ami en direct pour le moment
+            {u667(lang, "live_none")}
           </span>
         ) : (
           <span className="text-green-700">
             <span className="mr-1 inline-block h-2 w-2 animate-pulse rounded-full bg-green-500"></span>
-            {positionsList.length} ami{positionsList.length > 1 ? "s" : ""} en
-            direct
+            {u667(lang, positionsList.length === 1 ? "live_one" : "live_many", { n: positionsList.length })}
           </span>
         )}
       </div>

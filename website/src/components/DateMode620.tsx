@@ -5,8 +5,8 @@
 // prévoir), « Visites par jour » (1 | 2) pour la visite à domicile, et la ligne
 // d'ESTIMATION (« environ 108 € pour 5 visites », « tarif affiché par visite,
 // total après tes dates »). Même calcul que l'app : POST /pricing/estimate
-// quand on est connecté ; sinon (invité, serveur ancien) quantité locale +
-// tarif du prestataire ciblé s'il est connu — jamais un chiffre inventé.
+// quand on est connecté, route publique sinon. 667 : le nombre de jours d'une
+// garde est TOUJOURS celui du serveur — jamais un chiffre inventé.
 // Zéro gris : encres brunes de la charte, orange propriétaire #CF3A0B.
 // Tous les hooks en tête, aucun retour conditionnel avant.
 
@@ -15,10 +15,13 @@ import { useEffect, useMemo, useState } from "react";
 import { AppIcon } from "@/components/AppIcon";
 import type { Lang } from "@/lib/i18n/langs";
 import { d620, qtyLabel620, unitLong620, unitShort620 } from "@/lib/i18n/dates620";
+import { u667 } from "@/lib/i18n/us667";
 import { estimatePostOpen620, estimatePricing620, estimatePublic2410, getStoredToken } from "@/lib/api";
 import { PUBLIC_ESTIMATE_DEBOUNCE_MS, publicEstimateBody2410 } from "@/lib/publicEstimate2410";
 import {
   estimateLocal620,
+  exactTimes667,
+  isStay667,
   quantityFor620,
   rateForService620,
   type DateMode620,
@@ -26,6 +29,7 @@ import {
   type ProviderRates620,
   type ServiceDef620,
 } from "@/lib/services620";
+import { money667, pickCurrency667 } from "@/lib/fmt667";
 
 const ORANGE = "#CF3A0B";
 const ORANGE_DARK = "#A82E06";
@@ -103,11 +107,7 @@ export function VisitsPerDay620({ lang, value, options, onChange }: { lang: Lang
 }
 
 function money(v: number, currency: string, lang: string): string {
-  try {
-    return new Intl.NumberFormat(lang, { style: "currency", currency, maximumFractionDigits: Number.isInteger(v) ? 0 : 2 }).format(v);
-  } catch {
-    return `${v} ${currency}`;
-  }
+  return money667(v, currency, lang, { kind: "rate" }); // estimation : courte
 }
 
 export type EstimateLineProps = {
@@ -138,7 +138,7 @@ export type EstimateLineProps = {
  */
 function marketLines(lang: Lang, est: Estimate620, service: string, qtyFallback: number | null): { from: string; total: string; based: string } | null {
   if (!est.market || est.fromRate == null || !(est.basedOn && est.basedOn > 0)) return null;
-  const cur = est.currency || "EUR";
+  const cur = pickCurrency667(est.currency);
   const from = d620(lang, "est_from").replace("{price}", money(ownerPays0512(est.fromRate, false), cur, lang)).replace("{unit}", unitShort620(lang, est.unit));
   const total = est.ownerTotalFrom != null && (est.quantity ?? qtyFallback) != null
     ? d620(lang, "est_from_total").replace("{total}", money(est.ownerTotalFrom, cur, lang))
@@ -195,10 +195,11 @@ export function EstimateLine620(p: EstimateLineProps) {
   );
   const local = useMemo(() => {
     const r = providerRates ? rateForService620(providerRates, service) : null;
-    return estimateLocal620(q, r?.rate ?? null, providerRates?.currency || p.currency || "EUR");
+    return estimateLocal620(q, r?.rate ?? null, pickCurrency667(providerRates?.currency, p.currency));
   }, [q, providerRates, service, p.currency]);
   const [server, setServer] = useState<Estimate620 | null>(null);
   const [serverKey, setServerKey] = useState("");
+  const stay = isStay667(service);
   const locKey = location ? `${location.city || ""}@${location.lat ?? ""},${location.lng ?? ""}#${location.postalCode || ""}` : "";
   // 1411 (SAM) — même service, mêmes dates, seul le lieu change (frappe du code postal à l'étape 3) : on garde
   // l'estimation déjà affichée pendant que la nouvelle arrive, au lieu de la retirer à chaque touche (le bloc
@@ -214,7 +215,8 @@ export function EstimateLine620(p: EstimateLineProps) {
     // POST /pricing/estimate/public avec ville + code postal + service + dates (dès qu'ils sont saisis),
     // debounce 600 ms, jamais plus d'un appel par changement ; rien si basedOn vaut 0 (marketLines).
     if (!getStoredToken()) {
-      if (provider) { setServer(null); setServerKey(""); return; }
+      // Prestataire visé sans compte : son tarif est connu, seul le nombre de jours d'une garde est demandé (667).
+      if (provider && !(stay && dateMode !== "tbd")) { setServer(null); setServerKey(""); return; }
       const body = publicEstimateBody2410({
         serviceType: service, city: location?.city, postalCode: location?.postalCode, lang, dateMode,
         startDate: dateMode === "tbd" ? null : startDate, endDate: dateMode === "tbd" ? null : endDate,
@@ -223,7 +225,11 @@ export function EstimateLine620(p: EstimateLineProps) {
       if (!body) { setServer(null); setServerKey(""); return; }
       const ctrl = new AbortController();
       const hp = window.setTimeout(() => {
-        void estimatePublic2410(body, q.unit, ctrl.signal).then((e) => { if (alive) { setServer(e); setServerKey(key); } });
+        void estimatePublic2410(body, q.unit, ctrl.signal).then((e) => {
+          if (!alive) return;
+          setServer(provider && e ? { ...estimateLocal620({ quantity: e.quantity, unit: e.unit }, local.rate, local.currency), fromServer: true } : e);
+          setServerKey(key);
+        });
       }, PUBLIC_ESTIMATE_DEBOUNCE_MS);
       return () => { alive = false; window.clearTimeout(hp); ctrl.abort(); };
     }
@@ -246,8 +252,17 @@ export function EstimateLine620(p: EstimateLineProps) {
 
   if (!service) return null;
   const est = server && (serverKey === key || (!provider && !!locKey && serverKey.startsWith(`${baseKey}|`))) ? server : local;
+  // 667 — garde datée : le nombre de jours est celui du SERVEUR (l'ancienne règle tant que la nouvelle n'est pas allumée).
+  // En attendant, on le dit ; serveur muet : rien, plutôt qu'un compte inventé.
+  if (stay && dateMode !== "tbd" && (q.quantity == null || !est.fromServer || est.quantity == null)) {
+    return q.quantity != null && serverKey !== key ? (
+      <div data-testid="estimate-620" data-estimate-kind="wait" aria-busy="true" className="flex items-center gap-2.5 rounded-2xl px-3.5 py-3 text-sm" style={{ background: ORANGE_PALE, color: INK_SOFT }}>
+        <AppIcon name="wallet" size={18} color={ORANGE_DARK} />{u667(lang, "dates_recalc")}
+      </div>
+    ) : null;
+  }
   const unitLong = unitLong620(lang, est.unit || q.unit);
-  const cur = est.currency || "EUR";
+  const cur = pickCurrency667(est.currency);
 
   // 620b — demande ouverte (aucun prestataire visé) : « à partir de … (d'après N gardiens près de chez toi) ».
   const market = !provider ? marketLines(lang, est, service, q.quantity) : null;
@@ -283,7 +298,8 @@ export function EstimateLine620(p: EstimateLineProps) {
             {d620(lang, "est_about").replace("{total}", money(est.ownerTotal, cur, lang)).replace("{qty}", qty)}
           </p>
           <p className="text-xs" style={{ color: INK_SOFT }}>
-            {est.rate != null ? `${d620(lang, "est_rate").replace("{price}", money(est.rate, cur, lang)).replace("{unit}", unitLong)} · ` : ""}{d620(lang, "est_fees")}
+            {/* 667 — le tarif à côté du total seulement si la multiplication tombe juste (sinon : semaine, mois). */}
+            {exactTimes667(est.quantity, est.rate, est.unitTotal) && est.rate != null ? `${d620(lang, "est_rate").replace("{price}", money(est.rate, cur, lang)).replace("{unit}", unitLong)} · ` : ""}{d620(lang, "est_fees")}
           </p>
         </div>
       </div>

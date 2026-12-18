@@ -28,22 +28,24 @@ ok("la pastille normale du site fait bien 32 px (référence du ratio)", () => {
   assert.match(read("lib/pawmap2610.ts"), /PIN_2610 = 32\b/);
 });
 
-ok("ami : photo 30 px, 36 px tout compris = +10 à +15 % d'une pastille normale, pas plus", () => {
+// 11/11/2026 (commit e90e10ab, Daniel : « amis 40 px ») — la photo d'un ami est passée de 30 à 34 px (40 px tout compris,
+// comme « moi ») ; ce test attendait encore 30 px et échouait depuis. 667 : aligné sur la décision.
+ok("ami : photo 34 px, 40 px tout compris = un quart de plus qu'une pastille normale, pas plus", () => {
   assert.equal(m.FRIEND_SMALL_641, true);
-  assert.equal(m.FRIEND_PX_641, 30);
-  assert.equal(m.FRIEND_PHOTO_PX_641, 30);
+  assert.equal(m.FRIEND_PX_641, 34);
+  assert.equal(m.FRIEND_PHOTO_PX_641, 34);
   const blanc = num(m.FRIEND_GLOW_641, /0 0 0 (\d+)px #fff/);
   const rose = num(m.FRIEND_GLOW_641, /0 0 0 (\d+)px #FF86A9/);
   assert.equal(blanc, 1);
   assert.equal(rose, 3); // 1 px de blanc + 2 px de rose
   const total = m.FRIEND_PX_641 + 2 * rose;
-  assert.equal(total, 36);
-  assert.ok(total / PASTILLE >= 1.1 && total / PASTILLE <= 1.15, `ratio ${total / PASTILLE}`);
+  assert.equal(total, 40);
+  assert.ok(total / PASTILLE >= 1.2 && total / PASTILLE <= 1.25, `ratio ${total / PASTILLE}`);
 });
 
-ok("ami en petit format : rond 30, halo 641, anneau de rôle 2 px + liseré blanc 1 px, sa photo", () => {
+ok("ami en petit format : rond 34, halo 641, anneau de rôle 2 px + liseré blanc 1 px, sa photo", () => {
   const h = m.photoPinHtml({ name: "Lina", role: "owner", avatar: PHOTO, size: m.FRIEND_PHOTO_PX_641, heart: true });
-  assert.match(h, /^<div style="position:relative;width:30px;height:30px;">/);
+  assert.match(h, /^<div style="position:relative;width:34px;height:34px;">/);
   assert.ok(h.includes(m.FRIEND_GLOW_641) && !h.includes(m.FRIEND_GLOW_640));
   assert.match(h, /padding:2px;box-shadow/);
   assert.match(h, /border:1px solid #fff;/);

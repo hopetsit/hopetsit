@@ -36,7 +36,7 @@ function txt1011(ui: Lang, base: "fr" | "en") {
     title: g("merci_title"),
     intro: g("merci_intro"),
     emailLabel: g("merci_email_label"),
-    emailPh: EMAIL_PH_1011[base],
+    emailPh: ui === "fr" ? EMAIL_PH_1011.fr : EMAIL_PH_1011.en,
     cta: g("merci_cta"),
     busy: g("conf_busy"),
     free: g("merci_free"),

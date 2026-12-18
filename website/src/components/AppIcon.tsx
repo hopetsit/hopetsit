@@ -13,10 +13,13 @@ export type AppIconName =
   | "pin" | "star" | "shield-check" | "wallet" | "arrow-right" | "question"
   | "moon" | "sun" | "locate" | "logout" | "check" | "lock" | "globe" | "clock"
   | "phone" | "download" | "layers" | "route" | "play" | "close"
-  | "heart" | "heart-fill" | "camera" | "gallery"; // 05/12 (655) — cœur : « Garder » un profil (contour / plein) ; camera = Filmer maintenant ; gallery = Choisir une vidéo
+  | "heart" | "heart-fill" | "camera" | "gallery" | "key" | "pencil" | "gift"; // 05/12 (655) — cœur : « Garder » un profil (contour / plein) ; camera = Filmer maintenant ; gallery = Choisir une vidéo
 
 const PATHS: Record<AppIconName, string> = {
   close: "M6.5 6.5l11 11M17.5 6.5l-11 11",
+  key: "M15.5 12.5a4.5 4.5 0 1 0-4.3-3.2L4 16.5V20h3.5v-2.2h2.2v-2.2h2l1.1-1.4c.8.2 1.8.3 2.7-1.7zM16.3 7.8h.01",
+  pencil: "M4.5 19.5l1-4.2L16.2 4.6a1.6 1.6 0 0 1 2.3 0l.9.9a1.6 1.6 0 0 1 0 2.3L8.7 18.5zM14.3 6.5l3.2 3.2",
+  gift: "M4.5 11.5h15v8.5h-15zM3.5 7.8h17v3.7h-17zM12 7.8V20M12 7.8c-1-3.2-5.2-4.6-5.6-2.1C6.1 7.4 9 7.8 12 7.8zM12 7.8c1-3.2 5.2-4.6 5.6-2.1.3 1.7-2.6 2.1-5.6 2.1z",
   paw: "M12 12.6c-2.6 0-4.8 2-4.8 4.1 0 1.3 1 2.3 2.3 2.3.9 0 1.6-.4 2.5-.4s1.6.4 2.5.4c1.3 0 2.3-1 2.3-2.3 0-2.1-2.2-4.1-4.8-4.1zM6.2 8.4a1.8 2.3 0 1 0 0 4.6 1.8 2.3 0 1 0 0-4.6zM17.8 8.4a1.8 2.3 0 1 0 0 4.6 1.8 2.3 0 1 0 0-4.6zM9.6 4.8a1.8 2.4 0 1 0 0 4.8 1.8 2.4 0 1 0 0-4.8zM14.4 4.8a1.8 2.4 0 1 0 0 4.8 1.8 2.4 0 1 0 0-4.8z",
   home: "M3.5 11 12 4l8.5 7M5.5 9.8V20h4.8v-5.4h3.4V20h4.8V9.8",
   walker: "M13.3 5.1a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2zM9.5 21.5l1.7-7 2.3 2.2v4.8M7.2 12.6V8.9l3.6-1.4c.8-.3 1.6 0 2 .7l1.1 1.8c.6 1 1.7 1.6 2.9 1.6M11.2 7.5l-1.6 8.3-3.4-.7",
@@ -88,7 +91,7 @@ export function AppIcon({
       viewBox="0 0 24 24"
       width={size}
       height={size}
-      className={className}
+      className={`shrink-0 ${className}`}
       style={style}
       fill={filled ? color : "none"}
       stroke={filled ? "none" : color}

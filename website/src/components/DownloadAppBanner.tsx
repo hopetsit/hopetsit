@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import { AppIcon } from "@/components/AppIcon";
+import { MEMBER_PATH_667 } from "@/components/MemberNav667";
+import { useAuth } from "@/lib/useAuth";
 
 /**
  * v23.1.452 — Daniel : pousser fort le téléchargement de l'app, en priorité #2
@@ -38,7 +40,8 @@ export function DownloadAppBanner() {
   useEffect(() => {
     try { setCandProfile(/^\/p\//.test(pathname) && new URLSearchParams(window.location.search).has("cand")); } catch { setCandProfile(false); }
   }, [pathname]);
-  const noFloat = noFloat0 || candProfile;
+  const { user: me667 } = useAuth();
+  const noFloat = noFloat0 || candProfile || (!!me667 && MEMBER_PATH_667.test(pathname)); // 667 — connecté, dans son espace : le menu du bas prend la place
 
   // Bande bureau : décidée après le montage (mémoire du navigateur + présence du formulaire dans la page).
   const [showBar, setShowBar] = useState(false);
@@ -65,8 +68,10 @@ export function DownloadAppBanner() {
     let raf = 0;
     const check = () => {
       raf = 0;
-      setShown(window.scrollY > 420);
-      setCovers(coversSomething0512(floatRef.current));
+      const past = window.scrollY > 420;
+      setShown(past);
+      // 667 (vitesse) — le test lit la position de tous les boutons de la page : seulement quand le bouton peut s'afficher.
+      if (past && floatRef.current?.offsetWidth) setCovers(coversSomething0512(floatRef.current));
     };
     const onScroll = () => { if (!raf) raf = window.setTimeout(check, 60); };
     check();

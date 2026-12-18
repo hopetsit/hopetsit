@@ -82,7 +82,7 @@ export default function NycRecruitDetails() {
       </p>
       <ul className="mt-5 space-y-3">
         {BOROUGHS.map((b) => (
-          <li key={b.name} className="rounded-2xl border border-line bg-white p-4 shadow-card">
+          <li key={b.name} className="rounded-3xl bg-white p-4 shadow-card">
             <span className="block text-sm font-bold text-ink">{b.name}</span>
             <span className="mt-1 block text-sm leading-relaxed text-ink-muted">{b.note}</span>
           </li>
@@ -93,7 +93,7 @@ export default function NycRecruitDetails() {
       <p className="mt-3 text-sm leading-relaxed text-ink-muted">
         You choose your own prices in your profile. These are the usual ranges we show New York owners:
       </p>
-      <div className="mt-4 overflow-hidden rounded-2xl border border-line bg-white shadow-card">
+      <div className="mt-4 overflow-hidden rounded-3xl bg-white shadow-card">
         <table className="w-full text-left text-sm">
           <tbody className="text-ink-muted">
             {PAY_ROWS.map((row, i) => (
@@ -116,7 +116,7 @@ export default function NycRecruitDetails() {
         to chase, and joining costs nothing.
       </p>
 
-      <div className="mt-10 rounded-2xl border border-line bg-white p-5 shadow-card">
+      <div className="mt-10 rounded-3xl bg-white p-5 shadow-card">
         <h2 className="text-base font-bold text-ink">New York guides for sitters and walkers</h2>
         <ul className="mt-3 space-y-2 text-sm">
           <li>

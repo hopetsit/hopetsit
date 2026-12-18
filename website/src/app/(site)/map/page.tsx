@@ -126,6 +126,7 @@ import { requestServiceType622 } from "@/lib/mapPrice622";
 import { ROLE_COLOR, blurLatLng, formatPrice, placePinHtml, spotPinHtml, roleKey, showsPriceBubble } from "@/lib/pawmapLegend";
 import { expandRows, formatKm, friendIdSetFrom, isFriendMember, locateFriend, mergePersons, personIdsOf, placeFriendsFromList, rolesMatching, rolesOf } from "@/lib/memberPersons";
 import type { Map as LeafletMap } from "leaflet";
+import { units667 } from "@/lib/fmt667";
 
 const roleChipColor = (role: string) => ROLE_COLOR[roleKey(role)];
 
@@ -1943,16 +1944,14 @@ export default function MapPage() {
         <div className="flex min-w-0 items-center gap-3">
           <BackLink href="/dashboard" label={t("nav_dashboard")} />
           <h1 className="flex items-center gap-2.5 font-display text-2xl font-bold tracking-[-0.02em] text-[#210702] md:text-3xl">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl" style={{ background: "linear-gradient(165deg,#FD7B31 0%,#F5551A 45%,#D93910 100%)", boxShadow: "0 6px 16px rgba(244,83,26,0.32)" }}>
-              <PawMapLogo size={30} title={null} />
-            </span>
-            <span className="truncate">PawMap</span>
+            <PawMapLogo size={38} title={null} />
+            <span className="truncate">Paw<span className="text-[#E53715]">Map</span></span>
           </h1>
           {fetching && <span className="text-xs text-[#6A3825]">{t("map_searching")}</span>}
         </div>
-        <form onSubmit={handleCitySearch} className="flex min-w-0 basis-full items-center gap-2 rounded-full bg-[#FFEFE3] p-1.5 pl-3 sm:max-w-sm sm:flex-1 sm:basis-auto">
+        <form onSubmit={handleCitySearch} className="flex min-w-0 basis-full items-center gap-2 rounded-[26px] bg-white p-1 pl-4 sm:max-w-sm sm:flex-1 sm:basis-auto">
           <AppIcon name="pin" size={18} color="#CF3A0B" className="shrink-0" />
-          <input ref={cityInputRef} value={cityQuery} onChange={(e) => { setCityQuery(e.target.value); setCityError(false); }} placeholder={t("map_search_city_ph")} aria-label={t("map_search_city_ph")} className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-ink-soft" />
+          <input ref={cityInputRef} value={cityQuery} onChange={(e) => { setCityQuery(e.target.value); setCityError(false); }} placeholder={t("map_search_city_ph")} aria-label={t("map_search_city_ph")} className="min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-ink-soft" />
           <button type="submit" disabled={citySearching || !cityQuery.trim()} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-white transition disabled:cursor-not-allowed" style={cityQuery.trim() || citySearching ? { background: ROLE_GRAD_BTN[roleKey(myRole)], boxShadow: `0 6px 14px -6px ${roleColor}` } : { background: "#FFE6D6" }} aria-label={t("map_search_city_btn")} title={t("map_search_city_btn")}>
             {/* 25/09 (585, lot 2) — plus de rond noir à 40 % (= gris) quand le champ est vide : teinte pâle PLEINE. */}
             {citySearching ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" /> : <AppIcon name="search" size={18} color={cityQuery.trim() ? "#fff" : "#A82E06"} />}
@@ -1991,8 +1990,8 @@ export default function MapPage() {
                 RETIRÉE, comme dans l'app : pendant une balade, un drapeau vert
                 compact (durée · qui me suit) se pose au-dessus du bouton
                 Balade de la barre de droite. */}
-            <Link href="/friends" data-map-overlay="" onPointerDown={revealControls} title={t("map_friends_btn")} aria-label={t("map_friends_btn")} className={`pointer-events-auto inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-full py-1 text-sm font-bold hover:scale-[1.03] ${compactTop ? "px-1.5" : "pl-1.5 pr-4"}`} style={{ ...glassStyle(dark), color: dark ? "#FFECDF" : "#210702" }}>
-              <span className="grid h-8 w-8 place-items-center rounded-full" style={{ background: "linear-gradient(135deg,#FC4076,#E02F68)", border: "1.5px solid #fff" }}><AppIcon name="friends" size={17} color="#fff" /></span>
+            <Link href="/friends" data-map-overlay="" onPointerDown={revealControls} title={t("map_friends_btn")} aria-label={t("map_friends_btn")} className={`pointer-events-auto inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-full py-1 text-sm font-bold hover:scale-[1.03] ${compactTop ? "px-1.5" : "pl-1.5 pr-4"}`} style={{ ...barGlass(dark), color: dark ? "#FFECDF" : "#210702" }}>
+              <span className="grid h-8 w-8 place-items-center"><AppIcon name="heart" size={20} color={dark ? "#FF8FB0" : "#D32460"} /></span>
               {!compactTop && t("map_friends_btn")}
             </Link>
           </div>
@@ -2007,7 +2006,7 @@ export default function MapPage() {
           {/* 26/10 (2610, maquette de l'app) — les 4 boutons du haut à droite en couleur PLEINE du
               rôle actif (propriétaire #F14E19, gardien #3B75FE, promeneur #089642), 38 px, contour
               blanc 1,5 px, ombre teintée, icône blanche 19 px, appui 94 %. */}
-          <div data-map-overlay="" onPointerDown={revealControls} className={`absolute right-2 top-2 z-[1000] flex items-center ${fadeCls}`}>
+          <div data-map-overlay="" onPointerDown={revealControls} data-nuit667={dark ? "" : undefined} className={`k667-maptop absolute right-3 top-3 z-[1000] ${fadeCls}`}>
             <TopBtn2610 role={roleKey(myRole)} icon="question_mark" label={t("legend_btn")} onClick={() => setLegendOpen(true)} />
             <TopBtn2610
               role={roleKey(myRole)}
@@ -2021,7 +2020,7 @@ export default function MapPage() {
               }}
             />
             <TopBtn2610 role={roleKey(myRole)} icon="refresh" label={t("p589_refresh")} onClick={manualRefresh}>
-              {refreshing ? <span className="h-5 w-5 animate-spin rounded-full border-[2.5px] border-white border-t-transparent" /> : undefined}
+              {refreshing ? <span className="h-5 w-5 animate-spin rounded-full border-[2.5px] border-current border-t-transparent" /> : undefined}
             </TopBtn2610>
             <TopBtn2610 role={roleKey(myRole)} icon="settings" label={t("p589_options")} onClick={openOptions} />
           </div>
@@ -2049,7 +2048,7 @@ export default function MapPage() {
                       : directionsError
                         ? <span style={{ color: "#A82E06" }}>{t("map_directions_error")}</span>
                         : route && route.distanceMeters != null && route.durationSeconds != null
-                          ? t("map_route_distance").replace("{km}", (route.distanceMeters / 1000).toFixed(1)).replace("{min}", formatRouteDuration(route.durationSeconds))
+                          ? units667(t("map_route_distance").replace("{km}", (route.distanceMeters / 1000).toFixed(1)), lang).replace("{min}", formatRouteDuration(route.durationSeconds))
                           : t("map_route_ready")}
                   {routeFrom === "center" && !directionsLocked && !directionsError && (
                     <span className="mt-0.5 block text-[11px] font-semibold text-[#AB2F06]">{t("route_from_center")}</span>
@@ -2134,7 +2133,7 @@ export default function MapPage() {
           )}
           {/* 02/10 (607) — rappel hors Balade, près du bouton Balade (barre de droite). */}
           {plush && !plush.walkActive && plush.nearbyCount > 0 && !plushHintClosed && (
-            <div role="status" data-plush-hint="" className="absolute bottom-[110px] right-[64px] z-[1050] flex max-w-[min(300px,calc(100%-136px))] items-center gap-2 rounded-[18px] py-2 pl-3 pr-1.5 text-[13px] font-bold leading-snug text-white shadow-[0_12px_26px_-12px_rgba(7,115,54,0.9)]" style={{ background: "linear-gradient(135deg,#0A9A45,#078A3C)", border: "1.5px solid #fff" }}>
+            <div role="status" data-plush-hint="" className="absolute bottom-[110px] right-[64px] z-[1050] flex max-w-[min(300px,calc(100%-136px))] items-center gap-2 rounded-[18px] py-2 pl-3 pr-1.5 text-[13px] font-bold leading-snug text-white shadow-[0_12px_26px_-12px_rgba(7,115,54,0.9)]" style={{ background: "#08753B", border: "1.5px solid #fff" }}>
               <span className="min-w-0 break-words">{plush.nearbyCount === 1 ? t("plush607_nearby_one") : t("plush607_nearby_other").replace("{n}", String(plush.nearbyCount))}</span>
               <button type="button" onClick={closePlushHint} aria-label={t("common_close")} className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/20 text-white">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M6 18L18 6" /></svg>
@@ -2143,7 +2142,7 @@ export default function MapPage() {
           )}
           {/* 02/10 (607) — bannière de capture « +20 PawPoints ! 🧸 » (dorée : or). */}
           {plushBanner && (
-            <div key={plushBanner.key} role="status" data-plush-banner="" className="pointer-events-none absolute left-1/2 top-16 z-[1200] w-max max-w-[calc(100%-32px)] -translate-x-1/2 rounded-full px-5 py-3 text-center text-[15px] font-extrabold text-white shadow-[0_14px_30px_-12px_rgba(106,29,4,0.6)]" style={{ background: plushBanner.kind === "golden" ? "linear-gradient(135deg,#FFC04F,#FFA91F)" : "linear-gradient(135deg,#0A9A45,#078A3C)", border: "2px solid #fff" }}>
+            <div key={plushBanner.key} role="status" data-plush-banner="" className="pointer-events-none absolute left-1/2 top-16 z-[1200] w-max max-w-[calc(100%-32px)] -translate-x-1/2 rounded-full px-5 py-3 text-center text-[15px] font-extrabold text-white shadow-[0_14px_30px_-12px_rgba(106,29,4,0.6)]" style={{ background: plushBanner.kind === "golden" ? "linear-gradient(135deg,#FFC04F,#FFA91F)" : "#08753B", border: "2px solid #fff" }}>
               {plushBanner.kind === "daily" ? t("plush607_daily_done") : t(plushBanner.kind === "golden" ? "plush607_golden_won" : "plush607_caught").replace("{points}", String(plushBanner.points))}
               {plushBanner.progress && ` · ${t("plush611_progress").replace("@n", String(plushBanner.progress.n)).replace("@max", String(plushBanner.progress.max))}`}
               {plushBanner.collector != null && ` · ${t("plush607_collector_won").replace("{points}", String(plushBanner.collector))}`}
@@ -2174,7 +2173,7 @@ export default function MapPage() {
               avant, il était posé sur le bloc qui contient aussi la languette,
               qui disparaissait avec elle une fois la barre rangée. */}
           <div onPointerDown={revealControls} className={fadeCls} style={railCollapsed ? { opacity: 0 } : undefined} {...inertIf(railCollapsed)}>
-            <div className="hps-rail-scroll flex w-[50px] flex-col items-center rounded-[25px] px-[3px] py-2" style={{ ...barGlass(dark), gap: railFit.gap, ...(railFit.maxH ? { maxHeight: railFit.maxH, overflowY: "auto", overscrollBehavior: "contain", scrollbarWidth: "none" } : {}) }}>
+            <div data-nuit667={dark ? "" : undefined} className="hps-rail-scroll flex w-[50px] flex-col items-center rounded-[25px] px-[3px] py-2" style={{ ...barGlass(dark), gap: railFit.gap, ...(railFit.maxH ? { maxHeight: railFit.maxH, overflowY: "auto", overscrollBehavior: "contain", scrollbarWidth: "none" } : {}) }}>
               {(
                 [
                   { k: "around", pal: JEWEL.around, icon: "explore_nearby", label: t("p601_pawmap_btn_around"), on: () => { setSheet("full"); document.getElementById("around-list")?.scrollIntoView({ behavior: "smooth", block: "start" }); } },
@@ -2236,9 +2235,9 @@ export default function MapPage() {
               « Publier » (propriétaire) ou « Demandes » (gardien, promeneur). */}
           <div data-map-overlay="" className="absolute bottom-4 right-3 z-[1000]" style={{ transform: capsuleCollapsed ? "translateX(calc(100% + 12px))" : "translateX(0)", transition: "transform 350ms cubic-bezier(.3,.7,.2,1)" }}>
           <div onPointerDown={revealControls} className={fadeCls} style={{ ...(capsuleScale < 1 ? { transform: `scale(${capsuleScale})`, transformOrigin: "bottom right" } : {}), ...(capsuleCollapsed ? { opacity: 0 } : {}) }} {...inertIf(capsuleCollapsed)}>
-            <div ref={capsuleRef} className="flex w-[50px] flex-col items-center rounded-[25px] px-[3px] py-2" style={barGlass(dark)}>
+            <div ref={capsuleRef} data-nuit667={dark ? "" : undefined} className="flex w-[50px] flex-col items-center rounded-[25px] px-[3px] py-2" style={barGlass(dark)}>
               <PawJewel palette={JEWEL_ROLE[roleKey(myRole)]} icon="my_location" label={t("map_locate_btn")} onClick={locateMe}>
-                {locating ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" /> : undefined}
+                {locating ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-current border-t-transparent" /> : undefined}
               </PawJewel>
               <CapsuleSep dark={dark} />
               <CapsuleBtn dark={dark} color={ROLE_SOLID_UI[roleKey(myRole)]} label={t("map_zoom_in")} onClick={() => { try { mapRef.current?.zoomIn(); } catch { /* */ } }}>
@@ -2476,7 +2475,7 @@ export default function MapPage() {
           </button>
           {/* En-tête : roue orange + « Options de la carte » + croix. */}
           <div className="flex shrink-0 items-center gap-3 px-4 pb-2 pt-2 lg:px-5 lg:pt-5">
-            <span className="relative grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full" style={{ background: "linear-gradient(135deg,#F5551A,#E53715)", border: "1.5px solid #FFFFFF", boxShadow: "0 6px 14px -6px rgba(205,39,39,0.8)" }}>
+            <span className="relative grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full" style={{ background: "#C73210", border: "1.5px solid #FFFFFF", boxShadow: "0 6px 14px -6px rgba(205,39,39,0.8)" }}>
               <GearIcon size={20} />
             </span>
             <h2 className="min-w-0 flex-1 font-display text-[18px] font-bold leading-tight tracking-[-0.01em] text-[#210702]">{t("p589_options")}</h2>
@@ -2489,14 +2488,14 @@ export default function MapPage() {
             {/* BOUTON PRINCIPAL : propriétaire → « Publier » ; les 3 profils →
                 la ligne du direct (il se lance dans l'app). */}
             {isOwner && (
-              <Link href="/posts/create" className="mb-2.5 flex min-h-[52px] items-center gap-3 rounded-2xl p-2.5 pr-3 text-left text-white transition hover:brightness-105" style={{ background: "linear-gradient(135deg,#F5551A,#E53715)", boxShadow: "0 12px 24px -14px #A82E06" }}>
+              <Link href="/posts/create" className="mb-2.5 flex min-h-[52px] items-center gap-3 rounded-2xl p-2.5 pr-3 text-left text-white transition hover:brightness-105" style={{ background: "#C73210", boxShadow: "0 12px 24px -14px #A82E06" }}>
                 <span className="relative grid h-9 w-9 shrink-0 place-items-center rounded-full" style={{ background: "rgba(255,255,255,0.18)", border: "1.5px solid #FFFFFF" }}><AppIcon name="megaphone" size={18} color="#fff" /></span>
                 <span className="min-w-0 flex-1 text-sm font-bold">{t("m586_publish_long")}</span>
                 <AppIcon name="arrow-right" size={16} color="#FFFFFF" />
               </Link>
             )}
             <button type="button" onClick={() => setLiveInfoOpen(true)} className="mb-3 flex min-h-[52px] w-full items-center gap-3 rounded-2xl bg-white p-2.5 pr-3 text-left shadow-[0_6px_18px_-14px_rgba(132,36,4,0.6)] transition hover:bg-[#FFF6ED]">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full" style={{ background: myLive.on ? "linear-gradient(135deg,#0A9A45,#078A3C)" : "linear-gradient(135deg,#210702,#210702)" }}><LiveIcon size={18} /></span>
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full" style={{ background: myLive.on ? "#08753B" : "linear-gradient(135deg,#210702,#210702)" }}><LiveIcon size={18} /></span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-bold" style={{ color: myLive.on ? "#077A38" : "#210702" }}>{myLive.on ? (myLive.startedAt ? t("m587_live_since").replace("{d}", formatAgo(nowTs - myLive.startedAt, t)) : t("m586_live_on")) : t("m586_live")}</span>
                 <span className="block text-[11px] leading-snug text-[#6A3825]">{myLive.on ? t("m587_live_on_title") : t("m587_live_app_title")}</span>
@@ -2691,7 +2690,7 @@ export default function MapPage() {
                 <div className="flex flex-wrap items-center gap-2">
                   <ModePicker mode={routeMode} onChange={setRouteMode} label="" labels={{ walk: t("map_route_mode_walk"), bike: t("map_route_mode_bike"), car: t("map_route_mode_car") }} />
                   <span className="font-semibold" style={{ color: routeColor }}>
-                    {routeLoading ? "…" : route.distanceMeters != null && route.durationSeconds != null ? t("map_route_distance").replace("{km}", (route.distanceMeters / 1000).toFixed(1)).replace("{min}", formatRouteDuration(route.durationSeconds)) : t("map_route_ready")}
+                    {routeLoading ? "…" : route.distanceMeters != null && route.durationSeconds != null ? units667(t("map_route_distance").replace("{km}", (route.distanceMeters / 1000).toFixed(1)), lang).replace("{min}", formatRouteDuration(route.durationSeconds)) : t("map_route_ready")}
                   </span>
                   {route.steps.length > 1 && (
                     <button type="button" onClick={() => setShowSteps((v) => !v)} className="rounded-full bg-[#FFEFE3] px-3 py-1 text-xs font-semibold text-[#210702] hover:bg-[#FFE1CF]">{showSteps ? t("map_route_steps_hide") : t("map_route_steps")}</button>
@@ -2706,7 +2705,7 @@ export default function MapPage() {
                           {s.type >= 4 && s.type <= 6 ? "◉" : s.type >= 9 && s.type <= 11 ? "↱" : s.type >= 14 && s.type <= 16 ? "↰" : s.type === 12 || s.type === 13 ? "↩" : s.type === 26 || s.type === 27 ? "⟳" : "↑"}
                         </span>
                         <span className="flex-1">{s.instruction}</span>
-                        {s.distanceMeters > 0 && <span className="shrink-0 text-[#6A3825]">{s.distanceMeters >= 1000 ? `${(s.distanceMeters / 1000).toFixed(1)} km` : `${s.distanceMeters} m`}</span>}
+                        {s.distanceMeters > 0 && <span className="shrink-0 text-[#6A3825]">{units667(s.distanceMeters >= 1000 ? `${(s.distanceMeters / 1000).toFixed(1)} km` : `${s.distanceMeters} m`, lang)}</span>}
                       </li>
                     ))}
                   </ol>
@@ -2809,7 +2808,7 @@ export default function MapPage() {
                             <span className="min-w-0">
                               <span className="flex min-w-0 items-center gap-1.5"><span className="truncate text-sm font-semibold text-[#210702]">{r.title}</span>{r.friend && <span className="shrink-0 rounded-full bg-[#FFEAF0] px-1.5 py-px text-[10px] font-bold text-[#A61B4C]">{t("map_friend_badge")}</span>}{r.verified && <VerifiedPill label={t("v609_verified_short")} small />}</span>
                               {r.sub && <span className="block truncate text-xs font-semibold" style={{ color: r.color ? ROLE_TEXT_DARK[r.color] || r.color : "#6A3825" }}>{r.sub}</span>}
-                              <span className="block truncate text-[11px] text-[#8B553F]">{formatKm(r.km, lang)}{r.meta ? ` · ${r.meta}` : ""}</span>
+                              <span className="block truncate text-[11px] text-[#8B553F]">{units667(formatKm(r.km, lang), lang)}{r.meta ? ` · ${r.meta}` : ""}</span>
                             </span>
                           </button>
                           {r.book ? (
@@ -2852,7 +2851,7 @@ export default function MapPage() {
                               <span className="min-w-0">
                                 <span className="block truncate text-sm font-semibold text-[#210702]">{p.title}</span>
                                 <span className="block truncate text-xs text-[#6A3825]">
-                                  {km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`}
+                                  {units667(km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`, lang)}
                                   {st && <>{" · "}<span className={st.open ? "text-[#066230]" : "text-[#C22323]"}>{st.label}</span></>}
                                 </span>
                               </span>
@@ -3010,7 +3009,7 @@ export default function MapPage() {
         <div className="fixed inset-0 z-[3000] flex items-end justify-center bg-[#210702]/55 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="live-info-title" onClick={() => setLiveInfoOpen(false)}>
           <div className="w-full max-w-md rounded-t-[28px] bg-white p-5 shadow-2xl sm:rounded-[28px] sm:p-7" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start gap-3">
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full" style={myLive.on ? { background: "linear-gradient(135deg,#0A9A45,#078A3C)", boxShadow: "0 6px 14px -6px #078A3C" } : { background: "linear-gradient(135deg,#210702,#210702)", boxShadow: "0 6px 14px -6px rgba(106,29,4,0.7)" }}><LiveIcon size={22} /></span>
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full" style={myLive.on ? { background: "#08753B", boxShadow: "0 6px 14px -6px #078A3C" } : { background: "linear-gradient(135deg,#210702,#210702)", boxShadow: "0 6px 14px -6px rgba(106,29,4,0.7)" }}><LiveIcon size={22} /></span>
               <div className="min-w-0 flex-1">
                 <h2 id="live-info-title" className="font-display text-lg font-bold leading-snug tracking-[-0.01em] text-[#210702]">{t(myLive.on ? "m587_live_on_title" : "m587_live_app_title")}</h2>
                 <p className="mt-1.5 text-sm leading-relaxed text-[#6A3825]">{t(myLive.on ? "m587_live_on_body" : "m586_live_app_body")}</p>
@@ -3106,7 +3105,7 @@ function glassStyle(dark: boolean): React.CSSProperties {
 const ROLE_GRAD_BTN: Record<string, string> = {
   owner: "linear-gradient(165deg,#FD6D1C,#E53715)",
   sitter: "linear-gradient(165deg,#5F90FE,#1E57DC)",
-  walker: "linear-gradient(135deg,#0A9A45,#078A3C)",
+  walker: "#08753B",
 };
 /** 26/09 (589) — roue « réglages » pleine, style iPhone (8 dents, moyeu creux). */
 function GearIcon({ size = 22, color = "#FFFFFF" }: { size?: number; color?: string }) {

@@ -25,6 +25,8 @@ import { d620 } from "@/lib/i18n/dates620";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import { g1011 } from "@/lib/i18n/langues1011";
 import type { Lang } from "@/lib/i18n/langs";
+import { Rex667 } from "@/components/Kit667";
+import { AppIcon } from "@/components/AppIcon";
 
 /** Dates proposées d'après le choix « quand » de la pub (même règle que le serveur, utils/adLeadDates2310). */
 function datesFromQuand0611(quand: string): { start: string; end: string } {
@@ -221,7 +223,7 @@ export default function ConfirmLeadPage() {
     return (
       <main className="min-h-[70vh] bg-[#FFF5EB] px-4 py-10">
         <div className={`${card} text-center`}>
-          <div className="text-5xl" aria-hidden>🐾</div>
+          <Rex667 pose="happy" size={132} className="mx-auto" />
           <h1 className="mt-2 font-display text-3xl font-extrabold text-ink">{done ? t.done : t.already}</h1>
           <p className="mt-3 text-[#6A3825]">{done ? t.doneSub(done.notified) : t.alreadySub}</p>
           {err && <p role="alert" className="mt-3 text-sm font-semibold text-owner-dark">{err}</p>}
@@ -230,7 +232,7 @@ export default function ConfirmLeadPage() {
               l'app devient le bouton PRINCIPAL de l'écran « demande publiée » (avant : second bouton, contour seul) ;
               « Voir ma demande » reste juste dessous, en second. Mesure : repère conf_app_clic. */}
           <Link href="/download?utm_source=email&utm_medium=lead&utm_campaign=app" data-testid="conf-app-2711" onClick={() => trackSiteEvent("cta_click", { label: "conf_app_clic" })} className={`${bigBtn} mt-6`}>
-            📲 {t.app}
+            {t.app}
           </Link>
           <p className="mt-2 text-xs text-[#6A3825]">{t.appSub}</p>
           {postId && (
@@ -254,32 +256,32 @@ export default function ConfirmLeadPage() {
           <p className="text-lg font-bold text-ink">
             {t.summary(lead.service, lead.animal)}
           </p>
-          <p className="mt-1 text-sm text-[#6A3825]">📍 {lead.city}{t.when(lead.quand) ? ` · 🗓 ${t.when(lead.quand)}` : ""}</p>
+          <p className="mt-1 text-sm text-[#6A3825]">{lead.city}{t.when(lead.quand) ? ` · ${t.when(lead.quand)}` : ""}</p>
         </div>
 
         {/* 0611 (NEO, ordre de Daniel) — les dates, obligatoires, AVANT de publier. */}
         <fieldset className="mt-5" data-testid="lead-dates-0611">
-          <legend className="mb-2 text-sm font-semibold text-ink">🗓 {t.datesTitle}</legend>
+          <legend className="mb-2 text-sm font-semibold text-ink">{t.datesTitle}</legend>
           {isWalk ? (
             <div className="grid grid-cols-2 gap-2">
               <label className="block text-xs font-semibold text-ink">{c2610(lang, "date_label")} *
                 <input type="date" required min={today} value={startDate} onChange={(e) => { setStartDate(e.target.value); setEndDate(e.target.value); setErr(""); }} data-testid="lead-start-0611"
-                  className="mt-1 w-full rounded-xl border border-line bg-[#FFF5EC] px-3 py-2.5 text-[15px] text-ink focus:border-owner focus:outline-none" />
+                  className="min-h-[50px] mt-1 w-full rounded-[18px] border border-line bg-[#FFF5EC] px-3 py-2.5 text-[16px] text-ink" />
               </label>
               <label className="block text-xs font-semibold text-ink">{c2610(lang, "time_label")} *
                 <input type="time" required step={900} value={walkTime} onChange={(e) => { setWalkTime(e.target.value); setErr(""); }} data-testid="lead-time-0611"
-                  className="mt-1 w-full rounded-xl border border-line bg-[#FFF5EC] px-3 py-2.5 text-[15px] text-ink focus:border-owner focus:outline-none" />
+                  className="min-h-[50px] mt-1 w-full rounded-[18px] border border-line bg-[#FFF5EC] px-3 py-2.5 text-[16px] text-ink" />
               </label>
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-2">
               <label className="block text-xs font-semibold text-ink">{t.from} *
                 <input type="date" required min={today} value={startDate} onChange={(e) => { const v = e.target.value; setStartDate(v); if (v && (!endDate || endDate < v)) setEndDate(v); setErr(""); }} data-testid="lead-start-0611"
-                  className="mt-1 w-full rounded-xl border border-line bg-[#FFF5EC] px-3 py-2.5 text-[15px] text-ink focus:border-owner focus:outline-none" />
+                  className="min-h-[50px] mt-1 w-full rounded-[18px] border border-line bg-[#FFF5EC] px-3 py-2.5 text-[16px] text-ink" />
               </label>
               <label className="block text-xs font-semibold text-ink">{t.to} *
                 <input type="date" required min={startDate || today} value={endDate} onChange={(e) => { setEndDate(e.target.value); setErr(""); }} data-testid="lead-end-0611"
-                  className="mt-1 w-full rounded-xl border border-line bg-[#FFF5EC] px-3 py-2.5 text-[15px] text-ink focus:border-owner focus:outline-none" />
+                  className="min-h-[50px] mt-1 w-full rounded-[18px] border border-line bg-[#FFF5EC] px-3 py-2.5 text-[16px] text-ink" />
               </label>
             </div>
           )}
@@ -290,15 +292,15 @@ export default function ConfirmLeadPage() {
           <fieldset className="mt-5">
             <legend className="mb-2 text-sm font-semibold text-ink">{t.where}</legend>
             <div className="grid gap-2">
-              {([["at_owner", t.atOwner, t.atOwnerSub, "🏠"], ["at_sitter", t.atSitter, t.atSitterSub, "🐾"]] as const).map(([v, label, sub, icon]) => (
+              {([["at_owner", t.atOwner, t.atOwnerSub, "home"], ["at_sitter", t.atSitter, t.atSitterSub, "paw"]] as const).map(([v, label, sub, icon]) => (
                 <button
                   key={v}
                   type="button"
                   aria-pressed={lieu === v}
                   onClick={() => { setLieu(v); setErr(""); }}
-                  className={`flex min-h-[56px] items-center gap-3 rounded-2xl border-2 px-4 py-2 text-left transition ${lieu === v ? "border-owner bg-owner-light" : "border-line bg-white"}`}
+                  className={`flex min-h-[56px] items-center gap-3 rounded-[20px] border-2 px-4 py-2 text-left transition ${lieu === v ? "border-owner bg-owner-light" : "border-transparent bg-tint-soft"}`}
                 >
-                  <span className="text-xl" aria-hidden>{icon}</span>
+                  <AppIcon name={icon} size={22} color="#C73210" />
                   <span>
                     <span className="block font-bold text-ink">{label}</span>
                     <span className="block text-xs text-[#6A3825]">{sub}</span>

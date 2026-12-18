@@ -5,6 +5,9 @@ import { ApiError, apiErrorCode } from "@/lib/api";
 import { countryForCurrency3110 } from "@/lib/cand3110";
 import { p0412 } from "@/lib/i18n/pay0412";
 import type { Lang } from "@/lib/i18n/langs";
+import { pickCurrency667 } from "./fmt667";
+import { payRefusal667 } from "./payState667";
+import { pay667 } from "./i18n/pay667";
 
 /** 403 EMAIL_NOT_VERIFIED de POST /bookings/:id/create-payment-intent (middleware requireVerifiedEmail). */
 export function isEmailNotVerified0412(e: unknown): boolean {
@@ -30,13 +33,20 @@ export function payIntentErrorText0412(lang: Lang, e: unknown, where: "list" | "
   if (isNetworkError0412(e)) return p0412(lang, "err_network");
   if (isBookingReleased0412(e)) return p0412(lang, where === "list" ? "err_released" : "err_released_go");
   const code = apiErrorCode(e);
-  if (code === "ALREADY_PAID" || (e instanceof ApiError && e.status === 409)) return p0412(lang, "err_already_paid");
+  // 667 — avant, TOUT refus 409 se lisait « déjà payée » : un paiement encore en cours à la banque l'affichait aussi.
+  const r = payRefusal667(e);
+  if (r === "processing") return pay667(lang, "wait_t");
+  if (r === "unknown") return `${pay667(lang, "unknown_t")}. ${pay667(lang, "unknown_s")}`;
+  if (r === "busy") return pay667(lang, "busy");
+  // Devises différentes : le serveur envoie déjà la phrase dans la langue du propriétaire.
+  if (code === "CURRENCY_MISMATCH" && e instanceof ApiError && e.message && !/^request failed/i.test(e.message)) return e.message;
+  if (r === "already" || code === "ALREADY_PAID" || (e instanceof ApiError && /already (been )?(paid|completed)/i.test(e.message || ""))) return p0412(lang, "err_already_paid");
   return p0412(lang, "err_generic");
 }
 
 /** Adresse de la page de paiement sécurisée, avec le pays déduit de la devise (USD → US…) et `src=web` (mesure). */
 export function payPageHref0412(o: { intentId: string; secret: string; currency: string; bookingId: string; amount?: number | null }): string {
-  const currency = String(o.currency || "EUR").toUpperCase();
+  const currency = pickCurrency667(o.currency);
   const qs = new URLSearchParams({
     intent: o.intentId,
     secret: o.secret,
@@ -49,3 +59,10 @@ export function payPageHref0412(o: { intentId: string; secret: string; currency:
   if (typeof o.amount === "number" && o.amount > 0) qs.set("amount", String(o.amount));
   return `/pay?${qs.toString()}`;
 }
+
+/** 667 — carte DÉJÀ débitée (PAYMENT_ALREADY_SUCCEEDED) : la page de retour confirme CE paiement, sans en créer un autre. */
+export function payDoneHref667(bookingId: string, intentId: string): string {
+  return `/pay/done?${new URLSearchParams({ status: "success", purpose: "booking", booking: bookingId, id: intentId, src: "web" }).toString()}`;
+}
+/** 667 — la banque n'a pas fini : /pay attend et relit l'état, sans créer de nouveau paiement. */
+export const payWaitHref667 = (bookingId: string): string => `/pay?bookingId=${encodeURIComponent(bookingId)}&attente=1`;

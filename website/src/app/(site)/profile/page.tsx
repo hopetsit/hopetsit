@@ -30,11 +30,16 @@ import { BillingInfoSection } from "@/components/BillingInfoSection";
 import { VisibilityPills } from "@/components/MapVisibility";
 import { NotifSounds664 } from "@/components/NotifSounds664";
 import { ProfileSkeleton2910 } from "@/components/Skeleton2910";
+import { AppIcon } from "@/components/AppIcon";
+import { Row667 } from "@/components/Kit667";
+import { ds667 } from "@/lib/i18n/design667";
+import { h664 } from "@/lib/i18n/hub664";
+import { errText667 } from "@/lib/err667";
 
 // v402 — Daniel : "le badge avec le nombre de jours restants des abonnements
 // doit apparaître sur les 3 profils". Chip par abo actif (Premium / PawFollow /
 // PawFamily / PawSpot) avec les jours restants.
-type SubChip = { label: string; cls: string };
+type SubChip = { name: string; days: number | null };
 
 export default function ProfilePage() {
   const { t, lang } = useT();
@@ -122,7 +127,7 @@ export default function ProfilePage() {
       setSavedAt(Date.now());
       setTimeout(() => setSavedAt(null), 3000);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to upload");
+      setError(errText667(err, lang));
     } finally {
       setUploadingAvatar(false);
       // Reset le input pour pouvoir re-uploader la même image plus tard.
@@ -161,7 +166,7 @@ export default function ProfilePage() {
           router.replace("/login");
           return;
         }
-        setError(e instanceof Error ? e.message : "Failed to load profile");
+        setError(errText667(e, lang));
       } finally {
         setLoading(false);
       }
@@ -179,20 +184,14 @@ export default function ProfilePage() {
         const staff = st.currentPeriodEnd
           ? new Date(st.currentPeriodEnd).getFullYear() >= 2090
           : false;
-        const gold = "border border-amber-400 bg-gradient-to-r from-[#210702] to-[#210702] text-yellow-400";
-        const violet = "bg-violet-100 text-violet-800";
-        const fuchsia = "bg-fuchsia-100 text-fuchsia-800";
-        const amber = "bg-amber-100 text-amber-800";
+        // 667 — le plus complet d'abord ; jours calculés sur les dates du serveur, jamais une date inventée.
         const chips: SubChip[] = [];
-        const pd = dleft(st.premiumExpiry);
-        if (pd > 0) chips.push({ label: `👑 PawPremium · ${pd} j`, cls: gold });
-        else if (staff) chips.push({ label: "👑 PawPremium · ∞", cls: gold });
-        if ((st.plan === "monthly" || st.plan === "yearly") && dleft(st.currentPeriodEnd) > 0)
-          chips.push({ label: `📍 PawFollow · ${dleft(st.currentPeriodEnd)} j`, cls: violet });
-        const fd = dleft(st.familyExpiry);
-        if (fd > 0) chips.push({ label: `👨‍👩‍👧 PawFamily · ${fd} j`, cls: fuchsia });
-        const sd = dleft(st.pawspotExpiry);
-        if (sd > 0) chips.push({ label: `🐾 PawSpot · ${sd} j`, cls: amber });
+        const add = (name: string, d?: string | null) => { const n = dleft(d); if (n > 0) chips.push({ name, days: n }); };
+        if (staff && dleft(st.premiumExpiry) <= 0) chips.push({ name: "Paw Premium", days: null });
+        add("Paw Premium", st.premiumExpiry);
+        if (st.plan === "monthly" || st.plan === "yearly") add("PawFollow", st.currentPeriodEnd);
+        add("PawFamily", st.familyExpiry);
+        add("PawSpot", st.pawspotExpiry);
         setSubChips(chips);
       } catch { /* pas connecté / pas d'abo → aucune chip */ }
     })();
@@ -286,7 +285,7 @@ export default function ProfilePage() {
       setSavedAt(Date.now());
       setTimeout(() => setSavedAt(null), 3000);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to save");
+      setError(errText667(e, lang));
     } finally {
       setSaving(false);
     }
@@ -301,7 +300,7 @@ export default function ProfilePage() {
   if (!profile) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-24">
-        <p className="text-center text-ink-muted">{error || "No profile found"}</p>
+        <p className="k667-alert">{error || errText667(null, lang)}</p>
       </div>
     );
   }
@@ -310,88 +309,59 @@ export default function ProfilePage() {
     profile.role === "owner" ? "owner" : profile.role === "walker" ? "walker" : "sitter";
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-12 md:py-16">
-      <div className="mb-6 flex items-center justify-between">
-        <BackLink href="/dashboard" label={t("nav_dashboard")} />
-        <span className={`rounded-full bg-${roleColor} px-3 py-1 text-xs font-semibold uppercase tracking-wider text-white`}>
-          {t(`dash_role_${profile.role}`)}
-        </span>
-      </div>
+    <div className="mx-auto max-w-2xl px-4 pb-28 pt-5 md:pb-20 md:pt-12">
+      <BackLink href="/dashboard" label={t("nav_dashboard")} />
 
-      <h1 className="font-display text-3xl font-extrabold md:text-4xl">
-        {g("prof_title")}
-      </h1>
-      <p className="mt-2 text-ink-muted">
-        {g("prof_intro")}
-      </p>
-
-      {/* v23.1 part 146 — Avatar avec upload click-to-change. */}
-      <div className="mt-8 flex items-center gap-4">
+      {/* 667 — vue « prof » du pack : en-tête au dégradé du rôle (photo, nom, rôle), trois raccourcis, puis les lignes. */}
+      <div className="k667-hero k667-hero--grad mt-4" data-profil-667={profile.role}>
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
           disabled={uploadingAvatar}
-          className="group relative h-20 w-20 shrink-0 overflow-hidden rounded-full bg-tint-strong transition hover:opacity-90"
+          className="group relative h-[84px] w-[84px] shrink-0 rounded-full md:h-[104px] md:w-[104px]"
           aria-label={g("prof_photo_aria")}
         >
-          {profile.avatar?.url ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={profile.avatar.url} alt="" className="h-full w-full object-cover" />
-          ) : (
-            <span className="flex h-full w-full items-center justify-center text-2xl font-bold text-ink-muted">
-              {profile.name?.charAt(0).toUpperCase() || "?"}
-            </span>
-          )}
-          {/* Overlay hover */}
-          <span
-            className={`absolute inset-0 flex items-center justify-center bg-veil/40 text-xs font-semibold text-white transition ${
-              uploadingAvatar ? "opacity-100" : "opacity-0 group-hover:opacity-100"
-            }`}
-          >
-            {uploadingAvatar ? g("prof_uploading") : g("common_edit")}
+          <span className="block h-full w-full overflow-hidden rounded-full" style={{ background: "var(--k-tint)", boxShadow: "0 0 0 3px #FFFAF1" }}>
+            {profile.avatar?.url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={profile.avatar.url} alt="" className={`h-full w-full object-cover ${uploadingAvatar ? "animate-pulse" : ""}`} />
+            ) : (
+              <span className="flex h-full w-full items-center justify-center font-display text-[32px] font-bold" style={{ color: "var(--k-deep)" }}>
+                {profile.name?.charAt(0).toUpperCase() || "?"}
+              </span>
+            )}
           </span>
+          <span className="absolute -bottom-1 -right-1 grid h-9 w-9 place-items-center rounded-full" style={{ background: "#FFFAF1", color: "var(--k-action)" }} aria-hidden="true"><AppIcon name="camera" size={19} color="currentColor" /></span>
         </button>
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/*"
-          onChange={handleAvatarChange}
-          className="hidden"
-        />
-        <div>
-          <div className="text-sm font-semibold text-ink">{profile.name}</div>
-          <div className="text-xs text-ink-muted">{profile.email}</div>
-          {profile.verified && (
-            <div className="mt-1 text-xs font-medium text-green-600">{g("prof_email_verified")}</div>
-          )}
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className="mt-1.5 text-[13px] font-semibold text-[var(--hps-role-ink)] hover:underline"
-          >
-            {g("prof_photo_change")}
-          </button>
+        <input ref={fileInputRef} type="file" accept="image/*" onChange={handleAvatarChange} className="hidden" />
+        <div className="k667-hero-txt pl-2 pr-3">
+          <h1 className="break-words">{profile.name || g("prof_title")}</h1>
+          <p className="k667-hero-sub !mt-1 font-bold">{uploadingAvatar ? g("prof_uploading") : t(`dash_role_${profile.role}`)}</p>
+          {profile.verified && <p className="mt-1 text-[14px] font-semibold text-white">{g("prof_email_verified")}</p>}
         </div>
       </div>
 
-      {/* v402 — Badges abonnements (jours restants) sur le profil, 3 rôles. */}
-      {subChips.length > 0 && (
-        <div className="mt-6">
-          <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
-            {t("profile_subs_title")}
-          </p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {subChips.map((c) => (
-              <span
-                key={c.label}
-                className={`rounded-full px-3 py-1.5 text-xs font-bold shadow-sm ${c.cls}`}
-              >
-                {c.label}
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
+      <div className="mt-4 grid grid-cols-3 gap-2.5">
+        {(profile.role === "owner"
+          ? [{ href: "/pets", icon: "paw" as const, label: t("dash_card_pets_title") }, { href: "/posts", icon: "megaphone" as const, label: t("posts_my_title") }, { href: "/invoices", icon: "wallet" as const, label: h664(lang, "money") }]
+          : [{ href: "/dashboard#tarifs", icon: "coins" as const, label: t("dash_card_setup_title") }, { href: "/sitter-setup", icon: "calendar" as const, label: t("dash_card_setup_sub") }, { href: "/invoices", icon: "wallet" as const, label: h664(lang, "wallet") }]
+        ).map((x) => (
+          <Link key={x.href} href={x.href} className="flex min-h-[104px] flex-col items-center justify-center gap-2 rounded-[24px] bg-white px-2 py-3 text-center text-[13.5px] font-bold leading-tight text-ink">
+            <span className="k667-tile" aria-hidden="true"><AppIcon name={x.icon} size={22} color="currentColor" /></span>{x.label}
+          </Link>
+        ))}
+      </div>
+
+      <div className="k667-list mt-3">
+        {/* Point 1 des ajouts du 16/12 — l'accès en cours écrit dès le profil : « Paw Premium · 84 j » (dates du serveur). */}
+        <Row667 icon="shop" href="/boutique" title={ds667(lang, "shop_row")} sub={subChips.length ? `${subChips[0].name} · ${subChips[0].days == null ? t("shop566_unlimited") : ds667(lang, subChips[0].days === 1 ? "day_left" : "days_left", { n: subChips[0].days })}${subChips.length > 1 ? ` · ${subChips.slice(1).map((c) => c.name).join(", ")}` : ""}` : t("dash_card_shop_sub")} data={{ "data-acces-profil-667": String(subChips.length) }} />
+        <Row667 icon="star" href="/pawpoints" title={t("dash_card_pawpoints_title")} sub={t("dash_card_pawpoints_sub")} />
+        <Row667 icon="friends" href="/friends" title={t("dash_card_friends_title")} sub={t("dash_card_friends_sub")} />
+        <Row667 icon="question" href="/faq" title={ds667(lang, "help_row")} />
+      </div>
+
+      <h2 className="mt-8 font-display text-[22px] font-bold text-ink">{g("prof_title")}</h2>
+      <p className="mt-1 text-[15px] text-ink-muted">{g("prof_intro")}</p>
 
       {/* v497 → v565 — Code promo sur le profil web (parité app : l'app l'a
           sur les 3 profils). Champ commun PromoCodeBox (check → redeem). */}
@@ -404,14 +374,14 @@ export default function ProfilePage() {
             value={name}
             onChange={(e) => setName(e.target.value)}
             required
-            className="w-full rounded-xl border border-line-strong px-4 py-2.5 text-sm focus:border-walker focus:outline-none focus:ring-2 focus:ring-walker/20"
+            className="min-h-[50px] w-full rounded-[18px] border border-line bg-white px-4 text-[16px]"
           />
         </Field>
 
         {/* v565 (point 3) — e-mail modifiable : formulaire + code de vérification
             envoyé à la nouvelle adresse (contrat §3, 3 profils synchronisés). */}
         <div className="block">
-          <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink-muted">
+          <span className="mb-1.5 block text-[14px] font-bold text-ink">
             {t("profile_email_label")}
           </span>
           <div className="flex items-center gap-2">
@@ -419,7 +389,7 @@ export default function ProfilePage() {
               type="email"
               value={profile.email}
               disabled
-              className="w-full rounded-xl border border-line bg-tint px-4 py-2.5 text-sm text-ink-muted"
+              className="min-h-[50px] w-full rounded-[18px] border border-line bg-tint px-4 text-[16px] text-ink-muted"
             />
             {emailStep === "idle" && (
               <button
@@ -445,7 +415,7 @@ export default function ProfilePage() {
                       value={newEmail}
                       onChange={(e) => setNewEmail(e.target.value)}
                       autoComplete="email"
-                      className="w-full rounded-xl border-0 bg-white px-4 py-2.5 text-sm ring-1 ring-line focus:outline-none focus:ring-2 focus:ring-[var(--z-accent)]"
+                      className="min-h-[50px] w-full rounded-[18px] border border-line bg-white px-4 text-[16px]"
                     />
                   </label>
                   <label className="block">
@@ -455,7 +425,7 @@ export default function ProfilePage() {
                       value={emailPassword}
                       onChange={(e) => setEmailPassword(e.target.value)}
                       autoComplete="current-password"
-                      className="w-full rounded-xl border-0 bg-white px-4 py-2.5 text-sm ring-1 ring-line focus:outline-none focus:ring-2 focus:ring-[var(--z-accent)]"
+                      className="min-h-[50px] w-full rounded-[18px] border border-line bg-white px-4 text-[16px]"
                     />
                   </label>
                   <div className="flex flex-wrap items-center gap-2">
@@ -463,7 +433,7 @@ export default function ProfilePage() {
                       type="button"
                       onClick={(e) => void handleEmailRequest(e)}
                       disabled={emailBusy || !newEmail.trim() || !emailPassword}
-                      className="rounded-full hps-role-bg px-5 py-2 text-sm font-semibold text-white transition hover:brightness-95 disabled:opacity-50"
+                      className="k667-btn !w-auto !min-h-[46px] !text-[15px]"
                     >
                       {emailBusy ? "…" : t("profile_email_send")}
                     </button>
@@ -492,7 +462,7 @@ export default function ProfilePage() {
                       autoComplete="one-time-code"
                       value={emailCode}
                       onChange={(e) => setEmailCode(e.target.value)}
-                      className="w-full rounded-xl border-0 bg-white px-4 py-2.5 text-sm tracking-[0.3em] ring-1 ring-line focus:outline-none focus:ring-2 focus:ring-[var(--z-accent)]"
+                      className="min-h-[50px] w-full rounded-[18px] border border-line bg-white px-4 text-[18px] tracking-[0.3em]"
                     />
                   </label>
                   <div className="flex flex-wrap items-center gap-2">
@@ -500,7 +470,7 @@ export default function ProfilePage() {
                       type="button"
                       onClick={(e) => void handleEmailConfirm(e)}
                       disabled={emailBusy || emailCode.trim().length < 4}
-                      className="rounded-full hps-role-bg px-5 py-2 text-sm font-semibold text-white transition hover:brightness-95 disabled:opacity-50"
+                      className="k667-btn !w-auto !min-h-[46px] !text-[15px]"
                     >
                       {emailBusy ? "…" : t("profile_email_confirm")}
                     </button>
@@ -546,8 +516,8 @@ export default function ProfilePage() {
               type="text"
               value={countryCode}
               onChange={(e) => setCountryCode(e.target.value)}
-              placeholder="+33"
-              className="w-full rounded-xl border border-line-strong px-4 py-2.5 text-sm focus:border-walker focus:outline-none focus:ring-2 focus:ring-walker/20"
+              placeholder={lang === "en" ? "+1" : "+33"}
+              className="min-h-[50px] w-full rounded-[18px] border border-line bg-white px-4 text-[16px]"
             />
           </Field>
           <Field label={g("prof_phone")}>
@@ -555,8 +525,8 @@ export default function ProfilePage() {
               type="tel"
               value={mobile}
               onChange={(e) => setMobile(e.target.value)}
-              placeholder="612345678"
-              className="w-full rounded-xl border border-line-strong px-4 py-2.5 text-sm focus:border-walker focus:outline-none focus:ring-2 focus:ring-walker/20"
+              placeholder={lang === "en" ? "(214) 555-0123" : "612345678"}
+              className="min-h-[50px] w-full rounded-[18px] border border-line bg-white px-4 text-[16px]"
             />
           </Field>
         </div>
@@ -566,8 +536,8 @@ export default function ProfilePage() {
             type="text"
             value={address}
             onChange={(e) => setAddress(e.target.value)}
-            placeholder="123 rue de Paris, 75001 Paris"
-            className="w-full rounded-xl border border-line-strong px-4 py-2.5 text-sm focus:border-walker focus:outline-none focus:ring-2 focus:ring-walker/20"
+            placeholder={lang === "en" ? "123 Main St, Dallas, TX 75201" : lang === "fr" ? "123 rue de Paris, 75001 Paris" : ""}
+            className="min-h-[50px] w-full rounded-[18px] border border-line bg-white px-4 text-[16px]"
           />
         </Field>
 
@@ -577,13 +547,13 @@ export default function ProfilePage() {
             onChange={(e) => setBio(e.target.value)}
             rows={4}
             placeholder={g("prof_bio_ph")}
-            className="w-full resize-none rounded-xl border border-line-strong px-4 py-2.5 text-sm focus:border-walker focus:outline-none focus:ring-2 focus:ring-walker/20"
+            className="w-full resize-none rounded-[18px] border border-line bg-white px-4 py-3 text-[16px]"
           />
         </Field>
 
         {/* v413 — Préférences (synchro app↔web). */}
-        <div className="space-y-3 rounded-2xl border border-line bg-tint-soft p-4">
-          <h3 className="text-sm font-semibold text-ink">{g("prof_prefs")}</h3>
+        <div className="space-y-2.5 rounded-[24px] bg-tint-soft p-4">
+          <h3 className="font-display text-[17px] font-bold text-ink">{g("prof_prefs")}</h3>
           {[
             { key: "notifications" as const, label: g("prof_p_notif"), hint: g("prof_p_notif_hint") },
             { key: "sendPhotosVideos" as const, label: g("prof_p_media"), hint: g("prof_p_media_hint") },
@@ -593,10 +563,10 @@ export default function ProfilePage() {
           ].map((row) => (
             <label
               key={row.key}
-              className="flex cursor-pointer items-center justify-between gap-3 rounded-xl bg-white px-3 py-2.5"
+              className="flex cursor-pointer items-center justify-between gap-3 min-h-[60px] rounded-[18px] bg-white px-4 py-2.5"
             >
               <span className="min-w-0">
-                <span className="block text-sm font-medium text-ink">{row.label}</span>
+                <span className="block text-[15px] font-bold text-ink">{row.label}</span>
                 <span className="block text-xs text-ink-soft">{row.hint}</span>
               </span>
               <input
@@ -614,18 +584,18 @@ export default function ProfilePage() {
 
         {/* 25/09 (586, point 3) — qui me voit sur la carte : 3 pilules, même
             route que l'œil de la PawMap, enregistré dès le toucher. */}
-        <div className="rounded-2xl border border-line bg-tint-soft p-4">
-          <h3 className="text-sm font-semibold text-ink">{t("m586_vis_title")}</h3>
+        <div className="rounded-[24px] bg-tint-soft p-4">
+          <h3 className="font-display text-[17px] font-bold text-ink">{t("m586_vis_title")}</h3>
           <VisibilityPills value={mapVis} busy={mapVisBusy} onChange={(v) => { void changeMapVis(v); }} labels={{ all: t("v587_all_t"), friends: t("v587_friends_t"), hidden: t("v587_hidden_t") }} descs={{ all: t("v587_all_d"), friends: t("v587_friends_d"), hidden: t("v587_hidden_d") }} notes={[t("v587_live"), t("v587_where")]} />
           {mapVisMsg && <p className="mt-2 text-xs font-bold text-[#210702]" role="status">{mapVisMsg}</p>}
         </div>
 
         {/* v413 — Sécurité : double authentification. */}
-        <div className="space-y-3 rounded-2xl border border-line bg-tint-soft p-4">
-          <h3 className="text-sm font-semibold text-ink">{g("prof_security")}</h3>
-          <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl bg-white px-3 py-2.5">
+        <div className="space-y-2.5 rounded-[24px] bg-tint-soft p-4">
+          <h3 className="font-display text-[17px] font-bold text-ink">{g("prof_security")}</h3>
+          <label className="flex cursor-pointer items-center justify-between gap-3 min-h-[60px] rounded-[18px] bg-white px-4 py-2.5">
             <span className="min-w-0">
-              <span className="block text-sm font-medium text-ink">{g("prof_2fa")}</span>
+              <span className="block text-[15px] font-bold text-ink">{g("prof_2fa")}</span>
               <span className="block text-xs text-ink-soft">{g("prof_2fa_hint")}</span>
             </span>
             <input
@@ -638,12 +608,12 @@ export default function ProfilePage() {
         </div>
 
         {error && (
-          <div className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
+          <div className="k667-alert" role="alert">
             {error}
           </div>
         )}
         {savedAt && (
-          <div className="rounded-xl bg-green-50 px-4 py-3 text-sm text-green-700">
+          <div className="k667-ok" role="status">
             {g("prof_saved")}
           </div>
         )}
@@ -652,7 +622,7 @@ export default function ProfilePage() {
           <button
             type="submit"
             disabled={saving}
-            className={`rounded-full bg-${roleColor} px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60`}
+            className={`k667-btn k-${roleColor} !w-auto min-w-[170px]`}
           >
             {saving ? g("common_saving") : g("common_save")}
           </button>
@@ -679,7 +649,7 @@ export default function ProfilePage() {
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink-muted">
+      <span className="mb-1.5 block text-[14px] font-bold text-ink">
         {label}
       </span>
       {children}

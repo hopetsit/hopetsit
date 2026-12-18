@@ -49,6 +49,9 @@ import { trackSiteEvent } from "@/components/SiteAnalytics";
 const trackSiteEvent0512 = (label: string) => trackSiteEvent("cta_click", { label });
 import { ApiError as ApiError0512, answerPriceOffer0512, apiErrorCode as apiErrorCode0512 } from "@/lib/api";
 import { point3110, sortCandidates3110, totalOf3110 } from "@/lib/cand3110";
+import { money667, pickCurrency667, srvDay667 } from "@/lib/fmt667";
+import { Rex667, Skeleton667 } from "@/components/Kit667";
+import { MyMeetsGate667 } from "@/components/MeetGate667";
 
 // v493 — barre latérale + zone principale. 24/09 — centre de réservation (À faire aujourd'hui).
 // 31/10/2026 — LEO-B (Daniel : « améliore tout le tableau de bord quand je me connecte ») :
@@ -78,13 +81,7 @@ const TINTS: Record<AuthRole, Tint> = {
 const INK = "#210702";
 const INK2 = "#6A3825";
 
-function money(v: number, currency: string, lang: string): string {
-  try {
-    return new Intl.NumberFormat(lang, { style: "currency", currency: currency || "EUR", maximumFractionDigits: Number.isInteger(v) ? 0 : 2 }).format(v);
-  } catch {
-    return `${v} ${currency}`;
-  }
-}
+const money = (v: number, currency: string, lang: string) => money667(v, pickCurrency667(currency), lang);
 
 /** Réservation liée à une candidature acceptée : id + payée ou non (même lecture que /application). */
 function linkedBooking(a: ApplicationItem): { id: string; paid: boolean } | null {
@@ -187,10 +184,15 @@ export default function DashboardPage() {
   // automatiques exclus par le serveur). Relu au retour sur l'onglet et au retour arrière : la carte disparaît dès
   // que tout est lu. Serveur pas encore en ligne (404), coupe-circuit, panne : liste vide, la page reste intacte.
   const [unread663, setUnread663] = useState<UnreadWriter663[]>([]);
+  // 667 (vitesse) — l'accueil s'affiche d'un coup, à sa place : avant, chaque réponse du serveur repoussait les blocs vers le
+  // bas (décalage mesuré 1,26). 2,5 s au plus : un serveur lent ne cache jamais la page.
+  const [unreadReady667, setUnreadReady667] = useState(false);
+  const [late667, setLate667] = useState(false);
+  useEffect(() => { const id = window.setTimeout(() => setLate667(true), 2500); return () => window.clearTimeout(id); }, []);
   useEffect(() => {
     if (!user) return;
     let alive = true;
-    const read = () => { void getHomeUnread663().then((r) => { if (alive) setUnread663(parseUnreadWriters663(r)); }); };
+    const read = () => { void getHomeUnread663().then((r) => { if (alive) setUnread663(parseUnreadWriters663(r)); }).catch(() => { /* carte absente */ }).finally(() => { if (alive) setUnreadReady667(true); }); };
     const onVisible = () => { if (document.visibilityState === "visible") read(); };
     read();
     window.addEventListener("focus", read);
@@ -265,9 +267,8 @@ export default function DashboardPage() {
   const isProvider = !isOwner;
 
   const fmtDay = (d?: string | null) => {
-    if (!d) return "";
-    const x = new Date(d);
-    return Number.isFinite(x.getTime()) ? x.toLocaleDateString(lang, { day: "numeric", month: "short" }) : "";
+    // 667 — jour écrit par le serveur : « Dec 18 » aussi à Dallas (minuit UTC tombait la veille).
+    return srvDay667(d, lang, { year: false });
   };
 
   // Réservations : à payer, demandes à accepter, en cours, prochaine. 664 — lues par le MÊME classement que la page
@@ -313,7 +314,7 @@ export default function DashboardPage() {
         const name = (who?.name || "").split(" ")[0] || "";
         const paid = !!lb && (lb.paid || paidBookingIds.has(lb.id));
         const total = accepted.pricing?.totalPrice;
-        const cur = accepted.pricing?.currency || "EUR";
+        const cur = pickCurrency667(accepted.pricing?.currency);
         out.push({
           ...base, state: paid ? "booked" : "topay", count: mine.length, best: accepted, others: [], chosenName: name,
           price: total && total > 0 ? money(total, cur, lang) : "",
@@ -330,7 +331,7 @@ export default function DashboardPage() {
         const bt = totalOf3110(best);
         out.push({
           ...base, state: tbd || !priced ? "dates" : "cands", count: pending.length, best, others: sorted.slice(1, 4), chosenName: "",
-          price: bt != null ? money(bt, best.pricing?.currency || "EUR", lang) : "",
+          price: bt != null ? money(bt, pickCurrency667(best.pricing?.currency), lang) : "",
           href: `/application/${applicationId(best)}`,
         });
         continue;
@@ -342,7 +343,7 @@ export default function DashboardPage() {
   }, [isOwner, posts, apps, bookings, lang]);
 
   if (loading) {
-    return <div className="mx-auto max-w-md px-4 py-24 text-center text-[#6A3825]">{t("common_loading")}</div>;
+    return <div className="mx-auto max-w-6xl px-4 py-6 md:py-10"><Skeleton667 label={t("common_loading")} blocks={[170, 62, 260, 150]} className="lg:ml-[288px]" /></div>;
   }
 
   function logout() {
@@ -454,8 +455,9 @@ export default function DashboardPage() {
     todo.push({ icon: "calendar", count: null, label: dz(lang, "todo_next"), sub: `${fmtDate(b)} · ${b.otherParty?.name || ""}`.trim(), href: `/bookings?id=${encodeURIComponent(b.id)}`, cta: dz(lang, "see"), color: ROLE_COLOR.walker, light: "#D9F8E6" });
   }
   const todoReady = bookingsLoaded && mainLoaded;
+  const settled667 = late667 || (todoReady && unreadReady667);
 
-  // Menu : 6 entrées principales + « Plus » (aucune carte ne les répète plus).
+  // Menu : 7 entrées principales (Boutique ajoutée le 18/12) + « Plus » (aucune carte ne les répète plus).
   const mainNav: { href: string; icon: AppIconName; label: string; badge?: number }[] = isOwner
     ? [
         { href: "/posts", icon: "megaphone", label: dz(lang, "nav_requests") },
@@ -464,6 +466,8 @@ export default function DashboardPage() {
         { href: "/pets", icon: "pets", label: dz(lang, "nav_pets") },
         { href: "/profile", icon: "shield-check", label: dz(lang, "nav_profile") },
         { href: "/map", icon: "map", label: dz(lang, "nav_map") },
+        // 18/12 (Daniel) — la boutique devient un onglet visible, pour les 3 profils (sortie de « Plus »).
+        { href: "/boutique", icon: "shop", label: t("dash_card_shop_title") },
       ]
     : [
         { href: "/posts", icon: "megaphone", label: dz(lang, "nav_nearby") },
@@ -472,12 +476,13 @@ export default function DashboardPage() {
         { href: "/sitter-setup", icon: "settings", label: dz(lang, "nav_rates") },
         { href: "/profile", icon: "shield-check", label: dz(lang, "nav_profile") },
         { href: "/map", icon: "map", label: dz(lang, "nav_map") },
+        // 18/12 (Daniel) — la boutique devient un onglet visible, pour les 3 profils (sortie de « Plus »).
+        { href: "/boutique", icon: "shop", label: t("dash_card_shop_title") },
       ];
   const moreNav: { href: string; icon: AppIconName; label: string }[] = [
     { href: "/pawpoints", icon: "coins", label: t("dash_card_pawpoints_title") },
     { href: "/family", icon: "family", label: t("family_title") },
     { href: "/friends", icon: "friends", label: dz(lang, "nav_friends") },
-    { href: "/boutique", icon: "shop", label: t("dash_card_shop_title") },
     { href: "/invoices", icon: "wallet", label: h664(lang, "money") },
     { href: "#promo", icon: "ticket", label: dz(lang, "nav_promo") },
   ];
@@ -554,7 +559,7 @@ export default function DashboardPage() {
             </details>
 
             <div className="mt-3 border-t border-line pt-3">
-              <p className="px-1 text-[11px] font-bold uppercase tracking-wide text-[#8A543E]">{t("dash_switch_role_title")}</p>
+              <p className="px-1 text-[13px] font-bold text-[#6A3825]">{t("dash_switch_role_title")}</p>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {otherRoles.map((r) => (
                   <button key={r} type="button" onClick={() => handleSwitchRole(r)} disabled={switchingRole !== null} className="inline-flex min-h-[34px] items-center gap-1.5 whitespace-nowrap rounded-full bg-[#FFF1E5] px-3 text-xs font-semibold text-[#210702] transition hover:bg-[#FFE1CF] disabled:opacity-60">
@@ -576,7 +581,9 @@ export default function DashboardPage() {
         </aside>
 
         {/* ── CONTENU ── */}
-        <main className="order-1 min-w-0 lg:order-none">
+        <div className="order-1 min-w-0 lg:order-none">
+          {!settled667 && <Skeleton667 label={t("common_loading")} blocks={[170, 62, 260, 150]} />}
+          <div className={settled667 ? "" : "hidden"} data-accueil-pret-667={settled667 ? "1" : "0"}>
           {/* 663 (lot ACCUEIL, carte validée par Daniel) — tout en haut : « Paul t'a écrit » / « 2 gardiens t'ont écrit »
               (propriétaire) ou « 2 propriétaires t'ont écrit » (gardien, promeneur). Rien à lire → rien d'affiché. */}
           <UnreadCard663 lang={lang} role={role} writers={unreadFor663(unread663, role)}
@@ -615,6 +622,8 @@ export default function DashboardPage() {
           </section>
 
           <NotificationBanner />
+          {/* 667 — rencontre gratuite à venir, à confirmer ou à suivre (rien si le serveur l'a éteinte). */}
+          <MyMeetsGate667 lang={lang} className="mt-4" />
 
           {/* ── PROPRIÉTAIRE : MES DEMANDES ── */}
           {isOwner && (
@@ -622,8 +631,8 @@ export default function DashboardPage() {
               {!mainLoaded ? (
                 <div className="rounded-[24px] bg-[#FFEFE3] p-5 text-sm text-[#6A3825]" aria-busy="true">{dz(lang, "loading")}</div>
               ) : reqCards.length === 0 ? (
-                <div className="relative overflow-hidden rounded-[28px] p-6 text-white md:p-8" style={{ background: "linear-gradient(135deg,#F5551A,#E53715)" }} data-dash="empty">
-                  <AppIcon name="paw" size={120} color="#FE8A49" className="pointer-events-none absolute -right-4 -top-4 rotate-12" />
+                <div className="relative overflow-hidden rounded-[28px] p-6 text-white md:p-8" style={{ background: "#C73210" }} data-dash="empty">
+                  <Rex667 pose="happy" size={132} className="pointer-events-none absolute bottom-3 right-3 hidden sm:block" />
                   <h2 className="relative font-display text-2xl font-bold tracking-[-0.02em] md:text-3xl">{dz(lang, "empty_title")}</h2>
                   <p className="relative mt-2 max-w-xl text-[15px] leading-relaxed text-[#FFF5EB]">{dz(lang, "empty_sub")}</p>
                   <Link href="/posts/create" className="relative mt-5 inline-flex min-h-[52px] items-center justify-center gap-2 whitespace-nowrap rounded-full bg-white px-7 text-base font-extrabold text-[#A82E06] shadow-[0_6px_18px_rgba(125,34,4,0.25)] transition hover:-translate-y-0.5">
@@ -649,7 +658,7 @@ export default function DashboardPage() {
                       const best = c.best;
                       const bw = best ? applicationProvider(best).who : null;
                       return (
-                        <li key={c.pid} className="rounded-[24px] bg-white p-4 md:p-5" style={{ boxShadow: `inset 0 0 0 1.5px ${c.state === "booked" ? "#A9ECC6" : "#FFD7BE"}` }} data-dash-state={c.state}>
+                        <li key={c.pid} className="rounded-[28px] bg-white p-4 md:p-5" data-dash-state={c.state}>
                           <div className="flex items-start gap-3" data-dash-req-pet-0612="">
                             {(c.petData.pets.length > 0 || c.petData.species.length > 0) && <PetThumbs0612 pets={c.petData.pets} species={c.petData.species} count={c.petData.count} tone="owner" size={52} />}
                             <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
@@ -695,7 +704,7 @@ export default function DashboardPage() {
                                 <div className="min-w-0">
                                   <p className="flex items-center gap-1.5 truncate text-sm font-bold text-[#210702]">
                                     {(bw?.name || "").split(" ")[0]}
-                                    {(c.state === "cands" || c.state === "dates") && c.count > 1 && <span className="whitespace-nowrap rounded-full bg-[#FFEBDE] px-2 py-0.5 text-[10px] font-bold uppercase text-[#A82E06]">{dz(lang, "best")}</span>}
+                                    {(c.state === "cands" || c.state === "dates") && c.count > 1 && <span className="whitespace-nowrap rounded-full bg-[#FFEBDE] px-2 py-0.5 text-[12px] font-bold text-[#A82E06]">{dz(lang, "best")}</span>}
                                   </p>
                                   <p className="flex flex-wrap items-center gap-x-2 text-xs text-[#6A3825]">
                                     {bw?.rating ? <span className="text-[#793F00]">★ {Number(bw.rating).toFixed(1)}</span> : null}
@@ -713,8 +722,8 @@ export default function DashboardPage() {
                             {!best && <div className="flex-1" />}
                             <Link
                               href={c.href}
-                              className={`inline-flex min-h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 text-[15px] font-extrabold transition hover:-translate-y-0.5 sm:w-auto ${primary ? "text-white shadow-[0_6px_16px_rgba(229,55,21,0.28)]" : ""}`}
-                              style={primary ? { background: "linear-gradient(135deg,#F5551A,#E53715)" } : { background: c.state === "booked" ? "#D9F8E6" : "#FFEBDE", color: c.state === "booked" ? "#066230" : "#A82E06" }}
+                              className={`inline-flex min-h-[50px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-[24px] px-5 font-display text-[16px] font-bold transition hover:-translate-y-0.5 sm:w-auto ${primary ? "text-white" : ""}`}
+                              style={primary ? { background: "#C73210" } : { background: c.state === "booked" ? "#D9F8E6" : "#FFEBDE", color: c.state === "booked" ? "#066230" : "#A82E06" }}
                               data-dash-cta={c.state}
                             >
                               {ctaOf(c)}<AppIcon name="arrow-right" size={16} color={primary ? "#fff" : c.state === "booked" ? "#066230" : "#A82E06"} />
@@ -735,7 +744,7 @@ export default function DashboardPage() {
           {/* ── GARDIEN / PROMENEUR : CANDIDATURES + DEMANDES PRÈS DE MOI ── */}
           {isProvider && (
             <section className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]" data-dash="provider">
-              <div className="rounded-[24px] bg-white p-4 md:p-5" style={{ boxShadow: `inset 0 0 0 1.5px ${tint.line}` }}>
+              <div className="rounded-[28px] bg-white p-4 md:p-5">
                 <h2 className="font-display text-xl font-bold tracking-[-0.02em] text-[#210702]">{dz(lang, "my_apps")}</h2>
                 <p className="text-[13px] text-[#6A3825]">{dz(lang, "my_apps_sub")}</p>
                 {!mainLoaded ? (
@@ -757,7 +766,7 @@ export default function DashboardPage() {
                               <span className="block text-sm font-bold leading-snug text-[#210702]">{dz(lang, "app_for", { name: (owner?.name || "").split(" ")[0] || "—", svc: svc.startsWith("svc_") ? "" : svc })}</span>
                               <span className="block text-xs leading-snug text-[#6A3825]">{[a.petName, when].filter(Boolean).join(" · ")}</span>
                             </span>
-                            <span className="shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-bold" style={{ background: pill.bg, color: pill.fg }}>{pill.text}</span>
+                            <span className="shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-[13px] font-bold" style={{ background: pill.bg, color: pill.fg }}>{pill.text}</span>
                           </Link>
                           {a.status === "pending" && a.otherChosen655 === true && (
                             <p className="mb-2 flex items-start gap-1.5 rounded-xl px-3 py-2 text-[12px] font-bold leading-snug" style={{ background: "#FFEFD1", color: "#793F00" }} data-dash-other-chosen-655="">
@@ -817,7 +826,7 @@ export default function DashboardPage() {
                   </ul>
                 )}
               </div>
-              <div className="flex flex-col rounded-[24px] p-4 md:p-5" style={{ background: tint.light }}>
+              <div className="flex flex-col rounded-[28px] p-4 md:p-5" style={{ background: tint.light }}>
                 <h2 className="font-display text-xl font-bold tracking-[-0.02em]" style={{ color: tint.dark }}>{dz(lang, "nearby_title")}</h2>
                 <p className="mt-1 text-sm text-[#210702]">{nearbyCount ? dz(lang, nearbyCount === 1 ? "nearby_sub_1" : "nearby_sub_n", { n: nearbyCount }) : dz(lang, "nearby_sub_0")}</p>
                 {/* 06/12 — les 3 premières demandes, l'animal d'abord (photo + « Rex · Corgi · 3 ans ») ; toucher = la demande ouverte. */}
@@ -847,7 +856,7 @@ export default function DashboardPage() {
                   </ul>
                 )}
                 <div className="mt-auto pt-4">
-                  <Link href="/posts" className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 text-[15px] font-extrabold text-white" style={{ background: accent }}>
+                  <Link href="/posts" className="k667-btn">
                     {dz(lang, "nearby_cta")}<AppIcon name="arrow-right" size={16} color="#fff" />
                   </Link>
                 </div>
@@ -860,10 +869,9 @@ export default function DashboardPage() {
 
           {/* ── À FAIRE AUJOURD'HUI ── (masqué pour un propriétaire sans demande : la grande carte EST l'action) */}
           {!(isOwner && mainLoaded && reqCards.length === 0 && todo.length === 0) && (
-          <section className="mt-4 rounded-[24px] bg-[#FFEFE3] p-4 md:p-5" data-dash="todo">
+          <section className="mt-5" data-dash="todo">
             <div className="flex items-center gap-2">
-              <span className="grid h-8 w-8 place-items-center rounded-full text-white" style={{ background: accent }}><AppIcon name="check" size={16} color="#fff" /></span>
-              <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-[#210702]">{dz(lang, "todo_title")}</h2>
+              <h2 className="font-display text-xl font-bold tracking-[-0.02em] text-[#210702]">{dz(lang, "todo_title")}</h2>
               <span className="ml-auto hidden text-xs font-semibold text-[#6A3825] sm:inline">{new Date().toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "long" })}</span>
             </div>
             {todo.length === 0 ? (
@@ -872,8 +880,8 @@ export default function DashboardPage() {
               <ul className="mt-3 grid grid-cols-1 gap-2 lg:grid-cols-2">
                 {todo.map((it, i) => (
                   <li key={`${it.label}-${i}`} className="min-w-0">
-                    <Link href={it.href} className="flex items-center gap-3 rounded-2xl bg-white p-3 transition hover:-translate-y-0.5">
-                      <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full" style={{ background: it.light }}>
+                    <Link href={it.href} className="flex min-h-[68px] items-center gap-3 rounded-[24px] bg-white p-3.5 transition hover:-translate-y-0.5">
+                      <span className="relative grid h-11 w-11 shrink-0 place-items-center rounded-[16px]" style={{ background: it.light }}>
                         <AppIcon name={it.icon} size={20} color={it.color} />
                         {it.count != null && it.count > 0 && (
                           <span className="absolute -right-1 -top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full px-1 text-[11px] font-bold text-white" style={{ background: it.color }}>{it.count > 99 ? "99+" : it.count}</span>
@@ -883,7 +891,7 @@ export default function DashboardPage() {
                         <span className="block text-sm font-bold leading-tight text-[#210702]">{it.label}</span>
                         {it.sub && <span className="mt-0.5 block text-xs leading-snug text-[#6A3825]">{it.sub}</span>}
                       </span>
-                      <span className="shrink-0 whitespace-nowrap rounded-full px-3.5 py-2 font-display text-xs font-bold text-white" style={{ background: "var(--hps-role-grad)" }}>{it.cta}</span>
+                      <span className="shrink-0 whitespace-nowrap rounded-[18px] px-3.5 py-2 font-display text-[14px] font-bold" style={{ background: "var(--k-tint)", color: "var(--k-deep)" }}>{it.cta}</span>
                     </Link>
                   </li>
                 ))}
@@ -892,7 +900,7 @@ export default function DashboardPage() {
           </section>
           )}
 
-          {isProvider && <RatesGrid620 role={role as "sitter" | "walker"} lang={lang} />}
+          {isProvider && <div id="tarifs" className="scroll-mt-24"><RatesGrid620 role={role as "sitter" | "walker"} lang={lang} /></div>}
           {/* 1011 — « J'ai un véhicule » (badge « Véhiculé » côté propriétaire). */}
           {isProvider && <VehicleToggle1011 role={role as "sitter" | "walker"} lang={lang} className="mt-3" />}
 
@@ -948,7 +956,8 @@ export default function DashboardPage() {
               </div>
             </details>
           </div>
-        </main>
+          </div>
+        </div>
       </div>
     </div>
   );

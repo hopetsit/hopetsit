@@ -14,6 +14,7 @@ import { createPortal } from "react-dom";
 import Link from "@/components/SiteLink";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import { pt0612 } from "@/lib/i18n/pet0612";
+import { colon667, petSize667 } from "@/lib/fmt667";
 import { AppIcon, type AppIconName } from "@/components/AppIcon";
 
 export { PET_TONE_0612, ageText0612, petHead0612, petHeadParts0612, petNames0612, petView0612, petsOf0612, speciesOf0612 } from "@/lib/pet0612";
@@ -21,7 +22,7 @@ export type { PetTone0612, PetView0612, Species0612 } from "@/lib/pet0612";
 import { PET_TONE_0612, ageText0612, petHead0612, petHeadParts0612, petNames0612, type PetTone0612, type PetView0612, type Species0612 } from "@/lib/pet0612";
 
 // ── Illustrations des espèces (dessin maison, aux couleurs du rôle) ─────────────────────────────────────────────
-function SpeciesArt({ species, tone, size }: { species: Species0612; tone: PetTone0612; size: number }) {
+export function SpeciesArt({ species, tone, size }: { species: Species0612; tone: PetTone0612; size: number }) {
   const T = PET_TONE_0612[tone];
   const ink = "#210702";
   const cream = "#FFF3E9";
@@ -201,8 +202,9 @@ export function PetSheet0612({ pet, tone }: { pet: PetView0612; tone: PetTone061
   const facts: { key: string; text: string }[] = [];
   if (pet.age) facts.push({ key: "age", text: ageText0612(lang, pet.age) });
   if (pet.sex) facts.push({ key: "sex", text: L(pet.sex === "male" ? "pet_gender_male" : "pet_gender_female") });
-  if (pet.weight) facts.push({ key: "weight", text: `${L("pet_weight")} ${/^\d+([.,]\d+)?$/.test(pet.weight) ? `${pet.weight} kg` : pet.weight}` });
-  if (pet.height) facts.push({ key: "height", text: `${L("pet_height")} ${/^\d+([.,]\d+)?$/.test(pet.height) ? `${pet.height} cm` : pet.height}` });
+  // 667 — livres et pouces pour un compte américain en anglais (affichage seulement, le serveur garde kg et cm).
+  if (pet.weight) facts.push({ key: "weight", text: `${L("pet_weight")} ${petSize667(pet.weight, "weight", lang)}` });
+  if (pet.height) facts.push({ key: "height", text: `${L("pet_height")} ${petSize667(pet.height, "height", lang)}` });
 
   const health: Chip[] = [];
   if (pet.vax === "up_to_date") health.push({ key: "vax", label: `${L("pet_vaccination_status")} · ${L("pet_vax_up_to_date")}`, icon: "shield-check", ...GOOD });
@@ -291,7 +293,7 @@ export function PetSheet0612({ pet, tone }: { pet: PetView0612; tone: PetTone061
                 {L("m_to_know")}
               </p>
               <ul className="mt-1.5 space-y-1">
-                {care.map((c) => <li key={c.label} className="text-[14px] leading-snug text-[#210702]"><span className="font-extrabold">{c.label} :</span> {c.text}</li>)}
+                {care.map((c) => <li key={c.label} className="text-[14px] leading-snug text-[#210702]"><span className="font-extrabold">{c.label}{colon667(lang).trimEnd()}</span> {c.text}</li>)}
               </ul>
             </div>
           )}

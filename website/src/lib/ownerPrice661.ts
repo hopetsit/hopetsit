@@ -41,13 +41,15 @@ export function fixedPriceFields661(raw: string | number | null | undefined, cur
   return op ? { budget: op.price, ownerPriceFixed: true } : {};
 }
 
-/** Montant affiché : « 20 € », « 12,50 € », « $20 », « ₩20,000 ». */
+/** Montant affiché : « 20 € », « 12,50 € », « $20.00 », « ₩20,000 ». */
 export function money661(v: number, currency: string, lang: string): string {
   const cur = String(currency || "EUR").toUpperCase();
   const zero = ZERO_DECIMAL_661.has(cur);
   const whole = Math.abs(v - Math.round(v)) < 0.005;
   try {
-    return new Intl.NumberFormat(lang || "fr", { style: "currency", currency: cur, minimumFractionDigits: zero || whole ? 0 : 2, maximumFractionDigits: zero ? 0 : 2 }).format(v);
+    // 667 — anglais américain : « $20.00 », comme partout sur le site (lib/fmt667) et dans l'app.
+    const us = String(lang || "").slice(0, 2).toLowerCase() === "en";
+    return new Intl.NumberFormat(us ? "en-US" : lang || "fr", { style: "currency", currency: cur, minimumFractionDigits: zero || (whole && !us) ? 0 : 2, maximumFractionDigits: zero ? 0 : 2 }).format(v);
   } catch {
     return `${v} ${cur}`;
   }

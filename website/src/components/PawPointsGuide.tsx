@@ -17,6 +17,7 @@ import { PlushVideo } from "@/components/PlushVideo";
 import { EarnGrid, RewardsGrid, PlushShowcase, PpTitle } from "@/components/PawPointsSections";
 import { RanksLadder611 } from "@/components/Rank611";
 import { PawNews1910, PodiumPublic1910 } from "@/components/Pins1910";
+import { AppIcon } from "@/components/AppIcon";
 
 const GOLD = "#C57200";
 const GOLD_BG = "#FFF1D6";
@@ -41,12 +42,12 @@ export function PawPointsGuide({ initial }: { initial: PawCatalog607 | null }) {
 
   return (
     <>
-    <PageHero title={t("ppg_title")} subtitle={t("ppg_sub")} badge={<>🐾 PawPoints</>} />
+    <PageHero title={t("ppg_title")} subtitle={t("ppg_sub")} badge={<>PawPoints</>} />
     <div className="mx-auto max-w-5xl px-4 py-8 md:py-12">
       <header className="text-center">
         {catalog?.notes?.activityOnly && (
           <p className="mx-auto mt-4 inline-flex max-w-2xl items-start gap-2 rounded-2xl bg-[#E4FAED] px-4 py-2.5 text-left text-sm font-semibold text-[#054522]" data-ppg-honest="">
-            <span aria-hidden="true">🔒</span><span className="min-w-0">{ppText(catalog.notes.activityOnly, lang)}</span>
+            <AppIcon name="lock" size={16} color="#B06300" className="mt-0.5" /><span className="min-w-0">{ppText(catalog.notes.activityOnly, lang)}</span>
           </p>
         )}
       </header>
@@ -68,7 +69,7 @@ export function PawPointsGuide({ initial }: { initial: PawCatalog607 | null }) {
       <section className="mt-12 rounded-[28px] p-5 md:p-8" style={{ background: "linear-gradient(160deg,#ECFCF2,#FFFFFF 70%)", boxShadow: "inset 0 0 0 1px #A9ECC6, 0 20px 40px -30px #078A3C" }} data-ppg-plush="">
         <div className="grid items-center gap-6 md:grid-cols-[minmax(0,1fr)_260px]">
           <div className="min-w-0">
-            <h2 className="font-display text-2xl font-extrabold tracking-[-0.02em] md:text-[28px]" style={{ color: "#054522" }}>{t("ppg_plush_title")} 🧸</h2>
+            <h2 className="font-display text-2xl font-extrabold tracking-[-0.02em] md:text-[28px]" style={{ color: "#054522" }}>{t("ppg_plush_title")}</h2>
             <p className="mt-1 whitespace-pre-line text-sm leading-relaxed" style={{ color: "#321006" }}>{t("help607_plush_body")}</p>
           </div>
           {/* 02/10 (609) — vidéo « attraper une peluche » (capture réelle de l'app). */}
@@ -86,7 +87,7 @@ export function PawPointsGuide({ initial }: { initial: PawCatalog607 | null }) {
       {catalog?.notes && (
         <section className="mt-12 space-y-2 rounded-[24px] bg-[#FFF3E9] p-5 ring-1 ring-line">
           {Object.values(catalog.notes).map((n, i) => (
-            <p key={i} className="flex items-start gap-2 text-[13px] leading-snug" style={{ color: INK }}><span aria-hidden="true">🐾</span><span className="min-w-0">{ppText(n, lang)}</span></p>
+            <p key={i} className="flex items-start gap-2 text-[13px] leading-snug" style={{ color: INK }}><AppIcon name="paw" size={16} color="#B06300" className="mt-0.5" /><span className="min-w-0">{ppText(n, lang)}</span></p>
           ))}
         </section>
       )}

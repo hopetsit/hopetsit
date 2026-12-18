@@ -26,6 +26,7 @@ import {
   type MapRequestPricing622,
   type RequestEstimateBody622,
 } from "@/lib/mapPrice622";
+import { money667, pickCurrency667 } from "@/lib/fmt667";
 
 const bubbleCache = new Map<string, Promise<Estimate620 | null>>();
 const ficheCache = new Map<string, Promise<Estimate620 | null>>();
@@ -100,9 +101,9 @@ export function RequestFromLine622({ pricing, color = "#CF3A0B" }: { pricing: Ma
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
   if (!est || est.fromRate == null) return null;
-  const cur = est.currency || pricing.currency || "EUR";
+  const cur = pickCurrency667(est.currency, pricing.currency);
   const money = (v: number) => {
-    try { return new Intl.NumberFormat(lang, { style: "currency", currency: cur, maximumFractionDigits: Number.isInteger(v) ? 0 : 2 }).format(v); } catch { return `${v} ${cur}`; }
+    return money667(v, cur, lang, { kind: "rate" });
   };
   const from = d620(lang, "est_from").replace("{price}", money(viewerSeesFees0512() ? ownerPays0512(est.fromRate, false) : est.fromRate)).replace("{unit}", unitShort620(lang, est.unit));
   const total = est.ownerTotalFrom != null && est.ownerTotalFrom > 0 ? d620(lang, "est_from_total").replace("{total}", money(est.ownerTotalFrom)) : null;

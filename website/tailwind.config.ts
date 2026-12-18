@@ -67,9 +67,14 @@ const config: Config = {
         DEFAULT: "var(--z-line, #FFDFCB)",
       },
       fontFamily: {
-        sans: ["Inter", "system-ui", "Segoe UI", "Helvetica", "Arial", "sans-serif"],
+        sans: ["Nunito", "system-ui", "Segoe UI", "Helvetica", "Arial", "sans-serif"],
         // Poppins Bold : titres et boutons (charte officielle). Coréen / japonais : police du système.
         display: ["var(--font-poppins)", "Poppins", "system-ui", "Apple SD Gothic Neo", "Hiragino Sans", "sans-serif"],
+      },
+      // 17/12/2026 — tailles du pack (guide/tokens.json : 13, 15, 18, 20, 24) ; Nunito paraît plus petite qu'Inter.
+      fontSize: {
+        xs: ["13px", { lineHeight: "18px" }],
+        sm: ["15px", { lineHeight: "22px" }],
       },
       // 25/09/2026 — LOT D (NORME_DESIGN.md) : « ombres douces teintées du
       // rôle, jamais grises ». Les ombres Tailwind par défaut sont du noir

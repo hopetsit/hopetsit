@@ -5,6 +5,7 @@ import Link from "@/components/SiteLink";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import { sendContactMessage } from "@/lib/api";
 import { PageHero } from "@/components/PageHero";
+import { AppIcon } from "@/components/AppIcon";
 
 /**
  * v556 — Contact en version premium (Daniel). En-tête commun ; formulaire
@@ -35,7 +36,7 @@ export default function ContactPage() {
 
   return (
     <>
-      <PageHero title={t("contact_title")} subtitle={t("contact_sub")} badge={<>💬 {t("nav_contact")}</>} />
+      <PageHero title={t("contact_title")} subtitle={t("contact_sub")} badge={<>{t("nav_contact")}</>} />
 
       <section className="bg-white py-16">
         <div className="mx-auto grid max-w-5xl gap-8 px-4 md:grid-cols-[1.2fr_0.8fr]">
@@ -52,7 +53,7 @@ export default function ContactPage() {
                 rows={6}
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
-                className="mt-2 w-full rounded-2xl border border-line bg-bg-soft px-4 py-3 text-sm text-ink transition focus:border-owner focus:bg-white focus:outline-none focus:ring-4 focus:ring-owner/10"
+                className="mt-2 w-full rounded-[18px] border border-line bg-bg-soft px-4 py-3 text-[16px] text-ink transition focus:bg-white"
               />
             </div>
             <button
@@ -69,9 +70,9 @@ export default function ContactPage() {
           <aside className="space-y-4">
             <a
               href="mailto:contact@hopetsit.com"
-              className="flex items-start gap-4 rounded-[24px] border border-line bg-white p-6 shadow-card transition hover:-translate-y-1 hover:shadow-xl"
+              className="flex items-start gap-4 rounded-[24px] bg-white p-6 shadow-card transition hover:-translate-y-1 hover:shadow-xl"
             >
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-owner-light text-2xl">✉️</span>
+              <span className="k667-tile k-owner"><AppIcon name="chat" size={22} color="currentColor" /></span>
               <span>
                 <span className="block text-sm font-extrabold text-ink">{t("contact_or")}</span>
                 <span className="mt-1 block text-sm font-semibold text-owner">contact@hopetsit.com</span>
@@ -79,9 +80,9 @@ export default function ContactPage() {
             </a>
             <Link
               href="/faq"
-              className="flex items-start gap-4 rounded-[24px] border border-line bg-white p-6 shadow-card transition hover:-translate-y-1 hover:shadow-xl"
+              className="flex items-start gap-4 rounded-[24px] bg-white p-6 shadow-card transition hover:-translate-y-1 hover:shadow-xl"
             >
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-sitter-light text-2xl">❓</span>
+              <span className="k667-tile k-sitter"><AppIcon name="question" size={22} color="currentColor" /></span>
               <span>
                 <span className="block text-sm font-extrabold text-ink">{t("faq_title")}</span>
                 <span className="mt-1 block text-sm text-ink-muted">{t("footer_help")} →</span>
@@ -89,9 +90,9 @@ export default function ContactPage() {
             </Link>
             <Link
               href="/download"
-              className="flex items-start gap-4 rounded-[24px] border border-line bg-white p-6 shadow-card transition hover:-translate-y-1 hover:shadow-xl"
+              className="flex items-start gap-4 rounded-[24px] bg-white p-6 shadow-card transition hover:-translate-y-1 hover:shadow-xl"
             >
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-walker-light text-2xl">📱</span>
+              <span className="k667-tile k-walker"><AppIcon name="phone" size={22} color="currentColor" /></span>
               <span>
                 <span className="block text-sm font-extrabold text-ink">{t("nav_download")}</span>
                 <span className="mt-1 block text-sm text-ink-muted">{t("dl_sub")}</span>
@@ -118,7 +119,7 @@ function Field({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         required={required}
-        className="mt-2 w-full rounded-2xl border border-line bg-bg-soft px-4 py-3 text-sm text-ink transition focus:border-owner focus:bg-white focus:outline-none focus:ring-4 focus:ring-owner/10"
+        className="min-h-[50px] mt-2 w-full rounded-[18px] border border-line bg-bg-soft px-4 py-3 text-[16px] text-ink transition focus:bg-white"
       />
     </div>
   );

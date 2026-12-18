@@ -5,6 +5,7 @@ import { bookingDays664, codeOpensAt664, dayGap664, endAt664, isDayOnly664, plac
 import { h664 } from "./i18n/hub664";
 import { clockOf663, dayText663, hourSlot663, longDate663, slotNoBreak663, slotText663, type SlotPost663 } from "./slot663";
 import type { Booking } from "./api";
+import { money667, pickCurrency667 } from "./fmt667";
 
 /** Heure « au mur » du lieu, dans un Date lisible par les fonctions de slot663 (champs locaux). */
 const wall = (at: Date, offsetMin: number) => {
@@ -134,11 +135,11 @@ export function amount664(i: HubItem664, isOwner: boolean): { value: number; cur
   const v = Number(isOwner ? p.totalPrice : p.netPayout);
   if (!Number.isFinite(v) || v <= 0) return null;
   const pay = String(i.booking?.paymentStatus || "").toLowerCase();
-  return { value: v, currency: String(p.currency || i.booking?.currency || "EUR").toUpperCase(), paid: pay === "paid" || i.booking?.status === "paid" };
+  return { value: v, currency: pickCurrency667(p.currency, i.booking?.currency), paid: pay === "paid" || i.booking?.status === "paid" };
 }
 
 /** Montant dans la langue et la devise (« 24 € », « 24,50 € », « ₩12,000 »). */
 export function money664(v: number, currency: string, lang: string): string {
-  try { return new Intl.NumberFormat(LOCALE[lang] || lang, { style: "currency", currency, ...(Number.isInteger(v) ? { maximumFractionDigits: 0 } : {}) }).format(v); } catch { return `${v} ${currency}`; }
+  return money667(v, currency, lang); // 667 — « $80.00 » en anglais
 }
 export { longDate663 as longDate664 };

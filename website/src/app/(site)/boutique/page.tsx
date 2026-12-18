@@ -30,6 +30,8 @@ import {
   getBoostStatus,
   getMapBoostPackages,
   getMapBoostStatus,
+  getMyBenefits,
+  type Access1812,
   getPawSpotPlans,
   getStoredUser,
   getSubscriptionPlans,
@@ -45,27 +47,21 @@ import {
 import { useT } from "@/lib/i18n/LanguageProvider";
 import { PromoCodeBox } from "@/components/PromoCodeBox";
 import BackLink from "@/components/BackLink";
+import { date667, money667, pickCurrency667 } from "@/lib/fmt667";
+import { ds667 } from "@/lib/i18n/design667";
+import { Hero667, Rex667, type RexPose667, Skeleton667 } from "@/components/Kit667";
+import { AppIcon, type AppIconName } from "@/components/AppIcon";
+import { sh1812 } from "@/lib/i18n/shop1812";
 
 type Section = "premium" | "boost" | "mapboost" | "pawpremium";
 
 // v566 — montants et dates dans la langue du site (avant : « 6.99 EUR »,
 // dates toujours en fr-FR).
 function fmtMoney(amount: number, currency: string, lang: string): string {
-  try {
-    return new Intl.NumberFormat(lang, {
-      style: "currency",
-      currency: (currency || "EUR").toUpperCase(),
-    }).format(amount);
-  } catch {
-    return `${amount.toFixed(2)} ${currency}`;
-  }
+  return money667(amount, pickCurrency667(currency), lang, { cents: true });
 }
 function fmtDate(d: string | Date, lang: string): string {
-  try {
-    return new Date(d).toLocaleDateString(lang);
-  } catch {
-    return String(d);
-  }
+  return date667(d, lang) || String(d);
 }
 /** Économie (en %) de l'annuel par rapport à 12 mensualités ; 0 si incalculable. */
 function yearlySavingsPct(monthly?: number, yearly?: number): number {
@@ -120,12 +116,17 @@ export default function BoutiquePage() {
     } catch { /* ignore */ }
   }, []);
   const [purchasing, setPurchasing] = useState<string | null>(null);
+  // 18/12 (Daniel) — sans compte : une page courte « Connecte-toi » au lieu d'un renvoi muet vers /login.
+  const [guest, setGuest] = useState(false);
+  // 18/12 — « Mes accès en cours » d'après GET /users/me/benefits → accesses ; null = serveur ancien (repli sur les dates).
+  const [accesses, setAccesses] = useState<Access1812[] | null>(null);
 
 
   useEffect(() => {
     const u = getStoredUser();
     if (!u) {
-      router.replace("/login");
+      setGuest(true);
+      setLoading(false);
       return;
     }
 
@@ -159,6 +160,10 @@ export default function BoutiquePage() {
         if (boostResults[3].status === "fulfilled") setMapBoostStatus(boostResults[3].value);
       }
 
+      // 18/12 — accès en cours (origine + jours restants, calculés par le serveur). Ne lève jamais.
+      const benefits = await getMyBenefits();
+      setAccesses(benefits?.accesses ?? null);
+
       if (errors.length === 2) {
         setError("shop566_load_error");
       }
@@ -188,18 +193,18 @@ export default function BoutiquePage() {
       // incomplète (paymentIntent manquant) » à tort (bug Daniel).
       if ((intent as { activated?: boolean }).activated) {
         setPurchasing(null);
-        alert(`✅ ${t("shop566_activated")}`);
+        alert(t("shop566_activated"));
         window.location.reload();
         return;
       }
       if (!intent.clientSecret || !intent.paymentIntentId) {
         throw new Error(t("shop566_checkout_error"));
       }
-      const country = guessCountryFromCurrency(intent.currency || "EUR");
+      const country = guessCountryFromCurrency(pickCurrency667(intent.currency));
       const qs = new URLSearchParams({
         intent: intent.paymentIntentId as string,
         secret: intent.clientSecret as string,
-        currency: (intent.currency || "EUR") as string,
+        currency: (pickCurrency667(intent.currency)) as string,
         country,
         purpose,
         ...(purpose === "subscription" ? { plan: planOrTier } : { tier: planOrTier }),
@@ -209,7 +214,7 @@ export default function BoutiquePage() {
     } catch (e) {
       setPurchasing(null);
       if (e instanceof ApiError && e.status === 401) {
-        router.replace("/login");
+        router.replace(`/login?redirect=${encodeURIComponent("/boutique")}`);
         return;
       }
       // 402 PREMIUM_REQUIRED ou autre erreur business.
@@ -268,17 +273,40 @@ export default function BoutiquePage() {
     }
   }
 
-  if (loading) {
+  // 18/12 — « Prolonger » : ouvre l'offre correspondante de la page (achat existant) et la fait venir à l'écran.
+  function goToOffer(target: Section) {
+    setSection(target);
+    requestAnimationFrame(() => {
+      try { document.getElementById("shop-offer-1812")?.scrollIntoView({ behavior: "smooth", block: "start" }); } catch { /* rien */ }
+    });
+  }
+
+  if (guest) {
+    // Aucun prix ici : la page publique n'en invente pas (les vrais tarifs sont sur /pricing et, connecté, dans la boutique).
+    const back = encodeURIComponent("/boutique");
     return (
-      <div className="mx-auto max-w-3xl px-4 py-24 text-center text-ink-muted">
-        {t("common_loading")}
+      <div className="mx-auto max-w-xl px-4 pb-16 pt-6 md:pt-12" data-boutique-invite-1812="">
+        <Hero667 eyebrow="HoPetSit" title={sh1812(lang, "guest_title")} sub={sh1812(lang, "guest_body")} rex="happy" />
+        <div className="mt-5 grid gap-3">
+          <Link href={`/login?redirect=${back}`} className="k667-btn k-owner" data-boutique-login-1812="">{sh1812(lang, "login")}</Link>
+          <Link href={`/signup?next=${back}`} className="k667-btn k667-btn--soft k-owner" data-boutique-signup-1812="">{sh1812(lang, "signup")}</Link>
+        </div>
+        <p className="mt-5 text-center">
+          <Link href="/pricing" className="k667-link k-owner min-h-[44px]" data-boutique-pricing-1812="">{sh1812(lang, "see_plans")} →</Link>
+        </p>
       </div>
     );
   }
 
+  if (loading) {
+    return (
+      <div className="mx-auto max-w-5xl px-4 pb-28 pt-5 md:pt-12"><Skeleton667 label={t("common_loading")} blocks={[44, 150, 60, 132, 132, 132]} /></div>
+    );
+  }
+
   // v566 — prix PawSpot serveur (repli sur la grille par défaut en EUR).
-  const spotMonthly = spotPlans.find((p) => p.plan === "monthly") ?? { plan: "monthly", amount: 4.99, currency: "EUR", intervalDays: 30 };
-  const spotYearly = spotPlans.find((p) => p.plan === "yearly") ?? { plan: "yearly", amount: 39.99, currency: "EUR", intervalDays: 365 };
+  const spotMonthly = spotPlans.find((p) => p.plan === "monthly") ?? { plan: "monthly", amount: 4.99, currency: pickCurrency667(plans[0]?.currency), intervalDays: 30 };
+  const spotYearly = spotPlans.find((p) => p.plan === "yearly") ?? { plan: "yearly", amount: 39.99, currency: pickCurrency667(plans[0]?.currency), intervalDays: 365 };
   const spotPct = yearlySavingsPct(spotMonthly.amount, spotYearly.amount);
   const spotActive = !!subStatus?.pawspotExpiry && new Date(subStatus.pawspotExpiry).getTime() > Date.now();
 
@@ -304,91 +332,29 @@ export default function BoutiquePage() {
       </div>
 
       {/* 02/10 (607, « plus joli ») — en-tête aéré et hiérarchisé. */}
-      <header className="rounded-[28px] bg-gradient-to-br from-[#FFF2E8] via-white to-[#FFF0F5] p-6 shadow-[0_20px_44px_-30px_rgba(229,55,21,0.55)] ring-1 ring-line md:p-8">
-        <h1 className="text-balance font-display text-[32px] font-extrabold leading-[1.1] tracking-[-0.03em] text-[#210702] md:text-5xl">
-          {t("shop_title")}
-        </h1>
-        <p className="mt-3 max-w-2xl text-base leading-relaxed text-[#6A3825] md:text-lg">
-          {t("shop_subtitle")}
-        </p>
-        {/* v23.1.390 — chips « jours restants » comme dans l'app (Daniel). */}
-        <BenefitsChips status={subStatus} boost={boostStatus} />
-      </header>
+      <Hero667 className="mt-4" eyebrow="HoPetSit" title={t("shop_title").replace(/^[^\p{L}\p{N}]+/u, "")} sub={t("shop_subtitle")} rex="happy" />
+      <AccessList667 status={subStatus} boost={boostStatus} accesses={accesses} onExtend={goToOffer} />
 
       {error && (
-        <div className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div className="k667-alert mt-4" role="alert">
           {error.startsWith("shop566_") ? t(error) : error}
         </div>
       )}
 
-      {/* v416 → 607 (02/10) — encart PawPoints alimenté par le catalogue unique
-          (plus de réductions en %, remplacées par des jours offerts). */}
-      <PawPointsTeaser className="mt-6" />
-
-      {/* v450 → v565 — Code promo : réduction ou abonnement offert (géré côté
-          admin). Champ commun PromoCodeBox (check → redeem, messages lisibles). */}
-      <PromoCodeBox className="mt-6" onApplied={handlePromoApplied} />
-
-      {/* Tabs sections — ordre Daniel : PawBoost · PawFollow · PawSpot · Premium.
-          v561 — handoff « Paw Buttons » : 4 cartes verre dépoli (design
-          uniquement, mêmes sections / mêmes actions). */}
-      <div className="relative mt-6 overflow-hidden rounded-[30px] bg-[#FFEECF] p-3">
-        <div className="pointer-events-none absolute -left-16 -top-20 h-56 w-56 rounded-full bg-[#FFC5A1] opacity-80 blur-[50px]" />
-        <div className="pointer-events-none absolute -right-16 -top-10 h-56 w-56 rounded-full bg-[#FFD07D] opacity-80 blur-[50px]" />
-        <div className="pointer-events-none absolute -bottom-28 left-[35%] h-52 w-56 rounded-full bg-[#FFBBCE] opacity-90 blur-[50px]" />
-        {/* 02/10 (607) — 4 colonnes égales sur toute la largeur (bureau), 2 × 2 sinon,
-            avec l'état de mon abonnement sur chaque carte. */}
-        <div className="relative grid grid-cols-2 gap-3 md:grid-cols-4">
-          <SectionTab
-            label={t("shop_tab_boost").replace(/^[^A-Za-z]+/, "")}
-            desc={t("shop_card_boost_sub")}
-            active={section === "boost"}
-            state={cardStates.boost}
-            onClick={() => setSection("boost")}
-            g1="#FE8C4B"
-            g2="#EB4317"
-            shadow="rgba(235,67,23,.6)"
-            icon={CARD_ICONS.boost}
-          />
-          <SectionTab
-            label={t("shop_tab_premium").replace(/^[^A-Za-z]+/, "")}
-            desc={t("shop_card_follow_sub")}
-            active={section === "premium"}
-            state={cardStates.follow}
-            onClick={() => setSection("premium")}
-            g1="#FE80A3"
-            g2="#EE386F"
-            shadow="rgba(238,56,111,.6)"
-            icon={CARD_ICONS.follow}
-          />
-          {/* v23.1.353 — PawSpot communautaire : pour TOUS les rôles (plus
-              seulement les prestataires comme l'ancien map boost). */}
-          <SectionTab
-            label={t("shop_tab_mapboost").replace(/^[^A-Za-z]+/, "")}
-            desc={t("shop_card_spot_sub")}
-            active={section === "mapboost"}
-            state={cardStates.spot}
-            onClick={() => setSection("mapboost")}
-            g1="#FFB336"
-            g2="#EB8F00"
-            shadow="rgba(235,143,0,.6)"
-            icon={CARD_ICONS.spot}
-          />
-          {/* v23.1.387 — PawPremium : bundle PawFollow + PawSpot + exclusifs. */}
-          <SectionTab
-            label={t("shop_tab_pawpremium").replace(/^[^A-Za-z]+/, "")}
-            desc={t("shop_card_premium_sub")}
-            active={section === "pawpremium"}
-            state={cardStates.premium}
-            onClick={() => setSection("pawpremium")}
-            g1="#3A1408"
-            g2="#210702"
-            shadow="rgba(33,7,2,.55)"
-            titleColor="#FFBB46"
-            icon={CARD_ICONS.premium}
-          />
-        </div>
+      {/* 667 — vue « shop » du pack : Paw Premium en grand, puis « à la carte » PawFollow, PawSpot, PawBoost, chacun à sa
+          couleur, avec son prix réel (serveur) et l'état de mon accès. Mêmes sections, mêmes actions qu'avant. */}
+      <div className="mt-5 grid gap-3 md:grid-cols-3" role="group" aria-label={t("shop_title")}>
+        <ShopCard667 className="md:col-span-3" tone="premium" rex="heart" label={t("shop_tab_pawpremium").replace(/^[^A-Za-z]+/, "")} desc={t("shop_card_premium_sub")} state={cardStates.premium} active={section === "pawpremium"} onClick={() => setSection("pawpremium")}
+          price={(() => { const m = plans.find((p) => p.id === "premium_monthly"); return m ? `${fmtMoney(m.amount, m.currency, lang)}${t("shop566_per_month")}` : ""; })()} />
+        <ShopCard667 tone="follow" rex="gps" label={t("shop_tab_premium").replace(/^[^A-Za-z]+/, "")} desc={t("shop_card_follow_sub")} state={cardStates.follow} active={section === "premium"} onClick={() => setSection("premium")}
+          price={(() => { const m = plans.find((p) => p.id === "monthly"); return m ? `${fmtMoney(m.amount, m.currency, lang)}${t("shop566_per_month")}` : ""; })()} />
+        {/* v23.1.353 — PawSpot communautaire : pour TOUS les rôles. */}
+        <ShopCard667 tone="spot" rex="map" label={t("shop_tab_mapboost").replace(/^[^A-Za-z]+/, "")} desc={t("shop_card_spot_sub")} state={cardStates.spot} active={section === "mapboost"} onClick={() => setSection("mapboost")}
+          price={`${fmtMoney(spotMonthly.amount, spotMonthly.currency, lang)}${t("shop566_per_month")}`} />
+        <ShopCard667 tone="boost" rex="happy" label={t("shop_tab_boost").replace(/^[^A-Za-z]+/, "")} desc={t("shop_card_boost_sub")} state={cardStates.boost} active={section === "boost"} onClick={() => setSection("boost")}
+          price={boostPkgs[0] ? `${fmtMoney(boostPkgs[0].amount, boostPkgs[0].currency, lang)} · ${t("shop566_days").replace("{n}", String(boostPkgs[0].days))}` : ""} />
       </div>
+      <div id="shop-offer-1812" className="scroll-mt-24" aria-hidden="true" />
 
       {section === "pawpremium" && (
         <PawPremiumSection
@@ -398,8 +364,8 @@ export default function BoutiquePage() {
           purchasing={purchasing}
           t={t}
           lang={lang}
-          spotMonthly={spotMonthly.currency === (plans.find((p) => p.id === "premium_monthly")?.currency ?? "EUR") ? spotMonthly.amount : undefined}
-          spotYearly={spotYearly.currency === (plans.find((p) => p.id === "premium_yearly")?.currency ?? "EUR") ? spotYearly.amount : undefined}
+          spotMonthly={spotMonthly.currency === (plans.find((p) => p.id === "premium_monthly")?.currency ?? spotMonthly.currency) ? spotMonthly.amount : undefined}
+          spotYearly={spotYearly.currency === (plans.find((p) => p.id === "premium_yearly")?.currency ?? spotMonthly.currency) ? spotYearly.amount : undefined}
         />
       )}
 
@@ -430,16 +396,16 @@ export default function BoutiquePage() {
           classements, récompenses) — 4,99 €/mois · 39,99 €/an · essai 7 j.
           L'abonnement se prend DANS L'APP (boutique → onglet PawSpot). */}
       {section === "mapboost" && (
-        <section className="rounded-3xl border border-line bg-white p-8 shadow-card">
-          <h2 className="font-display text-2xl font-extrabold text-ink">
+        <section className="k-spot mt-6 rounded-[28px] bg-white p-5 md:p-8">
+          <h2 className="font-display text-2xl font-bold text-ink">
             <PawSpotGoldCoin size={32} className="mr-2 -mt-1" />
             {t("shop_mapboost_title")}
           </h2>
           <p className="mt-2 max-w-2xl text-ink-muted">{t("shop_mapboost_subtitle")}</p>
           <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div className="rounded-2xl border border-line bg-amber-50 p-6">
+            <div className="flex flex-col rounded-[24px] p-5" style={{ background: "#FFF1C7" }}>
               <h3 className="text-lg font-bold text-ink">{t("pawspot_monthly_name")}</h3>
-              <p className="mt-2 text-3xl font-extrabold text-amber-600">
+              <p className="mt-2 text-3xl font-extrabold text-[#7A4A00]">
                 {fmtMoney(spotMonthly.amount, spotMonthly.currency, lang)}
                 <span className="ml-1 text-sm font-medium text-ink-muted">{t("shop566_per_month")}</span>
               </p>
@@ -448,19 +414,19 @@ export default function BoutiquePage() {
                 type="button"
                 onClick={() => handleBuyPawSpot("monthly")}
                 disabled={purchasing === "pawspot-monthly"}
-                className="mt-4 w-full rounded-full bg-amber-500 px-5 py-2.5 text-sm font-semibold text-white hover:bg-amber-600 disabled:opacity-60"
+                className="k667-btn mt-4 disabled:opacity-60"
               >
                 {purchasing === "pawspot-monthly" ? "…" : spotActive ? t("shop566_extend") : t("shop566_subscribe")}
               </button>
             </div>
-            <div className="rounded-2xl border-4 border-amber-400 bg-amber-50 p-6 ring-2 ring-amber-200 shadow-lg">
+            <div className="flex flex-col rounded-[24px] p-5" style={{ background: "#FFF1C7", boxShadow: "inset 0 0 0 3px #B06300" }}>
               <h3 className="text-lg font-bold text-ink">
                 {t("pawspot_yearly_name")}{" "}
                 {spotPct > 0 && (
-                  <span className="ml-1 whitespace-nowrap rounded-full bg-amber-400 px-2 py-0.5 text-xs font-bold text-white">-{spotPct}%</span>
+                  <span className="ml-1 whitespace-nowrap rounded-full bg-[#7A4A00] px-2 py-0.5 text-xs font-bold text-white">-{spotPct}%</span>
                 )}
               </h3>
-              <p className="mt-2 text-3xl font-extrabold text-amber-600">
+              <p className="mt-2 text-3xl font-extrabold text-[#7A4A00]">
                 {fmtMoney(spotYearly.amount, spotYearly.currency, lang)}
                 <span className="ml-1 text-sm font-medium text-ink-muted">{t("shop566_per_year")}</span>
               </p>
@@ -472,7 +438,7 @@ export default function BoutiquePage() {
                 type="button"
                 onClick={() => handleBuyPawSpot("yearly")}
                 disabled={purchasing === "pawspot-yearly"}
-                className="mt-4 w-full rounded-full bg-amber-500 px-5 py-2.5 text-sm font-semibold text-white hover:bg-amber-600 disabled:opacity-60"
+                className="k667-btn mt-4 disabled:opacity-60"
               >
                 {purchasing === "pawspot-yearly" ? "…" : spotActive ? t("shop566_extend") : t("shop566_subscribe")}
               </button>
@@ -480,7 +446,7 @@ export default function BoutiquePage() {
           </div>
           {/* v489/v493 — option « voir les membres PawMap proches » avec le
               VRAI badge rose (cercle rose + patte blanche), incluse avec PawSpot. */}
-          <p className="mt-4 flex items-center gap-2.5 rounded-2xl border border-pink-200 bg-pink-50 px-4 py-3 text-sm font-semibold text-pink-700">
+          <p className="mt-4 flex items-center gap-2.5 rounded-[20px] bg-pink-100 px-4 py-3 text-sm font-semibold text-pink-800">
             <PawMemberBadge size={22} />
             <span>{t("pawspot_feat_nearby")}</span>
           </p>
@@ -488,12 +454,20 @@ export default function BoutiquePage() {
           <ShopLegalNote />
           <a
             href="/download"
-            className="mt-6 inline-block rounded-full bg-amber-500 px-7 py-3 text-sm font-semibold text-white hover:bg-amber-600"
+            className="k667-btn k667-btn--soft mt-5 md:!w-auto"
           >
             {t("nav_download")} →
           </a>
         </section>
       )}
+
+      {/* v416 → 607 (02/10) — encart PawPoints alimenté par le catalogue unique
+          (plus de réductions en %, remplacées par des jours offerts). */}
+      <PawPointsTeaser className="mt-6" />
+
+      {/* v450 → v565 — Code promo : réduction ou abonnement offert (géré côté
+          admin). Champ commun PromoCodeBox (check → redeem, messages lisibles). */}
+      <PromoCodeBox className="mt-6" onApplied={handlePromoApplied} />
     </div>
   );
 }
@@ -515,128 +489,107 @@ function guessCountryFromCurrency(currency: string): string {
   return "FR";
 }
 
-// v561 — handoff « Paw Buttons » : icônes pleines des 4 cartes (paths du prototype).
-const CARD_ICONS = {
-  boost: (
-    <svg width="26" height="26" viewBox="0 0 24 24" fill="#EB4317" aria-hidden="true"><path d="M12 2c3 2.2 4.5 5.6 4.5 9.6 0 1.5-.2 2.9-.6 4.2H8.1c-.4-1.3-.6-2.7-.6-4.2C7.5 7.6 9 4.2 12 2z"/><circle cx="12" cy="9.5" r="1.9" fill="rgba(255,255,255,.92)"/><path d="M7.9 11.5 4.5 15v3.2l3.6-1.6zM16.1 11.5l3.4 3.5v3.2l-3.6-1.6z"/><path d="M10.2 17.2h3.6L12 22z" opacity=".55"/></svg>
-  ),
-  follow: (
-    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#EE386F" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" opacity=".35"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/><g fill="#EE386F" stroke="none"><circle cx="10.3" cy="9.4" r="1.05"/><circle cx="13.7" cy="9.4" r="1.05"/><circle cx="8.8" cy="11.4" r=".95"/><circle cx="15.2" cy="11.4" r=".95"/><path d="M12 11.2c-1.6 0-3.1 1.5-3.1 2.9 0 .9.7 1.6 1.6 1.6.5 0 1-.3 1.5-.3s1 .3 1.5.3c.9 0 1.6-.7 1.6-1.6 0-1.4-1.5-2.9-3.1-2.9z"/></g></svg>
-  ),
-  spot: (
-    <svg width="26" height="26" viewBox="0 0 24 24" fill="#E28800" aria-hidden="true"><path d="M12 22s-7.5-6.5-7.5-12A7.5 7.5 0 0 1 19.5 10c0 5.5-7.5 12-7.5 12z"/><path d="M12 5.4l1.4 2.9 3.1.4-2.3 2.2.6 3.1L12 12.5 9.2 14l.6-3.1-2.3-2.2 3.1-.4z" fill="rgba(255,255,255,.95)"/></svg>
-  ),
-  premium: (
-    <svg width="26" height="26" viewBox="0 0 24 24" fill="#ED9100" aria-hidden="true"><path d="M2.5 8 7 11.5 12 5l5 6.5L21.5 8l-2 10.5h-15z"/><rect x="4.5" y="20" width="15" height="1.8" rx=".9"/><circle cx="12" cy="4" r="1.3"/><circle cx="2.8" cy="7.2" r="1.1"/><circle cx="21.2" cy="7.2" r="1.1"/></svg>
-  ),
-};
-
-function SectionTab({
-  label,
-  desc,
-  active,
-  onClick,
-  icon,
-  g1,
-  g2,
-  shadow,
-  titleColor = "#FFFFFF",
-  state = null,
-}: {
-  label: string;
-  desc: string;
-  active: boolean;
-  state?: string | null;
-  onClick: () => void;
-  icon: React.ReactNode;
-  g1: string;
-  g2: string;
-  shadow: string;
-  titleColor?: string;
+/** Carte d'un produit : teinte du produit, prix réel, état de mon accès, Rex (vue « shop » du pack). */
+const SHOP_TONE_667 = {
+  premium: { bg: "#4A2012", ink: "#FFEDE1", title: "#FFFAF1", pill: "#FFD98A", pillInk: "#3A1408", ring: "#FFB83F", glow: "#5F2D1B" },
+  follow: { bg: "#FFD3E0", ink: "#6E1030", title: "#A01A49", pill: "#FFFAF1", pillInk: "#A01A49", ring: "#C21A55", glow: "#FFE4EC" },
+  spot: { bg: "#FFE39A", ink: "#5E3A00", title: "#7A4A00", pill: "#FFFAF1", pillInk: "#7A4A00", ring: "#B06300", glow: "#FFEFC2" },
+  boost: { bg: "#FFCBA8", ink: "#6E2407", title: "#A82E06", pill: "#FFFAF1", pillInk: "#A82E06", ring: "#C73210", glow: "#FFDFC9" },
+} as const;
+function ShopCard667({ tone, rex, label, desc, price, state, active, onClick, className = "" }: {
+  tone: keyof typeof SHOP_TONE_667; rex: RexPose667; label: string; desc: string; price: string; state?: string | null; active: boolean; onClick: () => void; className?: string;
 }) {
+  const c = SHOP_TONE_667[tone];
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      // 25/09 — sous 400 px : 2 colonnes, cartes moins hautes (titres jamais coupés).
-      className="relative flex min-h-[200px] min-w-0 flex-col items-center gap-3 overflow-hidden rounded-[24px] px-3 pb-4 pt-5 text-center transition-[transform,box-shadow] duration-200 hover:-translate-y-[3px] active:scale-[.97] md:min-h-[236px]"
-      style={{
-        background: `linear-gradient(165deg, ${g1} 0%, ${g2} 100%)`,
-        border: "1px solid rgba(255,255,255,.45)",
-        boxShadow: active
-          ? `0 18px 32px -14px ${shadow}`
-          : `0 10px 26px -12px ${shadow}`,
-        opacity: active ? 1 : 0.92,
-      }}
-    >
-      <span className="pointer-events-none absolute inset-x-0 top-0 h-[45%] bg-gradient-to-b from-white/20 to-transparent" />
-      <span
-        className="relative grid h-16 w-16 flex-none place-items-center rounded-full bg-white md:h-[72px] md:w-[72px]"
-        style={{ boxShadow: "0 6px 14px -6px rgba(229,55,21,.35)" }}
-      >
-        {icon}
-      </span>
-      <span className="relative flex w-full flex-col gap-1">
-        <span className="whitespace-nowrap text-[16px] font-extrabold tracking-[-0.02em] md:text-[18px]" style={{ color: titleColor }}>
-          {label}
+    <button type="button" onClick={onClick} aria-pressed={active} data-shop-card-667={tone}
+      className={`relative flex min-h-[132px] w-full items-center gap-2 overflow-hidden rounded-[28px] py-4 pl-5 pr-2 text-left transition-transform active:scale-[0.99] ${className}`}
+      style={{ background: `radial-gradient(circle at 88% 50%, ${c.glow} 0 92px, rgba(255,250,241,0) 93px), ${c.bg}`, boxShadow: active ? `0 0 0 3px ${c.ring}` : "0 8px 24px -16px rgba(124,34,4,.4)" }}>
+      <span className="min-w-0 flex-1">
+        <span className="block font-display text-[20px] font-bold leading-tight" style={{ color: c.title }}>{label}</span>
+        <span className="mt-1 block text-[15px] font-semibold leading-snug" style={{ color: c.ink }}>{desc}</span>
+        <span className="mt-2.5 flex flex-wrap gap-1.5">
+          {price && <span className="inline-flex min-h-[32px] items-center rounded-[16px] px-3 text-[14px] font-extrabold" style={{ background: c.pill, color: c.pillInk }} data-shop-price-667="">{price}</span>}
+          {state && <span className="inline-flex min-h-[32px] items-center gap-1.5 rounded-[16px] bg-[#DDF7E7] px-3 text-[14px] font-extrabold text-[#05652B]" data-card-state=""><span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[#078A3C]" />{state}</span>}
         </span>
-        <span className="px-0.5 text-[12px] font-bold leading-[1.3] text-white md:text-[13px]">{desc}</span>
       </span>
-      {/* 02/10 (607) — état de mon abonnement sur la carte. */}
-      {state && (
-        <span className="relative mt-auto inline-flex max-w-full items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11.5px] font-extrabold leading-tight text-[#210702] shadow-[0_6px_14px_-8px_rgba(106,29,4,.45)]" data-card-state="">
-          <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[#078A3C]" />
-          <span className="min-w-0 truncate">{state}</span>
-        </span>
-      )}
+      <Rex667 pose={rex} size={104} className="shrink-0" />
     </button>
   );
 }
 
-// v23.1.390 — chips jours restants (mêmes règles que l'app : ceil heures/24).
-function BenefitsChips({
+// v23.1.390 — chips jours restants. 18/12 (Daniel) : « Mes accès en cours » = liste du serveur (`accesses` : origine +
+// jours restants) avec « Prolonger » vers l'offre correspondante ; serveur ancien → repli sur les dates, sans origine.
+const ACCESS_1812: Record<Access1812["key"], { name: string; icon: AppIconName; tone: "follow" | "spot" | "owner"; section: Section }> = {
+  premium: { name: "Paw Premium", icon: "crown", tone: "spot", section: "pawpremium" },
+  family: { name: "PawFamily", icon: "family", tone: "follow", section: "premium" },
+  pawfollow: { name: "PawFollow", icon: "pin", tone: "follow", section: "premium" },
+  pawspot: { name: "PawSpot", icon: "star", tone: "spot", section: "mapboost" },
+  boost: { name: "PawBoost", icon: "rocket", tone: "owner", section: "boost" },
+  mapboost: { name: "PawSpot Boost", icon: "star", tone: "spot", section: "mapboost" },
+};
+function AccessList667({
   status,
   boost,
+  accesses,
+  onExtend,
 }: {
   status: SubscriptionStatus | null;
   boost: (BoostStatus & { expiresAt?: string; expiry?: string }) | null;
+  accesses: Access1812[] | null;
+  onExtend: (s: Section) => void;
 }) {
-  const { t } = useT();
-  if (!status) return null;
-  const now = Date.now();
-  const days = (d?: string | null) =>
-    d ? Math.max(0, Math.ceil((new Date(d).getTime() - now) / 86400000)) : 0;
-  const staff = status.currentPeriodEnd
-    ? new Date(status.currentPeriodEnd).getFullYear() >= 2090
-    : false;
-  const chips: { e: string; l: string; c: string }[] = [];
-  const dj = (n: number) => t("shop566_days_short").replace("{n}", String(n));
-  if (staff) chips.push({ e: "⭐", l: t("shop566_staff_unlimited"), c: "bg-emerald-100 text-emerald-800" });
-  if (status.premiumExpiry && days(status.premiumExpiry) > 0)
-    chips.push({ e: "👑", l: `PawPremium · ${dj(days(status.premiumExpiry))}`, c: "bg-amber-100 text-amber-900" });
-  // v23.1.394 — Daniel : « le badge PawFollow n'apparaît plus » — pour les
-  // comptes STAFF on l'affichait pas du tout ; désormais chip « illimité ».
-  if (staff) {
-    chips.push({ e: "📍", l: `PawFollow · ${t("shop566_unlimited")}`, c: "bg-violet-100 text-violet-800" });
-  } else if (status.currentPeriodEnd && days(status.currentPeriodEnd) > 0 && status.plan !== "famille" && status.plan !== "family")
-    chips.push({ e: "📍", l: `PawFollow · ${dj(days(status.currentPeriodEnd))}`, c: "bg-violet-100 text-violet-800" });
-  if (status.familyExpiry && days(status.familyExpiry) > 0)
-    chips.push({ e: "👨‍👩‍👧", l: `PawFamily · ${dj(days(status.familyExpiry))}`, c: "bg-violet-100 text-violet-800" });
-  if (status.pawspotExpiry && days(status.pawspotExpiry) > 0)
-    chips.push({ e: "🐾", l: `PawSpot · ${dj(days(status.pawspotExpiry))}`, c: "bg-amber-100 text-amber-800" });
-  const boostExp = boost?.expiresAt || boost?.expiry;
-  if (boost?.isActive && boostExp && days(boostExp) > 0)
-    chips.push({ e: "🚀", l: `PawBoost · ${dj(days(boostExp))}`, c: "bg-red-100 text-red-700" });
-  if (!chips.length) return null;
+  const { t, lang } = useT();
+  let rows: Access1812[];
+  if (accesses) {
+    rows = accesses;
+  } else {
+    if (!status) return null;
+    const now = Date.now();
+    // Jours restants : même règle que l'app (heures restantes ÷ 24, arrondi au-dessus), d'après les dates du serveur.
+    const days = (d?: string | null) => (d ? Math.max(0, Math.ceil((new Date(d).getTime() - now) / 86400000)) : 0);
+    const staff = status.currentPeriodEnd ? new Date(status.currentPeriodEnd).getFullYear() >= 2090 : false;
+    const row = (key: Access1812["key"], d?: string | null): Access1812 => ({ key, origin: null, daysLeft: days(d), endsAt: d || null });
+    rows = [];
+    if (status.premiumExpiry && days(status.premiumExpiry) > 0) rows.push(row("premium", status.premiumExpiry));
+    // v23.1.394 — un compte de l'équipe a tout, sans date de fin.
+    if (staff) rows.push({ key: "pawfollow", origin: null, daysLeft: null, endsAt: null });
+    else if (status.currentPeriodEnd && days(status.currentPeriodEnd) > 0 && status.plan !== "famille" && status.plan !== "family") rows.push(row("pawfollow", status.currentPeriodEnd));
+    if (status.familyExpiry && days(status.familyExpiry) > 0) rows.push(row("family", status.familyExpiry));
+    if (status.pawspotExpiry && days(status.pawspotExpiry) > 0) rows.push(row("pawspot", status.pawspotExpiry));
+    const boostExp = boost?.expiresAt || boost?.expiry;
+    if (boost?.isActive && boostExp && days(boostExp) > 0) rows.push(row("boost", boostExp));
+  }
+  // Rien en cours : rien d'affiché (les offres sont juste en dessous).
+  if (rows.length === 0) return null;
+  const left = (n: number | null) => (n == null ? "" : ds667(lang, n === 1 ? "day_left" : "days_left", { n }));
   return (
-    <div className="mt-6 flex flex-wrap gap-2">
-      {chips.map((ch) => (
-        <span key={ch.l} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold ${ch.c}`}>
-          <span>{ch.e}</span>{ch.l}
-        </span>
-      ))}
-    </div>
+    <section className="mt-5" data-mes-acces-667={rows.length} data-acces-source-1812={accesses ? "serveur" : "dates"}>
+      <h2 className="font-display text-[20px] font-bold text-ink">{sh1812(lang, "access_title")}</h2>
+      <ul className="mt-2.5 grid gap-2.5 sm:grid-cols-2">
+        {rows.map((a) => {
+          const m = ACCESS_1812[a.key];
+          const line = [a.origin ? sh1812(lang, a.origin) : "", left(a.daysLeft)].filter(Boolean).join(" · ");
+          return (
+            <li key={a.key} className={`k667-row k-${m.tone} flex-wrap`} data-acces-1812={a.key} data-acces-origine-1812={a.origin || ""}>
+              <span className="k667-tile" aria-hidden="true"><AppIcon name={m.icon} size={21} color="currentColor" /></span>
+              <span className="min-w-0 flex-1">
+                <b className="block text-[16px] leading-snug">{m.name}</b>
+                {line && <span className="block text-[14px] font-semibold leading-snug" style={{ color: "var(--k-deep)" }}>{line}</span>}
+                {a.endsAt && a.daysLeft != null && <span className="block text-[13px] leading-snug text-ink-muted">{ds667(lang, "ends_on", { date: fmtDate(a.endsAt, lang) })}</span>}
+              </span>
+              {a.daysLeft != null && (
+                <button type="button" onClick={() => onExtend(m.section)} className="k667-btn !min-h-[44px] !w-auto shrink-0 !px-4 !text-[15px]" data-prolonger-1812={a.key}>
+                  {sh1812(lang, "extend")}
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="mt-2 text-[14px] text-ink-muted">{ds667(lang, "one_time")}</p>
+      {/* Abonnement pris sur iPhone : il se gère chez Apple — visible à côté de « Prolonger ». */}
+      <p className="mt-1 text-[13px] text-ink-muted" data-acces-apple-1812="">{t("shop566_legal_apple")}</p>
+    </section>
   );
 }
 
@@ -662,14 +615,12 @@ function PremiumSection({
       {/* Statut actuel */}
       {status && (
         <div
-          className={`rounded-2xl p-5 shadow-card ${
-            isPremium ? "bg-gradient-to-br from-violet-100 to-violet-50" : "bg-white border border-line"
-          }`}
+          className="k-follow rounded-[24px] p-5" style={{ background: isPremium ? "var(--k-tint)" : "#FFFAF1" }}
         >
           {isPremium ? (
             <>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-2xl">🌟</span>
+                <span className="k667-tile" style={{ background: "#FFFAF1" }} aria-hidden="true"><AppIcon name="pin" size={21} color="currentColor" /></span>
                 <h3 className="text-lg font-bold text-ink">PawFollow · {t("shop566_active")}</h3>
               </div>
               {status.currentPeriodEnd && (
@@ -677,7 +628,7 @@ function PremiumSection({
                   {/* v566 — « Renouvellement le … » était FAUX : un achat par
                       carte est un paiement unique, rien ne se renouvelle. */}
                   {new Date(status.currentPeriodEnd).getFullYear() >= 2090
-                    ? `${t("shop566_staff_unlimited")} ⭐`
+                    ? t("shop566_staff_unlimited")
                     : t("shop566_onetime_until").replace("{date}", fmtDate(status.currentPeriodEnd, lang))}
                 </p>
               )}
@@ -772,14 +723,14 @@ function PlanCard({
     <div
       className={`relative flex h-full flex-col rounded-[24px] bg-white p-5 pt-7 transition md:p-6 md:pt-8 ${
         highlighted
-          ? "shadow-[0_22px_44px_-24px_rgba(7,139,61,0.75)] ring-2 ring-walker"
-          : "shadow-[0_16px_36px_-26px_rgba(7,139,61,0.6)] ring-1 ring-[#CBF4DC]"
+          ? "shadow-[0_12px_30px_-18px_rgba(194,26,85,0.6)] ring-[3px] ring-[#C21A55]"
+          : "shadow-[0_10px_26px_-20px_rgba(194,26,85,0.5)]"
       }`}
       data-plan-card={plan.id}
     >
       {/* v566 — économie CALCULÉE sur les prix serveur (avant : « 40% » figé). */}
       {badge && (
-        <span className={`absolute -top-3.5 left-1/2 max-w-[calc(100%-24px)] -translate-x-1/2 truncate whitespace-nowrap rounded-full px-3 py-1 text-xs font-extrabold ${highlighted ? "bg-walker text-white" : "bg-[#DCF8E7] text-[#077A38] ring-1 ring-[#84E1AB]"}`} data-plan-badge="">
+        <span className={`absolute -top-3.5 left-1/2 max-w-[calc(100%-24px)] -translate-x-1/2 truncate whitespace-nowrap rounded-full px-3 py-1 text-xs font-extrabold ${highlighted ? "bg-[#C21A55] text-white" : "bg-[#FFD3E0] text-[#A01A49]"}`} data-plan-badge="">
           {badge}
         </span>
       )}
@@ -787,7 +738,7 @@ function PlanCard({
         {planLabels[plan.id] || plan.name || plan.id}
       </h3>
       <div className="mt-2 min-h-[72px]" data-plan-price="">
-        <p className="flex flex-wrap items-baseline gap-x-1 text-3xl font-extrabold tabular-nums text-walker-dark">
+        <p className="flex flex-wrap items-baseline gap-x-1 text-3xl font-extrabold tabular-nums text-[#A01A49]">
           {fmtMoney(plan.amount, plan.currency, lang)}
           <span className="text-sm font-semibold text-[#6A3825]">
             {intervalLabel}
@@ -835,7 +786,7 @@ function PlanCard({
         type="button"
         onClick={onPurchase}
         disabled={purchasing}
-        className="mt-6 min-h-[48px] w-full rounded-full bg-gradient-to-b from-[#09B54F] to-[#077A38] px-5 text-sm font-extrabold text-white shadow-[0_12px_24px_-14px_rgba(7,115,54,0.9)] transition active:scale-[0.98] disabled:opacity-60"
+        className="k667-btn k-follow mt-6 disabled:opacity-60"
       >
         {purchasing ? "…" : extend ? t("shop566_extend") : t("shop566_subscribe")}
       </button>
@@ -869,7 +820,7 @@ function PawPremiumSection({
   const yearly = plans.find((p) => p.id === "premium_yearly");
   const monthlyPrice = monthly?.amount ?? 7.99;
   const yearlyPrice = yearly?.amount ?? 59.99;
-  const cur = monthly?.currency ?? "EUR";
+  const cur = pickCurrency667(monthly?.currency);
   const fmt = (n: number) => fmtMoney(n, cur, lang);
   // v566 — prix « 2 abonnements séparés » CALCULÉ (PawFollow + PawSpot, prix
   // serveur) au lieu de 11,98 / 89,98 € figés ; repli sur ces valeurs.
@@ -898,7 +849,7 @@ function PawPremiumSection({
   return (
     <div className="mt-8">
       {bundleActive && (
-        <div className="mb-6 flex items-center gap-3 rounded-2xl border-2 border-amber-400 bg-amber-50 p-5 shadow-card">
+        <div className="mb-4 flex items-center gap-3 rounded-[24px] bg-[#FFEBB5] p-5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/pawpremium_logo.svg" alt="PawPremium" width={34} height={34} />
           <p className="text-sm font-semibold text-ink">
@@ -912,13 +863,13 @@ function PawPremiumSection({
         </div>
       )}
 
-      <section className="relative overflow-hidden rounded-3xl border-2 border-amber-400 bg-gradient-to-b from-[#210702] to-[#210702] p-8 text-center shadow-xl">
-        <span className="inline-block rounded-full bg-gradient-to-r from-amber-500 to-yellow-400 px-4 py-1 text-xs font-extrabold tracking-wide text-black">
+      <section className="relative overflow-hidden rounded-[28px] bg-[#3A1408] p-5 text-center md:p-8">
+        <span className="inline-block rounded-full bg-[#FFD98A] px-4 py-1 text-xs font-extrabold tracking-wide text-[#3A1408]">
           {t("pawpremium_ribbon")}
         </span>
         <div className="mt-5 flex justify-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/pawpremium_logo.svg" alt="PawPremium" width={96} height={96} />
+          <img src="/rex/rex-heart.webp" alt="" width={120} height={120} />
         </div>
         <h2 className="mt-3 font-display text-3xl font-extrabold text-yellow-400">
           PawPremium
@@ -1002,7 +953,7 @@ function PawPremiumPlanCard({
       }`}
     >
       {pct && (
-        <span className="absolute -top-2.5 right-3 rounded-full bg-gradient-to-r from-amber-500 to-yellow-400 px-2 py-0.5 text-[10px] font-extrabold text-black">
+        <span className="absolute -top-2.5 right-3 rounded-full bg-[#FFD98A] px-2 py-0.5 text-[12px] font-extrabold text-[#3A1408]">
           {pct}
         </span>
       )}
@@ -1013,7 +964,7 @@ function PawPremiumPlanCard({
         type="button"
         onClick={onClick}
         disabled={purchasing}
-        className="mt-3 w-full rounded-full bg-gradient-to-r from-amber-500 to-yellow-400 px-4 py-2 text-xs font-bold text-black hover:brightness-110 disabled:opacity-60"
+        className="mt-3 min-h-[48px] w-full rounded-[24px] bg-[#FFD98A] px-4 font-display text-[15px] font-bold text-[#3A1408] disabled:opacity-60"
       >
         {purchasing ? "…" : cta}
       </button>
@@ -1063,9 +1014,9 @@ function BoostSection({
 
       {/* Statut actuel */}
       {status?.isActive && (
-        <div className="rounded-2xl bg-gradient-to-br from-amber-100 to-amber-50 p-5 shadow-card">
+        <div className="rounded-[24px] bg-[#FFE5D6] p-5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-2xl">✨</span>
+            <span className="k667-tile" style={{ background: "#FFFAF1" }} aria-hidden="true"><AppIcon name="rocket" size={21} color="currentColor" /></span>
             <h3 className="font-bold text-ink">
               {t("shop566_boost_active")}
               {status.tier ? ` — ${t(`shop566_tier_${status.tier}`)}` : ""}
@@ -1107,45 +1058,16 @@ function PackageCard({
   purchasing: boolean;
 }) {
   const { t, lang } = useT();
-  const tierColors: Record<string, string> = {
-    bronze: "from-amber-700 to-amber-500",
-    silver: "from-ink-soft to-bg-panel",
-    gold: "from-yellow-500 to-amber-400",
-    platinum: "from-violet-700 to-violet-500",
+  const tier: Record<string, { bg: string; ink: string }> = {
+    bronze: { bg: "#FFD9BF", ink: "#7C3A12" }, silver: { bg: "#DCE6FF", ink: "#22438F" }, gold: { bg: "#FFE39A", ink: "#6B4100" }, platinum: { bg: "#FFD3E0", ink: "#A01A49" },
   };
-  const tierEmoji: Record<string, string> = {
-    bronze: "🥉",
-    silver: "🥈",
-    gold: "🥇",
-    platinum: "💎",
-  };
-
+  const c = tier[pkg.tier] || tier.bronze;
   return (
-    <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
-      <div
-        className={`bg-gradient-to-br ${tierColors[pkg.tier] || "from-ink to-ink-muted"} p-4 text-white`}
-      >
-        <div className="flex items-center justify-between">
-          <span className="text-2xl">{tierEmoji[pkg.tier] || "✨"}</span>
-          <span className="text-xs font-semibold uppercase tracking-wider opacity-90">
-            {t(`shop566_tier_${pkg.tier}`)}
-          </span>
-        </div>
-        <div className="mt-3 text-2xl font-extrabold">
-          {fmtMoney(pkg.amount, pkg.currency, lang)}
-        </div>
-        <div className="text-xs opacity-90">{t("shop566_days").replace("{n}", String(pkg.days))}</div>
-      </div>
-      <div className="p-4">
-        <button
-          type="button"
-          onClick={onPurchase}
-          disabled={purchasing}
-          className="w-full rounded-full bg-owner px-3 py-2 text-xs font-semibold text-white disabled:opacity-60"
-        >
-          {purchasing ? "…" : t("shop566_buy")}
-        </button>
-      </div>
+    <div className="flex flex-col rounded-[24px] p-5" style={{ background: c.bg, color: c.ink }} data-boost-667={pkg.tier}>
+      <p className="font-display text-[17px] font-bold">{t(`shop566_tier_${pkg.tier}`)}</p>
+      <p className="mt-0.5 text-[15px] font-semibold">{t("shop566_days").replace("{n}", String(pkg.days))}</p>
+      <p className="mb-4 mt-2 text-[28px] font-extrabold leading-none text-ink">{fmtMoney(pkg.amount, pkg.currency, lang)}</p>
+      <button type="button" onClick={onPurchase} disabled={purchasing} className="k667-btn k-owner mt-auto disabled:opacity-60">{purchasing ? "…" : t("shop566_buy")}</button>
     </div>
   );
 }

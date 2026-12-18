@@ -71,9 +71,12 @@ export function Header() {
     { href: "/pawpoints-guide", label: t("nav_pawpoints") },
     { href: "/faq",          label: t("nav_faq") },
     { href: "/contact",      label: t("nav_contact") },
+    // 18/12 (Daniel) — « Boutique » dans « Plus » (bureau) et dans le menu du téléphone, même libellé que Mon espace.
+    { href: "/boutique",     label: t("dash_card_shop_title") },
   ];
-  const mainLinks = links.filter((l) => l.href !== "/pawpoints-guide" && l.href !== "/contact");
-  const moreLinks = links.filter((l) => l.href === "/pawpoints-guide" || l.href === "/contact");
+  const MORE_HREFS = ["/pawpoints-guide", "/contact", "/boutique"];
+  const mainLinks = links.filter((l) => !MORE_HREFS.includes(l.href));
+  const moreLinks = links.filter((l) => MORE_HREFS.includes(l.href));
   const isCurrent = (l: { href: string; also?: string[] }) =>
     pathname === l.href || !!pathname?.startsWith(l.href + "/") || !!l.also?.includes(pathname || "");
 

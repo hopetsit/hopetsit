@@ -17,6 +17,7 @@ import { useAuth } from "@/lib/useAuth";
 import { AppIcon } from "@/components/AppIcon";
 import { trackSiteEvent } from "@/components/SiteAnalytics";
 import { askHref, askLabel, askNote } from "@/lib/i18n/demander2809";
+import { x667 } from "@/lib/extraPets667";
 import { ownerPays0512, providerCurrency, providerFrom, providerRateLines, formatMoney } from "@/lib/providerRates";
 import { isMyProfile } from "@/lib/bookAsOwner";
 import { viewerSeesFees0512, videoOf0512 } from "@/lib/api";
@@ -104,7 +105,7 @@ export function ProviderLinkPage({ p }: { p: PublicProvider607 }) {
             <RankPill611 rank={parseRank611(p.rank)} />
             <PinChips1910 pins={parsePins1910(p.pins)} />
             {p.isPioneer && (
-              <span data-pioneer="" className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-white" style={{ background: "linear-gradient(135deg,#F5551A,#E53715)", boxShadow: "0 6px 14px -8px #CF3A0B" }}>
+              <span data-pioneer="" className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-white" style={{ background: "#C73210", boxShadow: "0 6px 14px -8px #CF3A0B" }}>
                 <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 21V4" /><path d="M5 4h11l-2 4 2 4H5" /></svg>
                 {p.city ? fill(t("s607_pioneer_at"), { city: p.city }) : t("s607_pioneer")}
               </span>
@@ -166,7 +167,7 @@ export function ProviderLinkPage({ p }: { p: PublicProvider607 }) {
               <ul className="mt-3">
                 {lignes.map((l) => (
                   <li key={l.key} className="flex items-center justify-between gap-3 border-b py-2.5 last:border-b-0" style={{ borderColor: `${r.c}33` }}>
-                    <span className="text-sm font-medium text-[#210702]">{t(l.labelKey)}</span>
+                    <span className="min-w-0 text-sm font-medium text-[#210702]">{t(l.labelKey)}{l.key === "extra" && <span className="block text-[13px] leading-snug text-[#6A3825]" data-extra-une-fois-667="">{x667(lang, "xpet_once")}</span>}</span>
                     <span className="font-display text-base font-bold tabular-nums" style={{ color: r.ink }}>{formatMoney(paid(l.value), devise, lang)}</span>
                   </li>
                 ))}

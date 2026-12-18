@@ -320,7 +320,7 @@ export default function DemandeFlow0811({ lang, defaultCity }: { lang: Lang; def
                 <label className="mt-3 block text-xs font-semibold text-ink">{t("sms_label")}
                   <input value={smsPhone} onChange={(e) => { setSmsPhone(e.target.value.replace(/[^\d+ ().-]/g, "").slice(0, 24)); setSmsErr(""); }}
                     type="tel" inputMode="tel" autoComplete="tel" placeholder={city.country === "US" ? "+1 (212) 555-0142" : "06 00 00 00 00"}
-                    className="mt-1 w-full rounded-xl border border-line-strong bg-white px-3 py-3 text-[16px] text-ink focus:border-owner focus:outline-none" data-testid="demande-sms-phone" />
+                    className="min-h-[50px] mt-1 w-full rounded-[18px] border border-line bg-white px-3 py-3 text-[16px] text-ink" data-testid="demande-sms-phone" />
                 </label>
                 <label className="mt-3 flex items-start gap-3 text-[13px] leading-snug text-ink">
                   <input type="checkbox" checked={smsAgree} onChange={(e) => setSmsAgree(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#CF3A0B]" data-testid="demande-sms-box" />
@@ -347,13 +347,13 @@ export default function DemandeFlow0811({ lang, defaultCity }: { lang: Lang; def
   if (lead) {
     return (
       <div ref={topRef} className={card} style={{ boxShadow: "0 0 0 2px #210702, 0 14px 30px -18px rgba(33,7,2,.5)" }} data-testid="demande-code-0811">
-        <p className="text-[20px] font-extrabold leading-tight text-ink">✉ {t("code_title")}</p>
+        <p className="text-[20px] font-extrabold leading-tight text-ink">{t("code_title")}</p>
         <p className="mt-2 text-[15px] leading-snug text-ink">{t(lead.postId && !lead.pending ? "code_body_existing" : "code_body", { email: lead.email })}</p>
         <label className="mt-4 block text-xs font-semibold text-ink">{t("code_label")}
           <input ref={codeRef} value={code} onChange={(e) => { setCode(e.target.value.replace(/\D/g, "").slice(0, 6)); setErr(""); }}
             inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={6} placeholder="••••••"
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void check(); } }}
-            className="mt-1 w-full rounded-xl border border-line-strong bg-white px-3 py-3 text-center text-[28px] font-extrabold tracking-[0.4em] text-ink focus:border-owner focus:outline-none" data-testid="demande-code-input" />
+            className="min-h-[50px] mt-1 w-full rounded-[18px] border border-line bg-white px-3 py-3 text-center text-[28px] font-extrabold tracking-[0.4em] text-ink" data-testid="demande-code-input" />
         </label>
         {err && <p className="mt-2 text-center text-sm font-semibold text-owner-dark" role="alert">{err}</p>}
         {!err && info && <p className="mt-2 text-center text-sm font-semibold" style={{ color: "#077A38" }} role="status">{info}</p>}
@@ -379,13 +379,13 @@ export default function DemandeFlow0811({ lang, defaultCity }: { lang: Lang; def
     <div ref={topRef} className="scroll-mt-24">
       {pend && (
         <div className={card} style={{ boxShadow: "0 0 0 2px #210702, 0 14px 30px -18px rgba(33,7,2,.5)" }} data-testid="demande-code-1711">
-          <p className="text-[20px] font-extrabold leading-tight text-ink">✉ {t("code_title")}</p>
+          <p className="text-[20px] font-extrabold leading-tight text-ink">{t("code_title")}</p>
           <p className="mt-2 break-words text-[15px] leading-snug text-ink">{t("code_body", { email: pend.email })}</p>
           <label className="mt-4 block text-xs font-semibold text-ink">{t("code_label")}
             <input ref={codeRef} value={code} onChange={(e) => { setCode(e.target.value.replace(/\D/g, "").slice(0, 6)); setErr(""); }}
               inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={6} placeholder="••••••" disabled={pend.publishing}
               onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void checkFirst(); } }}
-              className="mt-1 w-full rounded-xl border border-line-strong bg-white px-3 py-3 text-center text-[28px] font-extrabold tracking-[0.4em] text-ink focus:border-owner focus:outline-none" data-testid="demande-code-input" />
+              className="min-h-[50px] mt-1 w-full rounded-[18px] border border-line bg-white px-3 py-3 text-center text-[28px] font-extrabold tracking-[0.4em] text-ink" data-testid="demande-code-input" />
           </label>
           {err && <p className="mt-2 text-center text-sm font-semibold text-owner-dark" role="alert" data-testid="demande-code-err">{err}</p>}
           {!err && info && <p className="mt-2 text-center text-sm font-semibold" style={{ color: "#077A38" }} role="status">{info}</p>}

@@ -16,6 +16,7 @@ import {
   markAllNotificationsRead,
   markNotificationRead,
 } from "@/lib/api";
+import { whenText663 } from "@/lib/clock663";
 
 /**
  * v409 — Daniel : « sous le titre de mon compte web, rajouter le bandeau de
@@ -161,7 +162,7 @@ export default function NotificationBanner() {
   if (!loaded || items.length === 0) return null;
 
   return (
-    <section className="mt-6 overflow-hidden rounded-2xl border border-line bg-white shadow-card">
+    <section className="mt-6 overflow-hidden rounded-3xl bg-white shadow-card">
       {/* Barre compacte (repliée par défaut) — clic pour ouvrir le panneau. */}
       <button
         type="button"
@@ -241,7 +242,7 @@ export default function NotificationBanner() {
                       </span>
                     )}
                     <span className="mt-0.5 block text-xs text-ink-soft">
-                      {new Date(n.createdAt).toLocaleString(lang, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                      {whenText663(new Date(n.createdAt), lang)}
                     </span>
                   </span>
                 </button>

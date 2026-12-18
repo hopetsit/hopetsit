@@ -28,6 +28,7 @@ import { SignatureButton } from "@/components/SignatureButton";
 import { around664, h664 } from "@/lib/i18n/hub664";
 import { useAuth } from "@/lib/useAuth";
 import { DEFAULT_RADIUS_664, RADII_664, RequestGuard664, pickZone664, readZones664, savePickedZone664, saveRadius664, zoneOfProfile664, zoomForRadius664, type Zone664 } from "@/lib/zone664";
+import { radius667, units667 } from "@/lib/fmt667";
 
 type ProviderKind = "sitter" | "walker";
 type Row = ProviderProfile & { distanceKm: number | null };
@@ -131,7 +132,7 @@ export default function SearchPage() {
 
       {/* LA ZONE, toujours écrite : d'où on cherche, et jusqu'où. */}
       {ready && zone && !editing && (
-        <section className="mt-4 rounded-[22px] bg-white p-4 md:p-5" style={{ boxShadow: "inset 0 0 0 1.5px #FFD7BE" }} data-zone-664={zone.source} data-zone-km-664={km}>
+        <section className="mt-4 rounded-[22px] bg-white p-4 md:p-5" style={{ boxShadow: "0 8px 24px -16px rgba(124,34,4,.28)" }} data-zone-664={zone.source} data-zone-km-664={km}>
           <div className="flex flex-wrap items-center justify-between gap-2.5">
             <p className="flex min-w-0 items-start gap-2 text-[17px] font-extrabold leading-snug text-[#210702]">
               <AppIcon name="pin" size={19} color="#CF3A0B" className="mt-[2px] shrink-0" />
@@ -142,14 +143,14 @@ export default function SearchPage() {
           <p className="mt-3 text-[14px] font-bold text-[#5F2D1B]" id="rayon664">{h664(lang, "z_radius")}</p>
           <div className="mt-1.5 grid max-w-md grid-cols-5 gap-1.5" role="radiogroup" aria-labelledby="rayon664">
             {RADII_664.map((r) => (
-              <button key={r} type="button" role="radio" aria-checked={km === r} onClick={() => { setKm(r); saveRadius664(me, r); }} className="min-h-[44px] whitespace-nowrap rounded-full px-1 text-[13.5px] font-extrabold" style={km === r ? { background: "#E53715", color: "#fff" } : { background: "#FFEBDE", color: "#A82E06" }}>{r} km</button>
+              <button key={r} type="button" role="radio" aria-checked={km === r} onClick={() => { setKm(r); saveRadius664(me, r); }} className="min-h-[44px] whitespace-nowrap rounded-full px-1 text-[13.5px] font-extrabold" style={km === r ? { background: "#C73210", color: "#fff" } : { background: "#FFEBDE", color: "#A82E06" }}>{radius667(r, lang)}</button>
             ))}
           </div>
           <Link href={`/map?lat=${zone.lat}&lng=${zone.lng}&z=${zoomForRadius664(km).toFixed(1)}`} className="mt-3 inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-bold underline underline-offset-4" style={{ color: "#A82E06" }}><AppIcon name="map" size={16} color="#A82E06" />PawMap</Link>
         </section>
       )}
       {ready && (editing || !zone) && me && (
-        <section className="mt-4 rounded-[22px] bg-white p-4 md:p-5" style={{ boxShadow: "inset 0 0 0 1.5px #FFD7BE" }} data-zone-664="ask">
+        <section className="mt-4 rounded-[22px] bg-white p-4 md:p-5" style={{ boxShadow: "0 8px 24px -16px rgba(124,34,4,.28)" }} data-zone-664="ask">
           <p className="text-[18px] font-extrabold text-[#210702]">{h664(lang, "z_need_t")}</p>
           {!zone && <p className="mt-1 text-[15px] font-semibold leading-snug text-[#5F2D1B]">{h664(lang, "z_need_s")}</p>}
           <div className="mt-3"><CityAutocomplete616 lang={lang} label={h664(lang, "z_choose")} placeholder={g("search_city_ph")} value={cityText} coords={null} onChange={pickCity} /></div>
@@ -166,10 +167,10 @@ export default function SearchPage() {
           {[0, 1, 2].map((k) => <div key={k} className="h-[170px] animate-pulse rounded-[22px]" style={{ background: "#FFEBDE" }} />)}
         </div>
       ) : !zone ? null : rows.length === 0 ? (
-        <div className="mt-5 rounded-[22px] bg-white px-5 py-9 text-center" style={{ boxShadow: "inset 0 0 0 1.5px #FFD7BE" }} data-zone-empty-664="">
+        <div className="mt-5 rounded-[22px] bg-white px-5 py-9 text-center" style={{ boxShadow: "0 8px 24px -16px rgba(124,34,4,.28)" }} data-zone-empty-664="">
           <span className="mx-auto grid h-14 w-14 place-items-center rounded-full" style={{ background: "#FFEBDE" }}><AppIcon name="search" size={26} color="#CF3A0B" /></span>
           <p className="mt-3 font-display text-[19px] font-extrabold text-[#210702]">{h664(lang, "z_none_t")}</p>
-          <p className="mx-auto mt-1 max-w-sm text-[15px] font-semibold text-[#5F2D1B]">{place} · {km} km. {h664(lang, "z_none_s")}</p>
+          <p className="mx-auto mt-1 max-w-sm text-[15px] font-semibold text-[#5F2D1B]">{place} · {radius667(km, lang)}. {h664(lang, "z_none_s")}</p>
           <div className="mx-auto mt-4 max-w-xs"><SignatureButton tone="owner" icon="pin" label={h664(lang, "z_change")} onClick={() => { setCityText(""); setEditing(true); try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch { /* */ } }} /></div>
         </div>
       ) : (
@@ -233,7 +234,7 @@ function ProviderCard({
     {video && vidOpen && <VideoModal0512 video={video} name={firstName} role={kind} providerId={String(provider.id)} where="search" onClose={() => setVidOpen(false)} />}
     <Link
       href={`/book/${kind}/${provider.id}`}
-      className="group block rounded-2xl border border-line bg-white p-5 shadow-card transition hover:border-line-strong hover:shadow-lg"
+      className="group block rounded-3xl bg-white p-5 shadow-card transition hover:border-line-strong hover:shadow-lg"
     >
       <div className="flex items-start gap-4">
         <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-owner-light text-2xl">
@@ -248,7 +249,7 @@ function ProviderCard({
           <div className="truncate text-base font-bold text-ink">{provider.name}</div>
           {provider.location?.city && (
             <div className="mt-0.5 text-[14px] font-semibold text-ink-muted" data-provider-km-664={km == null ? "" : Math.round(km)}>
-              {provider.location.city}{km != null ? ` · ${h664(lang, "z_away", { km: Math.max(1, Math.round(km)) })}` : ""}
+              {provider.location.city}{km != null ? ` · ${units667(h664(lang, "z_away", { km: Math.max(1, Math.round(km)) }), lang)}` : ""}
             </div>
           )}
           {rating > 0 && (

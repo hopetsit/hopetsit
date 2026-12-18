@@ -7,7 +7,7 @@
 // allemandes en allemand, etc.).
 import type { ReactNode } from "react";
 import type { Metadata, Viewport } from "next";
-import { Inter, Poppins } from "next/font/google";
+import { Nunito, Poppins } from "next/font/google";
 import "@/app/globals.css";
 import type { Lang } from "@/lib/i18n/langs";
 import { LanguageProvider } from "@/lib/i18n/LanguageProvider";
@@ -24,6 +24,7 @@ import MetaPixel from "@/components/MetaPixel";
 import { RoleWallpaper } from "@/components/RoleWallpaper";
 // 664 (13/12) — bannière HoPetSit en direct (patte, titre, une ligne) + son choisi, pour une personne connectée.
 import LiveBannerGate664 from "@/components/LiveBannerGate664";
+import { MemberNav667 } from "@/components/MemberNav667";
 import "@/styles/hub664.css";
 // 17/11 (LEO) — variante du fond du site (A sobre / B animal) : une seule constante, lue ici.
 import { SITE_BG_1711 } from "@/lib/siteBg1711";
@@ -35,11 +36,16 @@ import "@/styles/chill1112.css";
 import "@/styles/zerogris1112.css";
 // 14/12/2026 — identité officielle (logo et couleurs de Daniel) : importée en dernier, elle l'emporte.
 import "@/styles/identite1412.css";
+// 17/12/2026 — nouveau design de l'app (cartes sans filet, boutons à plat, Rex) : importée en dernier, elle l'emporte.
+import "@/styles/design667.css";
 import { SITE_CHILL_1112 } from "@/lib/siteChill1112";
 
-const inter = Inter({ subsets: ["latin"], display: "swap" });
+// 17/12/2026 — texte en Nunito (pack de Daniel : « Poppins pour les titres, Nunito pour le texte »), police variable : un seul fichier.
+// 667 (vitesse) — seul le sous-ensemble « latin » est préchargé ; « latin-ext » (polonais, ő, ș…) reste déclaré et se charge
+// tout seul dès qu'une page en a besoin : −59 Ko à chaque première visite.
+const nunito = Nunito({ subsets: ["latin"], display: "swap" });
 // Poppins Bold : titres et boutons (charte officielle du 14/12).
-const poppins = Poppins({ subsets: ["latin", "latin-ext"], weight: ["600", "700", "800"], display: "swap", variable: "--font-poppins" });
+const poppins = Poppins({ subsets: ["latin"], weight: ["600", "700", "800"], display: "swap", variable: "--font-poppins" });
 
 export const rootMetadata: Metadata = {
   metadataBase: new URL("https://hopetsit.com"),
@@ -148,7 +154,7 @@ export function RootShell({
   children: ReactNode;
 }) {
   return (
-    <html lang={lang} data-lang-lock={locked ? "1" : undefined} data-bg={SITE_BG_1711 === "old" ? undefined : SITE_BG_1711} className={`${inter.className} ${poppins.variable}`} {...(SITE_CHILL_1112 ? { "data-chill": "1" } : {})}>
+    <html lang={lang} data-lang-lock={locked ? "1" : undefined} data-bg={SITE_BG_1711 === "old" ? undefined : SITE_BG_1711} className={`${nunito.className} ${poppins.variable}`} {...(SITE_CHILL_1112 ? { "data-chill": "1" } : {})}>
       <body className="min-h-screen bg-white text-ink antialiased">
         {/* v23.1.267 — SEO/AEO : données structurées Organization + WebSite. */}
         <script
@@ -238,6 +244,8 @@ export function RootShell({
           <LiveBannerGate664 />
           <main>{children}</main>
           <Footer />
+          {/* 17/12 — menu de l'app (5 destinations) au téléphone, pour une personne connectée, dans son espace. */}
+          <MemberNav667 />
         </LanguageProvider>
       </body>
     </html>

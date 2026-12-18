@@ -47,7 +47,7 @@ const COPY: Record<RecruitLang, Copy> = {
     faq: (c) => [
       { q: `Combien peut-on gagner comme pet sitter à ${c.name} ?`, a: `Vous fixez vous-même vos tarifs à ${c.name}, et vous gardez 100 % de votre prix : les frais de service sont payés par le propriétaire. Ce que vous gagnez dépend des gardes que vous acceptez.` },
       { q: "Faut-il un diplôme ou un statut particulier ?", a: "Aucun diplôme n'est requis pour commencer sur HoPetSit — il faut aimer les animaux, être fiable et avoir 18 ans ou plus. Pour une activité régulière, le statut d'auto-entrepreneur se crée gratuitement en ligne." },
-      { q: "L'inscription coûte-t-elle quelque chose ?", a: "Non, l'inscription et le profil sont gratuits. Seule la vérification d'identité (badge ✓, fortement recommandée) coûte 3 €." },
+      { q: "L'inscription coûte-t-elle quelque chose ?", a: "Non, l'inscription et le profil sont gratuits. La vérification d'identité (badge ✓, fortement recommandée) est à part : son prix éventuel s'affiche dans votre monnaie avant de commencer." },
       { q: "Comment le suivi GPS protège-t-il aussi le sitter ?", a: "Pendant une promenade, le suivi PawFollow prouve que le service a bien été rendu, du départ au retour. Transparence pour le propriétaire, protection pour vous." },
     ],
     ctaTitle: (c) => `Les premiers inscrits à ${c.name} prennent les meilleurs clients`,
@@ -78,7 +78,7 @@ const COPY: Record<RecruitLang, Copy> = {
     faq: (c) => [
       { q: `How much can a pet sitter earn in ${c.name}?`, a: `In ${c.name} you set your own rates and keep 100% of your price: the service fee is paid by the owner. What you earn depends on the bookings you accept.` },
       { q: "Do I need a license or certification?", a: "No certification is required to start on HoPetSit — you need to love animals, be reliable and be 18 or older." },
-      { q: "Does it cost anything to sign up?", a: `No. Signing up and creating your profile is free. Only identity verification (the ✓ badge, strongly recommended) costs ${/USA/.test(c.region) ? "$3" : /United Kingdom|UK/.test(c.region) ? "£3" : "€3"}.` },
+      { q: "Does it cost anything to sign up?", a: "No. Signing up and creating your profile is free. Identity verification (the ✓ badge, strongly recommended) is separate: any price is shown in your currency before you start." },
       { q: "How does GPS tracking protect the sitter too?", a: "During a walk, PawFollow tracking proves the service was delivered from start to finish. Transparency for the owner, protection for you." },
     ],
     ctaTitle: (c) => `Early sitters in ${c.name} get the best clients`,
@@ -109,7 +109,7 @@ const COPY: Record<RecruitLang, Copy> = {
     faq: (c) => [
       { q: `Ile można zarobić jako opiekun zwierząt w mieście ${c.name}?`, a: `W mieście ${c.name} sam ustalasz stawki i zatrzymujesz 100% swojej ceny: opłatę serwisową płaci właściciel. Zarobek zależy od przyjętych rezerwacji.` },
       { q: "Czy potrzebuję uprawnień lub kursu?", a: "Nie. Aby zacząć na HoPetSit, wystarczy kochać zwierzęta, być odpowiedzialnym i mieć ukończone 18 lat." },
-      { q: "Czy rejestracja coś kosztuje?", a: "Nie. Rejestracja i profil są darmowe. Płatna jest tylko weryfikacja tożsamości (odznaka ✓, mocno zalecana): 3 €." },
+      { q: "Czy rejestracja coś kosztuje?", a: "Nie. Rejestracja i profil są darmowe. Weryfikacja tożsamości (odznaka ✓, mocno zalecana) jest osobna: ewentualna cena pojawia się w Twojej walucie, zanim zaczniesz." },
       { q: "Jak śledzenie GPS chroni także opiekuna?", a: "Podczas spaceru śledzenie PawFollow udowadnia, że usługa została wykonana od początku do końca. Przejrzystość dla właściciela, ochrona dla Ciebie." },
     ],
     ctaTitle: (c) => `Pierwsi opiekunowie w mieście ${c.name} zdobywają najlepszych klientów`,
@@ -135,7 +135,7 @@ const COPY: Record<RecruitLang, Copy> = {
     faq: (c) => [
       { q: `${c.name}에서 펫시터는 얼마나 벌 수 있나요?`, a: `${c.name}에서는 요금을 직접 정하고, 정한 금액의 100%를 받습니다. 서비스 수수료는 보호자가 부담합니다. 수입은 수락한 예약에 따라 달라집니다.` },
       { q: "자격증이 필요한가요?", a: "아니요. HoPetSit을 시작하는 데 자격증은 필요 없습니다. 동물을 사랑하고, 책임감 있고, 만 18세 이상이면 됩니다." },
-      { q: "가입 비용이 있나요?", a: "없습니다. 가입과 프로필 작성은 무료입니다. 신원 인증(✓ 배지, 강력 추천)만 3€입니다." },
+      { q: "가입 비용이 있나요?", a: "없습니다. 가입과 프로필 작성은 무료입니다. 신원 인증(✓ 배지, 강력 추천)은 별도이며, 비용이 있는 경우 시작하기 전에 현지 통화로 표시됩니다." },
       { q: "GPS 추적이 펫시터도 보호하나요?", a: "산책 중 PawFollow 추적은 출발부터 귀가까지 서비스가 제대로 이루어졌음을 증명합니다. 보호자에게는 투명성, 여러분에게는 보호막입니다." },
     ],
     ctaTitle: (c) => `${c.name}의 첫 펫시터가 가장 좋은 고객을 만납니다`,
@@ -162,7 +162,7 @@ const COPY: Record<RecruitLang, Copy> = {
     faq: (c) => [
       { q: `¿Cuánto se puede ganar como cuidador de mascotas en ${c.name}?`, a: `En ${c.name} fijas tus propias tarifas y te quedas con el 100 % de tu precio: la comisión de servicio la paga el dueño. Lo que ganes depende de las reservas que aceptes.` },
       { q: "¿Hace falta un título o un estatus especial?", a: "No se requiere ningún título para empezar en HoPetSit: hay que querer a los animales, ser de fiar y tener 18 años o más. Para una actividad regular, infórmate sobre el alta como autónomo." },
-      { q: "¿Cuesta algo registrarse?", a: "No, el registro y el perfil son gratuitos. Solo la verificación de identidad (insignia ✓, muy recomendable) cuesta 3 €." },
+      { q: "¿Cuesta algo registrarse?", a: "No, el registro y el perfil son gratuitos. La verificación de identidad (insignia ✓, muy recomendable) va aparte: si tiene un precio, se muestra en tu moneda antes de empezar." },
       { q: "¿Cómo protege también al cuidador el seguimiento GPS?", a: "Durante un paseo, el seguimiento PawFollow demuestra que el servicio se ha realizado, de la salida a la vuelta. Transparencia para el dueño, protección para ti." },
     ],
     ctaTitle: (c) => `Los primeros inscritos en ${c.name} se quedan con los mejores clientes`,
@@ -188,7 +188,7 @@ const COPY: Record<RecruitLang, Copy> = {
     faq: (c) => [
       { q: `Wie viel kann man als Tiersitter in ${c.name} verdienen?`, a: `In ${c.name} legst du deine Preise selbst fest, und du behältst 100 % davon: die Servicegebühr zahlt der Halter. Was du verdienst, hängt von den Buchungen ab, die du annimmst.` },
       { q: "Brauche ich eine Ausbildung oder einen besonderen Status?", a: "Für den Start auf HoPetSit ist keine Ausbildung nötig — du musst Tiere mögen, zuverlässig und mindestens 18 sein. Für eine regelmäßige Tätigkeit informiere dich über die Anmeldung als Kleingewerbe." },
-      { q: "Kostet die Anmeldung etwas?", a: "Nein, Anmeldung und Profil sind kostenlos. Nur die Identitätsprüfung (✓-Abzeichen, sehr empfohlen) kostet 3 €." },
+      { q: "Kostet die Anmeldung etwas?", a: "Nein, Anmeldung und Profil sind kostenlos. Die Identitätsprüfung (✓-Abzeichen, sehr empfohlen) ist davon getrennt: Ein möglicher Preis wird dir vor dem Start in deiner Währung angezeigt." },
       { q: "Wie schützt das GPS-Tracking auch den Sitter?", a: "Beim Spaziergang belegt das PawFollow-Tracking, dass der Service erbracht wurde — vom Start bis zur Rückkehr. Transparenz für den Halter, Schutz für dich." },
     ],
     ctaTitle: (c) => `Die ersten Sitter in ${c.name} bekommen die besten Kunden`,
@@ -214,7 +214,7 @@ const COPY: Record<RecruitLang, Copy> = {
     faq: (c) => [
       { q: `Quanto si guadagna come pet sitter a ${c.name}?`, a: `A ${c.name} decidi tu le tariffe e tieni il 100% del tuo prezzo: la commissione di servizio la paga il proprietario. Il guadagno dipende dalle prenotazioni che accetti.` },
       { q: "Serve un diploma o una posizione particolare?", a: "Nessun diploma è richiesto per iniziare su HoPetSit: basta amare gli animali, essere affidabili e avere almeno 18 anni. Per un'attività regolare, informati sull'apertura di una partita IVA." },
-      { q: "L'iscrizione costa qualcosa?", a: "No, iscrizione e profilo sono gratuiti. Solo la verifica dell'identità (badge ✓, fortemente consigliata) costa 3 €." },
+      { q: "L'iscrizione costa qualcosa?", a: "No, iscrizione e profilo sono gratuiti. La verifica dell'identità (badge ✓, fortemente consigliata) è a parte: l'eventuale prezzo appare nella tua valuta prima di iniziare." },
       { q: "In che modo il monitoraggio GPS protegge anche il sitter?", a: "Durante una passeggiata, il monitoraggio PawFollow prova che il servizio è stato reso, dalla partenza al rientro. Trasparenza per il proprietario, protezione per te." },
     ],
     ctaTitle: (c) => `I primi iscritti a ${c.name} si prendono i clienti migliori`,
@@ -240,7 +240,7 @@ const COPY: Record<RecruitLang, Copy> = {
     faq: (c) => [
       { q: `Quanto se pode ganhar como pet sitter em ${c.name}?`, a: `Em ${c.name} defines os teus preços e ficas com 100 % do teu preço: a taxa de serviço é paga pelo dono. O que ganhas depende das reservas que aceitas.` },
       { q: "É preciso um diploma ou um estatuto especial?", a: "Não é preciso nenhum diploma para começar na HoPetSit: basta gostar de animais, ser de confiança e ter 18 anos ou mais. Para uma atividade regular, informa-te sobre a abertura de atividade." },
-      { q: "A inscrição custa alguma coisa?", a: "Não, a inscrição e o perfil são gratuitos. Só a verificação de identidade (selo ✓, muito recomendada) custa 3 €." },
+      { q: "A inscrição custa alguma coisa?", a: "Não, a inscrição e o perfil são gratuitos. A verificação de identidade (selo ✓, muito recomendada) é à parte: se tiver um preço, aparece na tua moeda antes de começares." },
       { q: "Como é que o rastreio GPS também protege o cuidador?", a: "Durante um passeio, o seguimento PawFollow prova que o serviço foi prestado, da partida ao regresso. Transparência para o dono, proteção para ti." },
     ],
     ctaTitle: (c) => `Os primeiros inscritos em ${c.name} ficam com os melhores clientes`,
@@ -266,7 +266,7 @@ const COPY: Record<RecruitLang, Copy> = {
     faq: (c) => [
       { q: `${c.name}でペットシッターはどのくらい稼げますか？`, a: `${c.name}では料金を自分で決め、その100%を受け取れます。サービス手数料は飼い主が負担します。収入は引き受けた予約によって変わります。` },
       { q: "資格や特別な手続きは必要ですか？", a: "HoPetSitを始めるのに資格は不要です。動物が好きで、責任感があり、18歳以上であれば大丈夫。継続的に行う場合は、開業届などについて調べてみてください。" },
-      { q: "登録に費用はかかりますか？", a: "いいえ、登録もプロフィール作成も無料です。本人確認（✓バッジ、強くおすすめ）のみ3ユーロです。" },
+      { q: "登録に費用はかかりますか？", a: "いいえ、登録もプロフィール作成も無料です。本人確認（✓バッジ、強くおすすめ）は別で、料金がある場合は開始前にお使いの通貨で表示されます。" },
       { q: "GPS追跡はシッターも守ってくれますか？", a: "散歩中のPawFollow追跡は、出発から帰宅までサービスが確かに行われたことを証明します。飼い主さんには透明性を、あなたには安心を。" },
     ],
     ctaTitle: (c) => `${c.name}の最初のシッターが、いちばん良いお客様と出会えます`,
@@ -385,7 +385,7 @@ export default function RecruitCityPage({ city }: { city: RecruitCity }) {
       <h2 className="mt-14 font-display text-2xl font-extrabold text-ink">{copy.howTitle}</h2>
       <ol className="mt-6 space-y-4">
         {copy.steps.map((s, i) => (
-          <li key={s.t} className="flex gap-5 rounded-2xl border border-line bg-white p-6 shadow-card">
+          <li key={s.t} className="flex gap-5 rounded-3xl bg-white p-6 shadow-card">
             <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-sitter-light text-lg font-extrabold text-sitter-dark">{i + 1}</div>
             <div>
               <h3 className="text-base font-bold text-ink">{s.t}</h3>
@@ -398,7 +398,7 @@ export default function RecruitCityPage({ city }: { city: RecruitCity }) {
       <h2 className="mt-14 font-display text-2xl font-extrabold text-ink">{copy.faqTitle}</h2>
       <div className="mt-6 space-y-4">
         {faq.map((f) => (
-          <div key={f.q} className="rounded-2xl border border-line bg-white p-5 shadow-card">
+          <div key={f.q} className="rounded-3xl bg-white p-5 shadow-card">
             <h3 className="font-bold text-ink">{f.q}</h3>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">{f.a}</p>
           </div>

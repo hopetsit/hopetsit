@@ -125,6 +125,7 @@ import { clusterFromPrice622, normalizeMemberPrices622, type MapRequestPricing62
 import { RequestFromLine622, useFromText622, useRequestFromLabels622 } from "@/components/RequestFrom622";
 import { clusterIndex2710, clusterTapTarget2710, type ClusterIndex2710 } from "@/lib/pawmapGroups2710";
 import { PAWMAP_2610_CSS, PIN_2610, SPIDER_MAX_2610, cachedIcon2610, popOnce2610, clusterHtml2610, priceBubbleHtml2610, profilePinHtml2610, role2610, splitPrice2610, visibleRoles2610, type Price2610, type Role2610 } from "@/lib/pawmap2610";
+import { units667 } from "@/lib/fmt667";
 
 export { clusterize } from "@/lib/mapCluster";
 
@@ -676,7 +677,7 @@ function ReportPopupBody({ r, label, onConfirm, labels }: {
             }
           }}
           className="mt-2 min-h-[40px] w-full rounded-full px-3 text-[13px] font-bold text-white shadow-sm transition active:scale-[0.98] disabled:opacity-60"
-          style={{ background: lost ? "linear-gradient(135deg,#FC4076,#E02F68)" : "linear-gradient(135deg,#F5551A,#E53715)" }}
+          style={{ background: lost ? "linear-gradient(135deg,#FC4076,#E02F68)" : "#C73210" }}
         >
           {state === "busy" ? "…" : lost ? labels.lostSeen : labels.confirm}
         </button>
@@ -1363,7 +1364,7 @@ export default function PoiMap({
     const dLat = ((at[0] - distanceFrom.lat) * Math.PI) / 180;
     const dLng = ((at[1] - distanceFrom.lng) * Math.PI) / 180;
     const a = Math.sin(dLat / 2) ** 2 + Math.cos((distanceFrom.lat * Math.PI) / 180) * Math.cos((at[0] * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
-    return formatKm(2 * R * Math.asin(Math.min(1, Math.sqrt(a))), cardLabels?.lang) || "";
+    return units667(formatKm(2 * R * Math.asin(Math.min(1, Math.sqrt(a))), cardLabels?.lang) || "", cardLabels?.lang);
   };
   const firstOf = (name: string) => (name || "").trim().split(/\s+/)[0] || name;
   const personFocus = (m: NearbyMember, role: string, price: number | null | undefined, currency: string | null | undefined, open: () => void, friend: boolean, shown?: PersonRole[], alt?: PriceAlt | null, unit?: string | null): Focus | null => {
@@ -1492,7 +1493,7 @@ export default function PoiMap({
               <Popup>
                 <div className="text-sm">
                   <div className="mb-1 font-bold">{poi.title}</div>
-                  <div className="mb-1 text-xs font-semibold" style={{ color: "#6A3825" }}>{POI_CATEGORY_LABELS[poi.category]?.label}</div>
+                  <div className="mb-1 text-xs font-semibold" style={{ color: "#6A3825" }}>{POI_CATEGORY_LABELS[poi.category] ? tUnits(`map_cat_${poi.category}`) : ""}</div>
                   {poi.address && <div className="text-xs text-ink-muted">{poi.address}</div>}
                   {poi.openingHours && (() => {
                     const st = formatOpenStatus?.(poi.openingHours) ?? null;
@@ -1600,10 +1601,10 @@ export default function PoiMap({
                 {openReq.city ? ` · ${openReq.city}` : ""}
               </div>
               {!openReq.priceLabel && openReq.pricing && <RequestFromLine622 pricing={openReq.pricing} />}
-              {openReq.locationLabel && <div className="mt-0.5 text-xs font-semibold text-ink">📍 {openReq.locationLabel}</div>}
+              {openReq.locationLabel && <div className="mt-0.5 text-xs font-semibold text-ink">{openReq.locationLabel}</div>}
               {openReq.body && <div className="mt-1 line-clamp-3 text-xs text-ink-muted">{openReq.body}</div>}
               {!openReq.mine && onOfferService && requestLabels && (
-                <button type="button" onClick={() => onOfferService(openReq.id)} className="mt-2 flex min-h-[40px] w-full items-center justify-center rounded-full px-3 text-xs font-bold text-white" style={{ background: `linear-gradient(135deg,#F5551A,#E53715)` }}>
+                <button type="button" onClick={() => onOfferService(openReq.id)} className="mt-2 flex min-h-[40px] w-full items-center justify-center rounded-full px-3 text-xs font-bold text-white" style={{ background: `#C73210` }}>
                   {requestLabels.offer}
                 </button>
               )}
@@ -1874,9 +1875,9 @@ function FocusCard({ f, labels, dark, top, faded, onClose, onOpen }: { f: Focus;
 
 const ROLE_DARK: Record<string, string> = { owner: "#A82E06", sitter: "#1B50CC", walker: "#077A38" };
 const ROLE_GRAD: Record<string, string> = {
-  owner: "linear-gradient(135deg,#F5551A,#E53715)",
-  sitter: "linear-gradient(135deg,#2B6AFD,#215DEB)",
-  walker: "linear-gradient(135deg,#0A9A45,#078A3C)",
+  owner: "#C73210",
+  sitter: "#204FC4",
+  walker: "#08753B",
 };
 
 function Avatar({ src, name, role, size, friend }: { src?: string | null; name: string; role: string; size: number; friend?: boolean }) {
@@ -1920,7 +1921,7 @@ function PersonSheet({ sheet, setSheet, labels, roleLabels, wantedRoles, distanc
   const { t: tUnits, lang: langUnits } = useT();
   const priceUnits = priceUnitLabels(tUnits, langUnits);
   const dist = (m: NearbyMember) => {
-    const d = formatKm(distanceKmTo(m, distanceFrom), labels.lang);
+    const d = units667(formatKm(distanceKmTo(m, distanceFrom), labels.lang), labels.lang);
     return d ? labels.distance.replace("{d}", d) : "";
   };
   const roleName = (r: string) => roleLabels[roleKey(r)] || r;

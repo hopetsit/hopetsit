@@ -42,7 +42,7 @@ export function VisibilityPills({ value, busy, onChange, labels, descs, notes }:
             disabled={busy}
             onClick={() => { if (!on) onChange(o); }}
             className="flex min-h-[40px] items-center justify-center gap-1 rounded-xl px-1.5 py-1 text-center text-[12px] font-bold leading-tight transition"
-            style={on ? { background: "linear-gradient(135deg,#F5551A,#E53715)", color: "#FFFFFF" } : { background: "#FFFFFF", color: "#210702", boxShadow: "inset 0 0 0 1.5px #FFC4A0" }}
+            style={on ? { background: "#C73210", color: "#FFFFFF" } : { background: "#FFFFFF", color: "#210702", boxShadow: "0 8px 24px -16px rgba(124,34,4,.28)" }}
           >
             <EyeIcon state={o} size={15} />
             <span>{labels[o]}</span>

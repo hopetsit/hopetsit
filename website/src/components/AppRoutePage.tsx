@@ -19,6 +19,7 @@ import { useT } from "@/lib/i18n/LanguageProvider";
 import { getStoredUser } from "@/lib/api";
 // v576 — mesure d'audience : clics vers les stores depuis la page de repli.
 import { trackSiteEvent } from "@/components/SiteAnalytics";
+import { Rex667 } from "@/components/Kit667";
 
 const APP_STORE_URL = "https://apps.apple.com/app/id6763645719";
 const PLAY_STORE_URL =
@@ -76,28 +77,26 @@ export function AppRoutePage({
 
   return (
     <main className="flex min-h-[70vh] items-center justify-center px-4 py-16">
-      <div className="w-full max-w-md rounded-[24px] bg-[#FFEFE3] p-8 text-center">
-        <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-white text-3xl shadow-sm">
-          🐾
-        </div>
-        <h1 className="mt-6 font-display text-2xl font-bold tracking-[-0.02em] text-[#210702]">
+      <div className="w-full max-w-md rounded-[28px] bg-white p-6 text-center md:p-8">
+        <Rex667 pose="happy" size={132} eager className="mx-auto" />
+        <h1 className="mt-3 font-display text-2xl font-bold tracking-[-0.02em] text-[#210702]">
           {title ?? t("approute_title")}
         </h1>
-        <p className="mt-2 text-sm text-[#6A3825]">{subtitle ?? t("approute_sub")}</p>
+        <p className="mt-2 text-[15px] text-ink-muted">{subtitle ?? t("approute_sub")}</p>
 
         <div className="mt-6 flex flex-col gap-2">
           {mobile && (
             <button
               type="button"
               onClick={openApp}
-              className="w-full rounded-full bg-[#E53715] px-6 py-3 text-sm font-semibold text-white transition hover:brightness-105"
+              className="k667-btn"
             >
               {t("approute_open")}
             </button>
           )}
           <Link
             href={target}
-            className="w-full rounded-full bg-owner px-6 py-3 text-sm font-semibold text-white transition hover:bg-owner-dark"
+            className={`k667-btn ${mobile ? "k667-btn--soft" : ""}`}
           >
             {webLabel ?? t("approute_web")}
           </Link>
@@ -109,7 +108,7 @@ export function AppRoutePage({
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => trackSiteEvent("store_click", { store: "ios" })}
-            className="rounded-full bg-white py-2.5 text-xs font-semibold text-[#210702] ring-1 ring-line transition hover:bg-[#FFE1CF]"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-[22px] bg-tint-soft text-[14px] font-bold text-ink"
           >
             App Store
           </a>
@@ -118,7 +117,7 @@ export function AppRoutePage({
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => trackSiteEvent("store_click", { store: "android" })}
-            className="rounded-full bg-white py-2.5 text-xs font-semibold text-[#210702] ring-1 ring-line transition hover:bg-[#FFE1CF]"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-[22px] bg-tint-soft text-[14px] font-bold text-ink"
           >
             Google Play
           </a>

@@ -281,7 +281,7 @@ export default function PawMapPage() {
                     onClick={() => trackSiteEvent("cta_click", { label: "demander_liste" })}
                     title={askNote(lang, ville, p.name)}
                     className="mt-3 flex min-h-[44px] items-center justify-center gap-2 rounded-[14px] px-4 text-sm font-bold text-white transition active:scale-[0.97]"
-                    style={{ background: p.role === "sitter" ? "linear-gradient(135deg,#2B6AFD,#215DEB)" : "linear-gradient(135deg,#0A9A45,#078A3C)", color: "#fff" }}
+                    style={{ background: p.role === "sitter" ? "#204FC4" : "#08753B", color: "#fff" }}
                   >
                     <AppIcon name="megaphone" size={16} color="#fff" />
                     <span className="truncate">{askLabel(lang, p.name)}</span>

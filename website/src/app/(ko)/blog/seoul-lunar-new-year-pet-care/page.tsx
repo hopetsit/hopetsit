@@ -138,7 +138,7 @@ export default function ArticleSeoulLunarNewYearPetCare() {
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">데려갈까, 맡길까 : 네 가지 방법 비교</h2>
       <div className="mt-6 grid gap-4 md:grid-cols-2">
         {OPTIONS.map((f) => (
-          <div key={f.t} className="rounded-2xl border border-line bg-white p-5 shadow-card">
+          <div key={f.t} className="rounded-3xl bg-white p-5 shadow-card">
             <h3 className="font-bold text-ink">{f.t}</h3>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">{f.d}</p>
           </div>
@@ -218,7 +218,7 @@ export default function ArticleSeoulLunarNewYearPetCare() {
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">자주 묻는 질문</h2>
       <div className="mt-6 space-y-4">
         {FAQ.map((f) => (
-          <div key={f.q} className="rounded-2xl border border-line bg-white p-5 shadow-card">
+          <div key={f.q} className="rounded-3xl bg-white p-5 shadow-card">
             <h3 className="font-bold text-ink">{f.q}</h3>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">{f.a}</p>
           </div>

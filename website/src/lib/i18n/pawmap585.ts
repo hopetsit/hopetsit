@@ -18,7 +18,7 @@ export const PAWMAP585: Record<Lang, D> = {
     map_distance_from_you: "à {d} de toi", map_back: "Retour",
   },
   en: {
-    map_distance_from_center: "{d} from the map centre",
+    map_distance_from_center: "{d} from the map center",
     map_zoom_in: "Zoom in", map_zoom_out: "Zoom out",
     map_layer_satellite: "Satellite view", map_layer_plan: "Map view",
     map_members_hide: "Hide members", map_members_show: "Show members",

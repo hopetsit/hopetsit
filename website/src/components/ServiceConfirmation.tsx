@@ -32,6 +32,10 @@ import {
   submitReview,
   updateReview,
 } from "@/lib/api";
+import { AppIcon } from "@/components/AppIcon";
+import { payCode667 } from "@/lib/payState667";
+import { pay667 } from "@/lib/i18n/pay667";
+import { errText667 } from "@/lib/err667";
 
 type Role = "owner" | "sitter" | "walker";
 
@@ -49,7 +53,7 @@ export function ServiceConfirmationCard({
   role: Role;
   onChanged?: (next: ConfirmationStatus) => void;
 }) {
-  const { t } = useT();
+  const { t, lang } = useT();
   const [status, setStatus] = useState<ConfirmationStatus>(statusOf(booking));
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -77,7 +81,7 @@ export function ServiceConfirmationCard({
       setStatus(next);
       onChanged?.(next);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Error");
+      setError(errText667(e, lang)); // 667 — jamais le texte anglais du serveur en panne
     } finally {
       setPending(null);
     }
@@ -121,10 +125,10 @@ export function ServiceConfirmationCard({
 
   let body: React.ReactNode;
   if (status === "confirmed") {
-    body = infoLine(`✅ ${t("service_card_confirmed")}`, "green");
+    body = infoLine(t("service_card_confirmed"), "green");
   } else if (status === "disputed") {
     body = infoLine(
-      `⚠️ ${isProvider ? t("service_card_disputed_provider") : t("service_card_disputed_owner")}`,
+      isProvider ? t("service_card_disputed_provider") : t("service_card_disputed_owner"),
       "warn",
     );
   } else if (isProvider) {
@@ -192,9 +196,9 @@ export function ServiceConfirmationCard({
 
   return (
     <>
-      <div className="mt-3 rounded-2xl border border-[#FFD6BD] bg-[#FFF1E5] p-4">
+      <div className="mt-3 rounded-[20px] bg-tint-soft p-4">
         <div className="mb-2.5 flex items-center gap-2">
-          <span aria-hidden="true">🛡️</span>
+          <AppIcon name="shield-check" size={18} color="currentColor" />
           <span className="text-sm font-extrabold text-ink">{t("service_card_header")}</span>
         </div>
         {body}
@@ -279,7 +283,7 @@ function ReviewPrompt({ booking }: { booking: Booking }) {
 
   return (
     <>
-      <div className="mt-3 rounded-2xl border border-[#FFD6BD] bg-[#FFF1E5] p-4">
+      <div className="mt-3 rounded-[20px] bg-tint-soft p-4">
         <p className="text-sm font-bold text-ink">{t("review_prompt_title")}</p>
         <div className="mt-2.5 flex gap-1.5">
           {Array.from({ length: 5 }).map((_, i) => (
@@ -334,7 +338,7 @@ function ReviewDialog({
   initialRating: number;
   onClose: (updated: MyReview | null) => void;
 }) {
-  const { t } = useT();
+  const { t, lang } = useT();
   const [rating, setRating] = useState(initialRating || existing?.rating || 0);
   const [comment, setComment] = useState(existing?.comment || "");
   const [busy, setBusy] = useState(false);
@@ -372,7 +376,8 @@ function ReviewDialog({
         });
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Error");
+      // 667 — avis trop tôt : le serveur attend la fin de la garde ; tout le reste dans la langue de la personne.
+      setError(payCode667(e) === "REVIEW_TOO_EARLY" ? pay667(lang, "review_early") : errText667(e, lang));
       setBusy(false);
     }
   }
@@ -412,7 +417,7 @@ function ReviewDialog({
           onChange={(e) => setComment(e.target.value)}
           rows={4}
           placeholder={t("review_comment_ph")}
-          className="mt-4 w-full rounded-xl border border-line-strong px-3.5 py-2.5 text-sm text-ink focus:border-owner focus:outline-none focus:ring-2 focus:ring-owner/20"
+          className="mt-4 w-full rounded-[18px] border border-line px-3.5 py-2.5 text-[16px] text-ink"
         />
 
         {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
