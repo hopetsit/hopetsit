@@ -115,6 +115,30 @@ describe('garde-fous', () => {
     const w = await world({ withPost: false, role: 'walker' });
     expect((await svc.propose(w.conversationId, w.prov, slot())).meet).toMatchObject({ providerRole: 'walker', side: 'provider' });
   });
+  test('fil « amis » entre deux profils propriétaires : lecture = « rien ici » sans erreur, proposer = refus clair', async () => {
+    const w = await world({ withPost: false });
+    const friend = await ins('Owner', { name: 'Zoé Ami', email: `f${n}@example.test`, country: 'US' });
+    const cid = String(await ins('Conversation', { friendChat: true, participants: [{ userId: w.ownerId, userModel: 'Owner', unreadCount: 0 }, { userId: friend, userModel: 'Owner', unreadCount: 0 }], createdAt: new Date() }));
+    for (const id of [w.ownerId, friend]) expect(await svc.forConversation(cid, { id: String(id), role: 'owner' })).toEqual({ enabled: false, reason: 'MEET_NOT_AVAILABLE' });
+    expect(await code(svc.propose(cid, w.owner, slot()))).toBe('MEET_NOT_AVAILABLE');
+    // Un étranger au fil reste refusé, jamais « rien ici ».
+    expect(await code(svc.forConversation(cid, { id: String(w.provId), role: 'sitter' }))).toBe('MEET_FORBIDDEN');
+  });
+  test('fil « amis » entre deux profils propriétaires, mais une vraie demande existe : rencontre possible des deux côtés', async () => {
+    const w = await world(); // demande + candidature du gardien
+    // La même personne que le gardien a aussi un profil propriétaire (même e-mail) : c'est lui qui est dans le fil d'amis.
+    const alexOwner = await ins('Owner', { name: 'Alex Willingham', email: `p${n}@example.test`, country: 'US' });
+    await C('Conversation').collection.deleteOne({ _id: new mongoose.Types.ObjectId(w.conversationId) });
+    const cid = String(await ins('Conversation', { friendChat: true, participants: [{ userId: w.ownerId, userModel: 'Owner', unreadCount: 0 }, { userId: alexOwner, userModel: 'Owner', unreadCount: 0 }], createdAt: new Date() }));
+    expect(await svc.forConversation(cid, w.owner)).toMatchObject({ enabled: true, side: 'owner', canPropose: true });
+    expect(await svc.forConversation(cid, { id: String(alexOwner), role: 'owner' })).toMatchObject({ enabled: true, side: 'provider', canPropose: true });
+    const { meet } = await svc.propose(cid, w.owner, slot());
+    expect(meet).toMatchObject({ status: 'PENDING', side: 'owner', turn: 'provider', providerRole: 'sitter' });
+    const parts = (await C('Conversation').findById(cid).lean()).participants;
+    expect(parts.find((p) => String(p.userId) === String(alexOwner)).unreadCount).toBe(1);
+    expect(parts.find((p) => String(p.userId) === String(w.ownerId)).unreadCount).toBe(0);
+    expect((await svc.act(meet.id, w.prov, 'accept')).meet).toMatchObject({ status: 'ACCEPTED', side: 'provider' });
+  });
   test('rien n\'est écrit dans la candidature ni dans les réservations', async () => {
     const w = await world(); const before = await C('Application').findById(w.applicationId).lean(); const nb = await C('Booking').countDocuments();
     const { meet } = await svc.propose(w.conversationId, w.owner, slot()); await svc.act(meet.id, w.prov, 'accept');

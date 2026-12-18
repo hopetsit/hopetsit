@@ -12,7 +12,7 @@ jest.mock('../src/config/firebaseAdmin', () => ({
 // Aucun géocodage réseau (Photon) : une ville sans position reste sans centre.
 jest.mock('../src/utils/geocodeCity', () => ({
   ...jest.requireActual('../src/utils/geocodeCity'),
-  geocodeCity: async () => null,
+  geocodeCity: jest.fn(async () => null),
 }));
 jest.mock('../src/config/swagger', () => ({ openapi: '3.0.0', info: { title: 't', version: '0' }, paths: {} }));
 
@@ -116,6 +116,21 @@ describe('slug « prenom-initiale-ville »', () => {
     expect(ro.status).toBe(403);
     const anon = await request(app).get('/api/v1/public/providers/me/link');
     expect(anon.status).toBe(401);
+  });
+
+  test('badge Pionnier lent (ville à géocoder) : le lien répond quand même, badge « pas encore su », puis connu', async () => {
+    // Journal de l'app, 18/12 : l'app attend 8 s ; le calcul du badge pouvait les dépasser et le gardien n'avait aucun lien.
+    const { geocodeCity } = require('../src/utils/geocodeCity');
+    geocodeCity.mockImplementationOnce(() => new Promise((ok) => { setTimeout(() => ok(null), 3500); }));
+    const s = await mk(Sitter, { firstName: 'Lent', lastName: 'Test', city: 'Villelente', location: { city: 'Villelente' } });
+    const get = () => request(app).get('/api/v1/public/providers/me/link').set('Authorization', `Bearer ${tok(s, 'sitter')}`);
+    const t0 = Date.now(); const r = await get(); const ms = Date.now() - t0;
+    expect(r.status).toBe(200);
+    expect(r.body.url).toMatch(/^https:\/\/www\.hopetsit\.com\/s\//);
+    expect(r.body.isPioneer).toBeNull();
+    expect(ms).toBeLessThan(3000);
+    await new Promise((ok) => { setTimeout(ok, 2600); }); // le calcul finit derrière et reste en mémoire
+    expect(typeof (await get()).body.isPioneer).toBe('boolean');
   });
 
   test('bookingsCount compte les réservations acceptées / payées / terminées', async () => {

@@ -72,6 +72,15 @@ async function findVisible(slug, req) {
   return null;
 }
 
+const PIONEER_WAIT_MS = 1500;
+/** Résultat de `p`, ou null s'il n'est pas prêt à temps. Une erreur tardive est absorbée (jamais « unhandledRejection »). */
+function within(p, ms) {
+  let timer;
+  const late = new Promise((resolve) => { timer = setTimeout(() => resolve(null), ms); });
+  p.catch(() => {});
+  return Promise.race([p, late]).finally(() => clearTimeout(timer));
+}
+
 router.get('/me/link', requireAuth, async (req, res) => {
   try {
     const role = String(req.user.role || '');
@@ -84,7 +93,11 @@ router.get('/me/link', requireAuth, async (req, res) => {
     const slug = await ensurePublicSlug(doc, role);
 
     let isPioneer = null;
-    try { isPioneer = await computeIsPioneer(doc); } catch (e) {
+    // 18/12 (BOB) — le lien n'attend plus le badge : au premier calcul d'un profil (ville à géocoder, recherche à 30 km
+    // autour), cela dépassait parfois les 8 s que l'app accorde, et le gardien n'avait AUCUN lien (journal de l'app,
+    // 6 comptes du 15 au 18/12). Passé PIONEER_WAIT_MS : null (« pas encore su », déjà géré) ; le calcul continue et
+    // reste en mémoire pour la demande suivante.
+    try { isPioneer = await within(computeIsPioneer(doc), PIONEER_WAIT_MS); } catch (e) {
       logger.warn(`[public/providers/me/link] pionnier : ${e && e.message}`);
     }
 

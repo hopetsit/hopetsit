@@ -79,13 +79,15 @@ async function load(conversationId, user) {
   const mine = new Set([...(await identity599.identityIds(viewerId))].map(String));
   if (!identity599.sideOf(conv, mine).side) fail(403, 'MEET_FORBIDDEN', 'You are not part of this conversation.');
   const { context } = await require('./chatContext0812').contextFor({ conversation: conv, viewerId, viewerRole: String((user && user.role) || '') });
-  const parties = partiesOf(conv);
+  // 18/12 (BOB) — un fil « amis » ouvert entre deux profils propriétaires peut porter une VRAIE demande (une seule
+  // conversation par paire de personnes, v599) : la candidature ou la réservation dit alors qui garde. Avant, 409.
+  const parties = await realParties(partiesOf(conv), context);
   if (!parties) fail(409, 'MEET_NOT_AVAILABLE', 'A meeting needs a pet owner and a sitter or walker.');
   let side = mine.has(parties.ownerId) ? 'owner' : (mine.has(parties.providerId) ? 'provider' : null);
   // Les deux personnes peuvent avoir plusieurs profils : la demande dit qui est le propriétaire cette fois-ci.
   if (context && context.viewerSide) side = context.viewerSide;
   if (!side) fail(403, 'MEET_FORBIDDEN', 'You are not part of this conversation.');
-  return { conv, parties: await realParties(parties, context), context, side, viewerId, mine };
+  return { conv, parties, context, side, viewerId, mine };
 }
 
 /** La candidature ou la réservation en cours fait foi sur les identifiants (une personne peut avoir 3 profils). */
@@ -187,7 +189,11 @@ async function syncCard(m, conv, actorSide) {
   if (conv.friendChat !== true) inc[to === 'owner' ? 'ownerUnreadCount' : 'sitterUnreadCount'] = 1;
   const Conversation = require('../models/Conversation');
   if (conv.friendChat === true) {
-    await Conversation.updateOne({ _id: conv._id, 'participants.userId': idFor(m, to) }, { $set: set, $inc: { 'participants.$.unreadCount': 1 } });
+    // 18/12 (BOB) — dans un fil « amis », l'autre peut être inscrit sous un AUTRE de ses profils (propriétaire) que celui de la
+    // demande (gardien) : on cherche la personne, pas l'identifiant exact, sinon ni la pastille ni l'aperçu ne bougeaient.
+    const ids = new Set([...(await identity599.identityIds(idFor(m, to)))].map(String));
+    const seat = (conv.participants || []).find((x) => ids.has(String(x.userId)));
+    await Conversation.updateOne({ _id: conv._id, 'participants.userId': seat ? seat.userId : idFor(m, to) }, { $set: set, $inc: { 'participants.$.unreadCount': 1 } });
   } else await Conversation.updateOne({ _id: conv._id }, { $set: set, $inc: inc });
   const payload = { conversationId: String(conv._id), message: msg.toObject ? msg.toObject() : msg, triggeredBy: { role: roleOf(m, actorSide), userId: idFor(m, actorSide) } };
   try {
@@ -309,7 +315,13 @@ async function act(meetId, user, action, input = {}, now = new Date()) {
 
 /** Rencontre du fil + de quoi remplir l'écran (service, dates, animal, prix viennent du contexte existant). */
 async function forConversation(conversationId, user, now = new Date()) {
-  const ctx = await load(conversationId, user);
+  let ctx;
+  try { ctx = await load(conversationId, user); } catch (e) {
+    // 18/12 (BOB) — simple LECTURE d'un fil entre deux amis : « pas de rencontre ici », pas une erreur (elle remplissait
+    // le journal de l'app à chaque ouverture). App et site lisent enabled ≠ true comme « rien à afficher ». Proposer reste 409.
+    if (e instanceof MeetError && e.code === 'MEET_NOT_AVAILABLE') return { enabled: false, reason: 'MEET_NOT_AVAILABLE' };
+    throw e;
+  }
   const m = await require('../models/PreMeet667').findOne({ conversationId: ctx.conv._id }).sort({ active: -1, createdAt: -1 });
   const meet = view(m, ctx.side, now);
   const live = !!(m && m.active && (meet.status === 'ACCEPTED' || OPEN.includes(meet.status)) && !meet.after);
