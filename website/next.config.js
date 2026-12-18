@@ -8,6 +8,9 @@ i18nSplit.checkRouteGroups();
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // 18/12/2026 (BOB) — plusieurs serveurs de travail en parallèle sur ce Mac : chacun son dossier de compilation
+  // (NEXT_DIST_DIR=.next-xxx). Absent sur Vercel → « .next » comme toujours.
+  distDir: process.env.NEXT_DIST_DIR || '.next',
   reactStrictMode: true,
   images: {
     remotePatterns: [

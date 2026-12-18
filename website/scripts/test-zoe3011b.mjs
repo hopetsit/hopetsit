@@ -77,8 +77,13 @@ await ok("cand3110 : title_walk et g_escrow_walk dans les 9 langues, {name} cons
   assert.ok(s.includes('title_walk: "Choisis ton promeneur et réserve"'));
 });
 await ok("tableau de bord et page candidats : libellés promenade branchés", () => {
-  const dash = read("src/app/(site)/dashboard/page.tsx");
-  assert.ok(dash.includes('dz(lang, c.walk ? "todo_choose_walk" : "todo_choose")'));
+  // 668 (18/12) — le tableau de bord refait (« À suivre », components/dash668/FollowUp668.tsx) n'a plus de ligne
+  // « Choisis ton gardien / promeneur » : le statut vient de status664 avec le drapeau promenade, et ses textes à lui
+  // (dash668.ts) sont neutres — jamais « gardien » pour une promenade.
+  const dash = read("src/components/dash668/FollowUp668.tsx");
+  assert.ok(/status664\(item, \{[^}]*walk: f\.walk/.test(dash), "le statut d'« À suivre » connaît la promenade");
+  const d668 = read("src/lib/i18n/dash668.ts");
+  assert.ok(!/gardien/i.test(d668), "dash668.ts : aucun « gardien » figé (textes neutres)");
   const cand = read("src/components/OwnerCandidatesPay3110.tsx");
   assert.equal((cand.match(/walkOnly \? "title_walk" : "title"/g) || []).length, 2);
   assert.ok(cand.includes('walkOnly ? "g_escrow_walk" : "g_escrow"'));

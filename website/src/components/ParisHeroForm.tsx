@@ -40,6 +40,14 @@ import { asapStart663, clockOf663, localDay663, parseDay663, slotNoBreak663, slo
 import { readSavedSlot663 } from "@/lib/savedSlot663";
 import { s663 } from "@/lib/i18n/site663";
 import { AppIcon, type AppIconName } from "@/components/AppIcon";
+// 668 (HOME, 18/12/2026, refonte de l'accueil « Web 668 ») — VARIANTE de mise en page réservée à l'accueil, allumée par la
+// prop `v668` (libellés). Même état, mêmes contrôles, même envoi (`submit` → publishSiteLead) : seule la présentation
+// change (fiche large : services, lieu + pays, dates, animal → « Continuer » ; puis lieu précis, prénom, e-mail, options,
+// récapitulatif → « Publier ma demande »), plus un brouillon de session. SANS `v668` (pages /demande, /request,
+// /garde-animaux/paris, pages villes) : rendu et comportement inchangés. Types seulement : 0 octet pour ces pages.
+import type { Texts668 } from "@/components/home668/types668";
+import { flag653 } from "@/lib/i18n/lot653";
+import { COUNTRIES_653 } from "@/lib/api";
 
 // 12/10/2026 (SAM) — le PREMIER ÉCRAN de la page où arrive la pub EST le formulaire (956 arrivées →
 // 8 clics sur un bouton seul : 99 % ne cliquaient jamais).
@@ -169,7 +177,19 @@ export type HeroLeadResult0811 = {
  *  frappe du domaine à proposer, ou code d'erreur du serveur (TEST_ACCOUNT, TOO_MANY, EMAIL_INVALID…). */
 export type ProofRefusal1711 = { cancelled?: boolean; suggestion?: string; code?: string };
 
-export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", campaign = "paris_owners", page = "/garde-animaux/paris", cityEditable = false, codeFlow = false, steps = false, onLead, requestProof, onProofFail, ui, uiLang, polish = false }: {
+// 668 — brouillon de la fiche de l'accueil (onglet seulement : effacé à la fermeture de l'onglet et après l'envoi).
+const DRAFT_668 = "hopetsit_home668_draft_v1";
+const SVC_IDS_668: ServiceId[] = ["garde", "journee", "promenade", "visites"];
+/** 668 — « Où ? » : un code postal (≥ 3 chiffres, ≤ 4 lettres, ≤ 10 signes, ou forme britannique « SW1A 1AA ») ; sinon une ville. */
+function looksPostal668(v: string): boolean {
+  const s = v.trim();
+  if (s.length < 3 || s.length > 10) return false;
+  const digits = (s.match(/\d/g) || []).length;
+  const letters = (s.match(/\p{L}/gu) || []).length;
+  return letters <= 4 && (digits >= 3 || /^[A-Za-z]{1,2}\d[A-Za-z\d]?\s*\d[A-Za-z]{2}$/.test(s));
+}
+
+export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", campaign = "paris_owners", page = "/garde-animaux/paris", cityEditable = false, codeFlow = false, steps = false, onLead, requestProof, onProofFail, ui, uiLang, polish = false, v668, prefill668 }: {
   city: string; lead: string; note: string; lang?: Lang; country?: string; campaign?: string; page?: string;
   /** 1011 (LEO) — accueil dans les 7 langues hors fr/en : libellés fournis par la page (`heroUi1011`). `lang`
    *  reste "fr" | "en" et part tel quel au serveur (qui n'écrit ses e-mails qu'en fr ou en) ; `uiLang` est la
@@ -196,9 +216,22 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
   requestProof?: (email: string) => Promise<string>;
   /** 1711 — l'envoi AVEC preuve a été refusé (dates, code postal…) : la page parente réaffiche le formulaire. */
   onProofFail?: (code: string) => void;
+  /** 668 (accueil seulement) — libellés de la fiche large en 2 temps ; absent = formulaire d'origine, inchangé. */
+  v668?: Texts668;
+  /** 668 — compte connecté : e-mail et prénom proposés (jamais imposés : un champ déjà rempli n'est pas touché). */
+  prefill668?: { email?: string; firstName?: string } | null;
 }) {
   const L: UiLang = uiLang || lang;
   const t: (typeof TXT)["fr"] = ui ? { ...TXT[lang], ...ui.t } : TXT[lang];
+  // 668 — saisie « Où ? » de l'accueil (ville ou code postal). Déclarée ici : l'effet ci-dessous la lit pour ne pas
+  // écraser la ville tapée quand la langue (donc la ville proposée) change.
+  const [where668, setWhere668] = useState("");
+  const where668Ref = useRef("");
+  where668Ref.current = where668;
+  const [country668, setCountry668] = useState(country);
+  const countryTouched668 = useRef(false);
+  // Pays de la demande : celui de la page, sauf sur l'accueil 668 où il se choisit (devise, recherche, envoi).
+  const countryEff = v668 ? country668 : country;
   const [cityValue, setCityValue] = useState(city);
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [quickOn, setQuickOn] = useState(""); // 1111 — raccourci de date allumé
@@ -206,7 +239,10 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
   const [place, setPlace] = useState<PlacePick | null>(null);
   const [target, setTarget] = useState<{ role: "sitter" | "walker"; id: string } | null>(null);
   // La langue (donc la ville proposée) peut arriver après le premier rendu : on suit la prop.
-  useEffect(() => { setCityValue(city); }, [city]);
+  // 668 — sauf sur l'accueil quand « Où ? » est rempli : la ville tapée reste (changement de langue = rien de perdu).
+  useEffect(() => { if (v668 && where668Ref.current.trim()) return; setCityValue(city); }, [city]);
+  // 668 — le pays suit la langue tant qu'on ne l'a pas choisi soi-même.
+  useEffect(() => { if (!countryTouched668.current) setCountry668(country); }, [country]);
   // 31/10 — accueil : « Réserver <prénom> » (profil public, épingle) arrive avec ?for=<rôle>:<id>&city=&service= :
   // ville, service et prestataire ciblé pré-remplis (le serveur le prévient en premier).
   useEffect(() => {
@@ -314,6 +350,76 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
     try { doneRef.current.scrollIntoView({ block: "start", behavior: "smooth" }); } catch { /* vieux navigateur */ }
   }, [done]);
 
+  // ── 668 (accueil) — fiche en 2 temps + brouillon de session. Tous les hooks ICI, avant le moindre retour. ──
+  const [phase668, setPhase668] = useState<1 | 2>(1);
+  const [whereErr668, setWhereErr668] = useState(false);
+  const [ready668, setReady668] = useState(false); // brouillon relu (ou absent) : on peut l'écrire
+  const [restored668, setRestored668] = useState(false); // « Ta demande en cours a été gardée. »
+  const postalFromWhere668 = useRef(false);
+  const whereRef668 = useRef<HTMLInputElement>(null);
+  const continueRef668 = useRef<HTMLButtonElement>(null);
+  const phase2Ref668 = useRef<HTMLHeadingElement>(null);
+  // Relecture du brouillon (retour sur la page, rechargement, retour de la connexion). Un service passé dans l'adresse
+  // (?service=, lien « Réserver ») l'emporte sur le brouillon.
+  useEffect(() => {
+    if (!v668) return;
+    try {
+      const raw = window.sessionStorage.getItem(DRAFT_668);
+      const d = raw ? (JSON.parse(raw) as Record<string, unknown>) : null;
+      if (d && typeof d === "object") {
+        const s = (k: string) => (typeof d[k] === "string" ? (d[k] as string).slice(0, 120) : "");
+        const fromUrl = new URLSearchParams(window.location.search).get("service");
+        if (!fromUrl && SVC_IDS_668.includes(s("service") as ServiceId)) setService(s("service") as ServiceId);
+        if (["chien", "chat", "autre"].includes(s("animal"))) setAnimal(s("animal") as "chien" | "chat" | "autre");
+        const day = (k: string) => (/^\d{4}-\d{2}-\d{2}$/.test(s(k)) ? s(k) : "");
+        if (day("startDate")) setStartDate(day("startDate"));
+        if (day("endDate")) setEndDate(day("endDate"));
+        if (HHMM_1011.test(s("timeFrom"))) setTimeFrom(s("timeFrom"));
+        if (HHMM_1011.test(s("timeTo"))) setTimeTo(s("timeTo"));
+        if (s("where")) setWhere668(s("where"));
+        if (/^[A-Z]{2}$/.test(s("country")) && d.countryTouched === true) { countryTouched668.current = true; setCountry668(s("country")); }
+        if (s("city") && s("where")) setCityValue(s("city"));
+        if (s("postalCode")) setPostalCode(s("postalCode").slice(0, 12));
+        postalFromWhere668.current = d.postalFromWhere === true;
+        if (s("firstName")) setFirstName(s("firstName").slice(0, 60));
+        if (s("email")) setEmail(s("email"));
+        if (s("budget")) setBudget(s("budget").replace(/[^0-9.,]/g, "").slice(0, 8));
+        if (d.noCar === true) setNoCar(true);
+        if (s("breed")) setBreed(s("breed"));
+        if (typeof d.food === "boolean") setFood(d.food);
+        if (d.more === true) setMore(true);
+        if (d.phase === 2) setPhase668(2);
+        if (s("service") || s("where") || s("startDate")) setRestored668(true);
+      }
+    } catch { /* stockage bloqué ou brouillon illisible : fiche vide */ }
+    setReady668(true);
+  }, []); // eslint-disable-line
+  // Écriture du brouillon à chaque saisie (jamais le champ piège) ; vidé quand tout est effacé ou la demande envoyée.
+  useEffect(() => {
+    if (!v668 || !ready668) return;
+    try {
+      if (done) { window.sessionStorage.removeItem(DRAFT_668); return; }
+      // (prénom / e-mail seuls = pas un brouillon : pour un compte connecté ils sont proposés d'office)
+      const empty = !service && !startDate && !where668.trim() && !postalCode.trim();
+      if (empty) { window.sessionStorage.removeItem(DRAFT_668); return; }
+      window.sessionStorage.setItem(DRAFT_668, JSON.stringify({
+        service, animal, startDate, endDate, timeFrom, timeTo, where: where668, country: country668, countryTouched: countryTouched668.current,
+        city: cityValue, postalCode, postalFromWhere: postalFromWhere668.current, firstName, email, budget, noCar, breed, food, more, phase: phase668,
+      }));
+    } catch { /* navigation privée : rien n'est gardé */ }
+  }, [v668, ready668, done, service, animal, startDate, endDate, timeFrom, timeTo, where668, country668, cityValue, postalCode, firstName, email, budget, noCar, breed, food, more, phase668]);
+  // Compte connecté : e-mail et prénom proposés si les champs sont vides.
+  useEffect(() => {
+    if (!v668 || !ready668 || !prefill668) return;
+    if (prefill668.email) setEmail((e) => e || String(prefill668.email).slice(0, 120));
+    if (prefill668.firstName) setFirstName((f) => f || String(prefill668.firstName).slice(0, 60));
+  }, [v668, ready668, prefill668?.email, prefill668?.firstName]); // eslint-disable-line
+  // Un oubli signalé (bouton ou refus du serveur) ramène à l'étape du champ : service / dates = 1, lieu / e-mail = 2.
+  useEffect(() => {
+    if (!v668 || !focus652) return;
+    setPhase668(focus652.k === "service" || focus652.k === "dates" ? 1 : 2);
+  }, [focus652, v668]);
+
   // 27/10 (SAM) : seulement un VRAI tap (clic de confiance, page visible) — un focus() automatique
   // (robot, préchargement, remplissage auto) comptait une touche.
   function touch(e: MouseEvent) {
@@ -378,7 +484,7 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
       const r = await publishSiteLead({
         // 652 — sans lieu choisi sur la carte, la ville et le pays sont ceux du code postal confirmé sous le champ.
         email: em, firstName: firstName.trim(), service, animal, postalCode: postalCode.trim(), city: (place ? place.city : postalPick652 ? postalPick652.city : cityValue.trim()) || city,
-        country: (place && place.countryCode) || (!place && postalPick652 ? postalPick652.country : "") || country, lang,
+        country: (place && place.countryCode) || (!place && postalPick652 ? postalPick652.country : "") || countryEff, lang,
         // 653 — le lieu retenu sous le code postal (pays choisi + ville + position) part tel quel ; le serveur le revérifie.
         ...(!place && postalPick652 && typeof postalPick652.lat === "number" && typeof postalPick652.lng === "number"
           ? { place653: { city: postalPick652.city, country: postalPick652.country, lat: postalPick652.lat, lng: postalPick652.lng, postalCode: postalCode.trim() } } : {}),
@@ -419,6 +525,7 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
         return;
       }
       if (steps && (code === "DATES_REQUIRED" || code === "DATES_INVALID")) setStep(2); // (ZOE) le refus s'affiche là où sont les dates
+      if (v668 && (code === "DATES_REQUIRED" || code === "DATES_INVALID")) setPhase668(1); // 668 — idem : les dates sont à l'étape 1
       setErr(code === "TEST_ACCOUNT" ? t.err_test : code === "TOO_MANY" ? t.err_many : code === "EMAIL_INVALID" ? t.need_email : code === "POSTAL_REQUIRED" ? t.need_place
         : code === "DATES_REQUIRED" ? (isWalk ? dr(L, "walk_required") : f2(L, "dates_required")) : code === "DATES_INVALID" ? d620(L, "dates_order") : t.err);
     } finally {
@@ -426,12 +533,12 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
     }
   }
 
-  const bias = country === "US" ? { lat: 40.7128, lng: -74.006 } : country === "FR" ? { lat: 48.8566, lng: 2.3522 } : (ui && BIAS_1011[country]) || null;
+  const bias = countryEff === "US" ? { lat: 40.7128, lng: -74.006 } : countryEff === "FR" ? { lat: 48.8566, lng: 2.3522 } : (ui && BIAS_1011[countryEff]) || null;
   // 1011 — bordures : `border-line-strong` (encre à 15 % = gris sur blanc) devient un rose chaud PLEIN quand `polish`.
   const line = polish ? "border-[#FFCFB1]" : "border-line-strong";
   const lineSoft = polish ? "border-[#FFD5BB]" : "border-line";
   const field = `mt-1 w-full rounded-xl border ${line} bg-white px-3 py-2.5 text-[15px] text-ink focus:border-owner focus:outline-none`;
-  const money1011 = ui ? (CUR_1011[country] || { code: "EUR", sign: "€" }) : (country === "US" ? { code: "USD", sign: "$" } : { code: "EUR", sign: "€" });
+  const money1011 = ui ? (CUR_1011[countryEff] || { code: "EUR", sign: "€" }) : (countryEff === "US" ? { code: "USD", sign: "$" } : { code: "EUR", sign: "€" });
   const svcId = SERVICES.find((s) => s.id === service)?.svc || "";
   const isWalk = service === "promenade";
   // 663 — plus de jour UTC ici : `todayLocal` (plus bas) est le jour LOCAL, utilisé pour le calendrier.
@@ -538,6 +645,355 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
     );
   }
 
+  // 668 — blocs du formulaire partagés par le rendu d'origine et la fiche de l'accueil (même JSX, mêmes champs,
+  // mêmes repères de test) : le rendu d'origine les place exactement où ils étaient.
+  // Champs de date : ceux d'origine, sauf dans la case « Quand ? » de l'accueil (sans second cadre).
+  const fieldD = v668 ? "mt-0.5 w-full min-w-0 rounded-lg border border-[#FFE0CC] bg-[#FFF7F0] px-2 py-2 text-[14px] text-ink focus:border-owner focus:outline-none" : field;
+  const datesBlock = (
+    isWalk ? (
+          <div className="mt-3 grid grid-cols-2 gap-2" data-testid="hero-dates-walk-0611">
+            <label className="block text-xs font-semibold text-ink">{c2610(L, "date_label")} *
+              <input ref={startRef} type="date" required min={todayLocal} value={startDate} onChange={(e) => { once1011("hero_form_dates"); setPastSrv663(null); setStartDate(e.target.value); setEndDate(e.target.value); }} className={`${fieldD} ${bad652("dates") ? RED_652 : ""}`} data-testid="hero-start" />
+            </label>
+            {/* 663 — l'heure de départ, à côté du jour (même champ que « Préciser » : `timeFrom`, heure du lieu). */}
+            <label className="block text-xs font-semibold text-ink">{w663(L, "form663_start")}
+              <input type="time" step={300} value={timeFrom} onChange={(e) => { setErr(""); setPastSrv663(null); setTimeFrom(e.target.value); }} className={`${fieldD} ${walkPastNow663 ? RED_652 : ""}`} data-testid="hero-walk-time-663" />
+            </label>
+            {walkPastNow663 && (
+              <div className="col-span-2 rounded-xl bg-white p-2.5" style={{ boxShadow: "inset 0 0 0 1.5px #E22F2F" }} role="alert" data-testid="hero-walk-past-663">
+                <p className="text-[13px] font-extrabold leading-snug" style={{ color: "#C82525" }}>{w663(L, "form663_past_title")}</p>
+                <p className="text-[12px] font-semibold leading-snug" style={{ color: "#6A3825" }}>{w663(L, "form663_past_body")}</p>
+                <button type="button" className="mt-1.5 min-h-[40px] rounded-full bg-owner px-4 text-[13px] font-extrabold text-white" data-testid="hero-walk-asap-663"
+                  onClick={() => { const a = asap663; const d = localDay663(a); setPastSrv663(null); setStartDate(d); setEndDate(d); setTimeFrom(`${String(a.getHours()).padStart(2, "0")}:${String(a.getMinutes()).padStart(2, "0")}`); setErr(""); }}>
+                  {w663(L, "form663_past_asap", { time: clockOf663(asap663, L) })}
+                </button>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="mt-3 grid grid-cols-2 gap-2" data-testid="hero-dates-0611">
+            <label className="block text-xs font-semibold text-ink">{t.from} *
+              <input ref={startRef} type="date" required min={todayLocal} value={startDate} onChange={(e) => { once1011("hero_form_dates"); const v = e.target.value; setStartDate(v); if (v && (!endDate || endDate < v)) setEndDate(v); }} className={`${fieldD} ${bad652("dates") && !startDate ? RED_652 : ""}`} data-testid="hero-start" />
+            </label>
+            <label className="block text-xs font-semibold text-ink">{t.to} *
+              <input type="date" required min={startDate || todayLocal} value={endDate} onChange={(e) => { once1011("hero_form_dates"); setEndDate(e.target.value); }} className={`${fieldD} ${bad652("dates") && !endDate ? RED_652 : ""}`} data-testid="hero-end" />
+            </label>
+          </div>
+        )
+  );
+  const estimateLine = (
+      <EstimateLine620 lang={L} service={svcId} dateMode={startDate && (isWalk || endDate) ? "exact" : "tbd"} startDate={startDate} endDate={isWalk ? startDate : endDate}
+              visitsPerDay={1} venue={svcId === "house_sitting" ? "owners_home" : null} currency={money1011.code} location={{ city: place ? place.city : (cityEditable ? cityValue : city), ...(place ? { lat: place.lat, lng: place.lng } : {}), ...(postalCode.trim().length >= 3 ? { postalCode: postalCode.trim() } : {}) }} />
+  );
+  const placeBlock = (
+    <>
+        <div className="mt-3 grid grid-cols-[1.4fr_1fr] gap-2">
+          <PlacePicker3110 lang={lang} value={cityValue} onChange={setCityValue} pick={place} setPick={(p) => { setPlace(p); trackSiteEvent("cta_click", { label: p ? "hero_form_carte" : "hero_form_carte_off" }); }} inputClass={field} bias={bias} txt={ui?.place} searchLang={L} />
+          <label className="block text-xs font-semibold text-ink">{t.postal} *
+            <input ref={postalRef} required aria-required="true" aria-invalid={bad652("postal") || undefined} value={postalCode} onChange={(e) => { once1011("hero_form_postal"); setErr(""); postalFromWhere668.current = false; setPostalCode(e.target.value); }} inputMode="numeric" autoComplete="postal-code" maxLength={12} className={`${field} ${bad652("postal") ? RED_652 : ""}`} data-testid="hero-postal" />
+          </label>
+        </div>
+        {missMsg652("postal")}
+        {/* 652 — la ville du code postal, dès que le code est complet (route /geo/postal ; absente = rien ne change). */}
+        <PostalCity652 code={postalCode} country={(place && place.countryCode) || countryEff} lang={L} compact
+          onPick={(p) => {
+            setPostalPick652(p);
+            // ZOE 02/12 — la ville remplie par un code n'est pas gardée quand ce code est remplacé par un code sans ville
+            // retenue (inconnu, plusieurs villes, autre pays) : retour à la ville de la page, comme avant le 652.
+            if (p && !place) { autoCity652.current = p.city; setCityValue(p.city); }
+            else if (!p && autoCity652.current) { const was = autoCity652.current; autoCity652.current = ""; setCityValue((v) => (v === was ? city : v)); }
+          }}
+          onRetype={() => { try { postalRef.current?.focus(); postalRef.current?.select(); } catch { /* champ absent */ } }} />
+        {/* 1011 — le refus « code postal » s'affiche sous le champ (avec la carte dépliée, le bas du formulaire sort de l'écran). */}
+        {err && err === t.need_place && <p className="mt-1 text-xs font-semibold text-owner-dark" role="alert" data-testid="hero-postal-err">{err}</p>}
+        <PlaceMapConfirm3110 lang={lang} pick={place} setPick={(p) => setPlace(p)} txt={ui?.place} />
+    </>
+  );
+  const identityBlock = (
+    <>
+        <div className="mt-2 grid grid-cols-[1fr_1.4fr] gap-2">
+          <label className="block text-xs font-semibold text-ink">{t.first}
+            <input value={firstName} onChange={(e) => setFirstName(e.target.value)} autoComplete="given-name" maxLength={60} className={field} data-testid="hero-first" />
+          </label>
+          <label className="block text-xs font-semibold text-ink">{t.email}
+            <input ref={emailRef} type="email" aria-invalid={bad652("email") || undefined} value={email} onChange={(e) => { once1011("hero_form_email"); setSuggest1711(""); setEmail(e.target.value); }} autoComplete="email" inputMode="email" maxLength={120} className={`${field} ${bad652("email") ? RED_652 : ""}`} data-testid="hero-email"
+              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void submit(); } }} />
+          </label>
+        </div>
+        {missMsg652("email")}
+    </>
+  );
+  const moreBlock = (
+    <>
+        {/* 1011 — précisions facultatives, repliées : horaires, budget, sans voiture. */}
+        <button type="button" onClick={() => { if (!more) once1011("hero_form_preciser"); setMore((v) => !v); }} aria-expanded={more} aria-controls="hero-more-1011" data-testid="hero-more-toggle"
+          className="mt-2 flex min-h-[36px] w-full items-center gap-1.5 text-left text-[13px] font-bold text-owner-dark">
+          <span aria-hidden className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white text-[14px] leading-none" style={{ boxShadow: "0 0 0 1.5px #CF3A0B" }}>{more ? "−" : "+"}</span>
+          <span className="underline decoration-1 underline-offset-2">{x661(L, "more")}</span>
+        </button>
+        {more && (
+          <div id="hero-more-1011" className="mt-1 rounded-2xl bg-white p-3" style={{ boxShadow: "0 0 0 1px #FFD5BB" }} data-testid="hero-more">
+            <div className={isWalk ? "hidden" : "grid grid-cols-2 gap-2"}>
+              <label className="block text-xs font-semibold text-ink">{t.time_from}
+                <input type="time" step={900} value={timeFrom} onChange={(e) => setTimeFrom(e.target.value)} className={field} data-testid="hero-time-from" />
+              </label>
+              <label className="block text-xs font-semibold text-ink">{t.time_to}
+                <input type="time" step={900} value={timeTo} onChange={(e) => setTimeTo(e.target.value)} className={field} data-testid="hero-time-to" />
+              </label>
+            </div>
+            <div className="mt-2 grid grid-cols-2 items-end gap-2">
+              {/* 661 — « Prix de la prestation » (ce que touche le prestataire), facultatif ; récapitulatif juste dessous. */}
+              <label className="block text-xs font-semibold text-ink">{x661(L, "title")} <span style={{ color: "#6A3825" }}>({t.optional})</span>
+                <span className="relative block">
+                  <input type="text" inputMode="decimal" maxLength={8} value={budget} onChange={(e) => setBudget(e.target.value.replace(/[^0-9.,]/g, ""))} placeholder={x661(L, "hint")} className={`${field} pr-9`} data-testid="hero-budget" />
+                  <span aria-hidden className="pointer-events-none absolute inset-y-0 right-3 mt-1 flex items-center text-sm font-extrabold" style={{ color: "#CF3A0B" }}>{money1011.sign}</span>
+                </span>
+              </label>
+              {/* 639 (CONTRATS §3) — race FACULTATIVE, saisie libre, suggestions selon l'animal choisi. */}
+              <label className="block text-xs font-semibold text-ink">{k1011(L, "f639_breed")}
+                <input type="text" maxLength={BREED_MAX_639} value={breed} onChange={(e) => setBreed(e.target.value)} autoComplete="off"
+                  list={breedSuggestions639(animal, L).length ? "hero-breeds-639" : undefined} className={field} data-testid="hero-breed" />
+                {breedSuggestions639(animal, L).length > 0 && (
+                  <datalist id="hero-breeds-639">
+                    {breedSuggestions639(animal, L).map((b) => <option key={b} value={b} />)}
+                  </datalist>
+                )}
+              </label>
+            </div>
+            {/* 661 — ce que représente ce prix + « Prix de la prestation · Frais de service · Total à payer » dès la saisie. */}
+            <p className="mt-1 text-[12px] leading-snug" style={{ color: "#6A3825" }} data-testid="hero-price-sub-661">{x661(L, "sub")}</p>
+            <OwnerPriceSummary661 raw={budget} currency={money1011.code} lang={L} />
+            {/* 639 (CONTRATS §2) — « Infos pratiques » : nourriture + voiture, côte à côte (une seule ligne repliée de plus). */}
+            <div className="mt-2 grid grid-cols-2 gap-2" data-testid="hero-pratique-639">
+              <label className={`flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border ${line} bg-white px-2.5 py-1.5 text-[12.5px] font-bold leading-tight text-ink`}>
+                <input type="checkbox" checked={food === true} onChange={(e) => setFood(e.target.checked)} className="h-4 w-4 shrink-0 accent-[#CF3A0B]" data-testid="hero-food" />
+                {k1011(L, "f639_food")}
+              </label>
+              <label className={`flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border ${line} bg-white px-2.5 py-1.5 text-[12.5px] font-bold leading-tight text-ink`}>
+                <input type="checkbox" checked={noCar} onChange={(e) => setNoCar(e.target.checked)} className="h-4 w-4 shrink-0 accent-[#CF3A0B]" data-testid="hero-nocar" />
+                {t.no_car}
+              </label>
+            </div>
+          </div>
+        )}
+    </>
+  );
+  const honeypot = (
+    <>
+        {/* Champ piège anti-robot : invisible, jamais rempli par une personne. */}
+        <div aria-hidden className="absolute h-0 w-0 overflow-hidden opacity-0" style={{ position: "absolute", left: -9999 }}>
+          <label>Website<input tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} name="website" /></label>
+        </div>
+    </>
+  );
+  const errBlock = (
+    <>
+        {err && err !== t.need_place && <p className="mt-2 text-center text-sm font-semibold text-owner-dark" role="alert">{err}</p>}
+        {/* 1711 — faute de frappe du domaine (gmail.con…) : rien n'a été envoyé, un appui corrige l'adresse. */}
+        {suggest1711 && (
+          <div className="mt-2 rounded-xl border border-owner bg-owner-light p-3 text-center" role="alert" data-testid="hero-suggestion-1711">
+            <p className="break-words text-sm font-semibold text-owner-dark">{ef(L, "suggest_tu", { email: suggest1711 })}</p>
+            <button type="button" onClick={() => { const fixed = suggest1711; setEmail(fixed); setSuggest1711(""); setErr(""); void submit(fixed); }}
+              className="mt-2 min-h-[40px] rounded-full bg-owner px-5 py-2 text-sm font-extrabold text-white" data-testid="hero-suggestion-use-1711">
+              {ef(L, "suggest_use")}
+            </button>
+          </div>
+        )}
+    </>
+  );
+  const publishBtn = (
+        <button id="hero-publier" ref={btnRef} type="button" onClick={() => void submit()} disabled={busy} data-testid="hero-continuer"
+          className={`mt-3 block w-full ${polish ? "rounded-[18px]" : "rounded-full"} bg-owner px-6 py-4 text-center text-lg font-extrabold text-white shadow-card disabled:opacity-70`}
+          style={polish ? { backgroundImage: "#C73210" } : undefined}>
+          {busy ? t.busy : t.cta}
+        </button>
+  );
+  const termsLine = (
+        <p className="mt-1 text-center text-[11px] text-ink-muted">{t.terms} <Link href={lang === "fr" ? "/cgu" : "/terms"} className="underline">{t.terms_link}</Link>{ui?.termsAfter ?? "."}</p>
+  );
+
+  // ── 668 — LA FICHE DE L'ACCUEIL (maquette 01 de Daniel) ──────────────────────────────────────────────────────────────
+  // Étape 1 : services (4, sélection explicite aria-pressed, un seul à la fois comme avant), « Où ? » (ville OU code
+  // postal) + pays, « Quand ? », animal → « Continuer ». Étape 2 : récapitulatif, lieu précis (ville + code postal + carte,
+  // champs d'origine), prénom, e-mail, options (horaires, prix, race, nourriture, voiture), refus et suggestions d'origine
+  // → « Publier ma demande » = la SEULE action qui envoie (submit d'origine, mêmes contrôles, même anti double envoi).
+  if (v668) {
+    const T = v668;
+    const SVC_LOOK: Record<ServiceId, { icon: AppIconName; color: string }> = {
+      garde: { icon: "moon", color: "#C33110" },
+      journee: { icon: "sun", color: "#E8920A" },
+      promenade: { icon: "paw", color: "#058547" },
+      visites: { icon: "home", color: "#255BE0" },
+    };
+    const cName = (cc: string) => { try { return new Intl.DisplayNames([L], { type: "region" }).of(cc) || cc; } catch { return cc; } };
+    const countryList: string[] = (COUNTRIES_653 as readonly string[]).includes(country668) ? [...COUNTRIES_653] : [country668, ...COUNTRIES_653];
+    const fmtDay = (d: string) => { const p = parseDay663(d); if (!p) return d; try { return new Intl.DateTimeFormat(L, { weekday: "short", day: "numeric", month: "short" }).format(p); } catch { return d; } };
+    const hm = (v: string) => (HHMM_1011.test(v) ? clockOf663(new Date(2000, 0, 1, Number(v.slice(0, 2)), Number(v.slice(3, 5))), L) : "");
+    const datesText = !startDate ? "" : isWalk ? [fmtDay(startDate), hm(timeFrom)].filter(Boolean).join(" · ")
+      : endDate && endDate !== startDate ? `${fmtDay(startDate)} → ${fmtDay(endDate)}` : fmtDay(startDate);
+    const calm = () => { try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; } };
+    const bringUp = (el: HTMLElement | null) => {
+      if (!el) return;
+      try { el.focus({ preventScroll: true }); } catch { /* vieux navigateur */ }
+      const top = formRef.current?.getBoundingClientRect().top ?? 0;
+      if (top < 64) { try { formRef.current?.scrollIntoView({ block: "start", behavior: calm() ? "auto" : "smooth" }); } catch { /* idem */ } }
+    };
+    const continue668 = () => {
+      setErr("");
+      const w = where668.trim();
+      const missSD = missing652().filter((k) => k === "service" || k === "dates");
+      setWhereErr668(!w);
+      if (missSD.length || !w) {
+        for (const k of missSD) trackSiteEvent("cta_click", { label: MISS_LABEL_652[k] });
+        if (!w) trackSiteEvent("cta_click", { label: "hero_form_sans_lieu" });
+        setTried652((v) => Math.max(v, 2));
+        if (missSD.length) setFocus652({ k: missSD[0], n: Date.now() });
+        else window.setTimeout(() => { try { whereRef668.current?.focus(); } catch { /* champ absent */ } }, 30);
+        return;
+      }
+      if (!isWalk && endDate < startDate) { setFocus652({ k: "dates", n: Date.now() }); setErr(d620(L, "dates_order")); return; }
+      if (startDate < todayLocal) { setFocus652({ k: "dates", n: Date.now() }); setErr(T.datesError); return; }
+      if (walkPast663() || pastSrv663) { setFocus652({ k: "dates", n: Date.now() }); trackSiteEvent("cta_click", { label: "hero_form_depart_passe_663" }); return; }
+      // Le lieu tapé part dans les champs d'origine : code postal (la ville se lit dessous) ou ville (code postal demandé).
+      if (looksPostal668(w)) {
+        if (postalCode.trim() !== w) setPostalCode(w);
+        if (!postalFromWhere668.current && !place && cityValue === city) setCityValue("");
+        postalFromWhere668.current = true;
+      } else {
+        if (cityValue !== w) { setCityValue(w); setPlace(null); }
+        if (postalFromWhere668.current) setPostalCode("");
+        postalFromWhere668.current = false;
+      }
+      setPhase668(2);
+      once1011("home668_etape2_vue");
+      window.setTimeout(() => bringUp(phase2Ref668.current), 40);
+    };
+    const back668 = () => { setErr(""); setPhase668(1); window.setTimeout(() => bringUp(continueRef668.current), 40); };
+    const clear668 = () => {
+      setService(""); setAnimal("chien"); setStartDate(""); setEndDate(""); setTimeFrom(""); setTimeTo(""); setWhere668("");
+      setCityValue(city); setPlace(null); setPostalCode(""); setFirstName(""); setEmail(""); setBudget(""); setNoCar(false); setBreed("");
+      setFood(null); setMore(false); setPhase668(1); setTried652(0); setErr(""); setSuggest1711(""); setWhereErr668(false); setRestored668(false);
+      postalFromWhere668.current = false; countryTouched668.current = false; setCountry668(country);
+      try { window.sessionStorage.removeItem(DRAFT_668); } catch { /* stockage bloqué */ }
+    };
+    // (les cartes blanches du site perdent leur filet au profit d'une ombre douce — design667.css — : l'anneau de focus est donc posé en !important)
+    const box = "min-w-0 rounded-[16px] border border-[#FFD5BB] bg-white px-3 py-2.5 transition focus-within:!shadow-[0_0_0_2px_#E53715]";
+    const boxLabel = "flex min-w-0 items-center gap-2 text-[15px] font-extrabold leading-tight text-[#2B1712]";
+    const red = "!border-[#E22F2F] shadow-[0_0_0_1.5px_#E22F2F]";
+    const recapChip = "inline-flex min-h-[32px] items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[13.5px] font-bold leading-tight text-[#2B1712]";
+    return (
+      <div id="publier" ref={formRef} onClickCapture={touch} className="scroll-mt-24" data-testid="hero-form" data-hero-form-3110={lang} data-hero-1011="" data-hero-ui-1011={L} data-home668-phase={phase668}>
+        {restored668 && (
+          <p role="status" className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[14px] bg-[#FFF1E6] px-3 py-1.5 text-[13px] font-semibold leading-snug text-[#704136]" data-testid="home668-draft">
+            <span>{T.draftKept}</span>
+            <button type="button" onClick={clear668} className="min-h-[36px] font-bold text-[#A82E06] underline decoration-1 underline-offset-2" data-testid="home668-draft-clear">{T.draftClear}</button>
+          </p>
+        )}
+        {target && <p className="mb-2 rounded-xl bg-[#E7EFFF] px-3 py-1.5 text-[12.5px] font-bold" style={{ color: "#1B50CC" }} data-hero-target={target.role}>{t.target_note}</p>}
+
+        {/* ── Étape 1 ── */}
+        <div className={phase668 === 1 ? "" : "hidden"} data-testid="home668-step1">
+          <div ref={servicesRef} role="group" aria-label={T.service} data-testid="hero-services-1011"
+            className={`grid grid-cols-2 gap-2 sm:gap-2.5 lg:grid-cols-4 xl:gap-3 ${bad652("service") ? "rounded-[18px] p-1 shadow-[0_0_0_2px_#E22F2F]" : ""}`}>
+            {SERVICES.map((s) => {
+              const on = service === s.id;
+              return (
+                <button key={s.id} type="button" onClick={() => pick(s.id)} aria-pressed={on} data-svc={s.id}
+                  className={`flex min-h-[56px] min-w-0 items-center gap-2 rounded-[16px] border-2 px-2.5 py-2 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B1712] sm:gap-2.5 sm:px-3 md:min-h-[60px] xl:justify-center ${on ? "border-[#E53715] bg-[#FFEADC] text-[#A82E06]" : "border-[#FFE0CC] bg-white text-[#2B1712] hover:border-[#FFB98F]"}`}>
+                  <AppIcon name={SVC_LOOK[s.id].icon} size={24} color={on ? "#C33110" : SVC_LOOK[s.id].color} className="shrink-0" />
+                  <span className="min-w-0 break-words text-[14px] font-extrabold leading-tight [hyphens:auto] sm:text-[15.5px] lg:text-[16.5px]">{T.services[s.id]}</span>
+                </button>
+              );
+            })}
+          </div>
+          {missMsg652("service")}
+
+          <div className="mt-3 grid gap-2.5 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,0.8fr)] xl:grid-cols-[minmax(0,1.05fr)_minmax(0,1.5fr)_minmax(0,0.85fr)_auto]">
+            {/* Où ? — ville ou code postal, et le pays (devise, recherche et envoi le suivent). */}
+            <div className={`${box} ${whereErr668 ? red : ""}`}>
+              <div className="flex items-center justify-between gap-2">
+                <label htmlFor="home668-where" className={boxLabel}><AppIcon name="pin" size={20} color="#E53715" className="shrink-0" />{T.where}</label>
+                <span className="relative inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-full bg-[#FFF1E6] px-2.5 text-[13px] font-bold text-[#2B1712] focus-within:shadow-[0_0_0_2px_#C33110]">
+                  <span aria-hidden="true">{flag653(country668)} {country668}</span>
+                  <span aria-hidden="true" className="text-[10px] text-[#C33110]">▼</span>
+                  <select aria-label={T.country} title={T.country} value={country668} onChange={(e) => { countryTouched668.current = true; setCountry668(e.target.value); }}
+                    className="absolute inset-0 h-full w-full cursor-pointer opacity-0" data-testid="home668-country">
+                    {countryList.map((c) => <option key={c} value={c}>{cName(c)}</option>)}
+                  </select>
+                </span>
+              </div>
+              <input id="home668-where" ref={whereRef668} value={where668} placeholder={T.city} autoComplete="off" maxLength={80}
+                onChange={(e) => { once1011("hero_form_lieu_668"); setWhereErr668(false); setWhere668(e.target.value); }}
+                onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); continue668(); } }}
+                aria-invalid={whereErr668 || undefined} aria-describedby={whereErr668 ? "home668-where-err" : undefined}
+                className="mt-1 w-full min-w-0 rounded-lg border border-[#FFE0CC] bg-[#FFF7F0] px-2.5 py-2 text-[15.5px] font-semibold text-[#2B1712] placeholder:font-normal placeholder:text-[#8B553F] focus:border-owner focus:outline-none" data-testid="home668-where" />
+              {whereErr668 && <p id="home668-where-err" role="alert" className="mt-0.5 text-[12.5px] font-bold leading-snug" style={{ color: "#C82525" }} data-testid="home668-where-err">{T.required}</p>}
+            </div>
+            {/* Quand ? — les champs de date d'origine (promenade : le jour + l'heure de départ). */}
+            <div className={`${box} [&>div]:mt-1`} role="group" aria-labelledby="home668-when">
+              <p id="home668-when" className={`${boxLabel} justify-between`}>
+                <span className="inline-flex items-center gap-2"><AppIcon name="calendar" size={20} color="#E53715" className="shrink-0" />{T.when}</span>
+                {!startDate && <span className="truncate text-[12.5px] font-semibold text-[#704136]">{T.dates}</span>}
+              </p>
+              {datesBlock}
+              {missMsg652("dates")}
+              {bad652("dates") && <p className="mt-0.5 text-[11.5px] font-semibold leading-snug text-[#704136]" data-testid="hero-dates-hint-0611">{dr(L, "hint")}</p>}
+            </div>
+            {/* Animal */}
+            <div className={box}>
+              <label htmlFor="home668-pet" className={boxLabel}><AppIcon name="paw" size={20} color="#E53715" className="shrink-0" />{T.pet}</label>
+              <span className="relative mt-1 block">
+                <select id="home668-pet" value={animal} onChange={(e) => setAnimal(e.target.value as "chien" | "chat" | "autre")} data-testid="home668-pet"
+                  className="w-full min-w-0 appearance-none rounded-lg border border-[#FFE0CC] bg-[#FFF7F0] py-2 pl-2.5 pr-8 text-[15px] font-semibold text-[#2B1712] focus:border-owner focus:outline-none">
+                  {ANIMALS.map((a) => <option key={a.id} value={a.id}>{T.animals[a.id]}</option>)}
+                </select>
+                <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-[11px] text-[#C33110]">▼</span>
+              </span>
+            </div>
+            <div className="flex min-w-0 flex-col justify-end lg:col-span-3 xl:col-span-1">
+              <button ref={continueRef668} type="button" onClick={continue668} data-testid="home668-continue"
+                className="flex min-h-[56px] w-full items-center justify-center gap-2 rounded-[16px] bg-[#C33110] px-6 text-[17px] font-extrabold text-white shadow-[0_14px_26px_-16px_rgba(195,49,16,0.85)] transition hover:bg-[#A92A0D] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B1712] md:h-full lg:h-auto xl:h-full xl:min-w-[190px]">
+                <span className="min-w-0 text-balance">{T.next}</span><AppIcon name="arrow-right" size={20} color="#fff" className="shrink-0" />
+              </button>
+            </div>
+          </div>
+          {err && phase668 === 1 && <p className="mt-2 text-center text-sm font-semibold text-owner-dark" role="alert" data-testid="home668-err1">{err}</p>}
+        </div>
+
+        {/* ── Étape 2 ── */}
+        <div className={phase668 === 2 ? "" : "hidden"} data-testid="home668-step2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <button type="button" onClick={back668} className="inline-flex min-h-[44px] items-center gap-1.5 pr-2 text-[14.5px] font-bold text-[#A82E06] underline decoration-1 underline-offset-2" data-testid="home668-back">
+              <span aria-hidden="true">←</span>{T.back}
+            </button>
+            <span className="text-[12.5px] font-bold text-[#704136]">{T.stepOf.replace("{n}", "2")}</span>
+          </div>
+          <h2 ref={phase2Ref668} tabIndex={-1} className="mt-1 text-balance font-display text-[20px] font-extrabold leading-tight tracking-[-0.01em] text-[#2B1712] focus:outline-none md:text-[22px]" data-testid="home668-step2-title">{T.step2Title}</h2>
+          <div className="mt-2 rounded-[16px] bg-[#FFF1E6] px-3 py-2.5" data-testid="home668-recap">
+            <p className="text-[12px] font-extrabold uppercase tracking-[0.06em] text-[#A82E06]">{T.recap}</p>
+            <ul className="mt-1.5 flex flex-wrap gap-1.5">
+              {service && <li className={recapChip}><AppIcon name={SVC_LOOK[service].icon} size={16} color={SVC_LOOK[service].color} className="shrink-0" />{T.services[service]}</li>}
+              {datesText && <li className={recapChip}><AppIcon name="calendar" size={16} color="#C33110" className="shrink-0" />{datesText}</li>}
+              <li className={recapChip}><AppIcon name="paw" size={16} color="#C33110" className="shrink-0" />{T.animals[animal]}</li>
+            </ul>
+          </div>
+          {svcId && !fixedPriceFields661(budget, money1011.code).ownerPriceFixed && <div className="mt-3">{estimateLine}</div>}
+          <div className="grid gap-x-6 lg:grid-cols-2">
+            <div className="min-w-0">{placeBlock}</div>
+            <div className="min-w-0">{identityBlock}{moreBlock}</div>
+          </div>
+          {honeypot}
+          {errBlock}
+          {remind652(["service", "dates", "postal", "email"])}
+          {walkRecap663 && <p className="mt-3 rounded-[14px] bg-owner-light px-3 py-2 text-center text-[13px] font-extrabold leading-snug text-owner-dark" data-testid="hero-walk-recap-663">{walkRecap663}</p>}
+          <div className="mx-auto w-full max-w-[460px]">{publishBtn}</div>
+          {termsLine}
+        </div>
+        <p className="mt-3 text-center text-[13.5px] font-semibold leading-snug text-[#704136] md:text-[14.5px]" data-testid="home668-free">{T.free}</p>
+      </div>
+    );
+  }
+
   // 31/10 (Daniel) — « juste derrière le formulaire, le fond d'écran soit lisse » : carte 100 % opaque (crème #FFF7EF,
   // plus aucune patte qui transparaît), marge lisse unie de 20 px (28 px dès md) qui masque le motif autour, halo doux
   // qui fond dans le dégradé, puis ombre portée. Le dégradé + pattes reste sur le reste du héros.
@@ -587,36 +1043,7 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
           <button type="button" className={chip(quickOn === "weekend" && startDate === weekend()[0])} onClick={() => quick(weekend()[0], weekend()[1], "weekend")}>{S.weekend}</button>
         </div>
       )}
-      {isWalk ? (
-        <div className="mt-3 grid grid-cols-2 gap-2" data-testid="hero-dates-walk-0611">
-          <label className="block text-xs font-semibold text-ink">{c2610(L, "date_label")} *
-            <input ref={startRef} type="date" required min={todayLocal} value={startDate} onChange={(e) => { once1011("hero_form_dates"); setPastSrv663(null); setStartDate(e.target.value); setEndDate(e.target.value); }} className={`${field} ${bad652("dates") ? RED_652 : ""}`} data-testid="hero-start" />
-          </label>
-          {/* 663 — l'heure de départ, à côté du jour (même champ que « Préciser » : `timeFrom`, heure du lieu). */}
-          <label className="block text-xs font-semibold text-ink">{w663(L, "form663_start")}
-            <input type="time" step={300} value={timeFrom} onChange={(e) => { setErr(""); setPastSrv663(null); setTimeFrom(e.target.value); }} className={`${field} ${walkPastNow663 ? RED_652 : ""}`} data-testid="hero-walk-time-663" />
-          </label>
-          {walkPastNow663 && (
-            <div className="col-span-2 rounded-xl bg-white p-2.5" style={{ boxShadow: "inset 0 0 0 1.5px #E22F2F" }} role="alert" data-testid="hero-walk-past-663">
-              <p className="text-[13px] font-extrabold leading-snug" style={{ color: "#C82525" }}>{w663(L, "form663_past_title")}</p>
-              <p className="text-[12px] font-semibold leading-snug" style={{ color: "#6A3825" }}>{w663(L, "form663_past_body")}</p>
-              <button type="button" className="mt-1.5 min-h-[40px] rounded-full bg-owner px-4 text-[13px] font-extrabold text-white" data-testid="hero-walk-asap-663"
-                onClick={() => { const a = asap663; const d = localDay663(a); setPastSrv663(null); setStartDate(d); setEndDate(d); setTimeFrom(`${String(a.getHours()).padStart(2, "0")}:${String(a.getMinutes()).padStart(2, "0")}`); setErr(""); }}>
-                {w663(L, "form663_past_asap", { time: clockOf663(asap663, L) })}
-              </button>
-            </div>
-          )}
-        </div>
-      ) : (
-        <div className="mt-3 grid grid-cols-2 gap-2" data-testid="hero-dates-0611">
-          <label className="block text-xs font-semibold text-ink">{t.from} *
-            <input ref={startRef} type="date" required min={todayLocal} value={startDate} onChange={(e) => { once1011("hero_form_dates"); const v = e.target.value; setStartDate(v); if (v && (!endDate || endDate < v)) setEndDate(v); }} className={`${field} ${bad652("dates") && !startDate ? RED_652 : ""}`} data-testid="hero-start" />
-          </label>
-          <label className="block text-xs font-semibold text-ink">{t.to} *
-            <input type="date" required min={startDate || todayLocal} value={endDate} onChange={(e) => { once1011("hero_form_dates"); setEndDate(e.target.value); }} className={`${field} ${bad652("dates") && !endDate ? RED_652 : ""}`} data-testid="hero-end" />
-          </label>
-        </div>
-      )}
+      {datesBlock}
       {/* 0611 (NEO, texte dicté par Daniel) — pourquoi les dates sont obligatoires. */}
       {missMsg652("dates")}
       <p className="mt-1 text-[11px] font-semibold text-ink" data-testid="hero-dates-hint-0611">{dr(L, "hint")}</p>
@@ -625,44 +1052,15 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
       {/* 661 — un prix de la prestation saisi remplace l'estimation « tarif de chaque candidat » (elle le contredirait). */}
       {svcId && (!steps || step >= 2) && !fixedPriceFields661(budget, money1011.code).ownerPriceFixed && (
         <div className="mt-3">
-          <EstimateLine620 lang={L} service={svcId} dateMode={startDate && (isWalk || endDate) ? "exact" : "tbd"} startDate={startDate} endDate={isWalk ? startDate : endDate}
-            visitsPerDay={1} venue={svcId === "house_sitting" ? "owners_home" : null} currency={money1011.code} location={{ city: place ? place.city : (cityEditable ? cityValue : city), ...(place ? { lat: place.lat, lng: place.lng } : {}), ...(postalCode.trim().length >= 3 ? { postalCode: postalCode.trim() } : {}) }} />
+          {estimateLine}
         </div>
       )}
 
       {/* Ville (liste + carte) et code postal sur une rangée, prénom et e-mail sur la suivante : le bouton reste
           dans le premier écran à 375 px même avec le champ Ville en plus. */}
       <div className={show(3) ? "" : "hidden"}>
-      <div className="mt-3 grid grid-cols-[1.4fr_1fr] gap-2">
-        <PlacePicker3110 lang={lang} value={cityValue} onChange={setCityValue} pick={place} setPick={(p) => { setPlace(p); trackSiteEvent("cta_click", { label: p ? "hero_form_carte" : "hero_form_carte_off" }); }} inputClass={field} bias={bias} txt={ui?.place} searchLang={L} />
-        <label className="block text-xs font-semibold text-ink">{t.postal} *
-          <input ref={postalRef} required aria-required="true" aria-invalid={bad652("postal") || undefined} value={postalCode} onChange={(e) => { once1011("hero_form_postal"); setErr(""); setPostalCode(e.target.value); }} inputMode="numeric" autoComplete="postal-code" maxLength={12} className={`${field} ${bad652("postal") ? RED_652 : ""}`} data-testid="hero-postal" />
-        </label>
-      </div>
-      {missMsg652("postal")}
-      {/* 652 — la ville du code postal, dès que le code est complet (route /geo/postal ; absente = rien ne change). */}
-      <PostalCity652 code={postalCode} country={(place && place.countryCode) || country} lang={L} compact
-        onPick={(p) => {
-          setPostalPick652(p);
-          // ZOE 02/12 — la ville remplie par un code n'est pas gardée quand ce code est remplacé par un code sans ville
-          // retenue (inconnu, plusieurs villes, autre pays) : retour à la ville de la page, comme avant le 652.
-          if (p && !place) { autoCity652.current = p.city; setCityValue(p.city); }
-          else if (!p && autoCity652.current) { const was = autoCity652.current; autoCity652.current = ""; setCityValue((v) => (v === was ? city : v)); }
-        }}
-        onRetype={() => { try { postalRef.current?.focus(); postalRef.current?.select(); } catch { /* champ absent */ } }} />
-      {/* 1011 — le refus « code postal » s'affiche sous le champ (avec la carte dépliée, le bas du formulaire sort de l'écran). */}
-      {err && err === t.need_place && <p className="mt-1 text-xs font-semibold text-owner-dark" role="alert" data-testid="hero-postal-err">{err}</p>}
-      <PlaceMapConfirm3110 lang={lang} pick={place} setPick={(p) => setPlace(p)} txt={ui?.place} />
-      <div className="mt-2 grid grid-cols-[1fr_1.4fr] gap-2">
-        <label className="block text-xs font-semibold text-ink">{t.first}
-          <input value={firstName} onChange={(e) => setFirstName(e.target.value)} autoComplete="given-name" maxLength={60} className={field} data-testid="hero-first" />
-        </label>
-        <label className="block text-xs font-semibold text-ink">{t.email}
-          <input ref={emailRef} type="email" aria-invalid={bad652("email") || undefined} value={email} onChange={(e) => { once1011("hero_form_email"); setSuggest1711(""); setEmail(e.target.value); }} autoComplete="email" inputMode="email" maxLength={120} className={`${field} ${bad652("email") ? RED_652 : ""}`} data-testid="hero-email"
-            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void submit(); } }} />
-        </label>
-      </div>
-      {missMsg652("email")}
+      {placeBlock}
+      {identityBlock}
       <div className="mt-2 flex items-center gap-2" role="group" aria-label={t.animal}>
         <span className="text-xs font-semibold text-ink">{t.animal}</span>
         {ANIMALS.map((a) => (
@@ -672,74 +1070,11 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
           </button>
         ))}
       </div>
-      {/* 1011 — précisions facultatives, repliées : horaires, budget, sans voiture. */}
-      <button type="button" onClick={() => { if (!more) once1011("hero_form_preciser"); setMore((v) => !v); }} aria-expanded={more} aria-controls="hero-more-1011" data-testid="hero-more-toggle"
-        className="mt-2 flex min-h-[36px] w-full items-center gap-1.5 text-left text-[13px] font-bold text-owner-dark">
-        <span aria-hidden className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white text-[14px] leading-none" style={{ boxShadow: "0 0 0 1.5px #CF3A0B" }}>{more ? "−" : "+"}</span>
-        <span className="underline decoration-1 underline-offset-2">{x661(L, "more")}</span>
-      </button>
-      {more && (
-        <div id="hero-more-1011" className="mt-1 rounded-2xl bg-white p-3" style={{ boxShadow: "0 0 0 1px #FFD5BB" }} data-testid="hero-more">
-          <div className={isWalk ? "hidden" : "grid grid-cols-2 gap-2"}>
-            <label className="block text-xs font-semibold text-ink">{t.time_from}
-              <input type="time" step={900} value={timeFrom} onChange={(e) => setTimeFrom(e.target.value)} className={field} data-testid="hero-time-from" />
-            </label>
-            <label className="block text-xs font-semibold text-ink">{t.time_to}
-              <input type="time" step={900} value={timeTo} onChange={(e) => setTimeTo(e.target.value)} className={field} data-testid="hero-time-to" />
-            </label>
-          </div>
-          <div className="mt-2 grid grid-cols-2 items-end gap-2">
-            {/* 661 — « Prix de la prestation » (ce que touche le prestataire), facultatif ; récapitulatif juste dessous. */}
-            <label className="block text-xs font-semibold text-ink">{x661(L, "title")} <span style={{ color: "#6A3825" }}>({t.optional})</span>
-              <span className="relative block">
-                <input type="text" inputMode="decimal" maxLength={8} value={budget} onChange={(e) => setBudget(e.target.value.replace(/[^0-9.,]/g, ""))} placeholder={x661(L, "hint")} className={`${field} pr-9`} data-testid="hero-budget" />
-                <span aria-hidden className="pointer-events-none absolute inset-y-0 right-3 mt-1 flex items-center text-sm font-extrabold" style={{ color: "#CF3A0B" }}>{money1011.sign}</span>
-              </span>
-            </label>
-            {/* 639 (CONTRATS §3) — race FACULTATIVE, saisie libre, suggestions selon l'animal choisi. */}
-            <label className="block text-xs font-semibold text-ink">{k1011(L, "f639_breed")}
-              <input type="text" maxLength={BREED_MAX_639} value={breed} onChange={(e) => setBreed(e.target.value)} autoComplete="off"
-                list={breedSuggestions639(animal, L).length ? "hero-breeds-639" : undefined} className={field} data-testid="hero-breed" />
-              {breedSuggestions639(animal, L).length > 0 && (
-                <datalist id="hero-breeds-639">
-                  {breedSuggestions639(animal, L).map((b) => <option key={b} value={b} />)}
-                </datalist>
-              )}
-            </label>
-          </div>
-          {/* 661 — ce que représente ce prix + « Prix de la prestation · Frais de service · Total à payer » dès la saisie. */}
-          <p className="mt-1 text-[12px] leading-snug" style={{ color: "#6A3825" }} data-testid="hero-price-sub-661">{x661(L, "sub")}</p>
-          <OwnerPriceSummary661 raw={budget} currency={money1011.code} lang={L} />
-          {/* 639 (CONTRATS §2) — « Infos pratiques » : nourriture + voiture, côte à côte (une seule ligne repliée de plus). */}
-          <div className="mt-2 grid grid-cols-2 gap-2" data-testid="hero-pratique-639">
-            <label className={`flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border ${line} bg-white px-2.5 py-1.5 text-[12.5px] font-bold leading-tight text-ink`}>
-              <input type="checkbox" checked={food === true} onChange={(e) => setFood(e.target.checked)} className="h-4 w-4 shrink-0 accent-[#CF3A0B]" data-testid="hero-food" />
-              {k1011(L, "f639_food")}
-            </label>
-            <label className={`flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border ${line} bg-white px-2.5 py-1.5 text-[12.5px] font-bold leading-tight text-ink`}>
-              <input type="checkbox" checked={noCar} onChange={(e) => setNoCar(e.target.checked)} className="h-4 w-4 shrink-0 accent-[#CF3A0B]" data-testid="hero-nocar" />
-              {t.no_car}
-            </label>
-          </div>
-        </div>
-      )}
+      {moreBlock}
       </div>
-      {/* Champ piège anti-robot : invisible, jamais rempli par une personne. */}
-      <div aria-hidden className="absolute h-0 w-0 overflow-hidden opacity-0" style={{ position: "absolute", left: -9999 }}>
-        <label>Website<input tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} name="website" /></label>
-      </div>
+      {honeypot}
 
-      {err && err !== t.need_place && <p className="mt-2 text-center text-sm font-semibold text-owner-dark" role="alert">{err}</p>}
-      {/* 1711 — faute de frappe du domaine (gmail.con…) : rien n'a été envoyé, un appui corrige l'adresse. */}
-      {suggest1711 && (
-        <div className="mt-2 rounded-xl border border-owner bg-owner-light p-3 text-center" role="alert" data-testid="hero-suggestion-1711">
-          <p className="break-words text-sm font-semibold text-owner-dark">{ef(L, "suggest_tu", { email: suggest1711 })}</p>
-          <button type="button" onClick={() => { const fixed = suggest1711; setEmail(fixed); setSuggest1711(""); setErr(""); void submit(fixed); }}
-            className="mt-2 min-h-[40px] rounded-full bg-owner px-5 py-2 text-sm font-extrabold text-white" data-testid="hero-suggestion-use-1711">
-            {ef(L, "suggest_use")}
-          </button>
-        </div>
-      )}
+      {errBlock}
 
       {steps && step === 2 && remind652(["dates"])}
       {steps && step === 2 && (
@@ -751,13 +1086,9 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
       <div className={show(3) ? "" : "hidden"}>
       {remind652(["service", "dates", "postal", "email"])}
       {walkRecap663 && <p className="mt-3 rounded-[14px] bg-owner-light px-3 py-2 text-center text-[13px] font-extrabold leading-snug text-owner-dark" data-testid="hero-walk-recap-663">{walkRecap663}</p>}
-      <button id="hero-publier" ref={btnRef} type="button" onClick={() => void submit()} disabled={busy} data-testid="hero-continuer"
-        className={`mt-3 block w-full ${polish ? "rounded-[18px]" : "rounded-full"} bg-owner px-6 py-4 text-center text-lg font-extrabold text-white shadow-card disabled:opacity-70`}
-        style={polish ? { backgroundImage: "#C73210" } : undefined}>
-        {busy ? t.busy : t.cta}
-      </button>
+      {publishBtn}
       <p className="mt-2 text-center text-xs text-ink-muted">{note}</p>
-      <p className="mt-1 text-center text-[11px] text-ink-muted">{t.terms} <Link href={lang === "fr" ? "/cgu" : "/terms"} className="underline">{t.terms_link}</Link>{ui?.termsAfter ?? "."}</p>
+      {termsLine}
       </div>
     </div>
   );

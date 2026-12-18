@@ -140,7 +140,8 @@ ok("fil des demandes et tableau de bord : plus de J'aime/commentaire, plus d'emo
   assert.ok(!/toggleLikePost|addPostComment/.test(posts), "like/commentaire encore importés");
   assert.ok(!/icon="\p{Extended_Pictographic}/u.test(posts), "ResCell avec un emoji");
   assert.ok(!/ANIMAL_EMOJI/.test(posts), "emoji d'animal encore utilisé");
-  const dash = fs.readFileSync(new URL("../src/app/(site)/dashboard/page.tsx", import.meta.url), "utf8");
+  // 668 (18/12) — la liste des demandes du tableau de bord vit dans components/dash668/FollowUp668.tsx.
+  const dash = fs.readFileSync(new URL("../src/components/dash668/FollowUp668.tsx", import.meta.url), "utf8");
   assert.ok(dash.includes('"reach_cands_zero"'), "0 candidat : formulation dédiée");
   for (const lg of LANGS) for (const [k, v] of Object.entries(l.L0512[lg])) assert.ok(!/\(e\)|o\/a\b|\/a\b/.test(v), `${lg}.${k} : ${v}`);
 });

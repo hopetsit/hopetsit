@@ -7,18 +7,19 @@ import StoreBadges from "@/components/StoreBadges";
 import { AppIcon, type AppIconName } from "@/components/AppIcon";
 import { PageTitle } from "@/components/PageTitle";
 import { Mascotte } from "@/components/Logo";
-import { HeroScene1412 } from "@/components/HeroScene1412";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import { useAuth } from "@/lib/useAuth";
 import { pawmapShotFor, PhoneFrame, screensPreviewFor } from "@/lib/screens";
 import { ROLE_COLOR } from "@/lib/pawmapLegend";
-// 31/10 (LEO, décision BOB, étape 3) — premier écran = le formulaire 1 étape (fr/en) : accueil 94 vues → 0 clic d'action.
-import { ParisHeroForm } from "@/components/ParisHeroForm";
+// 18/12/2026 (HOME, refonte « Web 668 », maquette 01) — le HAUT de l'accueil (bandeau, fiche de demande, garanties,
+// « Envie de proposer tes services ? ») est dans components/home668/Hero668.tsx. Le formulaire reste ParisHeroForm (même
+// envoi, mêmes champs, mêmes repères de mesure), dans sa variante `v668`. Le reste de la page est inchangé.
+import { Hero668 } from "@/components/home668/Hero668";
 // 10/11 (LEO, ordres de Daniel « embellir la page d'accueil » + « les pages ne sont pas à jour dans les autres
 // langues ») — l'accueil est la MÊME dans les 9 langues : le formulaire de demande en premier écran partout
 // (avant : fr/en seulement, les 7 autres langues gardaient l'ancienne recherche), les services dont « Garde en
 // journée », la pastille « Véhiculé », les villes. Textes nouveaux : src/lib/i18n/accueil1011.ts.
-import { a1011, heroUi1011 } from "@/lib/i18n/accueil1011";
+import { a1011 } from "@/lib/i18n/accueil1011";
 import { k1011 } from "@/lib/i18n/conclure1011";
 // 17/11 (LEO, ordre de Daniel transmis par BOB : « améliore la page d'accueil et aussi l'arrière-plan ») — l'accueil
 // parle d'abord au PROPRIÉTAIRE : à quoi ça sert et pourquoi faire confiance dès le premier écran (faits VRAIS
@@ -26,7 +27,6 @@ import { k1011 } from "@/lib/i18n/conclure1011";
 // appel final sans promesse de revenus. Le fond suit la variante du site (src/lib/siteBg1711.ts, classes hps-hero-1711
 // de globals.css). Formulaire du premier écran (ParisHeroForm, NEO) : inchangé. Liens des villes : inchangés.
 import { a1711 } from "@/lib/i18n/accueil1711";
-import { SITE_BG_1711 } from "@/lib/siteBg1711";
 import { trackSiteEvent } from "@/components/SiteAnalytics";
 
 // v562 — Refonte « minimaliste, pro, façon Apple » (Daniel, 13/09).
@@ -54,29 +54,6 @@ const PAWS_TILE = `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/20
 
 const PARIS: [number, number] = [48.8566, 2.3522];
 
-// v585 — mobile (Bob, 25/09) : à 375 px le titre coupait « pet-/sitter » et
-// laissait « 2 » seul en bout de ligne. Les mots à trait d'union restent
-// entiers et un nombre reste collé au mot suivant. Fonction simple (pas un
-// hook), sans effet sur les langues sans espaces (ja, ko).
-function keepTogether(text: string, lang?: string) {
-  // 10/11 — japonais : le titre n'a pas d'espaces, le navigateur coupait au milieu d'un mot (« ペットシッ / ター »).
-  // On le découpe en groupes de sens (après une particule suivie d'un mot en katakana ou en kanji) et chaque
-  // groupe reste entier sur sa ligne.
-  if (lang === "ja") {
-    // (sans « lookbehind » : les anciens Safari le refusent et toute la page planterait)
-    return text
-      .replace(/([でをにはがと、])(?=[\u30A0-\u30FF\u4E00-\u9FFF])/g, "$1\u0001")
-      .split("\u0001")
-      .map((part, i) => <span key={i} className="inline-block">{part}</span>);
-  }
-  // 10/11 — un petit mot juste avant le nombre reste collé lui aussi (« in 2 minutes », « en 2 minutes ») :
-  // plus de « in » seul en fin de ligne.
-  const joined = text.replace(/(\d+) (?=\S)/g, "$1\u00A0").replace(/(^|\s)(\p{L}{1,3}) (?=\d)/gu, "$1$2\u00A0");
-  return joined.split(/(\S*-\S*)/).map((part, i) =>
-    part.includes("-") && !/\s/.test(part) ? <span key={i} className="whitespace-nowrap">{part}</span> : part,
-  );
-}
-
 // 10/11 — même tuile de pattes, en orange PLEIN plus clair que la bande (jamais d'opacité), pour l'appel final.
 // 11/11/2026 (BOB, ordre de Daniel : « mets un plus beau arrière-plan sur la page d'accueil ») — fond du héros :
 // lumières chaudes aux couleurs de la marque (ambre en haut à gauche, orange HoPetSit en haut à droite, rose et
@@ -96,9 +73,6 @@ const PAWS_TILE_BAND = PAWS_TILE.replace("fill='%23F3C7B8'", "fill='%23B5230F'")
 
 const GRAD = "#C73210";
 
-// 10/11 — pays d'envoi par langue affichée (le serveur fixe la devise d'après le pays ; l'e-mail part en anglais
-// hors fr). La ville reste à saisir : celle-ci n'est que la proposition de départ.
-const HOME_COUNTRY: Record<string, string> = { fr: "FR", en: "US", es: "ES", de: "DE", it: "IT", pt: "PT", pl: "PL", ko: "KR", ja: "JP" };
 
 // 10/11 — ornement commun des titres de section : une patte entre deux traits en dégradé horizontal.
 function Ornament({ tone = "#CF3A0B", soft = "#FFDBC5" }: { tone?: string; soft?: string }) {
@@ -128,9 +102,12 @@ function goToForm(serviceId?: string) {
 export default function HomePage() {
   const { t, lang } = useT();
   const { user, ready } = useAuth();
-  const heroUi = useMemo(() => heroUi1011(lang), [lang]);
   const logged = ready && !!user;
-  const serverLang: "fr" | "en" = lang === "fr" ? "fr" : "en";
+  // 668 — compte connecté : son e-mail et son prénom sont proposés dans la fiche (jamais imposés).
+  const prefill668 = useMemo(
+    () => (logged && user ? { email: user.email || "", firstName: (user.name || "").trim().split(/\s+/)[0] || "" } : null),
+    [logged, user],
+  );
 
   const roles = [
     { key: "owner", icon: "paw" as AppIconName, color: ROLE_COLOR.owner, bg: "#FFEBDE", title: t("role_owner_title"), body: t("role_owner_body"), price: t("pricing_owner_price") },
@@ -138,12 +115,6 @@ export default function HomePage() {
     { key: "walker", icon: "walker" as AppIconName, color: ROLE_COLOR.walker, bg: "#D9F8E6", title: t("role_walker_title"), body: t("role_walker_body"), price: t("pricing_provider_price") },
   ] as const;
 
-  // 17/11 — la confiance, en faits VRAIS (jamais « tous vérifiés » : le badge se voit sur les profils qui l'ont).
-  const miniTrust: { icon: AppIconName; color: string; label: string }[] = [
-    { icon: "lock", color: "#E53715", label: a1711(lang, "m_pay") },
-    { icon: "clock", color: "#2B6AFD", label: a1711(lang, "m_cancel") },
-    { icon: "shield-check", color: "#078A3C", label: a1711(lang, "m_id") },
-  ];
   const trustCards: { icon: AppIconName; color: string; bg: string; title: string; body: string }[] = [
     { icon: "shield-check", color: ROLE_COLOR.walker, bg: "#D9F8E6", title: a1711(lang, "c_id_title"), body: a1711(lang, "c_id_body") },
     { icon: "lock", color: ROLE_COLOR.owner, bg: "#FFEBDE", title: a1711(lang, "c_pay_title"), body: a1711(lang, "c_pay_body") },
@@ -207,90 +178,11 @@ export default function HomePage() {
     <div className={lang === "ko" ? "contents break-keep" : lang === "ja" ? "contents [word-break:auto-phrase]" : "contents"}>
       <PageTitle titleKey="page_title_home" descKey="page_desc_home" />
 
-      {/* ── 1. HÉRO ── « Réserve ici en 2 minutes » : le formulaire en haut,
-           l'app en second. Une colonne sur téléphone, téléphone à droite sur
-           grand écran seulement (plus jamais 3 cadres côte à côte). */}
-      {/* 31/10 (LEO, demande de Daniel « version PC, centre mieux ») — à partir de 1024 px : conteneur 1180 px centré,
-          deux colonnes équilibrées (formulaire 560 px | maquette 400 px) centrées dans la page, marges égales ;
-          dégagement en haut pour que le H1 ne passe jamais sous l'en-tête collant. Mobile/tablette inchangés. */}
-      {/* 31/10 (3e demande de Daniel « éviter ce grand espace blanc, et aussi mets un fond d'écran ») : colonnes
-          rapprochées (formulaire 460 px | maquette 288-320 px, écart 48-64 px, le tout centré), et un vrai fond de héros :
-          dégradé chaud orange → crème + pattes discrètes (SVG en couleur pleine, jamais du gris) — CSS seul, 0 octet
-          d'image, donc rien de lourd sur téléphone et LCP inchangé. */}
-      {/* 14/12 — IDENTITÉ OFFICIELLE : le premier écran est un grand panneau au dégradé orange de la marque, le
-          formulaire crème posé dessus et le chiot (le logo) en grand à droite. Formulaire et ordre inchangés. */}
-      <section className="px-2 pt-2 sm:px-4 sm:pt-4" data-hero-bg-3110="" data-hero-bg-1711={SITE_BG_1711} data-hero-1412="">
-        <div className="hps-brand hps-brand-hero mx-auto max-w-[1360px] rounded-[28px] md:rounded-[40px]">
-        <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-10 pt-8 md:pb-14 md:pt-16 lg:max-w-[1180px] lg:grid-cols-[minmax(0,448px)_auto] lg:justify-center lg:gap-12 lg:pt-20 xl:gap-16">
-          <div className="min-w-0 text-center lg:text-left">
-            {/* 17/11 — à quoi ça sert, en une ligne (remplace « 177 pays », qui ne dit rien à un propriétaire). */}
-            <p className="inline-flex rounded-full bg-white px-3.5 py-1.5 text-[12px] font-bold uppercase tracking-[0.06em] text-owner-dark" data-home-eyebrow-1711="">{a1711(lang, "eyebrow")}</p>
-            <h1 className={`mt-4 font-display font-extrabold tracking-[-0.03em] text-white md:text-6xl ${lang === "ja" ? "text-[1.75rem] leading-[1.2] lg:text-[2.5rem]" : "text-[2.15rem] leading-[1.08] lg:text-[3.4rem]"}`}>
-              {keepTogether(t("home_hero_title_book"), lang)}
-            </h1>
-            {/* 17/11 — pourquoi faire confiance, AVANT le formulaire : 3 faits vrais, courts. */}
-            <ul className="mt-4 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1.5 text-[12.5px] font-semibold leading-tight text-[#210702] lg:-mr-12 lg:justify-start" data-home-minitrust-1711="">
-              {miniTrust.map((m, i) => (
-                <li key={m.label} className="hps-trust" style={{ ["--tilt" as string]: `${[-1.4, 1.2, -1][i]}deg` }}>
-                  <span className="grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full" style={{ background: m.color }}><AppIcon name={m.icon} size={13} color="#fff" /></span>
-                  {m.label}
-                </li>
-              ))}
-            </ul>
-
-            {/* 31/10 (LEO, décision BOB) — le formulaire 1 étape (ville à saisir), publié sans compte.
-                10/11 — dans les 9 langues : fr et en gardent leurs textes ; les 7 autres reçoivent les leurs par
-                `ui` (le serveur, lui, reçoit toujours fr ou en).
-                17/11 — `lead` : « Les gardiens et promeneurs… » (plus « gardiens vérifiés » : tous ne le sont pas). */}
-            <div className="mx-auto w-full max-w-md text-left lg:mx-0" data-home-form-3110={lang}>
-              <ParisHeroForm
-                city={a1011(lang, "hero_city")}
-                cityEditable
-                lang={serverLang}
-                uiLang={lang}
-                ui={heroUi}
-                polish
-                country={HOME_COUNTRY[lang] || "US"}
-                campaign={`home_${lang}`}
-                page="/"
-                lead={a1711(lang, "lead")}
-                note={a1011(lang, "note")}
-              />
-            </div>
-
-            {/* 17/11 — bouton SECONDAIRE (norme : blanc, contour 1,5 px à la couleur du rôle, disque teinté) pour
-                les gardiens et promeneurs ; le bouton principal de l'écran reste « Publier ma demande ». */}
-            <div className="mx-auto mt-4 w-full max-w-md lg:mx-0">
-              <Link
-                href={sitterHref}
-                onClick={() => trackSiteEvent("cta_click", { label: "home_gardien" })}
-                data-home-sitter-1711=""
-                className="flex min-h-[48px] w-full items-center justify-center gap-2.5 rounded-full bg-white px-4 py-2 text-center text-[15px] font-bold leading-tight text-[#143EA4] transition hover:bg-[#F1F6FF]"
-              >
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[10px] bg-[#E6EEFF]"><AppIcon name="home" size={16} color="#215DEB" /></span>
-                <span className="min-w-0 text-balance">{a1711(lang, "sitter_cta")}</span>
-              </Link>
-            </div>
-
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
-              <StoreBadges className="justify-center lg:justify-start" />
-            </div>
-          </div>
-          {/* 14/12 — le chiot officiel en grand (les vraies captures de l'app sont plus bas, section « L'app et le
-              site »), dans sa scène : soleil, empreintes qui marchent, trois profils en autocollants cliquables. */}
-          <div className="hidden w-[400px] self-stretch lg:block xl:w-[500px]" data-home-mascotte-1412="">
-            <div className="sticky top-[84px] pt-4">
-              <HeroScene1412
-                labels={{ owner: t("role_owner_title"), sitter: t("role_sitter_title"), walker: t("role_walker_title") }}
-                sitterHref={sitterHref}
-                onOwner={() => goToForm()}
-                onRole={(r) => trackSiteEvent("cta_click", { label: `home_scene_${r}` })}
-              />
-            </div>
-          </div>
-        </div>
-        </div>
-      </section>
+      {/* ── 1. HAUT DE PAGE 668 ── (maquette 01 de Daniel, 18/12) : bandeau orange + UN SEUL H1, fiche de demande à
+           cheval (ParisHeroForm, variante 668), garanties vraies, puis « Envie de proposer tes services ? » (gardien,
+           promeneur). Remplace l'ancien héros du 14/12 (accroche, H1 « Réserve… », 3 pastilles de confiance, formulaire
+           étroit, bouton gardien, badges des stores — toujours dans la section « L'app et le site » —, scène du chiot). */}
+      <Hero668 lang={lang} prefill={prefill668} sitterHref={sitterHref} />
 
       {/* ── 2. CONFIANCE ── 17/11 : quatre faits vrais (badge sur les profils qui l'ont, paiement gardé, annulation
            gratuite jusqu'à 72 h avant, messagerie). Aucun chiffre, aucun avis inventé. */}
