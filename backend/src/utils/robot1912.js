@@ -5,7 +5,7 @@
  *
  * À chaque version envoyée au Play Store, des téléphones de test créent de vrais comptes (« Aubrey Knight »,
  * « Delores Thompson »…) et écrivent à nos vrais gardiens. Leur signature : la position par défaut de l'émulateur
- * Android (37.4219983, -122.084), au mètre près. Un vrai GPS ne donne jamais ce point pile.
+ * Android (37.4220009, -122.0840607), au mètre près. Un vrai GPS ne donne jamais ce point pile.
  *
  * Règle : un compte posé EXACTEMENT sur ce point est en « mode test ».
  *   · il peut TOUT faire (s'inscrire, publier, écrire, réserver) : jamais bloqué, jamais supprimé, aucune écriture ici ;
@@ -19,7 +19,8 @@
  */
 const logger = require('./logger');
 
-const POINTS = [[37.4219983, -122.084], [37.4220936, -122.083922], [37.422, -122.0841]];
+// Le 1er est celui relevé en production le 19/12 : 50 profils, tous exactement dessus. Les autres : variantes connues.
+const POINTS = [[37.4220009, -122.0840607], [37.4219983, -122.084], [37.4220936, -122.083922], [37.422, -122.0841]];
 const TOL = 0.00003; // ~3 m
 const REFRESH_MS = 60 * 1000;
 const FIELDS = ['location', 'homeLocation', 'lastGps'];

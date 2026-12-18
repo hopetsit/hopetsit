@@ -11,7 +11,7 @@ const { MongoMemoryServer } = require('mongodb-memory-server');
 jest.setTimeout(120000);
 let mongo; let db; let app; let R;
 const oid = () => new mongoose.Types.ObjectId();
-const ROBOT = { type: 'Point', coordinates: [-122.084, 37.4219983], city: 'Mountain View' };
+const ROBOT = { type: 'Point', coordinates: [-122.0840607, 37.4220009], city: 'Mountain View' };
 const NEAR = { type: 'Point', coordinates: [-122.0853, 37.4226], city: 'Mountain View' }; // vraie personne à ~130 m
 const PARIS = { type: 'Point', coordinates: [2.35, 48.85], city: 'Paris' };
 const ids = {};
