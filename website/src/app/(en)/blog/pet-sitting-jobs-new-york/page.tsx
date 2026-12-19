@@ -175,6 +175,10 @@ export default function ArticlePetSittingJobsNewYork() {
         <Link href="/pet-sitting/new-york" className="font-semibold text-sitter-dark underline">
           pet sitting in New York for owners
         </Link>
+        . On the West Coast? See{" "}
+        <Link href="/blog/become-a-pet-sitter-in-seattle" className="font-semibold text-sitter-dark underline">
+          how to become a dog walker or pet sitter in Seattle
+        </Link>
         .
       </p>
 

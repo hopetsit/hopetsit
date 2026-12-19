@@ -42,7 +42,7 @@ const FAQ = [
   },
   {
     q: "Do I need a license or certification?",
-    a: "In most US cities, no license is required for occasional dog walking. Reliability, dog sense and good reviews matter far more. For a full-time business, check your city's rules and consider liability insurance.",
+    a: "HoPetSit does not ask for one. City, county and state rules are separate and vary: many cities ask self-employed people to register, and some limit how many dogs you can walk at once. Check your city's official pages, and consider liability insurance if you walk dogs every week.",
   },
   {
     q: "How do I get my first clients?",

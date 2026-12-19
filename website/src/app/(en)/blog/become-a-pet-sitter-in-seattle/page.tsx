@@ -11,19 +11,21 @@ import Link from "@/components/SiteLink";
 // no earnings figures, no sitter counts and no review counts are invented —
 // recruit-cities.ts carries no dayRate/walkRate for this city, and the only
 // real median rates on file are for Paris and New York.
+// 19/12/2026 (GUS) — « qualifications / requirements / license » : 27e place, la page n’y répondait pas. Ajout de
+// ce qu’il faut + règles officielles (ville, comté, État). Ne jamais réécrire « no license is required ».
 // Image propre ajoutée le 07/12/2026 (GUS, contrôle du lundi).
 const COVER = "https://www.hopetsit.com/blog/become-a-pet-sitter-in-seattle.jpg";
 const COVER_ALT = "A black Labrador on a red leash in an autumn forest, cover of the guide to becoming a pet sitter in Seattle";
 export const metadata: Metadata = {
-  title: "How to become a pet sitter or dog walker in Seattle",
+  title: "How to become a dog walker or pet sitter in Seattle",
   description:
-    "HoPetSit is brand new in Seattle: how dog walking and pet sitting work here, what owners actually need, and how to land your first clients as one of the first sitters in the city.",
+    "What you need to become a dog walker or pet sitter in Seattle: age, experience, city and county rules, leash law, and how to get your first clients.",
   alternates: {
     canonical: "https://www.hopetsit.com/blog/become-a-pet-sitter-in-seattle",
   },
   openGraph: {
-    title: "How to become a pet sitter or dog walker in Seattle",
-    description: "HoPetSit is brand new in Seattle: how dog walking and pet sitting work here, what owners actually need, and how to land your first clients as one of the first sitters in the city.",
+    title: "How to become a dog walker or pet sitter in Seattle",
+    description: "What you need to become a dog walker or pet sitter in Seattle: age, experience, city and county rules, leash law, and how to get your first clients.",
     url: "https://www.hopetsit.com/blog/become-a-pet-sitter-in-seattle",
     type: "article",
     locale: "en_US",
@@ -35,7 +37,15 @@ export const metadata: Metadata = {
 const FAQ = [
   {
     q: "Do I need a license or certification to walk dogs or pet sit in Seattle?",
-    a: "No license is required to walk dogs or pet sit occasionally. If you plan to turn it into a real business, check the City of Seattle's current rules on business licensing and insurance rather than relying on a blog post — requirements can change.",
+    a: "HoPetSit does not ask for a license or a certificate. Local rules are separate: the City of Seattle generally asks self-employed people doing business there to hold a business license tax certificate, with exemptions for small amounts, while King County lists dog walkers and care in the client's home as exempt from its pet business permit. Check the official city and county pages for your own case.",
+  },
+  {
+    q: "How old do you have to be to walk dogs or pet sit?",
+    a: "On HoPetSit, you need to be 18 or older. The same age applies to dog walking, cat visits and overnight sitting.",
+  },
+  {
+    q: "Can I become a pet sitter with no experience?",
+    a: "Yes. Start with a cat visit or a short walk with a calm dog, say honestly which animals you have already cared for, and offer a meet-and-greet before the first booking.",
   },
   {
     q: "How much can I earn as a pet sitter in Seattle?",
@@ -61,7 +71,7 @@ export default function ArticleBecomeAPetSitterSeattle() {
     "@graph": [
       {
         "@type": "Article",
-        headline: "How to become a pet sitter or dog walker in Seattle",
+        headline: "How to become a dog walker or pet sitter in Seattle",
         inLanguage: "en-US",
         image: { "@type": "ImageObject", url: COVER, width: 1200, height: 630 },
         author: { "@type": "Organization", name: "HoPetSit" },
@@ -92,7 +102,7 @@ export default function ArticleBecomeAPetSitterSeattle() {
       <header className="hps-head">
         <p>City guide · Seattle, WA</p>
         <h1>
-        How to become a pet sitter or dog walker in Seattle
+        How to become a dog walker or pet sitter in Seattle
       </h1>
       </header>
       <Image
@@ -124,6 +134,42 @@ export default function ArticleBecomeAPetSitterSeattle() {
         join first are the ones who get noticed and the ones who collect the
         first reviews. Every established HoPetSit market started exactly
         this way.
+      </p>
+
+      <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">
+        What you need to become a dog walker or pet sitter in Seattle
+      </h2>
+      <p className="mt-4 leading-relaxed text-ink-muted">
+        You do not need a degree or a professional certificate to start on HoPetSit.
+        Here is what actually counts:
+      </p>
+      <ul className="mt-4 space-y-3 text-ink-muted">
+        <li className="leading-relaxed"><strong className="text-ink">Be 18 or older.</strong> That is the minimum age to offer walks or sitting on HoPetSit.</li>
+        <li className="leading-relaxed"><strong className="text-ink">Know animals, even without a job title.</strong> Growing up with dogs, caring for a friend&apos;s cat or volunteering at a shelter is real experience. Say exactly what you have done, and with which animals.</li>
+        <li className="leading-relaxed"><strong className="text-ink">Be on time and reachable.</strong> An owner at work wants to know the walk happened. Keep your phone on and send a short message and a photo each time.</li>
+        <li className="leading-relaxed"><strong className="text-ink">Have the basics.</strong> Waste bags, water, a spare leash, a towel and a rain jacket cover most Seattle walks.</li>
+        <li className="leading-relaxed"><strong className="text-ink">Consider a pet first-aid class and liability insurance.</strong> Neither is asked for on HoPetSit, but both reassure owners, and insurance matters if you walk dogs every week.</li>
+      </ul>
+
+      <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">
+        Licenses, permits and leash rules to check
+      </h2>
+      <p className="mt-4 leading-relaxed text-ink-muted">
+        HoPetSit does not ask for a license. The city, the county and the state have their
+        own rules, and they depend on what you do:
+      </p>
+      <ul className="mt-4 space-y-3 text-ink-muted">
+        <li className="leading-relaxed"><strong className="text-ink">City of Seattle.</strong> The city generally asks anyone doing business there, self-employed people included, to hold a business license tax certificate. Exemptions exist for small amounts, so check your own case on the city&apos;s website before you start.</li>
+        <li className="leading-relaxed"><strong className="text-ink">King County.</strong> Public Health lists dog walkers, care in the client&apos;s home and boarding of three or fewer dogs or cats as exempt from its pet business permit. Above three animals at your place, ask them first.</li>
+        <li className="leading-relaxed"><strong className="text-ink">Washington State.</strong> The Department of Revenue asks you to register in several cases, including a gross income of $12,000 a year or more.</li>
+        <li className="leading-relaxed"><strong className="text-ink">On the street and in parks.</strong> Dogs stay on a leash outside the designated off-leash areas, and you pick up after them every time.</li>
+      </ul>
+      <p className="mt-4 text-sm leading-relaxed text-ink-muted">
+        Updated on December 19, 2026. Rules change: the official pages are{" "}
+        <a href="https://www.seattle.gov/licenses" className="font-semibold text-owner underline">Seattle business licenses</a>,{" "}
+        <a href="https://kingcounty.gov/en/dept/dph/health-safety/environmental-health/pet-business/permits" className="font-semibold text-owner underline">King County pet business permits</a>{" "}
+        and the{" "}
+        <a href="https://dor.wa.gov/open-business/apply-business-license" className="font-semibold text-owner underline">Washington Department of Revenue</a>.
       </p>
 
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">
@@ -180,11 +226,7 @@ export default function ArticleBecomeAPetSitterSeattle() {
       <p className="mt-4 leading-relaxed text-ink-muted">
         Booking and payment happen inside the HoPetSit app, so there's a
         clear record of what was agreed and what was paid — no cash handed
-        over with nothing to show for it later. No license is required to
-        walk dogs or pet sit occasionally; if you want to turn it into a real
-        business, check the City of Seattle's current rules on licensing and
-        insurance rather than relying on a blog post, since requirements can
-        change.
+        over with nothing to show for it later.
       </p>
       <p className="mt-4 leading-relaxed text-ink-muted">
         New to pet sitting in general, not just in Seattle? Our{" "}
@@ -194,7 +236,9 @@ export default function ArticleBecomeAPetSitterSeattle() {
         >
           general starter guide
         </Link>{" "}
-        covers the basics that apply anywhere.
+        covers the basics that apply anywhere, and the{" "}
+        <Link href="/become-a-pet-sitter/seattle" className="font-semibold text-owner underline">Seattle pet sitting and dog walking page</Link>{" "}
+        is where you sign up.
       </p>
 
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">

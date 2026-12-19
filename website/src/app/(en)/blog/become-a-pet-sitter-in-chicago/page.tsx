@@ -4,7 +4,7 @@ import Link from "@/components/SiteLink";
 // 2026-W37 — SEO recruiting post for the Chicago market (weekly marketing
 // routine, odd ISO week = recruiting angle, city picked from the US rotation).
 export const metadata: Metadata = {
-  title: "How to become a pet sitter in Chicago (and what you can earn)",
+  title: "How to become a pet sitter or dog walker in Chicago",
   description:
     "Lincoln Park, Wicker Park, the lakefront trail: realistic dog walking and pet sitting rates in Chicago, how to land your first regular clients, and which status to set up.",
   alternates: {
@@ -15,11 +15,11 @@ export const metadata: Metadata = {
 const FAQ = [
   {
     q: "Do I need a license to walk dogs or pet sit in Chicago?",
-    a: "No license is required for occasional dog walking or pet sitting. What matters most to owners is a clear profile, real availability, and reviews from past clients. Check your local rules if you plan to make it a full-time business.",
+    a: "HoPetSit does not ask for a license or a certificate. City, county and state rules are separate and depend on what you do: many cities ask self-employed people to register. Check the official Chicago pages before you start.",
   },
   {
     q: "How much can a pet sitter actually earn in Chicago?",
-    a: "A few walks a week as a side activity typically brings in a few hundred dollars a month. With regular clients around Lincoln Park, Wicker Park, or the lakefront and the occasional overnight stay, many sitters clear well over that.",
+    a: "It depends on your rates, how many owners book you and how often, so nobody can promise you an amount. You set your own prices on HoPetSit; what grows over time is the number of regular clients who book you again.",
   },
   {
     q: "Which Chicago neighborhoods have the most demand?",
@@ -41,7 +41,7 @@ export default function ArticleChicago() {
     "@graph": [
       {
         "@type": "Article",
-        headline: "How to become a pet sitter in Chicago (and what you can earn)",
+        headline: "How to become a pet sitter or dog walker in Chicago",
         inLanguage: "en-US",
         author: { "@type": "Organization", name: "HoPetSit" },
         publisher: {
@@ -70,7 +70,7 @@ export default function ArticleChicago() {
       <header className="hps-head">
         <p>City guide · 2026</p>
         <h1>
-        How to become a pet sitter in Chicago
+        How to become a pet sitter or dog walker in Chicago
       </h1>
       </header>
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">
@@ -119,15 +119,8 @@ export default function ArticleChicago() {
       </p>
 
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">
-        Doing the monthly math
+        What makes the difference
       </h2>
-      <p className="mt-4 leading-relaxed text-ink-muted">
-        Three walks a week at $22 comes out to roughly $260 a month for a few
-        hours of walking. Add two weekend sitting days at $45 and that's
-        another $180. A handful of regular clients — the kind who book you
-        every week rather than once — routinely pushes sitters past $500 a
-        month without turning it into a full-time job.
-      </p>
       <p className="mt-4 leading-relaxed text-ink-muted">
         What actually moves the needle isn't the rate on your profile, it's
         consistency. An owner who works downtown needs the same walker at the
@@ -201,6 +194,10 @@ export default function ArticleChicago() {
           New to pet sitting overall?{" "}
           <Link href="/blog/how-to-become-a-dog-walker" className="underline">
             Read the general starter guide
+          </Link>
+          {" · "}
+          <Link href="/blog/become-a-pet-sitter-in-seattle" className="underline">
+            Dog walking and pet sitting in Seattle
           </Link>
         </p>
       </div>

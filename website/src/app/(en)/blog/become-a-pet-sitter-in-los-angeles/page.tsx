@@ -8,7 +8,7 @@ import Link from "@/components/SiteLink";
 // publishing a third New York piece the same week would duplicate content,
 // so the next uncovered city in the rotation (Los Angeles) was used instead.
 export const metadata: Metadata = {
-  title: "How to become a pet sitter in Los Angeles (and what you can earn)",
+  title: "How to become a pet sitter or dog walker in Los Angeles",
   description:
     "Silver Lake, Santa Monica, the Eastside: realistic LA dog walking and pet sitting rates, how to land your first regular clients, and which status to set up.",
   alternates: {
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 const FAQ = [
   {
     q: "Do I need a license to walk dogs or pet sit in Los Angeles?",
-    a: "No license is required for occasional dog walking or pet sitting. What matters most to owners is a clear profile, real availability, and reviews from past clients. Check your local rules if you plan to make it a full-time business.",
+    a: "HoPetSit does not ask for a license or a certificate. City, county and state rules are separate and depend on what you do: many cities ask self-employed people to register. Check the official Los Angeles pages before you start.",
   },
   {
     q: "How much can a pet sitter actually earn in LA?",
@@ -45,7 +45,7 @@ export default function ArticleLosAngeles() {
     "@graph": [
       {
         "@type": "Article",
-        headline: "How to become a pet sitter in Los Angeles (and what you can earn)",
+        headline: "How to become a pet sitter or dog walker in Los Angeles",
         inLanguage: "en-US",
         author: { "@type": "Organization", name: "HoPetSit" },
         publisher: {
@@ -74,7 +74,7 @@ export default function ArticleLosAngeles() {
       <header className="hps-head">
         <p>City guide · 2026</p>
         <h1>
-        How to become a pet sitter in Los Angeles
+        How to become a pet sitter or dog walker in Los Angeles
       </h1>
       </header>
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">
@@ -122,15 +122,8 @@ export default function ArticleLosAngeles() {
       </p>
 
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">
-        Doing the monthly math
+        What makes the difference
       </h2>
-      <p className="mt-4 leading-relaxed text-ink-muted">
-        Three walks a week at $25 comes out to roughly $300 a month for a few
-        hours of walking. Add two weekend sitting days at $50 and that's
-        another $200. A handful of regular clients — the kind who book you
-        every week rather than once — routinely pushes sitters past $600 a
-        month without turning it into a full-time job.
-      </p>
       <p className="mt-4 leading-relaxed text-ink-muted">
         What actually moves the needle isn't the rate on your profile, it's
         consistency. An owner who commutes across town needs the same walker
@@ -204,6 +197,10 @@ export default function ArticleLosAngeles() {
           New to pet sitting overall?{" "}
           <Link href="/blog/how-to-become-a-dog-walker" className="underline">
             Read the general starter guide
+          </Link>
+          {" · "}
+          <Link href="/blog/become-a-pet-sitter-in-seattle" className="underline">
+            Dog walking and pet sitting in Seattle
           </Link>
         </p>
       </div>

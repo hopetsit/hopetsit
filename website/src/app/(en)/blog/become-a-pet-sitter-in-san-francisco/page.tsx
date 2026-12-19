@@ -4,7 +4,7 @@ import Link from "@/components/SiteLink";
 // 2026-W39 — SEO recruiting post for the San Francisco market (weekly
 // marketing routine, odd ISO week = recruiting angle, city from the US rotation).
 export const metadata: Metadata = {
-  title: "How to become a pet sitter in San Francisco (and what you can earn)",
+  title: "How to become a pet sitter or dog walker in San Francisco",
   description:
     "The Mission, Noe Valley, Golden Gate Park: realistic dog walking and pet sitting rates in San Francisco, how to land your first regular clients, and which status to check.",
   alternates: {
@@ -15,11 +15,11 @@ export const metadata: Metadata = {
 const FAQ = [
   {
     q: "Do I need a license to walk dogs or pet sit in San Francisco?",
-    a: "No license is required for occasional dog walking or pet sitting. What matters most to owners is a clear profile, real availability, and reviews from past clients. Check your local rules if you plan to make it a full-time business.",
+    a: "HoPetSit does not ask for a license or a certificate. City, county and state rules are separate and depend on what you do: many cities ask self-employed people to register. San Francisco also requires a permit to walk four or more dogs at once for pay on city park property. Check the official San Francisco pages before you start.",
   },
   {
     q: "How much can a pet sitter actually earn in San Francisco?",
-    a: "A few walks a week as a side activity typically brings in a few hundred dollars a month. With regular clients around the Mission, Noe Valley, or Golden Gate Park and the occasional overnight stay, many sitters clear well over that.",
+    a: "It depends on your rates, how many owners book you and how often, so nobody can promise you an amount. You set your own prices on HoPetSit; what grows over time is the number of regular clients who book you again.",
   },
   {
     q: "Which San Francisco neighborhoods have the most demand?",
@@ -41,7 +41,7 @@ export default function ArticleSanFrancisco() {
     "@graph": [
       {
         "@type": "Article",
-        headline: "How to become a pet sitter in San Francisco (and what you can earn)",
+        headline: "How to become a pet sitter or dog walker in San Francisco",
         inLanguage: "en-US",
         author: { "@type": "Organization", name: "HoPetSit" },
         publisher: {
@@ -70,7 +70,7 @@ export default function ArticleSanFrancisco() {
       <header className="hps-head">
         <p>City guide · 2026</p>
         <h1>
-        How to become a pet sitter in San Francisco
+        How to become a pet sitter or dog walker in San Francisco
       </h1>
       </header>
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">
@@ -118,15 +118,8 @@ export default function ArticleSanFrancisco() {
       </p>
 
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">
-        Doing the monthly math
+        What makes the difference
       </h2>
-      <p className="mt-4 leading-relaxed text-ink-muted">
-        Three walks a week at $30 comes out to roughly $360 a month for a few
-        hours of walking. Add two weekend sitting days at $55 and that's
-        another $220. A handful of regular clients — the kind who book you
-        every week rather than once — routinely pushes sitters well past
-        $600 a month without turning it into a full-time job.
-      </p>
       <p className="mt-4 leading-relaxed text-ink-muted">
         What actually moves the needle isn't the rate on your profile, it's
         consistency. An owner who works long hours in the city needs the
@@ -200,6 +193,10 @@ export default function ArticleSanFrancisco() {
           New to pet sitting overall?{" "}
           <Link href="/blog/how-to-become-a-dog-walker" className="underline">
             Read the general starter guide
+          </Link>
+          {" · "}
+          <Link href="/blog/become-a-pet-sitter-in-seattle" className="underline">
+            Dog walking and pet sitting in Seattle
           </Link>
         </p>
       </div>

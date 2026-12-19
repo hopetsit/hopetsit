@@ -5,7 +5,7 @@ import Link from "@/components/SiteLink";
 // routine, odd ISO week = recruiting angle, city picked from the US rotation
 // — the one city in the 8-city list not yet covered by any post).
 export const metadata: Metadata = {
-  title: "How to become a pet sitter in Miami (and what you can earn)",
+  title: "How to become a pet sitter or dog walker in Miami",
   description:
     "Brickell, Wynwood, Coral Gables: realistic dog walking and pet sitting rates in Miami, how to land your first regular clients, and which status to set up.",
   alternates: {
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 const FAQ = [
   {
     q: "Do I need a license to walk dogs or pet sit in Miami?",
-    a: "No license is required for occasional dog walking or pet sitting. What matters most to owners is a clear profile, real availability, and reviews from past clients. Check your local rules if you plan to make it a full-time business.",
+    a: "HoPetSit does not ask for a license or a certificate. City, county and state rules are separate and depend on what you do: many cities ask self-employed people to register. Check the official Miami pages before you start.",
   },
   {
     q: "How much does pet sitting pay in Miami?",
@@ -42,7 +42,7 @@ export default function ArticleMiami() {
     "@graph": [
       {
         "@type": "Article",
-        headline: "How to become a pet sitter in Miami (and what you can earn)",
+        headline: "How to become a pet sitter or dog walker in Miami",
         inLanguage: "en-US",
         author: { "@type": "Organization", name: "HoPetSit" },
         publisher: {
@@ -71,7 +71,7 @@ export default function ArticleMiami() {
       <header className="hps-head">
         <p>City guide · 2026</p>
         <h1>
-        How to become a pet sitter in Miami
+        How to become a pet sitter or dog walker in Miami
       </h1>
       </header>
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">
@@ -196,6 +196,10 @@ export default function ArticleMiami() {
           New to pet sitting overall?{" "}
           <Link href="/blog/how-to-become-a-dog-walker" className="underline">
             Read the general starter guide
+          </Link>
+          {" · "}
+          <Link href="/blog/become-a-pet-sitter-in-seattle" className="underline">
+            Dog walking and pet sitting in Seattle
           </Link>
           {" · "}
           <Link href="/pet-sitting/miami" className="underline">

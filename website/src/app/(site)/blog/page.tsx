@@ -46,9 +46,9 @@ const POSTS = [
   {
     slug: "become-a-pet-sitter-in-seattle",
     lang: "🇺🇸",
-    title: "How to become a pet sitter or dog walker in Seattle",
+    title: "How to become a dog walker or pet sitter in Seattle",
     excerpt:
-      "HoPetSit is brand new in Seattle: how dog walking and pet sitting work here, what owners need, and how to land your first clients as one of the first sitters in the city.",
+      "What you need to start, the city, county and state rules to check, and how to land your first dog walking or pet sitting clients in Seattle.",
   },
   // 30/11/2026 (GUS) — semaine 49 = Seattle (priorité USA de Daniel) : article manquant du dimanche.
   {
@@ -282,7 +282,7 @@ const POSTS = [
   {
     slug: "become-a-pet-sitter-in-miami",
     lang: "🇺🇸",
-    title: "How to become a pet sitter in Miami (and what you can earn)",
+    title: "How to become a pet sitter or dog walker in Miami",
     excerpt:
       "Brickell, Wynwood, Coral Gables: realistic Miami rates ($35-60/day, $18-30/walk) and how to land your first regular clients.",
   },
@@ -336,7 +336,7 @@ const POSTS = [
   {
     slug: "become-a-pet-sitter-in-los-angeles",
     lang: "🇺🇸",
-    title: "How to become a pet sitter in Los Angeles (and what you can earn)",
+    title: "How to become a pet sitter or dog walker in Los Angeles",
     excerpt:
       "Silver Lake, Santa Monica, the Eastside: realistic LA rates ($40-65/day, $20-30/walk) and how to land your first regular clients.",
   },
@@ -387,7 +387,7 @@ const POSTS = [
   {
     slug: "become-a-pet-sitter-in-san-francisco",
     lang: "🇺🇸",
-    title: "How to become a pet sitter in San Francisco (and what you can earn)",
+    title: "How to become a pet sitter or dog walker in San Francisco",
     excerpt:
       "The Mission, Noe Valley, Golden Gate Park: realistic SF rates ($45-75/day, $25-40/walk) and how to land your first regular clients.",
   },
@@ -408,7 +408,7 @@ const POSTS = [
   {
     slug: "become-a-pet-sitter-in-chicago",
     lang: "🇺🇸",
-    title: "How to become a pet sitter in Chicago (and what you can earn)",
+    title: "How to become a pet sitter or dog walker in Chicago",
     excerpt:
       "Lincoln Park, Wicker Park, the lakefront trail: realistic rates, how to land your first regular clients, and where to start.",
   },
