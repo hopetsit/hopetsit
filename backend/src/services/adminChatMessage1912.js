@@ -62,12 +62,18 @@ async function postAdminMessage({ conversationId, text, key, adminId }) {
   // 669 — répondre ferme la demande d'aide de cette conversation.
   await require('./chatHelp669').close(conv._id, 'reply').catch((e) => logger.warn(`[adminChat1912] aide : ${e.message}`));
 
+  // 19/12 (Craig, réservation …05437) — le chat n'envoie qu'UN e-mail « message non lu » par conversation tant qu'elle n'est pas
+  // lue : qui avait déjà reçu celui d'un autre message ne recevait rien pour le nôtre. On oublie l'e-mail DÉJÀ PARTI (jamais une
+  // attente en cours) : un nouveau part 15 min après, toujours seulement si le message n'est pas lu.
+  await require('../models/ChatUnreadEmail599').deleteMany({ conversationId: conv._id, sentAt: { $ne: null } })
+    .catch((e) => logger.warn(`[adminChat1912] e-mail : ${e.message}`));
+
   const { sendNotification } = require('./notificationSender');
   const done = await Promise.allSettled(people.map(([role, userId]) => sendNotification({
     userId: String(userId),
     role,
     type: 'NEW_MESSAGE',
-    // unreadForRecipient : 1 → l'e-mail part même si la personne a déjà d'autres messages non lus.
+    // unreadForRecipient : 1 → l'e-mail de 15 min est posé même si la personne a déjà d'autres messages non lus.
     data: { conversationId: String(conv._id), messageId: String(_id), senderName: 'HoPetSit', preview: clean.slice(0, 300), unreadForRecipient: 1 },
   })));
   done.forEach((r, i) => { if (r.status === 'rejected') logger.warn(`[adminChat1912] notification ${people[i][0]} : ${r.reason && r.reason.message}`); });

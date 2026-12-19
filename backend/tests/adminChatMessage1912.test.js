@@ -51,3 +51,20 @@ test('refus : vide, trop long, sans clé, inconnue, conversation sans personne',
   await expect(t({ conversationId: String(C.friend) })).rejects.toMatchObject({ status: 409 });
   expect(mockNotif).not.toHaveBeenCalled();
 });
+test('19/12 (Craig) : e-mail déjà parti pour un autre message → un nouveau est posé ; attente en cours gardée', async () => {
+  const M = require('../src/models/ChatUnreadEmail599');
+  const { scheduleUnreadEmail } = require('../src/services/chatUnreadEmailScheduler599');
+  const w = (recipientId, recipientRole) => scheduleUnreadEmail({ conversationId: String(C.sit), recipientId: String(recipientId), recipientRole });
+  await M.init();
+  await w(O, 'owner'); await w(S, 'sitter');
+  await M.updateOne({ recipientId: String(O) }, { $set: { claimedAt: new Date(), sentAt: new Date() } });
+  const waiting = await M.findOne({ recipientId: String(S) }).lean();
+  mockNotif.mockImplementation((n) => w(n.userId, n.role));
+  expect((await postAdminMessage({ conversationId: String(C.sit), text: 'Please confirm', key: 'cle-craig-1' })).created).toBe(true);
+  mockNotif.mockReset().mockResolvedValue({});
+  const owner = await M.find({ recipientId: String(O) }).lean();
+  expect(owner).toHaveLength(1);
+  expect(owner[0].sentAt).toBeNull();
+  expect(owner[0].unreadEmailDueAt.getTime()).toBeGreaterThan(Date.now() + 14 * 60000);
+  expect(String((await M.findOne({ recipientId: String(S) }).lean())._id)).toBe(String(waiting._id));
+});
