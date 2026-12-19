@@ -28,7 +28,7 @@ const REFRESH_MS = 60 * 1000;
 let paused = new Set(); // ids de tous les profils en pause
 let timer = null;
 
-const mode = () => String(process.env.CHAT_PAUSE_1912 || 'alerte').trim().toLowerCase();
+const mode = () => String(process.env.CHAT_PAUSE_1912 || 'on').trim().toLowerCase();
 const Pause = () => require('../models/ChatPause1912');
 
 async function refresh() {
