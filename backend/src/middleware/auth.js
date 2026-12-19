@@ -46,6 +46,7 @@ const requireAuth = async (req, res, next) => {
         const msg = user.status === 'suspended'
           ? 'Account suspended. Please contact support.'
           : 'Account banned.';
+        try { require('../services/appLog655').noteBlocked1912(req.ip); } catch (_) { /* jamais bloquant */ }
         return res.status(401).json({ error: msg, status: user.status });
       }
     }

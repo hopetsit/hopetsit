@@ -89,6 +89,42 @@ describe('664 — base en mémoire', () => {
     expect(by['b-actif'].toTreat).toBe(true);
   });
 
+  test('19/12 — banni déjà déconnecté (envoi sans compte) : reconnu par l\'adresse refusée ; les autres sont rejugés sans lui', async () => {
+    const jwt = require('jsonwebtoken');
+    process.env.JWT_SECRET = process.env.JWT_SECRET || 'test_jwt_secret_'.padEnd(64, 'x');
+    const { requireAuth } = require('../src/middleware/auth');
+    await Owner.collection.insertMany([
+      { _id: new mongoose.Types.ObjectId(id(61)), status: 'banned', email: 'e@x.test' },
+      { _id: new mongoose.Types.ObjectId(id(62)), status: 'active', email: 'f@x.test' },
+    ]);
+    const call = async (uid, ip) => {
+      const res = { status(c) { this.code = c; return this; }, json() { return this; } };
+      await requireAuth({ ip, headers: { authorization: `Bearer ${jwt.sign({ id: uid, role: 'owner' }, process.env.JWT_SECRET)}` } }, res, () => { res.code = 200; });
+      return res.code;
+    };
+    expect(await call(id(61), '10.0.0.1')).toBe(401);
+    expect(await call(id(62), '10.0.0.2')).toBe(200);
+    const ev = { level: 'error', code: 'LOAD_FAILED', screen: 'chat', message: 'ApiException(401)', build: 666, platform: 'ios', version: '23.1.627' };
+    const send = (ip, device, e = ev) => log.ingest({ ip, body: JSON.stringify({ device, events: [e] }) });
+    expect((await send('10.0.0.1', 'telephone-banni')).accepted).toBe(1);
+    expect((await send('10.0.0.2', 'telephone-actif')).accepted).toBe(1);
+    const seen = await AppLog655.find({}).sort({ createdAt: 1 }).lean();
+    expect(seen.map((x) => x.blocked1912)).toEqual([true, undefined]);
+    expect(log.wasBlocked1912('10.0.0.1', Date.now() + 11 * 60000)).toBe(false);
+    // le vrai cas du 19/12 : 2 téléphones de bannis + 1 compte actif = 3 « personnes » ; puis 3 comptes actifs + 1 banni
+    const o = { screen: 'chat', message: 'ApiException(401)' };
+    const anon = (fp, n) => doc(fp, '', { ...o, who: `d:${n}`, blocked1912: true });
+    await AppLog655.insertMany([
+      doc('reel', id(61), o), anon('reel', 1), doc('reel', id(62), o),
+      anon('vrai', 1), doc('vrai', id(62), o), doc('vrai', id(63), o), doc('vrai', id(64), o),
+      doc('inconnu', id(61), o), doc('inconnu', '', { ...o, who: 'd:8' }), doc('inconnu', id(62), o), doc('inconnu', id(63), o),
+    ]);
+    const by = Object.fromEntries((await log.adminList({ days: 7 })).items.map((r) => [r.fingerprint, r]));
+    expect(by.reel.toTreat).toBe(false);
+    expect(by.vrai.toTreat).toBe(true);
+    expect(by.inconnu.toTreat).toBe(true);
+  });
+
   test('16/12 — paiement d\'identité quitté : 9 comptes = étape normale, 10 = à traiter ; carte refusée = à traiter', async () => {
     const o = (m) => ({ level: 'error', code: 'ERROR_SHOWN', screen: 'kyc_verification', message: m });
     const left = o('kyc_payment_canceled_title / kyc_payment_canceled_retry');

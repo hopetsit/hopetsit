@@ -346,7 +346,8 @@ async function ingest({ body, ip, user }, deps = {}) {
     if (!who && typeof parsed.device === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(parsed.device)) {
       who = `d:${crypto.createHash('sha256').update(`applog655d|${parsed.device}`).digest('hex').slice(0, 16)}`;
     }
-    const docs = clean.map((e) => ({ ...e, fp: fingerprintOf(e), who, userId, userRole, createdAt: now }));
+    const blocked1912 = !userId && wasBlocked1912(ip, now.getTime());
+    const docs = clean.map((e) => ({ ...e, fp: fingerprintOf(e), who, userId, userRole, createdAt: now, ...(blocked1912 ? { blocked1912 } : {}) }));
     const { AppLog655, AppLogFp655 } = require('../models/AppLog655');
     await AppLog655.insertMany(docs, { ordered: false });
     const byFp = new Map();
@@ -1013,6 +1014,23 @@ function excuseKycLeft1612(rows) {
   }
 }
 
+/**
+ * 19/12 (Daniel : « journal, 4 erreurs à traiter ») — le téléphone d'un compte BANNI ferme sa session avant d'envoyer son
+ * journal : l'envoi arrive sans compte, et la règle 664 ne le reconnaissait pas. Le serveur retient donc, 10 minutes et en
+ * mémoire seulement, l'empreinte de l'adresse à qui il vient de refuser un compte bloqué.
+ */
+const BLOCKED_MS_1912 = 10 * 60 * 1000;
+const blockedIps1912 = new Map();
+function noteBlocked1912(ip, now = Date.now()) {
+  if (!ip) return;
+  if (blockedIps1912.size >= 5000) blockedIps1912.clear();
+  blockedIps1912.set(ipKey(ip), now);
+}
+function wasBlocked1912(ip, now = Date.now()) {
+  const t = ip ? blockedIps1912.get(ipKey(ip)) : undefined;
+  return t != null && now - t <= BLOCKED_MS_1912;
+}
+
 /** 664 — lignes 401 dont TOUS les comptes sont suspendus ou bannis : « refus voulu », plus « à traiter ». */
 async function excuseBlockedAccounts664(rows, since) {
   // 16/12 — le BANDEAU qui suit ce refus (« chargement impossible ») est écrit sans statut : même cause, même règle
@@ -1022,7 +1040,7 @@ async function excuseBlockedAccounts664(rows, since) {
   if (!cand.length) return;
   const { AppLog655 } = require('../models/AppLog655');
   const occ = await AppLog655.find({ fp: { $in: cand.map((r) => r.fingerprint) }, createdAt: { $gte: since } })
-    .select('fp userId userRole').limit(500).lean();
+    .select('fp userId userRole who blocked1912').limit(500).lean();
   if (occ.length >= 500) return; // trop d'occurrences : ce n'est plus un compte isolé
   const ids = { owner: new Set(), sitter: new Set(), walker: new Set() };
   for (const o of occ) if (o.userId && ids[o.userRole]) ids[o.userRole].add(String(o.userId));
@@ -1036,10 +1054,17 @@ async function excuseBlockedAccounts664(rows, since) {
   }
   for (const r of cand) {
     const mine = occ.filter((o) => o.fp === r.fingerprint);
-    if (mine.length && mine.every((o) => o.userId && blocked.has(`${o.userRole}:${o.userId}`))) {
+    const others = mine.filter((o) => !(o.userId ? blocked.has(`${o.userRole}:${o.userId}`) : o.blocked1912 === true));
+    if (mine.length && !others.length) {
       r.toTreat = false;
       r.kind = 'expected';
       r.blocked664 = true;
+    } else if (others.length < mine.length) {
+      // 19/12 — des comptes bloqués ET d'autres personnes : la ligne est rejugée sans les bloqués (ils faisaient le nombre).
+      const whos = new Set(others.map((o) => String(o.who || '')).filter(Boolean));
+      const users = [...whos].filter((w) => w.startsWith('u:')).length;
+      const why = minorReason0812({ ...r, accounts: whos.size, accounts24h: whos.size, userAccounts: users, userAccounts24h: users, count24h: others.length, afterOffline0712: whos.size > 1 && r.afterOffline0712 });
+      if (why) { r.toTreat = false; r.minor0812 = why; r.blocked664 = true; }
     }
   }
 }
@@ -1126,7 +1151,7 @@ async function adminAck(fp, { note, by } = {}) {
 }
 
 module.exports = {
-  minorReason1012,
+  minorReason1012, noteBlocked1912, wasBlocked1912,
   MAX_BODY, MAX_BODY_BYTES, MAX_EVENTS, HOURLY_EVENTS, LEVELS, PLATFORMS,
   enabled, scrub, isTextKey657, messageKey657, lineKey657, signinCause657, signinFamily657, globalHourly, globalDaily, cleanRoute, cleanEvent, fingerprintOf, budgetFor, ingest, resetLimits, parisDayStart,
   adminList, adminOccurrences, adminAck, kindOf0612, knownRefusal0712, networkThreshold0712, maxBurst0712, offlineBanner0712, offlineOcc0712, offlineIndex0712, burstWindow0712, occTime0712, networkVerdict0712, minorReason0812, latestByPlatform0812, latestFor0812,

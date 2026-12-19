@@ -997,6 +997,7 @@ const login = async (req, res) => {
       const msg = result.account.status === 'suspended'
         ? 'Account suspended. Please contact support.'
         : 'Account banned.';
+      try { require('../services/appLog655').noteBlocked1912(req.ip); } catch (_) { /* jamais bloquant */ }
       return res.status(401).json({ error: msg, status: result.account.status });
     }
 

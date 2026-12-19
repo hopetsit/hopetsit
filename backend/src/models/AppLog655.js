@@ -38,6 +38,7 @@ const appLog655Schema = new mongoose.Schema(
     who: { type: String, default: '' },
     userId: { type: String, default: '' },
     userRole: { type: String, default: '' },
+    blocked1912: { type: Boolean }, // 19/12 (écrit seulement si vrai) — téléphone d'un compte banni ou suspendu, déjà déconnecté
     createdAt: { type: Date, default: Date.now },
   },
   { versionKey: false, collection: 'applogs655' },
