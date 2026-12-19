@@ -68,4 +68,22 @@ describe('667 — les vraies coordonnées restent masquées', () => {
     maskContactInfoInText('a.b-c_d%+'.repeat(3000) + ' at ' + 'x-'.repeat(8000));
     expect(Date.now() - t0).toBeLessThan(1500);
   });
+
+  test.each([
+    'nine one seven five five five zero one four two', 'Nine-One-Seven 555 zero one four two', 'nine1seven 555 zero142',
+    'nine, one, seven, five, five, five, oh, one, four, two', 'zéro six douze trente-quatre cinquante-six soixante-dix-huit',
+    'seis uno dos tres cuatro cinco seis siete ocho',
+  ])('numéro en lettres : %s', (tel) => expect(maskPhonesInText(`Call me ${tel} ok`)).toBe(`Call me ${MASK} ok`));
+
+  test.each([
+    'Two visits a day for three days, maybe 2-3 times', 'I have one dog, two cats and 3 birds', 'Deux visites par jour pendant trois ou quatre jours',
+    'One or two hours, from 10 to 12 on 24.12.2026', 'He is ten, she is nine. One of them eats at seven, one at eight', 'un et un font deux',
+    'Between nine and ten, 25 or 30 dollars', 'Tengo dos perros y tres gatos', 'Everyone often phones someone',
+  ])('phrase normale intacte : %s', (t) => expect(maskPhonesInText(t)).toBe(t));
+
+  test('lettres : un texte très long ne bloque pas le serveur', () => {
+    const t0 = Date.now();
+    maskPhonesInText('one two '.repeat(8000) + 'sixsixsix'.repeat(4000) + 'x');
+    expect(Date.now() - t0).toBeLessThan(1500);
+  });
 });

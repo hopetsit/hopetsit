@@ -15,11 +15,34 @@ const DATES = new RegExp(
   'g'
 );
 
+// 19/12/2026 (BOB, accord de Daniel) — « Send your number in words » : après le masquage des chiffres, un compte suspect a
+// demandé le numéro EN LETTRES. Une suite d'au moins 7 nombres écrits (en, fr, es, it, de, pt), mélangés ou non à des
+// chiffres, est un numéro. Il faut au moins 2 mots ; « deux visites pendant trois jours » n'est pas une suite.
+const NUMBER_WORDS = [
+  'zero', 'oh', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen',
+  'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy',
+  'eighty', 'ninety', 'hundred', 'double', 'triple',
+  'zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'sept', 'huit', 'neuf', 'dix', 'onze', 'douze', 'treize', 'quatorze', 'quinze',
+  'seize', 'vingts?', 'trente', 'quarante', 'cinquante', 'soixante', 'et',
+  'cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve',
+  'due', 'tre', 'quattro', 'cinque', 'sei', 'sette', 'otto', 'nove',
+  'null', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'fuenf', 'sechs', 'sieben', 'acht', 'neun',
+  'um', 'dois', 'três', 'quatro', 'sete', 'oito',
+].sort((a, b) => b.length - a.length).join('|');
+const WORD_RUN = new RegExp(`(?<![\\p{L}\\d])(?:(?:${NUMBER_WORDS}|\\d)[\\s.,·_/()*-]{0,4}){7,40}(?!\\p{L})`, 'giu');
+const ONE_WORD = new RegExp(`(?:${NUMBER_WORDS})`, 'giu');
+
+const maskSpelledPhones = (input) => input.replace(WORD_RUN, (match) => {
+  if ((match.match(ONE_WORD) || []).length < 2) return match;
+  const tail = match.match(/[\s.,·_/()*-]*$/)[0];
+  return MASK + tail;
+});
+
 const maskPhonesInText = (input) => {
   if (!input || typeof input !== 'string') return input;
-  return input.replace(CANDIDATE, (match) =>
+  return maskSpelledPhones(input.replace(CANDIDATE, (match) =>
     countDigits(match.replace(DATES, ' ')) >= 8 ? MASK : match
-  );
+  ));
 };
 
 // v19.1.3 — block email addresses in chat to prevent users bypassing the
