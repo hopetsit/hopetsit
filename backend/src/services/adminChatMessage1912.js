@@ -1,0 +1,68 @@
+'use strict';
+
+/**
+ * 19/12/2026 (BOB, Daniel : « que j'écrive un message d'admin directement dans le chat ») — un message de l'équipe HoPetSit
+ * dans une conversation. Les DEUX personnes le voient. Type « system » : toutes les apps déjà installées et le site
+ * l'affichent au centre, jamais comme un message de l'autre personne. Le texte commence par « HoPetSit : ».
+ * Double envoi impossible : l'identifiant du message est calculé à partir de la clé envoyée par la page.
+ */
+const crypto = require('crypto');
+const mongoose = require('mongoose');
+const logger = require('../utils/logger');
+
+const MAX = 2000;
+const fail = (status, error) => Object.assign(new Error(error), { status });
+
+async function postAdminMessage({ conversationId, text, key, adminId }) {
+  const Conversation = require('../models/Conversation');
+  const Message = require('../models/Message');
+  const clean = String(text || '').trim();
+  if (!mongoose.isValidObjectId(conversationId)) throw fail(400, 'Conversation invalide.');
+  if (!clean) throw fail(400, 'Message vide.');
+  if (clean.length > MAX) throw fail(400, `Message trop long (${MAX} caractères au plus).`);
+  if (!/^[\w-]{8,80}$/.test(String(key || ''))) throw fail(400, 'Clé d\'envoi manquante.');
+  const conv = await Conversation.findById(conversationId);
+  if (!conv) throw fail(404, 'Conversation introuvable.');
+  const providerId = conv.walkerId || conv.sitterId;
+  if (conv.friendChat || !conv.ownerId || !providerId) throw fail(409, 'Seulement entre un propriétaire et un gardien ou promeneur.');
+
+  const body = `HoPetSit : ${clean}`;
+  const _id = new mongoose.Types.ObjectId(crypto.createHash('sha1').update(`admin1912:${conversationId}:${key}`).digest('hex').slice(0, 24));
+  let message;
+  try {
+    message = await Message.create({
+      _id,
+      conversationId: conv._id,
+      senderRole: 'system',
+      senderId: mongoose.isValidObjectId(adminId) ? adminId : new mongoose.Types.ObjectId(),
+      body,
+      type: 'text',
+      metadata: { kind: 'admin_message_1912' },
+    });
+  } catch (e) {
+    if (e && e.code === 11000) return { created: false, id: String(_id) };
+    throw e;
+  }
+  // sitterUnreadCount = compteur du prestataire, gardien comme promeneur.
+  await Conversation.updateOne({ _id: conv._id }, {
+    $set: { lastMessage: body, lastMessageAt: message.createdAt },
+    $inc: { ownerUnreadCount: 1, sitterUnreadCount: 1 },
+  });
+  try {
+    require('../sockets/emitter').emitChatMessage(conv, 'message:new', { conversationId: String(conv._id), message: message.toObject() });
+  } catch (e) { logger.warn(`[adminChat1912] temps réel : ${e.message}`); }
+
+  const { sendNotification } = require('./notificationSender');
+  const people = [['owner', conv.ownerId], [conv.walkerId ? 'walker' : 'sitter', providerId]];
+  const done = await Promise.allSettled(people.map(([role, userId]) => sendNotification({
+    userId: String(userId),
+    role,
+    type: 'NEW_MESSAGE',
+    // unreadForRecipient : 1 → l'e-mail part même si la personne a déjà d'autres messages non lus.
+    data: { conversationId: String(conv._id), messageId: String(_id), senderName: 'HoPetSit', preview: clean.slice(0, 300), unreadForRecipient: 1 },
+  })));
+  done.forEach((r, i) => { if (r.status === 'rejected') logger.warn(`[adminChat1912] notification ${people[i][0]} : ${r.reason && r.reason.message}`); });
+  return { created: true, id: String(_id) };
+}
+
+module.exports = { postAdminMessage, MAX };

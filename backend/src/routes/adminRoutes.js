@@ -3966,6 +3966,19 @@ router.get('/conversations/:id/messages', requireAdmin, async (req, res) => {
   }
 });
 
+// POST /admin/conversations/:id/messages — 19/12 (BOB, Daniel) : message de l'équipe HoPetSit, vu par les deux personnes.
+router.post('/conversations/:id/messages', requireAdmin, async (req, res) => {
+  try {
+    const { text, key } = req.body || {};
+    res.json(await require('../services/adminChatMessage1912').postAdminMessage({
+      conversationId: req.params.id, text, key, adminId: req.user && req.user.id,
+    }));
+  } catch (e) {
+    if (!e.status) logger.error('[admin/conversation/post]', e);
+    res.status(e.status || 500).json({ error: e.status ? e.message : 'Envoi échoué.' });
+  }
+});
+
 // v19.1.3 — Admin Wallet overview. Lists provider wallet balances joined
 // with Stripe Connect account status so admin can audit who has money
 // waiting vs. who has auto-managed payouts enabled.
