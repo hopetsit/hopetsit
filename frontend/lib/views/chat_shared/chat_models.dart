@@ -13,6 +13,7 @@
 //   type          = 'text' | 'voice' | 'pawfollow_request' | 'phone_share' |
 //                   'address_share' | …
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/de_nom667.dart';
 import 'package:intl/intl.dart';
 
 /// Pièce jointe typée (photo, vidéo, vocal).
@@ -333,6 +334,10 @@ abstract class ChatMessageBase {
         return 'chat_system_payment_confirmed'.tr;
       case 'rendezvous_prompt':
         return 'chat_system_rendezvous_prompt'.tr;
+      case 'help_asked_669':
+        return 'help669_asked'.tr.nom667('{name}', (metadata['name'] ?? '').toString());
+      case 'admin_message_1912':
+        return message.replaceFirst(RegExp(r'^HoPetSit : '), '');
       default:
         return message;
     }

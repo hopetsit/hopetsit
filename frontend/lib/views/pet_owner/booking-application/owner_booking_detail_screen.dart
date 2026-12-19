@@ -1,4 +1,6 @@
 import 'package:hopetsit/views/booking/widgets/booking_actions0812.dart';
+import 'package:hopetsit/views/booking/widgets/booking_hub0812.dart' show Hub0812Situation, classifyHub0812;
+import 'package:hopetsit/views/booking/widgets/booking_tiles0812.dart' show HandoverCodeTile0812;
 import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/views/booking/widgets/booking667_kit.dart' show ResaDetailBar667;
 import 'package:hopetsit/views/shared/widgets/home667_kit.dart' show HomeBackdrop667;
@@ -307,6 +309,7 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
               // status paiement) au lieu du chip unique qui mélangeait les 2.
               _buildStatusBadgesRow(live668),
               SizedBox(height: 16.h),
+              ..._handoverCode669(live668),
 
               // Service Provider section – sitter card
               InterText(
@@ -807,6 +810,25 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
         ),
     ),
     );
+  }
+
+  /// 669 (cas d'Alex) — le code, en haut de la page : c'est ici qu'arrivent la
+  /// notification « … demande ton code », la cloche, l'e-mail et le retour du
+  /// paiement. Mêmes règles que Réservations (fenêtre de remise, puis garde).
+  List<Widget> _handoverCode669(BookingModel live) {
+    final String own = (live.handoverCode ?? '').trim();
+    final String code = own.isNotEmpty ? own : (widget.booking.handoverCode ?? '').trim();
+    if (code.isEmpty) return const <Widget>[];
+    final Hub0812Situation s = classifyHub0812(live, isOwner: true).situation;
+    // Sans code dans la réponse du serveur, la règle commune ne peut pas dire « à montrer » : on relit la fiche reçue.
+    final bool due = s == Hub0812Situation.handoverDue ||
+        (own.isEmpty && classifyHub0812(widget.booking, isOwner: true).situation == Hub0812Situation.handoverDue && live.confirmationStatus == 'awaiting_start');
+    final bool back = s == Hub0812Situation.inProgress;
+    if (!due && !back) return const <Widget>[];
+    return <Widget>[
+      HandoverCodeTile0812(key: const ValueKey<String>('owner669_code'), code: code, isReturn: !due),
+      SizedBox(height: 16.h),
+    ];
   }
 
   /// v589 — animal récupéré et pas encore rendu.

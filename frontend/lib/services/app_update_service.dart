@@ -201,6 +201,10 @@ class AppUpdateService {
     return false;
   }
 
+  /// 669 — même règle pour les messages de l'admin (services/app_popup669).
+  static Future<bool> waitForCalm669() => _waitForCalm();
+  static bool isCalm669() => _isCalm();
+
   static bool _isCalm({bool anyLifecycle = false}) {
     try {
       final nav = Get.key.currentState;

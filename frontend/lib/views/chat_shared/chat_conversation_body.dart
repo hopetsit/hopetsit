@@ -10,6 +10,7 @@ import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/views/chat_shared/chat667_kit.dart';
 import 'package:hopetsit/views/chat_shared/chat_bubble.dart';
+import 'package:hopetsit/views/chat_shared/chat_help669.dart';
 import 'package:hopetsit/views/chat_shared/chat_models.dart';
 import 'package:hopetsit/views/chat_shared/chat_open0812.dart';
 import 'package:hopetsit/views/chat_shared/chat_receipt_ticks.dart';
@@ -33,7 +34,11 @@ class ChatConversationBody extends StatefulWidget {
     required this.bottomBuilder,
     this.footerBuilder,
     this.actionsBuilder,
+    this.safeNotice,
   });
+
+  /// 669 — montrer le rappel « pas de coordonnées » en haut du fil ? Lu dans l'`Obx`.
+  final bool Function()? safeNotice;
 
   /// 667 — au bout du fil (carte de Rex) ; `keyboard` = clavier ouvert, elle
   /// se réduit alors à une ligne.
@@ -270,7 +275,9 @@ class _ChatConversationBodyState extends State<ChatConversationBody>
         isFromCurrentUser: m.isFromCurrentUser,
       );
     } else if (m.isSystem) {
-      content = _systemBubble(context, m);
+      content = m.systemKind == 'admin_message_1912'
+          ? AdminMessageCard669(message: m, accent: widget.theme.accent)
+          : _systemBubble(context, m);
     } else {
       // Avatar seulement sur le dernier message d'une suite reçue.
       final showAvatar = newer == null ||
@@ -402,6 +409,7 @@ class _ChatConversationBodyState extends State<ChatConversationBody>
         final bool keyboard = _keyboardOpen(context);
         final Widget? footer = widget.footerBuilder?.call(keyboard: keyboard);
         final int extra = footer == null ? 0 : 1;
+        final Widget? notice = widget.safeNotice?.call() == true ? SafeNotice669(accent: t.accent) : null;
         return SafeArea(
           top: false,
           bottom: false,
@@ -418,7 +426,7 @@ class _ChatConversationBodyState extends State<ChatConversationBody>
                           title: 'cs_empty_title'.tr,
                           body: 'cs_empty_body'.tr,
                         ),
-                        footer,
+                        Column(mainAxisSize: MainAxisSize.min, children: <Widget>[?notice, ?footer]),
                       )
                     : ListView.builder(
                         controller: _scroll,
@@ -426,11 +434,12 @@ class _ChatConversationBodyState extends State<ChatConversationBody>
                         keyboardDismissBehavior:
                             ScrollViewKeyboardDismissBehavior.onDrag,
                         padding: EdgeInsets.fromLTRB(12.w, 14, 12.w, 12),
-                        itemCount: msgs.length + extra,
+                        itemCount: msgs.length + extra + (notice == null ? 0 : 1),
                         itemBuilder: (context, position) {
                           // 667 — liste inversée : 0 = le bout du fil.
                           if (footer != null && position == 0) return footer;
                           final index = position - extra;
+                          if (index >= msgs.length) return notice!; // le haut du fil
                           final i = msgs.length - 1 - index;
                           final m = msgs[i];
                           final older = i > 0 ? msgs[i - 1] : null;

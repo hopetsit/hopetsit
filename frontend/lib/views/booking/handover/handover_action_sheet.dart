@@ -20,6 +20,7 @@ import 'package:hopetsit/views/booking/widgets/booking667_kit.dart' show ResaShe
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/data/network/api_client.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'package:hopetsit/data/network/api_exception.dart';
@@ -294,6 +295,27 @@ class _HandoverActionSheetState extends State<HandoverActionSheet> {
     lat: _pos?.latitude,
     lng: _pos?.longitude,
   );
+
+  /// 669 (cas d'Alex) — « Demander le code » : le propriétaire le reçoit tout de suite (notification + e-mail).
+  bool _asking = false;
+  String _asked = '';
+  Future<void> _askCode669() async {
+    final String id = widget.booking?.id ?? '';
+    if (_asking || id.isEmpty || (_asked.isNotEmpty && _asked != 'code669_fail')) return;
+    setState(() => _asking = true);
+    String key = 'code669_sent';
+    try {
+      final dynamic r = await Get.find<ApiClient>().post('/bookings/$id/ask-code669', requiresAuth: true);
+      if (r is Map && r['already'] == true) key = 'code669_already';
+    } catch (_) {
+      key = 'code669_fail';
+    }
+    if (!mounted) return;
+    setState(() {
+      _asking = false;
+      _asked = key;
+    });
+  }
 
   Future<void> _submit() async {
     if (_sending || !_canSubmit) return; // double appui : ignoré
@@ -612,6 +634,27 @@ class _HandoverActionSheetState extends State<HandoverActionSheet> {
                                 textAlign: TextAlign.center,
                                 style: inter667(size: 13.5, weight: FontWeight.w600, color: D667.soft(context)),
                               ),
+                            if (widget.isPickup && typed < 4 && (widget.booking?.id ?? '').isNotEmpty) ...<Widget>[
+                              const SizedBox(height: 10),
+                              if (_asked.isNotEmpty)
+                                Semantics(
+                                  liveRegion: true,
+                                  child: Text(
+                                    _asked.tr.nom667('{name}', _name),
+                                    key: const ValueKey<String>('code669_asked'),
+                                    textAlign: TextAlign.center,
+                                    style: inter667(size: 14, weight: FontWeight.w600, color: D667.ink(context), height: 1.4),
+                                  ),
+                                ),
+                              if (_asked.isEmpty || _asked == 'code669_fail')
+                                Secondary662(
+                                  key: const ValueKey<String>('code669_ask'),
+                                  label: 'code669_ask'.tr.nom667('{name}', _name),
+                                  icon: Icons.sms_rounded,
+                                  loading: _asking,
+                                  onTap: _asking || _sending ? null : _askCode669,
+                                ),
+                            ],
                             if ((_codeTrouble || _help) && rdvDialable661(widget.callPhone).isNotEmpty) ...<Widget>[
                               const SizedBox(height: 10),
                               Secondary662(
@@ -634,7 +677,11 @@ class _HandoverActionSheetState extends State<HandoverActionSheet> {
 
                             // ── La règle, la vraie : le début, ou le versement.
                             if (widget.isPickup)
-                              HandoverRule667(accent: accent, text: 'ho667_valid_start'.tr)
+                              HandoverRule667(
+                                accent: accent,
+                                title: 'ho667_valid_start'.tr,
+                                text: 'code669_without'.tr.nom667('{pet}', _pet),
+                              )
                             else
                               HandoverRule667(
                                 key: const ValueKey<String>('ho667_rule'),

@@ -298,6 +298,8 @@ class AppLog655 {
         _add(level, code, screen, err, stack, route, status, message, cause: cause657);
         return;
       }
+      // 669 — déconnecté (ou compte fermé) pendant un chargement : le refus du serveur est normal.
+      if (err is ApiException && (err.statusCode == null || err.statusCode == 401) && (SecureTokenStore.currentToken() ?? '').isEmpty) return;
       if (!_restored) _restore();
       final now = clock();
       final cause = _lastCause;

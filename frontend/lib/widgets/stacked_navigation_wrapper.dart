@@ -22,6 +22,7 @@ import 'package:hopetsit/controllers/chat_controller.dart';
 import 'package:hopetsit/controllers/notifications_controller.dart';
 import 'package:hopetsit/controllers/sitter_chat_controller.dart';
 import 'package:hopetsit/utils/map_ui_state.dart';
+import 'package:hopetsit/services/app_popup669.dart';
 import 'package:hopetsit/services/app_update_service.dart';
 import 'package:hopetsit/services/meta_events_service.dart';
 // v565 — pop-up promo discret (docs/v565_contracts.md §9), monté une fois ici.
@@ -286,7 +287,11 @@ class _StackedNavigationWrapperState extends State<StackedNavigationWrapper>
       _refreshNotificationBadge();
       // v561 — mise à jour de l'app (Play In-App Updates / feuille App Store),
       // vérifiée une fois par lancement, après que le menu est affiché.
-      Future.delayed(const Duration(seconds: 3), AppUpdateService.checkOnce);
+      // 669 — la mise à jour d'abord, puis les messages de l'admin (jamais deux fenêtres ensemble).
+      Future.delayed(const Duration(seconds: 3), () async {
+        await AppUpdateService.checkOnce();
+        AppPopup669.start();
+      });
       // v603 — Daniel (29/09, 602) : « toujours la mini attente de la
       // map ». Montée plus tôt (1,2 s au 597) pour que la vue Google ait
       // peint avant qu'on touche l'onglet ; le coût pour l'accueil a été

@@ -28,6 +28,7 @@ class PawAnnouncement {
     required this.body,
     required this.kind,
     required this.url,
+    this.scope = 'map',
   });
 
   final String id;
@@ -35,6 +36,9 @@ class PawAnnouncement {
   final String body;
   final String kind; // info | update | link
   final String url;
+
+  /// 669 — 'app' : message de toute l'app ; 'map' : annonce de la PawMap.
+  final String scope;
 
   static PawAnnouncement? fromJson(dynamic raw) {
     if (raw is! Map) return null;
@@ -49,6 +53,7 @@ class PawAnnouncement {
       body: body,
       kind: (m['kind'] ?? 'info').toString(),
       url: (m['url'] ?? '').toString(),
+      scope: (m['scope'] ?? 'map').toString(),
     );
   }
 }
@@ -65,37 +70,48 @@ PawAnnouncement? pickUnseenAnnouncement(
 
 bool _busy = false;
 
-/// Va chercher les annonces et montre la première pas encore vue.
+/// La première annonce pas encore vue, ou null. [scope] : 'app' = messages de toute l'app (669).
+Future<PawAnnouncement?> fetchUnseenAnnouncement669({String? scope}) async {
+  if (!Get.isRegistered<ApiClient>()) return null;
+  final Map<String, String> query = <String, String>{
+    'lang': (Get.locale?.languageCode ?? 'fr').toLowerCase(),
+    if (scope != null) 'scope': scope,
+  };
+  dynamic raw;
+  try {
+    raw = await Get.find<ApiClient>().get('/app-config/announcements', queryParameters: query, requiresAuth: true);
+  } catch (_) {
+    raw = await Get.find<ApiClient>().get('/app-config/announcements', queryParameters: query);
+  }
+  final list = <PawAnnouncement>[
+    if (raw is Map && raw['announcements'] is List)
+      for (final e in (raw['announcements'] as List))
+        // Sans [scope] : les annonces de la PawMap seulement ; celles de toute l'app passent par AppPopup669.
+        if (PawAnnouncement.fromJson(e) case final PawAnnouncement a when a.scope == (scope ?? 'map')) a,
+  ];
+  return pickUnseenAnnouncement(list, _seen());
+}
+
+List<String> _seen() => <String>[
+      for (final e in (GetStorage().read(kPawAnnounceSeenKey) as List? ?? const [])) e.toString(),
+    ];
+
+/// Va chercher les annonces et montre la première pas encore vue. [waitCalm] : attend que la personne soit au
+/// repos, seulement s'il y a quelque chose à montrer (669).
 Future<void> maybeShowPawMapAnnouncement(BuildContext context,
-    {bool Function()? canShow}) async {
+    {bool Function()? canShow, String? scope, Future<bool> Function()? waitCalm}) async {
   if (_busy) return;
   _busy = true;
   try {
-    if (!Get.isRegistered<ApiClient>()) return;
-    final lang = (Get.locale?.languageCode ?? 'fr').toLowerCase();
-    dynamic raw;
-    try {
-      raw = await Get.find<ApiClient>().get('/app-config/announcements',
-          queryParameters: {'lang': lang}, requiresAuth: true);
-    } catch (_) {
-      raw = await Get.find<ApiClient>().get('/app-config/announcements',
-          queryParameters: {'lang': lang});
-    }
-    final list = <PawAnnouncement>[
-      if (raw is Map && raw['announcements'] is List)
-        for (final e in (raw['announcements'] as List))
-          if (PawAnnouncement.fromJson(e) case final PawAnnouncement a) a,
-    ];
-    final box = GetStorage();
-    final seen = <String>[
-      for (final e in (box.read(kPawAnnounceSeenKey) as List? ?? const []))
-        e.toString(),
-    ];
-    final a = pickUnseenAnnouncement(list, seen);
+    final PawAnnouncement? a = await fetchUnseenAnnouncement669(scope: scope);
     if (a == null) return;
+    if (waitCalm != null && !await waitCalm()) return;
     if (!context.mounted || (canShow != null && !canShow())) return;
-    // Vue = vue : mémorisée dès l'affichage (une seule fois par appareil).
-    await box.write(kPawAnnounceSeenKey, [...seen, a.id].take(200).toList());
+    final List<String> seen = _seen();
+    if (seen.contains(a.id)) return;
+    // Vue = vue : mémorisée dès l'affichage (une seule fois par appareil). Les 200 PLUS RÉCENTES sont gardées.
+    final List<String> all = <String>[...seen, a.id];
+    await GetStorage().write(kPawAnnounceSeenKey, all.length > 200 ? all.sublist(all.length - 200) : all);
     if (!context.mounted) return;
     await showPawAnnouncement(context, a);
   } catch (e) {
@@ -192,7 +208,7 @@ Future<void> showPawAnnouncement(BuildContext context, PawAnnouncement a) {
                           SizedBox(width: 12.w),
                           Expanded(
                             child: Text(
-                              a.title.isNotEmpty ? a.title : 'PawMap',
+                              a.title.isNotEmpty ? a.title : (a.scope == 'app' ? 'HoPetSit' : 'PawMap'),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(

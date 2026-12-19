@@ -130,18 +130,33 @@ class _ChatRelation667State extends State<ChatRelation667> {
   }
 
   Widget _pill(BuildContext context, {required bool sent, required bool wide}) {
-    final Color fg = D667.onTint(context, AppColors.raspberry);
+    // 669 (Daniel : « le bouton rose plus joli ») — dégradé framboise et ombre douce tant qu'on peut l'ajouter ;
+    // demande envoyée : pastille pâle, calme, avec une coche.
+    final Color fg = sent ? D667.onTint(context, AppColors.raspberry) : Colors.white;
+    final BorderRadius round = BorderRadius.circular(22);
     final String label = (sent ? 'chat667_friend_sent' : 'chat667_friend_add').tr;
     return Semantics(
       button: !sent,
       label: label,
       excludeSemantics: true,
-      child: Material(
-        color: D667.tint(context, AppColors.raspberry),
-        borderRadius: BorderRadius.circular(22),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: round,
+          color: sent ? D667.tint(context, AppColors.raspberry) : null,
+          gradient: sent
+              ? null
+              : const LinearGradient(
+                  begin: Alignment.topLeft, end: Alignment.bottomRight, colors: <Color>[Color(0xFFDE2D67), Color(0xFFB8164C)]),
+          boxShadow: sent
+              ? null
+              : const <BoxShadow>[BoxShadow(color: Color(0x47DE2D67), blurRadius: 12, offset: Offset(0, 4))],
+        ),
+        child: Material(
+        type: MaterialType.transparency,
+        borderRadius: round,
         child: InkWell(
           key: const ValueKey<String>('chat667_add_friend'),
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: round,
           onTap: sent || _sending ? null : () => unawaited(_add()),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
@@ -154,7 +169,7 @@ class _ChatRelation667State extends State<ChatRelation667> {
                   if (_sending)
                     SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: fg))
                   else
-                    Icon(sent ? Icons.hourglass_top_rounded : Icons.person_add_alt_1_rounded, size: 20, color: fg),
+                    Icon(sent ? Icons.check_rounded : Icons.person_add_alt_1_rounded, size: sent ? 20 : 21, color: fg),
                   if (wide) ...<Widget>[
                     const SizedBox(width: 6),
                     Text(label, maxLines: 1, style: inter667(size: 13.5, weight: FontWeight.w700, color: fg, height: 1.2)),
@@ -163,6 +178,7 @@ class _ChatRelation667State extends State<ChatRelation667> {
               ),
             ),
           ),
+        ),
         ),
       ),
     );

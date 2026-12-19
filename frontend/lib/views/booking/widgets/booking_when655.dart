@@ -2,6 +2,7 @@
 // sur TOUTE la garde (« 25 → 28 déc. · 3 jours »), sans créneau horaire ; un
 // seul statut lisible (« À payer » pour le propriétaire, « Paiement attendu »
 // pour le gardien / promeneur) au lieu de « Acceptée ».
+import 'package:hopetsit/utils/service_day650.dart';
 import 'package:get/get.dart';
 
 import '../../../models/booking_model.dart';
@@ -39,6 +40,10 @@ int? bookingDays655(BookingModel b) {
 bool bookingMultiDay655(BookingModel b) {
   // 663 (G2) — une promenade 23 h → 0 h est UNE promenade d'un soir, pas une garde de deux jours.
   if (bookingIsTimedWalk663(b)) return false;
+  // 669 — les JOURS écrits par le serveur d'abord : `date` peut être minuit UTC, donc la veille à Dallas (un
+  // rendez-vous d'un jour devenait « deux jours » et perdait son heure).
+  final DateTime? d1 = ServiceDay650.parse(b.serviceDay), d2 = ServiceDay650.parse(b.endDay);
+  if (d1 != null && d2 != null) return d2.isAfter(d1);
   final s = _day655(b.date);
   final e = _day655(b.endDate);
   return s != null && e != null && e.isAfter(s);

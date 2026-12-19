@@ -92,7 +92,7 @@ Future<void> showHandoverCode667(
           style: inter667(size: 13.5, weight: FontWeight.w600, color: D667.soft(s)),
         ),
         const SizedBox(height: 18),
-        HandoverRule667(accent: accent, text: 'ho667_private'.tr),
+        HandoverRule667(accent: accent, text: f('ho667_private')),
         if (isReturn) ...<Widget>[
           const SizedBox(height: 10),
           HandoverRule667(accent: accent, title: 'ho667_rule_t'.tr, text: f('ho667_rule_o'), icon: Icons.account_balance_wallet_outlined),

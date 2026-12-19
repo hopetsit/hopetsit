@@ -99,7 +99,7 @@ class _TopSitterCardState extends State<TopSitterCard>
       final sitter = (r is Map && r['sitter'] is Map)
           ? Map<String, dynamic>.from(r['sitter'])
           : (r is Map ? Map<String, dynamic>.from(r) : null);
-      if (sitter != null) {
+      if (sitter != null && mounted) {
         setState(() {
           _isTop = sitter['isTopSitter'] == true;
           _completed = (sitter['completedServicesCount'] as num?)?.toInt() ?? 0;

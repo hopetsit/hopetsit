@@ -359,11 +359,15 @@ class ChatContextBar0812 extends StatefulWidget {
     this.onAnswerOffer,
     this.onApply667,
     this.onContext,
+    this.onSafeNotice,
     this.extraLine,
   });
 
   /// 667 — le contexte lu (barre d'actions de la conversation).
   final void Function(ChatContext0812? ctx)? onContext;
+
+  /// 669 — le serveur masque-t-il les coordonnées dans ce fil ?
+  final void Function(bool on)? onSafeNotice;
 
   /// 667 — ligne de plus sous le créneau (« Rencontre : demain à 18 h ») ;
   /// '' = rien. Lue à chaque construction.
@@ -433,6 +437,7 @@ class _ChatContextBar0812State extends State<ChatContextBar0812> {
       if (!mounted || seq != _seq) return;
       setState(() => _ctx = ChatContext0812.tryParse(res));
       widget.onContext?.call(_ctx);
+      widget.onSafeNotice?.call(res is Map && res['safeNotice669'] == true);
     } catch (_) {
       // Ancien serveur (404) ou réseau : pas de bandeau, la conversation reste.
     }

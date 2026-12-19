@@ -34,6 +34,7 @@ import 'package:hopetsit/views/chat_shared/chat_open0812.dart'; // 08/12 lot C
 import 'package:hopetsit/views/chat_shared/chat_conversation_body.dart';
 import 'package:hopetsit/views/chat_shared/chat_gates.dart';
 import 'package:hopetsit/views/chat_shared/chat_header.dart';
+import 'package:hopetsit/views/chat_shared/chat_help669.dart';
 import 'package:hopetsit/views/chat_shared/chat_peer_map605.dart';
 import 'package:hopetsit/views/chat_shared/chat_models.dart';
 import 'package:hopetsit/views/chat_shared/chat_theme.dart';
@@ -949,6 +950,7 @@ class _IndividualChatScreenState extends State<IndividualChatScreen> {
               accent: t.accent,
               watch: chatController.currentChatMessages,
               onContext: (c) => _thread667.ctx.value = c,
+              onSafeNotice: (on) => _thread667.safeNotice669.value = on,
               extraLine: () => line667,
             );
             }),
@@ -969,6 +971,7 @@ class _IndividualChatScreenState extends State<IndividualChatScreen> {
                 conversations: () => chatController.conversations,
               );
             }),
+            ChatHelpButton669(conversationId: widget.conversationId, theme: t),
             Expanded(
               child: ChatConversationBody(
                 session: chatController,
@@ -979,6 +982,7 @@ class _IndividualChatScreenState extends State<IndividualChatScreen> {
                 bottomBuilder: _bottom,
                 footerBuilder: _thread667.footer,
                 actionsBuilder: _thread667.actionBar,
+                safeNotice: () => _thread667.safeNotice669.value,
               ),
             ),
           ],

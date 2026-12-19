@@ -2,6 +2,7 @@ import 'package:hopetsit/utils/pay_state667.dart' show waitWhileBusy667; // doub
 import 'package:hopetsit/views/shared/my_price665.dart' show ApplyPrice665;
 import 'package:hopetsit/models/owner_active_request.dart';
 import 'dart:io';
+import 'package:hopetsit/utils/session_id667.dart' show sessionRole669;
 import 'package:hopetsit/data/network/api_client.dart';
 import 'package:hopetsit/data/network/api_endpoints.dart';
 import 'package:hopetsit/data/network/api_exception.dart';
@@ -1028,6 +1029,9 @@ class SitterRepository {
 
   /// Gets current sitter rates using GET /sitters/me/rates.
   Future<Map<String, dynamic>> getMyRates() async {
+    // 669 — profil changé pendant le chargement : ces tarifs sont ceux du gardien, le serveur répondrait 403.
+    final String? role = sessionRole669();
+    if (role != null && role != 'sitter') return <String, dynamic>{};
     final response = await _apiClient.get(
       '${ApiEndpoints.sitters}/me/rates',
       requiresAuth: true,

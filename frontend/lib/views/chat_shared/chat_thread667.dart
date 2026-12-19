@@ -203,6 +203,10 @@ class ChatThread667 {
   Timer? _debounce;
   String _lastSeen = '';
 
+  /// 669 (Daniel) — rappel « pas de coordonnées » en haut du fil. C'est le serveur qui le dit : vrai exactement
+  /// quand il masque les numéros (pas entre amis, pas après le paiement). Pas de réponse : rien.
+  final RxBool safeNotice669 = false.obs;
+
   bool get isOwner => theme.role == 'owner';
   Color get accent => theme.accent;
 

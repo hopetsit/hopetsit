@@ -140,6 +140,7 @@ import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/services/open_on_prefs_3110.dart' show OpenOnPrefs3110, QuickWalkSide3110; // 631
 import 'package:hopetsit/views/map/widgets/pawmap_signal.dart';
+import 'package:hopetsit/services/app_update_service.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_announcement.dart';
 import 'package:hopetsit/views/map/pawmap_camera605.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_live_sheet.dart';
@@ -3349,6 +3350,7 @@ class _PawMapScreenState extends State<PawMapScreen>
 
   @override
   void dispose() {
+    _announceWorker669?.dispose();
     if (PawCatchCelebration.freeZone614 == _catchFreeZone614) {
       PawCatchCelebration.freeZone614 = null;
     }
@@ -13613,14 +13615,27 @@ class _PawMapScreenState extends State<PawMapScreen>
 
   /// v589 — fenêtre d'annonce (admin), une fois par appareil, jamais par-
   /// dessus la découverte guidée : elle attend la fin des bulles.
+  /// 669 — la carte est montée d'avance, derrière l'accueil : on attend que
+  /// son onglet soit affiché, et rien ne s'ouvre par-dessus un chat.
   void _maybeAnnounce() {
     if (_coachStep >= 0) return;
+    if (_announced669) return;
+    _announceWorker669 ??= ever<int>(currentMainTab, (int i) {
+      if (i == kPawMapTabIndex && mounted) _maybeAnnounce();
+    });
+    if (currentMainTab.value != kPawMapTabIndex) return;
     Future<void>.delayed(const Duration(milliseconds: 900), () {
-      if (!mounted || _coachStep >= 0) return;
-      unawaited(maybeShowPawMapAnnouncement(context,
-          canShow: () => mounted && _coachStep < 0));
+      bool ok() =>
+          mounted && _coachStep < 0 && currentMainTab.value == kPawMapTabIndex && AppUpdateService.isCalm669();
+      // Pas le bon moment : nouvel essai à la prochaine ouverture de l'onglet.
+      if (_announced669 || !ok()) return;
+      _announced669 = true;
+      unawaited(maybeShowPawMapAnnouncement(context, canShow: ok));
     });
   }
+
+  Worker? _announceWorker669;
+  bool _announced669 = false;
   /// v552 — « Chat du cercle » : ouvre la messagerie du rôle courant.
   void _openCircleChat() {
     final role = (Get.isRegistered<AuthController>()

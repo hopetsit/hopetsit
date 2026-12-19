@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:get_storage/get_storage.dart';
+import 'package:hopetsit/data/network/secure_token_store.dart';
 import 'package:hopetsit/utils/storage_keys.dart';
 
 /// 667 (15/12/2026, cas réel : une personne gardienne ET promeneuse) — après un changement de
@@ -14,6 +15,18 @@ String? idFromJwt667(String? token) {
     final map = jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))));
     final id = map is Map ? (map['id'] ?? '').toString() : '';
     return RegExp(r'^[a-fA-F0-9]{24}$').hasMatch(id) ? id : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+/// 669 — rôle écrit dans le jeton (« owner », « sitter », « walker ») ; null = inconnu.
+String? sessionRole669() {
+  final String token = SecureTokenStore.currentToken() ?? '';
+  try {
+    final Object? m = jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(token.split('.')[1]))));
+    final String r = m is Map ? (m['role'] ?? '').toString() : '';
+    return const <String>{'owner', 'sitter', 'walker'}.contains(r) ? r : null;
   } catch (_) {
     return null;
   }

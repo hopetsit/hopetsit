@@ -13,6 +13,8 @@ import 'package:hopetsit/utils/time_phrase656.dart';
 import 'package:hopetsit/utils/unique_labels656.dart';
 import 'package:hopetsit/views/shared/pet_sheet655.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/views/booking/widgets/hub_labels664.dart' show hubWhenLines664;
+import 'package:hopetsit/utils/service_day650.dart';
 import 'package:hopetsit/utils/service_location587.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/widgets/cancel_72h_sheet.dart';
@@ -224,6 +226,13 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
   String _slot663(BookingModel b) {
     final raw = b.date.trim();
     final start = DateTime.tryParse(raw);
+    // 669 (ZOE) — réservation directe : `date` est le JOUR seul (minuit UTC) et l'heure est dans le créneau. « 1 h–2 h »
+    // s'affichait pour un rendez-vous à 10 h. Même calcul que la liste Réservations, à l'heure du lieu.
+    if (start != null && ServiceDay650.isMidnightUtc(start)) {
+      if (b.isDayOnly661 || BookingModel.slotTime0812(b.timeSlot) == null) return '';
+      final w = hubWhenLines664(b);
+      return <String>[w.day, w.time].where((String x) => x.isNotEmpty).join(' · ');
+    }
     final end = DateTime.tryParse((b.endDate ?? '').trim());
     if (!slotHasRealHour663(startDate: start, endDate: end, dayOnly: b.dayOnly, rawStart: raw)) return '';
     final walk = (b.duration != null && b.duration! > 0) ? b.duration : null;

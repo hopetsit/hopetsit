@@ -1481,7 +1481,7 @@ class DeepLinkService {
     // (/wallet = Portefeuille du prestataire, « Mes paiements » du
     // propriétaire), jamais la simple liste ni la PawMap.
     if (t == 'app_update_0912') return '/wallet';
-    if (t == 'app_update_664') return '/bookings'; // 664 — la page refaite en trois vues
+    if (t == 'app_update_664' || t == 'app_update_668') return '/bookings'; // 664, 668 — jamais une notification qui n'ouvre rien
     return '/notifications';
   }
 
