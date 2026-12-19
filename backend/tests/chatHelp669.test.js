@@ -88,3 +88,15 @@ test('traduction : 9 langues, une langue en panne signalée, jamais inventée', 
   expect(Object.keys(d.body).sort()).toEqual(['de', 'en', 'es', 'fr', 'it', 'ja', 'ko', 'pl', 'pt']);
   expect(d).toMatchObject({ missing: ['ja'], title: { fr: 'Salut', en: 'en:Salut', ja: '' }, body: { en: 'en:Un. Deux.' } });
 });
+
+test('message tout prêt « Nouvelle version » : traductions sûres, sans service automatique, et texte identique à celui de l\'admin', async () => {
+  const html = require('fs').readFileSync(require('path').join(__dirname, '../../admin_dashboard.html'), 'utf8');
+  const title = /pop669-title-fr'\)\.value = '([^']+)'/.exec(html)[1];
+  const body = /pop669-body-fr'\)\.value = '((?:[^'\\]|\\.)+)'/.exec(html)[1].replace(/\\'/g, "'");
+  const translate = jest.fn();
+  const d = await translateAll({ title, body, translate });
+  expect(translate).not.toHaveBeenCalled();
+  expect(d.missing).toEqual([]);
+  expect(d.title.de).toBe('Neue Version verfügbar');
+  expect(Object.values(d.body).every((x) => x.includes('HoPetSit'))).toBe(true);
+});
