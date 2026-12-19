@@ -42,7 +42,7 @@ test('promeneur prévenu dans son rôle, notification en panne sans effet sur le
   expect((await postAdminMessage({ conversationId: String(C.walk), text: 'ok', key: 'cle-67890' })).created).toBe(true);
   expect(mockNotif.mock.calls[1][0]).toMatchObject({ role: 'walker', userId: String(W) });
 });
-test('refus : vide, trop long, sans clé, inconnue, entre amis', async () => {
+test('refus : vide, trop long, sans clé, inconnue, conversation sans personne', async () => {
   const t = (x) => postAdminMessage({ conversationId: String(C.sit), text: 'a', key: 'cle-abcdef', ...x });
   await expect(t({ text: '  ' })).rejects.toMatchObject({ status: 400 });
   await expect(t({ text: 'a'.repeat(2001) })).rejects.toMatchObject({ status: 400 });

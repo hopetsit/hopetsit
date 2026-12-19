@@ -268,6 +268,9 @@ function blurParty655(party, keepExact) {
 const sanitizeBooking = (bookingDoc) => {
   if (!bookingDoc) return null;
   const booking = sanitizeDoc(bookingDoc);
+  // 669 — le code de remise ne sort JAMAIS par ici (réponses lues aussi par le prestataire) : seule la liste « Mes
+  // réservations » du propriétaire le remet (bookingController._formatBookingForUser).
+  delete booking.handoverCode;
   const paid655 = String((bookingDoc && bookingDoc.paymentStatus) || '').toLowerCase() === 'paid';
   // 30/11/2026 (build 650) — jour du calendrier toujours présent ('' / null = inconnu : document ancien, app ≤ 649).
   {

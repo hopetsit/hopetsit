@@ -116,7 +116,8 @@ const announce = require('../utils/mapAnnouncements589');
 
 router.get('/announcements', optionalAuth, async (req, res) => {
   try {
-    const list = await MapAnnouncement.find({ active: true })
+    // 669 — ?scope=app : les pop-up de toute l'app (menu principal). Sans paramètre : comme avant, la PawMap montre tout.
+    const list = await MapAnnouncement.find(req.query.scope === 'app' ? { active: true, scope: 'app' } : { active: true })
       .sort({ createdAt: -1 }).limit(20).lean();
     const ctx = {
       role: (req.user && req.user.role) || req.query.role || '',
@@ -128,7 +129,7 @@ router.get('/announcements', optionalAuth, async (req, res) => {
       try {
         const Model = require(`../models/${({ sitter: 'Sitter', walker: 'Walker' })[req.user.role] || 'Owner'}`);
         const doc = await Model.findById(req.user.id).select('email').lean();
-        ctx.email = (doc && doc.email) || '';
+        ctx.email = doc ? require('../utils/chatHelpText669').plain(doc.email) : '';
       } catch (_) {/* e-mail inconnu : les annonces réservées restent cachées */}
     }
     const lang = req.query.lang || (req.headers['accept-language'] || '').slice(0, 2);
@@ -148,6 +149,19 @@ router.get('/admin/announcements', requireAdmin, async (req, res) => {
     res.json({ announcements: list });
   } catch (e) {
     res.status(500).json({ error: e?.message || 'Erreur.' });
+  }
+});
+
+// 669 — brouillon de traduction dans les 9 langues ; l'admin relit et corrige avant d'envoyer.
+//   → { title: {...}, body: {...}, missing: ['ja', …] }
+router.post('/admin/announcements/translate', requireAdmin, async (req, res) => {
+  try {
+    const { title, body } = req.body || {};
+    if (!String(title || '').trim() && !String(body || '').trim()) return res.status(400).json({ error: 'Écris un titre ou un message.' });
+    return res.json(await require('../services/popupTranslate669').translateAll({ title, body }));
+  } catch (e) {
+    logger.error('[app-config] translate', e);
+    return res.status(500).json({ error: 'Traduction indisponible.' });
   }
 });
 

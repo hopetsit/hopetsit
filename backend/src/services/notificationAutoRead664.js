@@ -83,7 +83,7 @@ const BOOKING_DONE_AT = {
   booking_paid: STAGE.PICKED, booking_paid_owner: STAGE.PICKED, booking_paid_chat_unlocked: STAGE.PICKED,
   payment_success: STAGE.PICKED, chat_auto_welcome: STAGE.PICKED,
   service_start_t72h: STAGE.PICKED, service_start_due: STAGE.PICKED,
-  handover_pickup_soon: STAGE.PICKED, handover_pickup_overdue: STAGE.PICKED,
+  handover_code_669: STAGE.PICKED, handover_pickup_soon: STAGE.PICKED, handover_pickup_overdue: STAGE.PICKED,
   handover_picked_up: STAGE.RETURNED, // + remise confirmée, plus bas
   handover_pickup_confirmed: STAGE.RETURNED, handover_pickup_auto: STAGE.RETURNED,
   service_started: STAGE.RETURNED, walk_started: STAGE.RETURNED,

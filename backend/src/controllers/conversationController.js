@@ -1112,7 +1112,7 @@ const startConversation = async (req, res) => {
     // v18.9 — message optionnel : ouvrir un chat sans message pré-rempli.
     // Avant, l'app envoyait "Hello, I'm interested in your services!" en
     // anglais à chaque tap sur Discussion → spam dans le fil.
-    const trimmedMsgCheck = typeof message === 'string' ? message.trim() : '';
+    let trimmedMsgCheck = typeof message === 'string' ? message.trim() : '';
 
     if (!targetWalker) {
       // Path sitter (inchangé).
@@ -1248,6 +1248,8 @@ const startConversation = async (req, res) => {
     // being posted 3 times when the user navigated back to the post-payment
     // screen multiple times.
     let newMessage = null;
+    // 669 — premier message : mêmes règles que les autres (numéro, e-mail, compte en pause).
+    trimmedMsgCheck = await require('../services/conversationService').cleanFirstMessage669({ text: trimmedMsgCheck, senderRole: 'owner', senderId: ownerId, conversation });
     if (trimmedMsgCheck) {
       const sixtySecondsAgo = new Date(Date.now() - 60 * 1000);
       const recentDuplicate = await Message.findOne({
@@ -1301,6 +1303,7 @@ const startConversation = async (req, res) => {
       sentMessage: newMessage ? sanitizeMessage(newMessage) : null,
     });
   } catch (error) {
+    if (error instanceof HttpError) return res.status(error.status).json({ error: error.message, ...(error.code ? { code: error.code } : {}) }); // 669 — compte en pause
     logger.error('Start conversation error', error);
     if (error.name === 'CastError') {
       return res.status(400).json({ error: 'Invalid ID format.' });
@@ -1336,7 +1339,7 @@ const startConversationBySitter = async (req, res) => {
     }
 
     // v18.9 — message optionnel.
-    const trimmedMsgCheckS = typeof message === 'string' ? message.trim() : '';
+    let trimmedMsgCheckS = typeof message === 'string' ? message.trim() : '';
 
     // Validate ownerId format
     if (!mongoose.Types.ObjectId.isValid(ownerId)) {
@@ -1437,6 +1440,8 @@ const startConversationBySitter = async (req, res) => {
 
     // v18.9 — Message créé UNIQUEMENT si le body est non-vide.
     let newMessage = null;
+    // 669 — premier message : mêmes règles que les autres (numéro, e-mail, compte en pause).
+    trimmedMsgCheckS = await require('../services/conversationService').cleanFirstMessage669({ text: trimmedMsgCheckS, senderRole: 'sitter', senderId: sitterId, conversation });
     if (trimmedMsgCheckS) {
       newMessage = await Message.create({
         conversationId: conversation._id,
@@ -1469,6 +1474,7 @@ const startConversationBySitter = async (req, res) => {
       sentMessage: newMessage ? sanitizeMessage(newMessage) : null,
     });
   } catch (error) {
+    if (error instanceof HttpError) return res.status(error.status).json({ error: error.message, ...(error.code ? { code: error.code } : {}) }); // 669 — compte en pause
     logger.error('Start conversation by sitter error', error);
     if (error.name === 'CastError') {
       return res.status(400).json({ error: 'Invalid ID format.' });
@@ -1502,7 +1508,7 @@ const startConversationByWalker = async (req, res) => {
       return res.status(400).json({ error: 'Owner ID is required in query parameters.' });
     }
     // v18.9 — message optionnel.
-    const trimmedMsgCheckW = typeof message === 'string' ? message.trim() : '';
+    let trimmedMsgCheckW = typeof message === 'string' ? message.trim() : '';
     if (!mongoose.Types.ObjectId.isValid(ownerId)) {
       return res.status(400).json({ error: 'Invalid owner ID format.' });
     }
@@ -1585,6 +1591,8 @@ const startConversationByWalker = async (req, res) => {
     }
 
     let newMessage = null;
+    // 669 — premier message : mêmes règles que les autres (numéro, e-mail, compte en pause).
+    trimmedMsgCheckW = await require('../services/conversationService').cleanFirstMessage669({ text: trimmedMsgCheckW, senderRole: 'walker', senderId: walkerId, conversation });
     if (trimmedMsgCheckW) {
       newMessage = await Message.create({
         conversationId: conversation._id,
@@ -1617,6 +1625,7 @@ const startConversationByWalker = async (req, res) => {
       sentMessage: newMessage ? sanitizeMessage(newMessage) : null,
     });
   } catch (error) {
+    if (error instanceof HttpError) return res.status(error.status).json({ error: error.message, ...(error.code ? { code: error.code } : {}) }); // 669 — compte en pause
     logger.error('Start conversation by walker error', error);
     if (error.name === 'CastError') {
       return res.status(400).json({ error: 'Invalid ID format.' });
@@ -1757,7 +1766,11 @@ const getConversationContext0812 = async (req, res) => {
     if (!conversation) return res.status(404).json({ error: 'Conversation not found.' });
     const out = await require('../services/chatContext0812').contextFor({ conversation, viewerId: String(req.user?.id || ''), viewerRole: String(req.user?.role || '') });
     if (out.forbidden) return res.status(403).json({ error: 'You are not part of this conversation.' });
-    return res.json({ conversationId: String(conversation._id), context: out.context || null });
+    // 669 (Daniel) — rappel « pas de numéro » : vrai exactement quand les numéros sont masqués (pas entre amis, pas payé).
+    const idOf669 = (v) => (v ? String(v._id || v) : null);
+    const safeNotice669 = conversation.friendChat !== true && !(await require('../services/conversationService')
+      .hasValidPaidBooking(idOf669(conversation.ownerId), idOf669(conversation.sitterId), idOf669(conversation.walkerId)));
+    return res.json({ conversationId: String(conversation._id), context: out.context || null, safeNotice669 });
   } catch (error) {
     if (error && error.name === 'CastError') return res.status(400).json({ error: 'Invalid ID format.' });
     logger.error('Conversation context error', error);

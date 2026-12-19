@@ -494,7 +494,20 @@ const assertAccessAndFetch = async ({ conversationId, role, userId }) => {
   return sanitizeConversation(conversation);
 };
 
+/** 669 — texte envoyé en OUVRANT une conversation : mêmes protections que sendMessage. '' si vide. */
+const cleanFirstMessage669 = async ({ text, senderRole, senderId, conversation }) => {
+  const raw = typeof text === 'string' ? text.trim() : '';
+  if (!raw) return '';
+  const paid = await hasValidPaidBooking(normalizeId(conversation.ownerId), normalizeId(conversation.sitterId), normalizeId(conversation.walkerId));
+  const clean = require('./textModerationService').moderateText(maskEmailsInText(paid ? raw : maskPhonesInText(raw))).clean;
+  const risk = { senderRole, senderId, conversationId: conversation._id, body: raw, paid };
+  await require('./chatPause1912').guardBefore(risk);
+  require('./chatPause1912').lookAfter(risk);
+  return clean;
+};
+
 module.exports = {
+  cleanFirstMessage669,
   sendMessage,
   markConversationRead,
   assertAccessAndFetch,

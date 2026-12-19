@@ -94,7 +94,8 @@ const handlePresenceConnect = async (socket) => {
 const handlePresenceDisconnect = async (socket) => {
   const me = socket.data?.user;
   if (!me?.id) return;
-  const ids = socket.data?.presenceIds || (await identityIdsOf(me.id));
+  // 669 — relu : un profil créé pendant la session compte aussi (sinon la personne repassait « Vu à l'instant »).
+  const ids = [...new Set([...(socket.data?.presenceIds || []), ...(await identityIdsOf(me.id))].map(String))];
   setTimeout(async () => {
     try {
       invalidatePresenceIndex();

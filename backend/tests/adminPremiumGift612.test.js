@@ -225,3 +225,24 @@ describe('POST /admin/users/:role/:id/premium-gift — 👑 Offrir Premium', () 
     expect(sub.status).toBe('expired');
   });
 });
+
+test('669 — la personne est prévenue une seule fois, avec la bonne durée ; un envoi raté n\'annule pas le cadeau', async () => {
+  const { sendNotification } = require('../src/services/notificationSender');
+  const { o, s } = await person();
+  sendNotification.mockClear();
+  sendNotification.mockResolvedValueOnce({ push: 'sent', email: 'sent' });
+  const r = await gift('sitter', s._id);
+  expect(r.body.message).toEqual({ push: 'sent', email: 'sent' });
+  expect(sendNotification).toHaveBeenCalledTimes(1);
+  expect(sendNotification.mock.calls[0][0]).toMatchObject({ userId: String(s._id), role: 'sitter', type: 'subscription_gift_669', templateType: 'subscription_gift_669', data: { plan: 'premium' } });
+  await gift('owner', o._id, 12);
+  expect(sendNotification.mock.calls[1][0].templateType).toBe('subscription_gift_669_12');
+  sendNotification.mockRejectedValueOnce(new Error('x'));
+  const k = await gift('owner', o._id, 1);
+  expect([k.status, k.body.message.push]).toEqual([200, 'failed']);
+  sendNotification.mockClear();
+  const e = await request(app).post('/admin/pawpremium/grant').set(ADMIN).send({ email: o.email, days: 45 });
+  expect(e.status).toBe(200);
+  expect(sendNotification).toHaveBeenCalledTimes(1); // trois profils, un seul message
+  expect(sendNotification.mock.calls[0][0]).toMatchObject({ templateType: 'subscription_gift_669_days', data: { days: '45' } });
+});

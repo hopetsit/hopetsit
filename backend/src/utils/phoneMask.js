@@ -33,7 +33,12 @@ const WORD_RUN = new RegExp(`(?<![\\p{L}\\d])(?:(?:${NUMBER_WORDS}|\\d)[\\s.,·_
 const ONE_WORD = new RegExp(`(?:${NUMBER_WORDS})`, 'giu');
 
 const maskSpelledPhones = (input) => input.replace(WORD_RUN, (match) => {
-  if ((match.match(ONE_WORD) || []).length < 2) return match;
+  // 669 — « les 21 et 22 et 23 décembre », « um 18.30, um 19.30 » : « et » / « um » relient des dates, ce ne sont pas des nombres.
+  const words = (match.match(ONE_WORD) || []).filter((w) => !/^(?:et|um)$/i.test(w)).length;
+  const singles = (match.match(/(?<!\d)\d(?!\d)/g) || []).length;
+  // « 06 et 12 et 34 et 56 et 78 » : cinq paires dont la première commence par 0, c'est un numéro, pas des dates.
+  const pairs = /^\D*0\d(?!\d)/.test(match) && (match.match(/(?<!\d)\d{2}(?!\d)/g) || []).length >= 5;
+  if (words < 2 && !(words + singles >= 7) && !pairs) return match;
   const tail = match.match(/[\s.,·_/()*-]*$/)[0];
   return MASK + tail;
 });

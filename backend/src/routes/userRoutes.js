@@ -999,7 +999,8 @@ router.get(
         rgpdNotice: 'Cet export contient toutes vos données personnelles stockées par HoPetSit (CARDELLI HERMANOS LIMITED). Article 15 + 20 RGPD.',
         profile: user,
         pets,
-        bookings,
+        // 669 — le code de remise appartient au propriétaire.
+        bookings: role === 'owner' ? bookings : bookings.map(({ handoverCode, ...b }) => b),
         applications,
         reviewsByMe,
         reviewsAboutMe,

@@ -275,3 +275,15 @@ describe('4. Contact refusé : l’étape qui manque est donnée', () => {
     }
   });
 });
+
+// 669 (Daniel) — rappel « pas de numéro » : vrai exactement quand les numéros sont masqués.
+test('669 — rappel : sans demande oui, réservation payée non, entre amis non', async () => {
+  const alone = await Conversation.create({ ownerId: S.owner._id, sitterId: S.sitterAlone._id });
+  const a = await ctx(String(alone._id), S.owner, 'owner');
+  expect([a.status, a.body.context, a.body.safeNotice669]).toEqual([200, null, true]);
+  const b = await Booking.collection.insertOne({ ownerId: S.owner._id, sitterId: S.sitterAlone._id, status: 'paid', paymentStatus: 'paid' });
+  expect((await ctx(String(alone._id), S.owner, 'owner')).body.safeNotice669).toBe(false);
+  await Booking.collection.deleteOne({ _id: b.insertedId });
+  const f = await Conversation.create({ friendChat: true, participants: [{ userId: S.owner._id, userModel: 'Owner' }, { userId: S.stranger._id, userModel: 'Owner' }] });
+  expect((await ctx(String(f._id), S.owner, 'owner')).body.safeNotice669).toBe(false);
+});

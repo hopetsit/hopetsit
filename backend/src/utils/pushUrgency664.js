@@ -19,7 +19,7 @@ const URGENT_TYPES_664 = new Set([
   // l'argent du dossier
   'booking_paid', 'booking_paid_owner', 'payment_failed',
   // le jour J
-  'service_start_due', 'service_start_due_day661', 'handover_pickup_soon', 'handover_pickup_overdue',
+  'service_start_due', 'service_start_due_day661', 'handover_pickup_soon', 'handover_pickup_overdue', 'handover_code_669',
   'handover_pickup_overdue_day661', 'handover_picked_up', 'handover_return_soon', 'handover_returned',
 ]);
 

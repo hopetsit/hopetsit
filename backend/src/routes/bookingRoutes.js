@@ -1043,6 +1043,15 @@ router.post(
   handoverUpload.single('photo'),
   require('../controllers/bookingController').startService,
 );
+// 669 — « Demander le code » : le propriétaire reçoit son code (notification + e-mail), une fois toutes les 10 min.
+router.post('/:id/ask-code669', requireAuth, requireRole('sitter', 'walker'), async (req, res) => {
+  try {
+    res.json(await require('../services/handoverAsk669').askCode({ bookingId: req.params.id, userId: req.user.id, userRole: req.user.role }));
+  } catch (e) {
+    if (!e.status) require('../utils/logger').error('[handoverAsk669]', e);
+    res.status(e.status || 500).json({ error: e.status ? e.message : 'Unable to ask for the code.', code: e.code });
+  }
+});
 router.post(
   '/:id/service/complete',
   requireAuth,

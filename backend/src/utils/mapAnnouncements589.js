@@ -45,6 +45,7 @@ function toPublic(a, lang) {
     title: pickLang(a.title, lang),
     body: pickLang(a.body, lang),
     kind: a.kind || 'info',
+    scope: a.scope || 'map',
     url: a.url || '',
     updatedAt: a.updatedAt ? new Date(a.updatedAt).toISOString() : null,
   };
@@ -77,6 +78,10 @@ function validate(body, { partial = false } = {}) {
     if (!KINDS.includes(b.kind)) return { error: `kind ∈ ${KINDS.join(', ')}` };
     v.kind = b.kind;
   }
+  if ('scope' in b) {
+    if (!['map', 'app'].includes(b.scope)) return { error: 'scope ∈ map, app' };
+    v.scope = b.scope;
+  }
   if ('url' in b) {
     const url = String(b.url || '').trim();
     if (url && !/^https:\/\//i.test(url)) return { error: 'Le lien doit commencer par https://' };
@@ -88,6 +93,8 @@ function validate(body, { partial = false } = {}) {
   if ('onlyEmails' in b) {
     const list = Array.isArray(b.onlyEmails) ? b.onlyEmails : String(b.onlyEmails || '').split(/[\s,;]+/);
     v.onlyEmails = list.map((e) => String(e).toLowerCase().trim()).filter((e) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)).slice(0, 20);
+    // 669 — une adresse mal tapée ne doit jamais transformer un essai en envoi à tout le monde.
+    if (!v.onlyEmails.length && list.some((e) => String(e).trim())) return { error: 'Adresse e-mail d\'essai invalide.' };
   }
   if ('platforms' in b) v.platforms = (Array.isArray(b.platforms) ? b.platforms : []).map(String).filter((p) => PLATFORMS.includes(p));
   if ('maxBuild' in b) {

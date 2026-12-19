@@ -140,7 +140,7 @@ test('jour sans heure : rien la veille, rien la nuit, 8 h et 21 h à l\'heure du
     const w = await world(place, { day: '2026-12-22', dayOnly: true, service: 'pet_sitting' }); // eslint-disable-line no-await-in-loop
     const midnight = wall('2026-12-22', '00:00', w.tz);
     await play(+midnight - 6 * HOUR, +midnight + 24 * HOUR, 15 * MIN); // eslint-disable-line no-await-in-loop
-    expect(log(w)).toEqual(['22 08:00 service_start_due G', '22 21:00 handover_pickup_overdue G', '22 21:00 handover_pickup_overdue P']);
+    expect(log(w)).toEqual(['22 08:00 handover_code_669 P', '22 08:00 service_start_due G', '22 21:00 handover_pickup_overdue G', '22 21:00 handover_pickup_overdue P']);
   }
 });
 

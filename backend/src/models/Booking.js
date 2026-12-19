@@ -261,6 +261,9 @@ const bookingSchema = new mongoose.Schema(
       returnLat: { type: Number, default: null },
       returnLng: { type: Number, default: null },
       stillActiveNoticeAt: { type: Date, default: null },
+      adminReleasedAt669: { type: Date, default: null },    // 669 — versement autorisé à la main par l'admin
+      codeAskedAt669: { type: Date, default: null },        // 669 — « Demander le code » (une fois toutes les 10 min)
+      adminAlertAt669: { type: Date, default: null },       // 669 — garde payée pas démarrée : Daniel prévenu une fois
     },
     // Arbitrage d'un litige par l'administrateur (cf. resolveDispute).
     disputeResolvedAt: { type: Date, default: null },

@@ -201,6 +201,7 @@ async function processHandoverMilestones() {
         { 'handover.pickupReminderAt': { $exists: false } },
         { 'handover.pickupOverdueAt': null },
         { 'handover.pickupOverdueAt': { $exists: false } },
+        { 'handover.adminAlertAt669': null },
       ],
     }).limit(BATCH_LIMIT);
     for (const b of candidates) {
@@ -232,6 +233,11 @@ async function processHandoverMilestones() {
               counts.pickupOverdue += 1;
             }
           }
+        }
+        // 669 — toujours rien 3 h après : Daniel est prévenu, une seule fois.
+        const ask669 = require('./handoverAsk669');
+        if (!h.adminAlertAt669 && ask669.alertDue(w661 ? overdueAt - ask669.ALERT_AFTER_MS : s, t)) {
+          if (await claim(Booking, b._id, 'adminAlertAt669')) await ask669.alertAdmin(b);
         }
       } catch (e) {
         logger.warn(`[handover] pickup milestones failed booking=${b._id}: ${e?.message || e}`);

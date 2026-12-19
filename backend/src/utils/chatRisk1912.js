@@ -32,7 +32,7 @@ const DODGE = [
   new RegExp(`\\b(?:space|spaces|dots|dashes) between (?:the |each )?(?:numbers?|digits)\\b`),
 ];
 const ASKS_NUMBER = [
-  /\bwhat'?s (?:your|ur) (?:(?:phone|cell|mobile) )?(?:number|#)/,
+  /\bwhat(?:'?s| is) (?:your|ur) (?:(?:phone|cell|mobile) )?(?:number|#)/,
   /\bhave (?:a|an|your|any) (?:(?:phone|cell|mobile|whatsapp) )?(?:number|#)/,
   /\b(?:send|give|share|drop|get|text|need|have)\b.{0,15}\b(?:your|ur) (?:your )?(?:(?:phone|cell|mobile|contact) )?(?:number|#|digits|contact\b)(?! of)/,
   /(?:number|#) (?:we|i|you) can (?:talk|text|call|reach|contact)/,

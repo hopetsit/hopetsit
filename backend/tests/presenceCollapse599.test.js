@@ -161,3 +161,16 @@ describe('notificationSender — une notification par conversation (v599)', () =
     }
   });
 });
+
+// 669 (Daniel : « vérifie que le point passe au vert ») — l'app compare `userId` au profil qu'elle connaît.
+test('présence : un envoi par profil de la personne, jamais à elle-même', () => {
+  const emitter = jest.requireActual('../src/sockets/emitter');
+  const sent = [];
+  emitter.setSocketServer({ to: (room) => ({ emit: (ev, p) => sent.push([String(room), p.userId, p.online]) }) });
+  const n = emitter.emitPresenceUpdate({ userId: 'own1', userIds: ['own1', 'sit1'], online: true, recipients: ['x1', 'sit1', 'x1'] });
+  emitter.setSocketServer(null);
+  expect(n).toBe(1);
+  const x = sent.filter(([room]) => /owner/.test(room));
+  expect(x.map((y) => y[1]).sort()).toEqual(['own1', 'sit1']);
+  expect(sent.every(([room]) => room.includes('x1'))).toBe(true);
+});

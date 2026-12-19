@@ -1911,6 +1911,15 @@ export async function startService(bookingId: string, code?: string): Promise<Se
   });
 }
 
+/** 669 — « Demander le code » : le propriétaire reçoit son code tout de suite (notification + e-mail). */
+export async function askCode669(bookingId: string): Promise<{ ok: boolean; already: boolean }> {
+  return request(`/bookings/${bookingId}/ask-code669`, { method: "POST", body: JSON.stringify({}) });
+}
+/** 669 — « Aide » dans un chat : l'équipe HoPetSit répond dans la conversation. */
+export async function askHelp669(conversationId: string, note: string): Promise<{ ok: boolean; already: boolean }> {
+  return request(`/conversations/${conversationId}/help669`, { method: "POST", body: JSON.stringify({ note }) });
+}
+
 /** 13/12 (664) — propriétaire : « oui, mon animal a bien été récupéré » (même route que l'app). */
 export async function confirmPickup664(bookingId: string): Promise<ServiceActionResult> {
   return request<ServiceActionResult>(`/bookings/${bookingId}/handover/confirm-pickup`, { method: "POST", body: JSON.stringify({}) });

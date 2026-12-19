@@ -6980,6 +6980,10 @@ const processServiceStartReminders = async () => {
           },
           actor: { role: 'owner', id: booking.ownerId ? String(booking.ownerId) : null },
         });
+        // 669 — jour sans heure : pas de rappel « dans 30 min », donc le propriétaire reçoit son code maintenant.
+        if (rdvDay661.isDayOnly(booking)) {
+          await require('../services/handoverAsk669').sendCode(booking, [provider.role, provider.id]);
+        }
         sent += 1;
       } catch (e) {
         logger.warn(
@@ -7380,6 +7384,47 @@ const disputeService = async (req, res) => {
  *   action='release' → on donne raison au prestataire : paiement libéré.
  *   action='refund'  → on donne raison au propriétaire : remboursement carte.
  */
+/**
+ * 669 (Daniel, 19/12 : « que je puisse autoriser le paiement à la main, au cas où il y a un bug de code ») — l'admin débloque le
+ * versement d'UNE réservation payée. Même chemin et même verrou que la confirmation du propriétaire : jamais deux versements.
+ * Refusé avant le début de la garde, en litige (arbitrage), annulée ou déjà versée.
+ */
+const adminReleasePayout669 = async (req, res) => {
+  try {
+    if (!/^[a-f0-9]{24}$/i.test(String(req.params.id))) return res.status(400).json({ error: 'Réservation invalide.' });
+    const no = (error, code) => res.status(409).json({ error, code });
+    const b = await Booking.findById(req.params.id);
+    if (!b) return res.status(404).json({ error: 'Réservation introuvable.' });
+    if (b.status !== 'paid' || b.paymentStatus !== 'paid') return no('Cette réservation n\'est pas payée, ou elle est annulée.', 'NOT_PAID');
+    if (b.payoutStatus === 'completed') return no('Le versement est déjà fait.', 'ALREADY_PAID');
+    if (b.payoutStatus === 'processing') return no('Le versement est déjà en cours.', 'IN_PROGRESS');
+    if (b.confirmationStatus === 'disputed') return no('Un problème est signalé : passe par la page Litiges.', 'DISPUTED');
+    if (!b.serviceStartedAt) {
+      await rdvDay661.ensureTimeZone(b);
+      const start = serviceStartAt661(b);
+      if (!start || Date.now() < new Date(start).getTime()) return no('La garde n\'a pas encore commencé : le versement est bloqué jusque-là.', 'NOT_STARTED');
+    }
+    const now = new Date();
+    const set = { confirmationStatus: 'confirmed', scheduledPayoutAt: now, 'handover.adminReleasedAt669': now, 'handover.returnAutoConfirmedAt': now };
+    if (!['pending_manual_transfer'].includes(b.payoutStatus)) set.payoutStatus = 'scheduled';
+    const booking = await Booking.findOneAndUpdate(
+      { _id: b._id, status: 'paid', paymentStatus: 'paid', confirmationStatus: { $ne: 'disputed' }, payoutStatus: { $nin: ['completed', 'processing'] } },
+      { $set: set }, { new: true },
+    );
+    if (!booking) return no('La réservation vient de changer : actualise la page.', 'CHANGED');
+    logger.info(`[adminRelease669] booking ${booking._id} autorisée par ${req.user?.id}`);
+    await processProviderPayoutForBooking(booking);
+    if (b.confirmationStatus !== 'confirmed') {
+      try { await onBookingCompleted(booking); } catch (e) { logger.warn('[adminRelease669] fidélité', e?.message || e); }
+    }
+    const fresh = await Booking.findById(booking._id).select('payoutStatus payoutError').lean();
+    return res.json({ ok: fresh.payoutStatus === 'completed', payoutStatus: fresh.payoutStatus, payoutError: fresh.payoutError || null });
+  } catch (e) {
+    logger.error('[adminRelease669]', e);
+    return res.status(500).json({ error: 'Versement non confirmé : actualise la page avant de recommencer.' });
+  }
+};
+
 const resolveDispute = async (req, res) => {
   try {
     const action = String(req.body?.action || '').trim().toLowerCase();
@@ -7474,6 +7519,7 @@ module.exports = {
   releaseUnpaidBooking, // 2211 — annulation d'une réservation non payée (cancelBooking + payLater2211)
   contactsAllowedForBooking,
   resolveDispute,
+  adminReleasePayout669,
   createBooking: createBookingOnce667,
   listBookings,
   getMyBookings,

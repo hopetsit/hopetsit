@@ -170,3 +170,4 @@ router.post('/', requireAuth, async (req, res) => {
 });
 
 module.exports = router;
+module.exports.translateFrom = _myMemoryTrySingle; // 669 — (texte, source, cible) → { translation } | null

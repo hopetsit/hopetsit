@@ -6,6 +6,7 @@
 //   · aperçus de la liste (« Sent a photo », « 🎤 Message vocal »…) : même traitement, par `lastMessageKind` ou par le texte ;
 //   · un type inconnu (nouveau serveur) reste lisible : on montre le texte du serveur.
 // Pur, testé par scripts/test-chat667.mjs.
+import { help669 } from "./i18n/help669";
 import { u667 } from "./i18n/us667";
 import { clockText663 } from "./clock663";
 import { day667, date667 } from "./fmt667";
@@ -69,7 +70,9 @@ export function systemKind667(m: Msg): SysKind667 | "" {
 /** Texte à afficher : le type dans la langue du lecteur, sinon le texte reçu. */
 export function messageText667(m: Msg, lang: string): string {
   const k = systemKind667(m);
-  return k ? u667(lang, KEY[k]) : String(m.body || "");
+  if (k) return u667(lang, KEY[k]);
+  if (m.metadata?.kind === "help_asked_669") return help669(lang, "help669_asked", String(m.metadata.name || ""));
+  return String(m.body || "");
 }
 
 /** Réservation liée au message (24 caractères hexadécimaux), '' sinon. */

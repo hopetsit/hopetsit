@@ -13,6 +13,12 @@ const logger = require('../utils/logger');
 const MAX = 2000;
 const fail = (status, error) => Object.assign(new Error(error), { status });
 
+/** Les personnes de la conversation : [rôle, identifiant]. */
+function peopleOf(conv) {
+  if (conv.friendChat) return (conv.participants || []).filter((p) => p.userId).map((p) => [String(p.userModel || 'Owner').toLowerCase(), p.userId]);
+  return [['owner', conv.ownerId], [conv.walkerId ? 'walker' : 'sitter', conv.walkerId || conv.sitterId]].filter((x) => x[1]);
+}
+
 async function postAdminMessage({ conversationId, text, key, adminId }) {
   const Conversation = require('../models/Conversation');
   const Message = require('../models/Message');
@@ -23,8 +29,8 @@ async function postAdminMessage({ conversationId, text, key, adminId }) {
   if (!/^[\w-]{8,80}$/.test(String(key || ''))) throw fail(400, 'Clé d\'envoi manquante.');
   const conv = await Conversation.findById(conversationId);
   if (!conv) throw fail(404, 'Conversation introuvable.');
-  const providerId = conv.walkerId || conv.sitterId;
-  if (conv.friendChat || !conv.ownerId || !providerId) throw fail(409, 'Seulement entre un propriétaire et un gardien ou promeneur.');
+  const people = peopleOf(conv);
+  if (people.length < 2) throw fail(409, 'Conversation incomplète : il manque une personne.');
 
   const body = `HoPetSit : ${clean}`;
   const _id = new mongoose.Types.ObjectId(crypto.createHash('sha1').update(`admin1912:${conversationId}:${key}`).digest('hex').slice(0, 24));
@@ -43,17 +49,20 @@ async function postAdminMessage({ conversationId, text, key, adminId }) {
     if (e && e.code === 11000) return { created: false, id: String(_id) };
     throw e;
   }
-  // sitterUnreadCount = compteur du prestataire, gardien comme promeneur.
   await Conversation.updateOne({ _id: conv._id }, {
-    $set: { lastMessage: body, lastMessageAt: message.createdAt },
-    $inc: { ownerUnreadCount: 1, sitterUnreadCount: 1 },
+    // clearedFor vide : la conversation réapparaît chez qui l'avait effacée ; lastMessageKind vide : l'aperçu est ce texte.
+    $set: { lastMessage: body, lastMessageAt: message.createdAt, lastMessageKind: '', clearedFor: [] },
+    // sitterUnreadCount = compteur du prestataire, gardien comme promeneur ; entre amis, un compteur par personne.
+    $inc: conv.friendChat ? { 'participants.$[].unreadCount': 1 } : { ownerUnreadCount: 1, sitterUnreadCount: 1 },
   });
   try {
     require('../sockets/emitter').emitChatMessage(conv, 'message:new', { conversationId: String(conv._id), message: message.toObject() });
   } catch (e) { logger.warn(`[adminChat1912] temps réel : ${e.message}`); }
 
+  // 669 — répondre ferme la demande d'aide de cette conversation.
+  await require('./chatHelp669').close(conv._id, 'reply').catch((e) => logger.warn(`[adminChat1912] aide : ${e.message}`));
+
   const { sendNotification } = require('./notificationSender');
-  const people = [['owner', conv.ownerId], [conv.walkerId ? 'walker' : 'sitter', providerId]];
   const done = await Promise.allSettled(people.map(([role, userId]) => sendNotification({
     userId: String(userId),
     role,
@@ -65,4 +74,4 @@ async function postAdminMessage({ conversationId, text, key, adminId }) {
   return { created: true, id: String(_id) };
 }
 
-module.exports = { postAdminMessage, MAX };
+module.exports = { postAdminMessage, peopleOf, MAX };

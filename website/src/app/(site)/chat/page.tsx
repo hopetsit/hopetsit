@@ -49,6 +49,8 @@ import { usePresence } from "@/lib/usePresence";
 import { c2610 } from "@/lib/i18n/cand2610";
 import { g1011 } from "@/lib/i18n/langues1011";
 // 667 — messages automatiques dans la langue de celui qui lit, heures et montants de sa langue.
+import ChatHelp669 from "@/components/ChatHelp669";
+import { help669 } from "@/lib/i18n/help669";
 import { isSystem667, messageText667, previewText667, systemBooking667, systemSlot667 } from "@/lib/chatSystem667";
 import { clockOf663 } from "@/lib/clock663";
 import { errText667 } from "@/lib/err667";
@@ -893,6 +895,7 @@ export default function ChatPage() {
                       <AppIcon name="pin" size={18} color="currentColor" />
                       <span className="hidden max-w-[150px] truncate lg:inline">{t("chat_request_follow")}</span>
                     </button>
+                    {activeId && <ChatHelp669 conversationId={activeId} lang={lang} />}
                     {c && (
                       <button type="button" onClick={() => setDeleteTarget(c)} aria-label={t("chat_delete_btn")} title={t("chat_delete_btn")} className="grid h-11 w-10 shrink-0 place-items-center rounded-full text-ink-muted hover:text-red-700">
                         <TrashIcon />
@@ -941,6 +944,10 @@ export default function ChatPage() {
                   onDraft={(x) => setDraft(x)} openAfter={openAfter667} />
               )}
               <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto bg-tint-soft p-3 md:p-5" data-chat-fil-667="">
+                {/* 669 (Daniel) — pas de coordonnées avant la réservation payée ; disparaît une fois le paiement confirmé dans le fil. */}
+                {!loadingMessages && !messages.some((m) => m.metadata?.kind === "payment_confirmed") && (
+                  <p className="mx-auto max-w-[560px] rounded-[18px] px-4 py-3 text-center text-[13.5px] font-semibold leading-snug" style={{ background: "var(--k-tint)", color: "var(--k-deep)" }} data-safe-669="">{help669(lang, "safe669")}</p>
+                )}
                 {loadingMessages ? (
                   <div className="text-center text-sm text-ink-muted">{t("common_loading")}</div>
                 ) : messages.length === 0 ? (
@@ -983,7 +990,7 @@ export default function ChatPage() {
                       return (
                         <div key={m.id} className="flex justify-center py-1" data-chat-systeme-667={String(m.metadata?.kind || "")}>
                           <div className="k667-sys" aria-label={u667(lang, "sys_label")}>
-                            <p className="text-[14px] font-semibold leading-snug">{messageText667(m, lang)}</p>
+                            <p className={m.metadata?.kind === "admin_message_1912" ? "whitespace-pre-line break-words text-left text-[15px] leading-relaxed" : "text-[14px] font-semibold leading-snug"}>{messageText667(m, lang)}</p>
                             {slot && !twin && <p className="mt-1 text-[14px] font-bold">{slot}</p>}
                             {bid && <Link href={`/bookings?id=${bid}`} className="k667-link mt-1.5 text-[13px]">{u667(lang, "sys_see_booking")}</Link>}
                           </div>

@@ -181,7 +181,25 @@ async function activeGifts(now = new Date()) {
   return rows;
 }
 
+/**
+ * 669 (Daniel, 19/12 : « que les utilisateurs reçoivent aussi le message quand j'offre le Premium ») — avant, RIEN ne partait.
+ * Une notification et un e-mail, une fois par personne, dans sa langue. Un échec n'annule jamais le cadeau.
+ */
+async function tellPremiumGift669({ role, id, days }) {
+  const templateType = { 30: 'subscription_gift_669_1', 90: 'subscription_gift_669', 365: 'subscription_gift_669_12' }[days] || 'subscription_gift_669_days';
+  try {
+    const r = await require('./notificationSender').sendNotification({
+      userId: String(id), role, type: 'subscription_gift_669', templateType, data: { days: String(days), plan: 'premium' }, actor: { role: 'system', id: null },
+    });
+    return { push: (r && r.push) || 'none', email: (r && r.email) || 'none' };
+  } catch (e) {
+    logger.warn(`[admin/premium-gift] message non parti : ${e.message}`);
+    return { push: 'failed', email: 'failed' };
+  }
+}
+
 module.exports = {
+  tellPremiumGift669,
   grantPremiumGift,
   revokePremiumGift,
   activeGifts,

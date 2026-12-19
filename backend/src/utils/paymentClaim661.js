@@ -46,6 +46,8 @@ const payMethod666 = (pi) => {
  * Toute autre erreur est relancée (le webhook répond alors 500 et Airwallex relivre).
  */
 const claimPaidSave661 = async (booking, { source, intentId, pi } = {}) => {
+  // 669 — le code de remise naît AVEC le paiement : il est déjà dans l'e-mail « paiement confirmé » du propriétaire.
+  if (!booking.handoverCode) booking.handoverCode = String(require('crypto').randomInt(1000, 10000));
   booking.paidClaim661 = { source: String(source || ''), intentId: String(intentId || ''), at: new Date(), method: payMethod666(pi) };
   booking.$where = { paymentStatus: { $ne: 'paid' } };
   try {

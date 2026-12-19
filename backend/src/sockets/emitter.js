@@ -514,7 +514,10 @@ const emitPresenceUpdate = ({ userId, userIds, online, at, recipients }) => {
     const id = String(rid);
     if (!id || seen.has(id) || payload.userIds.includes(id)) continue;
     seen.add(id);
-    for (const r of ROLE_KEYS) ioInstance.to(userRoom(r, id)).emit('presence:update', payload);
+    // 669 (Daniel : « vérifie que le point passe au vert ») — l'app et le site comparent `userId` au SEUL profil qu'ils
+    // connaissent : une personne connectée sous un autre de ses profils restait « Hors ligne ». Un envoi par profil,
+    // donc réparé aussi pour les apps déjà installées.
+    for (const r of ROLE_KEYS) for (const uid of payload.userIds) ioInstance.to(userRoom(r, id)).emit('presence:update', { ...payload, userId: uid });
     n += 1;
   }
   return n;

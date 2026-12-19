@@ -447,6 +447,16 @@ router.get('/:id/context0812', requireAuth, getConversationContext0812);
 
 router.post('/:id/read', requireAuth, markConversationRead);
 
+// 669 (Daniel, 19/12) — bouton « Aide » du chat : prévient l'équipe HoPetSit, qui répond dans la conversation.
+router.post('/:id/help669', requireAuth, async (req, res) => {
+  try {
+    res.json(await require('../services/chatHelp669').ask({ conversationId: req.params.id, userId: req.user.id, note: (req.body || {}).note }));
+  } catch (e) {
+    if (!e.status && !e.statusCode) logger.error('[chatHelp669]', e);
+    res.status(e.status || e.statusCode || 500).json({ error: e.status || e.statusCode ? e.message : 'Unable to ask for help.', code: e.code });
+  }
+});
+
 // v566 — accusé de réception par HTTP (secours du socket `message:delivered`,
 // p. ex. un client dont le socket n'est pas encore connecté). Corps :
 // `{ messageIds: [...] }` ou `{ messageId }`. Identité = JWT. Idempotent :

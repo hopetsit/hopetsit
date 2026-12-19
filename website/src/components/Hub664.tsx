@@ -4,6 +4,7 @@
 // Une carte = la date d'abord, l'état, l'animal, le service et l'autre personne, UNE ligne utile, UN bouton.
 // La fiche (un seul dossier, ouverte par `?id=`) porte les gestes : payer, répondre, code de remise, retour, avis.
 // Textes : lib/hubText664 (app) ; classement : lib/hub664 (testé). Teintes pleines des profils, jamais de gris.
+import { help669 } from "@/lib/i18n/help669";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AppIcon, type AppIconName } from "@/components/AppIcon";
@@ -15,7 +16,7 @@ import { SignatureButton } from "@/components/SignatureButton";
 import { Rex667, rexOf667 } from "@/components/Kit667";
 import { trackSiteEvent } from "@/components/SiteAnalytics";
 import {
-  ApiError, answerPriceOffer0512, apiErrorCode, applicationId, applicationProvider, confirmPickup664, getConversations, startConversationWithOwner, startProviderConversation, startService,
+  ApiError, answerPriceOffer0512, askCode669, apiErrorCode, applicationId, applicationProvider, confirmPickup664, getConversations, startConversationWithOwner, startProviderConversation, startService,
   type ApplicationItem, type AuthRole, type Booking,
 } from "@/lib/api";
 import { point3110, sortCandidates3110 } from "@/lib/cand3110";
@@ -202,6 +203,7 @@ function HandoverBlock({ item, role, now, name, pet, onDone }: { item: HubItem66
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [asked, setAsked] = useState(""); // 669 — « Demander le code »
   const isOwner = role === "owner";
   if (item.situation === "confirmed") {
     const opens = codeOpens664(b, { now, lang });
@@ -233,6 +235,11 @@ function HandoverBlock({ item, role, now, name, pet, onDone }: { item: HubItem66
       setCode("");
     } finally { setBusy(false); }
   };
+  const ask = async () => {
+    if (asked) return;
+    setAsked("…"); setErr("");
+    try { const r = await askCode669(b.id); setAsked(help669(lang, r.already ? "code669_already" : "code669_sent", name)); } catch { setAsked(""); setErr(h664(lang, "refresh_fail")); }
+  };
   return (
     <form className="mt-4 rounded-[18px] p-4" style={{ background: T.light }} data-hub-code-664="input" onSubmit={(e) => { e.preventDefault(); void send(); }}>
       <label htmlFor="code664" className="text-[14px] font-extrabold" style={{ color: T.dark }}>{h664(lang, "code_input")}</label>
@@ -242,6 +249,8 @@ function HandoverBlock({ item, role, now, name, pet, onDone }: { item: HubItem66
         <div className="min-w-[150px] flex-1"><SignatureButton tone={role} icon="check" label={h664(lang, "rdv661_validate")} loading={busy} disabled={code.length !== 4} type="submit" /></div>
       </div>
       {err && <p className="mt-2 text-[14px] font-bold text-[#A82E06]" role="alert">{err}</p>}
+      {asked ? <p className="mt-3 text-[14px] font-semibold" style={{ color: INK2 }} role="status">{asked}</p>
+        : <button type="button" onClick={() => void ask()} className="mt-3 min-h-[44px] text-[15px] font-bold underline underline-offset-4" style={{ color: T.dark }} data-ask-669="">{help669(lang, "code669_ask", name)}</button>}
     </form>
   );
 }

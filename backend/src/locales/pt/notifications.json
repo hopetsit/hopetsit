@@ -577,10 +577,30 @@
     "emailSubject": "Reserva libertada — HoPetSit",
     "emailBody": "<p>O dono não pagou dentro do prazo: a reserva foi libertada. A tua candidatura continua pendente, ele ainda te pode escolher.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Abrir na app</a></p>"
   },
-  "owner_viewed_2411": {"title": "👀 {{ownerName}} viu a sua proposta", "body": "Escreva agora: apresente-se em duas linhas e diga porque é a pessoa certa. Quem escreve é escolhido mais vezes.", "emailSubject": "{{ownerName}} viu a sua proposta: escreva agora", "emailBody": "<p><strong>{{ownerName}}</strong> acabou de ver a sua proposta{{whereWhen}}, mas ainda não escolheu ninguém.</p><p>É o momento certo para escrever: apresente-se em duas linhas (onde vive, a sua experiência com o animal) e ofereça-se para responder às perguntas.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#2563EB;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Escrever mensagem</a></p>"},
-  "rate_to_confirm_2511": {"title": "💶 Adiciona o teu preço por dia", "body": "A tua candidatura foi enviada. Escreve o teu preço em «As minhas tarifas»: atualiza-se sozinha.", "emailSubject": "Falta a tua tarifa por dia (20 segundos)", "emailBody": "<p>Boas notícias: a tua candidatura foi enviada 🎉 Mas o dono vê «Tarifa a caminho» porque ainda não tens tarifa por dia.</p><p><strong>3 passos, 20 segundos:</strong></p><ol style=\"padding-left:20px;line-height:1.6\"><li>Abre <strong>«As minhas tarifas»</strong> (na app: Perfil; no site: Painel, «As minhas tarifas e IBAN»).</li><li>Vai à secção do preço por dia — na app: <strong>«Guarda — por dia ou por noite»</strong>; no site: <strong>«Cuidado ao domicílio»</strong> («Por dia · por noite…»).</li><li>Escreve <strong>o teu preço por um dia</strong> e guarda.</li></ol><p>É tudo: a candidatura atualiza-se sozinha e o dono é avisado. Não fazes guardas de vários dias? Deixa vazio e retira a candidatura.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#2563EB;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ver o pedido</a></p>"},
-  "application_new_stale_2511": {"title": "{{candidateTitle663}}", "body": "{{candidateLead663}}A tarifa está a caminho: podes escolher assim que for adicionada. Nós avisamos-te.", "emailSubject": "{{candidateName}} respondeu — a tarifa está a caminho — HoPetSit", "emailBody": "<p><strong>{{candidateName}}</strong> respondeu ao teu pedido. A tarifa está a caminho: podes escolher e pagar assim que for adicionada. Avisamos-te logo.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ver a candidatura</a></p>"},
-  "owner_publish_nudge_2711": {"title": "🐾 Precisas de alguém para cuidar do teu animal?", "body": "Publica o teu pedido em 1 minuto: os cuidadores respondem, tu escolhes e só pagas depois.", "emailSubject": "🐾 Precisas de alguém para cuidar do teu animal?", "emailBody": "<p>Publica o teu pedido em 1 minuto: os cuidadores respondem, tu escolhes e só pagas depois.</p>"},
+  "owner_viewed_2411": {
+    "title": "👀 {{ownerName}} viu a sua proposta",
+    "body": "Escreva agora: apresente-se em duas linhas e diga porque é a pessoa certa. Quem escreve é escolhido mais vezes.",
+    "emailSubject": "{{ownerName}} viu a sua proposta: escreva agora",
+    "emailBody": "<p><strong>{{ownerName}}</strong> acabou de ver a sua proposta{{whereWhen}}, mas ainda não escolheu ninguém.</p><p>É o momento certo para escrever: apresente-se em duas linhas (onde vive, a sua experiência com o animal) e ofereça-se para responder às perguntas.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#2563EB;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Escrever mensagem</a></p>"
+  },
+  "rate_to_confirm_2511": {
+    "title": "💶 Adiciona o teu preço por dia",
+    "body": "A tua candidatura foi enviada. Escreve o teu preço em «As minhas tarifas»: atualiza-se sozinha.",
+    "emailSubject": "Falta a tua tarifa por dia (20 segundos)",
+    "emailBody": "<p>Boas notícias: a tua candidatura foi enviada 🎉 Mas o dono vê «Tarifa a caminho» porque ainda não tens tarifa por dia.</p><p><strong>3 passos, 20 segundos:</strong></p><ol style=\"padding-left:20px;line-height:1.6\"><li>Abre <strong>«As minhas tarifas»</strong> (na app: Perfil; no site: Painel, «As minhas tarifas e IBAN»).</li><li>Vai à secção do preço por dia — na app: <strong>«Guarda — por dia ou por noite»</strong>; no site: <strong>«Cuidado ao domicílio»</strong> («Por dia · por noite…»).</li><li>Escreve <strong>o teu preço por um dia</strong> e guarda.</li></ol><p>É tudo: a candidatura atualiza-se sozinha e o dono é avisado. Não fazes guardas de vários dias? Deixa vazio e retira a candidatura.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#2563EB;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ver o pedido</a></p>"
+  },
+  "application_new_stale_2511": {
+    "title": "{{candidateTitle663}}",
+    "body": "{{candidateLead663}}A tarifa está a caminho: podes escolher assim que for adicionada. Nós avisamos-te.",
+    "emailSubject": "{{candidateName}} respondeu — a tarifa está a caminho — HoPetSit",
+    "emailBody": "<p><strong>{{candidateName}}</strong> respondeu ao teu pedido. A tarifa está a caminho: podes escolher e pagar assim que for adicionada. Avisamos-te logo.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ver a candidatura</a></p>"
+  },
+  "owner_publish_nudge_2711": {
+    "title": "🐾 Precisas de alguém para cuidar do teu animal?",
+    "body": "Publica o teu pedido em 1 minuto: os cuidadores respondem, tu escolhes e só pagas depois.",
+    "emailSubject": "🐾 Precisas de alguém para cuidar do teu animal?",
+    "emailBody": "<p>Publica o teu pedido em 1 minuto: os cuidadores respondem, tu escolhes e só pagas depois.</p>"
+  },
   "payment_failed": {
     "title": "O pagamento não foi concluído",
     "body": "O pagamento não foi concluído. Nada foi cobrado. Podes tentar de novo.",
@@ -646,5 +666,35 @@
     "body": "Atualiza a app: os pagamentos com cartão e o registo do teu IBAN estão atualizados.",
     "emailSubject": "Nova versão do HoPetSit — HoPetSit",
     "emailBody": "<p>Olá,<br>há uma nova versão do HoPetSit na App Store e no Google Play. Atualiza a app: os pagamentos com cartão e o registo do teu IBAN estão atualizados.</p><p><a href=\"https://apps.apple.com/app/id6763645719\" style=\"display:inline-block;padding:12px 20px;margin:4px 6px 4px 0;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">App Store</a><a href=\"https://play.google.com/store/apps/details?id=com.cardellihermanos.hopetsit\" style=\"display:inline-block;padding:12px 20px;margin:4px 6px 4px 0;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Google Play</a></p>"
+  },
+  "handover_code_669": {
+    "title": "{{otherName}} pede o teu código",
+    "body": "É preciso o teu código para validar a entrega.",
+    "emailSubject": "{{otherName}} pede o teu código — HoPetSit",
+    "emailBody": "<p>{{otherName}} precisa do teu código para validar a entrega na app. Se o teu animal já está com {{otherName}}, envia-o agora no chat.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ver a reserva</a></p><p style=\"color:#666;font-size:12px;\">Se o botão não funcionar, copia e cola este link: {{emailLink}}</p>"
+  },
+  "subscription_gift_669_1": {
+    "title": "👑 Oferecemos-te o Paw Premium",
+    "body": "O HoPetSit oferece-te o Paw Premium: 1 mês. É um presente, não tens nada a pagar.",
+    "emailSubject": "O HoPetSit oferece-te o Paw Premium: 1 mês",
+    "emailBody": "<p>Boas notícias: o HoPetSit oferece-te o <strong>Paw Premium</strong> (1 mês). Já está ativo em todos os teus perfis. É um presente, não tens nada a pagar.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ver o meu Premium</a></p><p style=\"color:#666;font-size:12px;\">Se o botão não funcionar, copia e cola este link: {{emailLink}}</p>"
+  },
+  "subscription_gift_669": {
+    "title": "👑 Oferecemos-te o Paw Premium",
+    "body": "O HoPetSit oferece-te o Paw Premium: 3 meses. É um presente, não tens nada a pagar.",
+    "emailSubject": "O HoPetSit oferece-te o Paw Premium: 3 meses",
+    "emailBody": "<p>Boas notícias: o HoPetSit oferece-te o <strong>Paw Premium</strong> (3 meses). Já está ativo em todos os teus perfis. É um presente, não tens nada a pagar.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ver o meu Premium</a></p><p style=\"color:#666;font-size:12px;\">Se o botão não funcionar, copia e cola este link: {{emailLink}}</p>"
+  },
+  "subscription_gift_669_12": {
+    "title": "👑 Oferecemos-te o Paw Premium",
+    "body": "O HoPetSit oferece-te o Paw Premium: 1 ano. É um presente, não tens nada a pagar.",
+    "emailSubject": "O HoPetSit oferece-te o Paw Premium: 1 ano",
+    "emailBody": "<p>Boas notícias: o HoPetSit oferece-te o <strong>Paw Premium</strong> (1 ano). Já está ativo em todos os teus perfis. É um presente, não tens nada a pagar.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ver o meu Premium</a></p><p style=\"color:#666;font-size:12px;\">Se o botão não funcionar, copia e cola este link: {{emailLink}}</p>"
+  },
+  "subscription_gift_669_days": {
+    "title": "👑 Oferecemos-te o Paw Premium",
+    "body": "O HoPetSit oferece-te o Paw Premium: {{days}} dias. É um presente, não tens nada a pagar.",
+    "emailSubject": "O HoPetSit oferece-te o Paw Premium: {{days}} dias",
+    "emailBody": "<p>Boas notícias: o HoPetSit oferece-te o <strong>Paw Premium</strong> ({{days}} dias). Já está ativo em todos os teus perfis. É um presente, não tens nada a pagar.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ver o meu Premium</a></p><p style=\"color:#666;font-size:12px;\">Se o botão não funcionar, copia e cola este link: {{emailLink}}</p>"
   }
 }

@@ -33,7 +33,10 @@ async function listConversations(limit) {
   const Message = require('../models/Message');
   const Booking = require('../models/Booking');
   const rows = await Conversation.find({}).sort({ lastMessageAt: -1, updatedAt: -1 }).limit(limit).lean();
-  const ids = (f) => [...new Set(rows.map((c) => str(c[f])).filter(Boolean))];
+  // 669 — chats entre amis : les deux personnes sont dans `participants`.
+  const friends = (model) => rows.filter((c) => c.friendChat).flatMap((c) => (c.participants || []).filter((p) => p.userModel === model).map((p) => str(p.userId)));
+  const MODEL_OF = { ownerId: 'Owner', sitterId: 'Sitter', walkerId: 'Walker' };
+  const ids = (f) => [...new Set([...rows.map((c) => str(c[f])), ...friends(MODEL_OF[f])].filter(Boolean))];
   const load = async (Model, field, role) => new Map(
     (await Model.find({ _id: { $in: ids(field) } }).select(FIELDS).lean()).map((u) => [String(u._id), person(u, role)]),
   );
@@ -58,8 +61,9 @@ async function listConversations(limit) {
 
   return rows.map((c) => {
     const providerRole = c.walkerId ? 'walker' : (c.sitterId ? 'sitter' : null);
-    const owner = owners.get(str(c.ownerId)) || null;
-    const provider = (c.walkerId ? walkers.get(str(c.walkerId)) : sitters.get(str(c.sitterId))) || null;
+    const pair = c.friendChat ? (c.participants || []).map((p) => ({ Owner: owners, Sitter: sitters, Walker: walkers }[p.userModel] || owners).get(str(p.userId)) || null) : null;
+    const owner = pair ? pair[0] || null : owners.get(str(c.ownerId)) || null;
+    const provider = pair ? pair[1] || null : (c.walkerId ? walkers.get(str(c.walkerId)) : sitters.get(str(c.sitterId))) || null;
     const s = statOf.get(String(c._id));
     return {
       id: String(c._id),
@@ -70,6 +74,7 @@ async function listConversations(limit) {
       providerName: provider ? provider.name : null,
       providerRole,
       lastMessage: c.lastMessage || '',
+      friend: !!c.friendChat,
       hasMessages: !!s,
       lastMessageAt: c.lastMessageAt || c.updatedAt,
       ownerUnreadCount: c.ownerUnreadCount || 0,
@@ -78,7 +83,7 @@ async function listConversations(limit) {
       owner,
       provider,
       count: s ? s.n : 0,
-      lastFrom: s && s.last ? (s.last.role === 'owner' ? 'owner' : 'provider') : null,
+      lastFrom: !pair && s && s.last ? (s.last.role === 'owner' ? 'owner' : 'provider') : null,
       lastFromAt: s && s.last ? s.last.at : null,
       paid: pairs.has(`${c.ownerId}:${c.walkerId || c.sitterId}`),
       test: !!((owner && owner.test) || (provider && provider.test)),

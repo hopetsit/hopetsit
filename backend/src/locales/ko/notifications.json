@@ -577,10 +577,30 @@
     "emailSubject": "예약이 해제되었어요 — HoPetSit",
     "emailBody": "<p>보호자가 기한 내에 결제하지 않아 예약이 해제되었어요. 지원은 대기 상태로 남아 있어 다시 선택될 수 있어요.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">앱에서 열기</a></p>"
   },
-  "owner_viewed_2411": {"title": "👀 {{ownerName}}님이 내 지원서를 확인했어요", "body": "지금 메시지를 보내 보세요. 두 줄로 자기소개를 하고 왜 적임자인지 알려 주세요. 먼저 연락한 분이 더 자주 선택됩니다.", "emailSubject": "{{ownerName}}님이 내 지원서를 확인했어요: 지금 메시지를 보내세요", "emailBody": "<p><strong>{{ownerName}}</strong>님이 방금 내 지원서를 확인했지만{{whereWhen}} 아직 아무도 선택하지 않았습니다.</p><p>지금이 연락하기 가장 좋은 때입니다. 사는 곳과 돌봄 경험을 두 줄로 소개하고, 궁금한 점에 답하겠다고 알려 주세요.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#2563EB;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">메시지 보내기</a></p>"},
-  "rate_to_confirm_2511": {"title": "💶 하루 요금을 추가하세요", "body": "지원이 전송됐어요. ‘내 요금’에 요금을 입력하면 지원서가 자동으로 업데이트돼요.", "emailSubject": "하루 요금이 아직 없어요 (20초)", "emailBody": "<p>좋은 소식: 지원이 전송됐습니다 🎉 다만 하루 요금이 아직 없어서 보호자에게는 ‘요금 준비 중’으로 보입니다.</p><p><strong>3단계, 20초:</strong></p><ol style=\"padding-left:20px;line-height:1.6\"><li><strong>‘내 요금’</strong>을 엽니다 (앱: 프로필, 웹사이트: 대시보드의 ‘내 요금과 IBAN’).</li><li>하루 요금 항목으로 이동합니다 — 앱: <strong>‘돌봄 — 1일 또는 1박 기준’</strong>, 웹사이트: <strong>‘방문 펫시팅’</strong>(‘1일당 · …’).</li><li><strong>하루 요금</strong>을 입력하고 저장합니다.</li></ol><p>끝입니다. 지원서가 자동으로 업데이트되고 보호자에게 알림이 갑니다. 여러 날 돌봄을 하지 않으신다면 비워 두고 지원을 취소하세요.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#2563EB;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">요청 보기</a></p>"},
-  "application_new_stale_2511": {"title": "{{candidateTitle663}}", "body": "{{candidateLead663}}요금이 곧 등록돼요. 등록되면 바로 선택할 수 있어요. 알려 드릴게요.", "emailSubject": "{{candidateName}}님이 답했어요 — 요금이 곧 등록돼요 — HoPetSit", "emailBody": "<p><strong>{{candidateName}}</strong>님이 요청에 답했어요. 요금이 곧 등록됩니다. 등록되면 바로 선택하고 결제할 수 있어요. 바로 알려 드릴게요.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">지원서 보기</a></p>"},
-  "owner_publish_nudge_2711": {"title": "🐾 반려동물을 맡길 곳이 필요하신가요?", "body": "1분이면 요청을 올릴 수 있어요. 시터들이 답하고, 직접 고르고, 결제는 고른 뒤에만 해요.", "emailSubject": "🐾 반려동물을 맡길 곳이 필요하신가요?", "emailBody": "<p>1분이면 요청을 올릴 수 있어요. 시터들이 답하고, 직접 고르고, 결제는 고른 뒤에만 해요.</p>"},
+  "owner_viewed_2411": {
+    "title": "👀 {{ownerName}}님이 내 지원서를 확인했어요",
+    "body": "지금 메시지를 보내 보세요. 두 줄로 자기소개를 하고 왜 적임자인지 알려 주세요. 먼저 연락한 분이 더 자주 선택됩니다.",
+    "emailSubject": "{{ownerName}}님이 내 지원서를 확인했어요: 지금 메시지를 보내세요",
+    "emailBody": "<p><strong>{{ownerName}}</strong>님이 방금 내 지원서를 확인했지만{{whereWhen}} 아직 아무도 선택하지 않았습니다.</p><p>지금이 연락하기 가장 좋은 때입니다. 사는 곳과 돌봄 경험을 두 줄로 소개하고, 궁금한 점에 답하겠다고 알려 주세요.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#2563EB;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">메시지 보내기</a></p>"
+  },
+  "rate_to_confirm_2511": {
+    "title": "💶 하루 요금을 추가하세요",
+    "body": "지원이 전송됐어요. ‘내 요금’에 요금을 입력하면 지원서가 자동으로 업데이트돼요.",
+    "emailSubject": "하루 요금이 아직 없어요 (20초)",
+    "emailBody": "<p>좋은 소식: 지원이 전송됐습니다 🎉 다만 하루 요금이 아직 없어서 보호자에게는 ‘요금 준비 중’으로 보입니다.</p><p><strong>3단계, 20초:</strong></p><ol style=\"padding-left:20px;line-height:1.6\"><li><strong>‘내 요금’</strong>을 엽니다 (앱: 프로필, 웹사이트: 대시보드의 ‘내 요금과 IBAN’).</li><li>하루 요금 항목으로 이동합니다 — 앱: <strong>‘돌봄 — 1일 또는 1박 기준’</strong>, 웹사이트: <strong>‘방문 펫시팅’</strong>(‘1일당 · …’).</li><li><strong>하루 요금</strong>을 입력하고 저장합니다.</li></ol><p>끝입니다. 지원서가 자동으로 업데이트되고 보호자에게 알림이 갑니다. 여러 날 돌봄을 하지 않으신다면 비워 두고 지원을 취소하세요.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#2563EB;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">요청 보기</a></p>"
+  },
+  "application_new_stale_2511": {
+    "title": "{{candidateTitle663}}",
+    "body": "{{candidateLead663}}요금이 곧 등록돼요. 등록되면 바로 선택할 수 있어요. 알려 드릴게요.",
+    "emailSubject": "{{candidateName}}님이 답했어요 — 요금이 곧 등록돼요 — HoPetSit",
+    "emailBody": "<p><strong>{{candidateName}}</strong>님이 요청에 답했어요. 요금이 곧 등록됩니다. 등록되면 바로 선택하고 결제할 수 있어요. 바로 알려 드릴게요.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">지원서 보기</a></p>"
+  },
+  "owner_publish_nudge_2711": {
+    "title": "🐾 반려동물을 맡길 곳이 필요하신가요?",
+    "body": "1분이면 요청을 올릴 수 있어요. 시터들이 답하고, 직접 고르고, 결제는 고른 뒤에만 해요.",
+    "emailSubject": "🐾 반려동물을 맡길 곳이 필요하신가요?",
+    "emailBody": "<p>1분이면 요청을 올릴 수 있어요. 시터들이 답하고, 직접 고르고, 결제는 고른 뒤에만 해요.</p>"
+  },
   "payment_failed": {
     "title": "결제가 완료되지 않았어요",
     "body": "결제가 완료되지 않았어요. 청구된 금액은 없어요. 다시 시도할 수 있어요.",
@@ -646,5 +666,35 @@
     "body": "앱을 업데이트해 주세요. 카드 결제와 계좌(IBAN) 등록이 개선되었어요.",
     "emailSubject": "HoPetSit 새 버전 — HoPetSit",
     "emailBody": "<p>안녕하세요.<br>HoPetSit 새 버전이 App Store와 Google Play에 나왔어요. 앱을 업데이트해 주세요. 카드 결제와 계좌(IBAN) 등록이 개선되었어요.</p><p><a href=\"https://apps.apple.com/app/id6763645719\" style=\"display:inline-block;padding:12px 20px;margin:4px 6px 4px 0;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">App Store</a><a href=\"https://play.google.com/store/apps/details?id=com.cardellihermanos.hopetsit\" style=\"display:inline-block;padding:12px 20px;margin:4px 6px 4px 0;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Google Play</a></p>"
+  },
+  "handover_code_669": {
+    "title": "{{otherName}}님이 코드를 요청했어요",
+    "body": "인계를 확인하려면 내 코드가 필요해요.",
+    "emailSubject": "{{otherName}}님이 코드를 요청했어요 — HoPetSit",
+    "emailBody": "<p>{{otherName}}님이 앱에서 인계를 확인하려면 내 코드가 필요해요. 반려동물이 이미 {{otherName}}님과 함께 있다면 지금 채팅으로 보내 주세요.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">예약 보기</a></p><p style=\"color:#666;font-size:12px;\">버튼이 작동하지 않으면 이 링크를 복사해 주세요: {{emailLink}}</p>"
+  },
+  "subscription_gift_669_1": {
+    "title": "👑 Paw Premium을 선물로 드려요",
+    "body": "HoPetSit이 Paw Premium을 선물해요: 1개월. 선물이라 결제할 금액이 없어요.",
+    "emailSubject": "HoPetSit의 선물: Paw Premium 1개월",
+    "emailBody": "<p>좋은 소식이에요. HoPetSit이 <strong>Paw Premium</strong>(1개월)을 선물해요. 모든 프로필에 이미 적용됐어요. 선물이라 결제할 금액이 없어요.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">내 Premium 보기</a></p><p style=\"color:#666;font-size:12px;\">버튼이 작동하지 않으면 이 링크를 복사해 주세요: {{emailLink}}</p>"
+  },
+  "subscription_gift_669": {
+    "title": "👑 Paw Premium을 선물로 드려요",
+    "body": "HoPetSit이 Paw Premium을 선물해요: 3개월. 선물이라 결제할 금액이 없어요.",
+    "emailSubject": "HoPetSit의 선물: Paw Premium 3개월",
+    "emailBody": "<p>좋은 소식이에요. HoPetSit이 <strong>Paw Premium</strong>(3개월)을 선물해요. 모든 프로필에 이미 적용됐어요. 선물이라 결제할 금액이 없어요.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">내 Premium 보기</a></p><p style=\"color:#666;font-size:12px;\">버튼이 작동하지 않으면 이 링크를 복사해 주세요: {{emailLink}}</p>"
+  },
+  "subscription_gift_669_12": {
+    "title": "👑 Paw Premium을 선물로 드려요",
+    "body": "HoPetSit이 Paw Premium을 선물해요: 1년. 선물이라 결제할 금액이 없어요.",
+    "emailSubject": "HoPetSit의 선물: Paw Premium 1년",
+    "emailBody": "<p>좋은 소식이에요. HoPetSit이 <strong>Paw Premium</strong>(1년)을 선물해요. 모든 프로필에 이미 적용됐어요. 선물이라 결제할 금액이 없어요.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">내 Premium 보기</a></p><p style=\"color:#666;font-size:12px;\">버튼이 작동하지 않으면 이 링크를 복사해 주세요: {{emailLink}}</p>"
+  },
+  "subscription_gift_669_days": {
+    "title": "👑 Paw Premium을 선물로 드려요",
+    "body": "HoPetSit이 Paw Premium을 선물해요: {{days}}일. 선물이라 결제할 금액이 없어요.",
+    "emailSubject": "HoPetSit의 선물: Paw Premium {{days}}일",
+    "emailBody": "<p>좋은 소식이에요. HoPetSit이 <strong>Paw Premium</strong>({{days}}일)을 선물해요. 모든 프로필에 이미 적용됐어요. 선물이라 결제할 금액이 없어요.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">내 Premium 보기</a></p><p style=\"color:#666;font-size:12px;\">버튼이 작동하지 않으면 이 링크를 복사해 주세요: {{emailLink}}</p>"
   }
 }

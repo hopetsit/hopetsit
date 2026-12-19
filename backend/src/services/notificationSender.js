@@ -91,7 +91,7 @@ const EXACT_CATEGORY = {
   good_samaritan_premium: 'pawmap', // 610 — geste du bon Samaritain
   live_still_active: 'live', live_session_ended: 'live',
   NEW_REVIEW: 'reviews', PREMIUM_ACHIEVED: 'reviews', TOP_SITTER_ACHIEVED: 'reviews',
-  subscription_activated: 'subscriptions', kyc_verified: 'subscriptions', kyc_rejected: 'subscriptions',
+  subscription_activated: 'subscriptions', subscription_gift_669: 'subscriptions', kyc_verified: 'subscriptions', kyc_rejected: 'subscriptions',
 };
 const PREFIX_CATEGORY = [
   ['booking_', 'bookings'], ['application_', 'bookings'], ['service_', 'bookings'],
@@ -820,8 +820,13 @@ const prepareNotification = async ({ userId, role, type, rawData = {}, emailExtr
     if (p667) data.push667 = p667;
   }
   const named667 = require('../utils/rdvPush667').render667(data.push667, locale);
+  // 669 — le code de remise, pour le propriétaire seulement (utils/handoverCode669).
+  const hc669 = require('../utils/handoverCode669');
+  const code669 = await hc669.ownerCode669({ type, role, data, userId });
+  if (code669) renderData.otherName = renderData.otherName || code669.name;
   const title = named667 ? named667.title : render(tmpl.title, renderData);
-  const body = named667 ? named667.body : render(tmpl.body, renderData);
+  const baseBody = named667 ? named667.body : render(tmpl.body, renderData);
+  const body = code669 ? `${baseBody} ${hc669.line669(code669, locale)}` : baseBody;
   const emailSubject = render(tmpl.emailSubject, renderData);
   // v566 — gabarit commun (viewport mobile, bouton centré, lien de secours, pied de
   // page traduit) + repli texte avec le lien (clients mail sans HTML).
@@ -836,10 +841,10 @@ const prepareNotification = async ({ userId, role, type, rawData = {}, emailExtr
   );
   // 612 — lien de désabonnement en pied d'e-mail quand l'appelant en fournit un.
   const unsubscribeUrl = emailExtras && emailExtras.unsubscribeUrl ? String(emailExtras.unsubscribeUrl) : '';
-  const emailBody = buildNotificationEmailHtml(render(tmpl.emailBody, htmlData), {
+  const emailBody = buildNotificationEmailHtml((code669 ? hc669.blockHtml669(code669, locale) : '') + render(tmpl.emailBody, htmlData), {
     locale,
     link: renderData.emailLink,
-    preheader: body,
+    preheader: baseBody,
     unsubscribeUrl,
     // 1711 — gardien/promeneur sans badge : rappel « identité offerte » dans l'e-mail qu'il reçoit déjà.
     kycLine: kycLineFor1711(role, user, locale),
@@ -882,7 +887,8 @@ const prepareNotification = async ({ userId, role, type, rawData = {}, emailExtr
     (role !== 'owner' && (String(type) === 'application_accepted' || String(type) === 'booking_paid'))
     || (role === 'owner' && String(type) === 'booking_paid_owner'));
   const requestAlertBypass = (UNVERIFIED_BYPASS_TYPES.has(type)
-    && process.env.REQUEST_ALERT_EMAIL_UNVERIFIED !== 'off') || ownerCandidatesBypass || stillFreeBypass || priceOfferBypass || chosenPaidBypass;
+    && process.env.REQUEST_ALERT_EMAIL_UNVERIFIED !== 'off') || ownerCandidatesBypass || stillFreeBypass || priceOfferBypass || chosenPaidBypass
+    || !!code669; // 669 — il a payé : sans cet e-mail, il n'a pas son code
   if (email && !requestAlertBypass && await unverifiedEmailBlocked(user, role)) {
     emailBlocked = 'unverified';
     logger.info(`[notif.email.skip] compte jamais vérifié → aucun e-mail type=${type} role=${role} userId=${userId}`);

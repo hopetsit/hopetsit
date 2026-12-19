@@ -27,6 +27,8 @@ const MapAnnouncementSchema = new mongoose.Schema(
     title: { type: mongoose.Schema.Types.Mixed, default: {} },
     body: { type: mongoose.Schema.Types.Mixed, default: {} },
     kind: { type: String, enum: KINDS, default: 'info' },
+    // 669 — 'app' : s'ouvre dans toute l'app, sur le menu principal (avant la 669 : à l'ouverture de la PawMap).
+    scope: { type: String, enum: ['map', 'app'], default: 'map' },
     url: { type: String, default: '', trim: true, maxlength: 500 },
     roles: { type: [String], default: [] },
     platforms: { type: [String], default: [] },

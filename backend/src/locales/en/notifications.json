@@ -577,10 +577,30 @@
     "emailSubject": "Booking released — HoPetSit",
     "emailBody": "<p>The owner did not pay in time: the booking has been released. Your application is still pending, they can still choose you.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Open in the app</a></p>"
   },
-  "owner_viewed_2411": {"title": "👀 {{ownerName}} looked at your offer", "body": "Message them now: introduce yourself in two lines and say why you're the right person. Sitters who write get chosen more often.", "emailSubject": "{{ownerName}} looked at your offer: message them now", "emailBody": "<p><strong>{{ownerName}}</strong> just looked at your offer{{whereWhen}} but hasn't chosen anyone yet.</p><p>This is the right moment to write: introduce yourself in two lines (where you live, your experience with their pet) and offer to answer their questions.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#2563EB;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Send a message</a></p>"},
-  "rate_to_confirm_2511": {"title": "💶 Add your price per day", "body": "Your application is sent. Enter your price in My rates: it updates by itself.", "emailSubject": "Your daily rate is missing (20 seconds)", "emailBody": "<p>Good news: your application has been sent 🎉 But the owner sees \"Rate coming soon\" because you don't have a daily rate yet.</p><p><strong>3 steps, 20 seconds:</strong></p><ol style=\"padding-left:20px;line-height:1.6\"><li>Open <strong>\"My rates\"</strong> (in the app: Profile; on the website: Dashboard, \"My rates &amp; IBAN\").</li><li>Go to the per-day section — in the app: <strong>\"Boarding — per day or per night\"</strong>; on the website: <strong>\"House sitting\"</strong> (\"Per day · per night…\").</li><li>Enter <strong>your price for one day</strong> and save.</li></ol><p>That's it: your application updates by itself and the owner is notified. You don't do multi-day sitting? Leave it empty and simply withdraw your application.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#2563EB;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">See the request</a></p>"},
-  "application_new_stale_2511": {"title": "{{candidateTitle663}}", "body": "{{candidateLead663}}Their rate is on its way: you can choose as soon as it's added. We'll let you know.", "emailSubject": "{{candidateName}} replied — their rate is on its way — HoPetSit", "emailBody": "<p><strong>{{candidateName}}</strong> replied to your request. Their rate is on its way: you can choose and pay as soon as it's added. We'll let you know right away.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">See the application</a></p>"},
-  "owner_publish_nudge_2711": {"title": "🐾 Need someone to look after your pet?", "body": "Post your request in 1 minute: sitters reply, you choose, and you only pay after.", "emailSubject": "🐾 Need someone to look after your pet?", "emailBody": "<p>Post your request in 1 minute: sitters reply, you choose, and you only pay after.</p>"},
+  "owner_viewed_2411": {
+    "title": "👀 {{ownerName}} looked at your offer",
+    "body": "Message them now: introduce yourself in two lines and say why you're the right person. Sitters who write get chosen more often.",
+    "emailSubject": "{{ownerName}} looked at your offer: message them now",
+    "emailBody": "<p><strong>{{ownerName}}</strong> just looked at your offer{{whereWhen}} but hasn't chosen anyone yet.</p><p>This is the right moment to write: introduce yourself in two lines (where you live, your experience with their pet) and offer to answer their questions.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#2563EB;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Send a message</a></p>"
+  },
+  "rate_to_confirm_2511": {
+    "title": "💶 Add your price per day",
+    "body": "Your application is sent. Enter your price in My rates: it updates by itself.",
+    "emailSubject": "Your daily rate is missing (20 seconds)",
+    "emailBody": "<p>Good news: your application has been sent 🎉 But the owner sees \"Rate coming soon\" because you don't have a daily rate yet.</p><p><strong>3 steps, 20 seconds:</strong></p><ol style=\"padding-left:20px;line-height:1.6\"><li>Open <strong>\"My rates\"</strong> (in the app: Profile; on the website: Dashboard, \"My rates &amp; IBAN\").</li><li>Go to the per-day section — in the app: <strong>\"Boarding — per day or per night\"</strong>; on the website: <strong>\"House sitting\"</strong> (\"Per day · per night…\").</li><li>Enter <strong>your price for one day</strong> and save.</li></ol><p>That's it: your application updates by itself and the owner is notified. You don't do multi-day sitting? Leave it empty and simply withdraw your application.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#2563EB;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">See the request</a></p>"
+  },
+  "application_new_stale_2511": {
+    "title": "{{candidateTitle663}}",
+    "body": "{{candidateLead663}}Their rate is on its way: you can choose as soon as it's added. We'll let you know.",
+    "emailSubject": "{{candidateName}} replied — their rate is on its way — HoPetSit",
+    "emailBody": "<p><strong>{{candidateName}}</strong> replied to your request. Their rate is on its way: you can choose and pay as soon as it's added. We'll let you know right away.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">See the application</a></p>"
+  },
+  "owner_publish_nudge_2711": {
+    "title": "🐾 Need someone to look after your pet?",
+    "body": "Post your request in 1 minute: sitters reply, you choose, and you only pay after.",
+    "emailSubject": "🐾 Need someone to look after your pet?",
+    "emailBody": "<p>Post your request in 1 minute: sitters reply, you choose, and you only pay after.</p>"
+  },
   "payment_failed": {
     "title": "The payment didn't go through",
     "body": "The payment didn't go through. Nothing was charged. You can try again.",
@@ -646,5 +666,35 @@
     "body": "Update the app: card payments and saving your bank account details are now up to date.",
     "emailSubject": "New HoPetSit version — HoPetSit",
     "emailBody": "<p>Hi,<br>a new version of HoPetSit is available on the App Store and Google Play. Update the app: card payments and saving your bank account details are now up to date.</p><p><a href=\"https://apps.apple.com/app/id6763645719\" style=\"display:inline-block;padding:12px 20px;margin:4px 6px 4px 0;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">App Store</a><a href=\"https://play.google.com/store/apps/details?id=com.cardellihermanos.hopetsit\" style=\"display:inline-block;padding:12px 20px;margin:4px 6px 4px 0;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Google Play</a></p>"
+  },
+  "handover_code_669": {
+    "title": "{{otherName}} is asking for your code",
+    "body": "Your code is needed to confirm the handover.",
+    "emailSubject": "{{otherName}} is asking for your code — HoPetSit",
+    "emailBody": "<p>{{otherName}} needs your code to confirm the handover in the app. If your pet is already with {{otherName}}, send it now in the chat.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">View booking</a></p><p style=\"color:#666;font-size:12px;\">If the button doesn't work, copy and paste this link: {{emailLink}}</p>"
+  },
+  "subscription_gift_669_1": {
+    "title": "👑 Paw Premium is on us",
+    "body": "HoPetSit is giving you Paw Premium: 1 month. It’s a gift, nothing to pay.",
+    "emailSubject": "Your gift from HoPetSit: Paw Premium, 1 month",
+    "emailBody": "<p>Good news: HoPetSit is giving you <strong>Paw Premium</strong> (1 month). It’s already active on all your profiles. It’s a gift, nothing to pay.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">See my Premium</a></p><p style=\"color:#666;font-size:12px;\">If the button doesn't work, copy and paste this link: {{emailLink}}</p>"
+  },
+  "subscription_gift_669": {
+    "title": "👑 Paw Premium is on us",
+    "body": "HoPetSit is giving you Paw Premium: 3 months. It’s a gift, nothing to pay.",
+    "emailSubject": "Your gift from HoPetSit: Paw Premium, 3 months",
+    "emailBody": "<p>Good news: HoPetSit is giving you <strong>Paw Premium</strong> (3 months). It’s already active on all your profiles. It’s a gift, nothing to pay.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">See my Premium</a></p><p style=\"color:#666;font-size:12px;\">If the button doesn't work, copy and paste this link: {{emailLink}}</p>"
+  },
+  "subscription_gift_669_12": {
+    "title": "👑 Paw Premium is on us",
+    "body": "HoPetSit is giving you Paw Premium: 1 year. It’s a gift, nothing to pay.",
+    "emailSubject": "Your gift from HoPetSit: Paw Premium, 1 year",
+    "emailBody": "<p>Good news: HoPetSit is giving you <strong>Paw Premium</strong> (1 year). It’s already active on all your profiles. It’s a gift, nothing to pay.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">See my Premium</a></p><p style=\"color:#666;font-size:12px;\">If the button doesn't work, copy and paste this link: {{emailLink}}</p>"
+  },
+  "subscription_gift_669_days": {
+    "title": "👑 Paw Premium is on us",
+    "body": "HoPetSit is giving you Paw Premium: {{days}} days. It’s a gift, nothing to pay.",
+    "emailSubject": "Your gift from HoPetSit: Paw Premium, {{days}} days",
+    "emailBody": "<p>Good news: HoPetSit is giving you <strong>Paw Premium</strong> ({{days}} days). It’s already active on all your profiles. It’s a gift, nothing to pay.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">See my Premium</a></p><p style=\"color:#666;font-size:12px;\">If the button doesn't work, copy and paste this link: {{emailLink}}</p>"
   }
 }

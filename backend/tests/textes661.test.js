@@ -213,6 +213,7 @@ describe('3. rendez-vous sans heure : variante « jour seul » choisie, rien d\'
     jest.useRealTimers();
     expect(sent()).toEqual([
       { type: 'service_start_due', role: 'sitter', templateType: 'service_start_due_day661' },
+      { type: 'handover_code_669', role: 'owner', templateType: null }, // 669 — son code, le matin même
       { type: 'service_end_soon', role: 'sitter', templateType: 'service_end_soon_day661' },
     ]);
   });

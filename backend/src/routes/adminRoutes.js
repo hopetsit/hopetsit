@@ -1,5 +1,5 @@
 const express = require('express');
-const { retryBookingPayout, resolveDispute } = require('../controllers/bookingController');
+const { retryBookingPayout, resolveDispute, adminReleasePayout669 } = require('../controllers/bookingController');
 const { requireAuth, requireRole } = require('../middleware/auth');
 const Booking = require('../models/Booking');
 const Sitter = require('../models/Sitter');
@@ -969,6 +969,7 @@ router.get('/disputes', requireAdmin, async (req, res) => {
 });
 
 router.post('/bookings/:id/resolve-dispute', requireAdmin, resolveDispute);
+router.post('/bookings/:id/release-payout669', requireAdmin, adminReleasePayout669);
 
 // ─── UPDATE BOOKING STATUS ────────────────────────────────────────────────────
 router.patch('/bookings/:id', requireAdmin, async (req, res) => {
@@ -3979,6 +3980,17 @@ router.post('/conversations/:id/messages', requireAdmin, async (req, res) => {
   }
 });
 
+// 669 — demandes d'aide du chat : celles qui attendent, et « Classer ».
+router.get('/chat-help-669', requireAdmin, async (req, res) => {
+  try { res.json({ items: await require('../services/chatHelp669').listOpen() }); } catch (e) { logger.error('[admin/chat-help-669]', e); res.status(500).json({ error: e.message }); }
+});
+router.post('/chat-help-669/:conversationId/close', requireAdmin, async (req, res) => {
+  try {
+    if (!/^[a-f0-9]{24}$/i.test(req.params.conversationId)) return res.status(400).json({ error: 'Conversation invalide.' });
+    return res.json({ closed: await require('../services/chatHelp669').close(req.params.conversationId, 'admin') });
+  } catch (e) { logger.error('[admin/chat-help-669/close]', e); return res.status(500).json({ error: e.message }); }
+});
+
 // v19.1.3 — Admin Wallet overview. Lists provider wallet balances joined
 // with Stripe Connect account status so admin can audit who has money
 // waiting vs. who has auto-managed payouts enabled.
@@ -4187,8 +4199,9 @@ router.get('/premium-gifts', requireAdmin, async (req, res) => {
 // en cours : prolongé à la suite. DELETE = retire le cadeau seulement.
 router.post('/users/:role/:id/premium-gift', requireAdmin, async (req, res) => {
   try {
-    const { grantPremiumGift } = require('../services/adminPremiumGift612');
+    const { grantPremiumGift, tellPremiumGift669 } = require('../services/adminPremiumGift612');
     const r = await grantPremiumGift(req.params.role, req.params.id, (req.body || {}).months, new Date());
+    r.message = await tellPremiumGift669({ role: String(req.params.role).toLowerCase(), id: req.params.id, days: r.days });
     res.json(r);
   } catch (e) {
     if (e.status) return res.status(e.status).json({ error: e.message });
@@ -5974,7 +5987,9 @@ router.post('/pawpremium/grant', requireAdmin, async (req, res) => {
       granted.push({ role: m.modelName.toLowerCase(), name: m.name, premiumExpiry: sub.premiumExpiry });
     }
     logger.info(`[admin/pawpremium/grant] ${email} +${days}j → ${granted.length} compte(s)`);
-    res.json({ granted, days });
+    const to = matches[0]; // une personne = un message, même avec trois profils
+    const message = await require('../services/adminPremiumGift612').tellPremiumGift669({ role: to.modelName.toLowerCase(), id: to.userId, days });
+    res.json({ granted, days, message });
   } catch (e) {
     logger.error('[admin/pawpremium/grant]', e);
     res.status(500).json({ error: e.message });

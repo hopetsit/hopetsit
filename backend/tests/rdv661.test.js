@@ -197,7 +197,7 @@ describe('automatismes : rien la veille ni la nuit, « en retard » en fin de jo
     at('2026-12-15T14:01:00Z'); // 8 h 01 Dallas
     await ctrl.processServiceStartReminders();
     jest.useRealTimers();
-    expect(typesSent()).toEqual(['service_start_due']);
+    expect(typesSent()).toEqual(['service_start_due', 'handover_code_669']); // 669 — et le propriétaire reçoit son code
   });
 
   test('rappel T-72 h : repère 8 h locale, jamais la nuit', async () => {
