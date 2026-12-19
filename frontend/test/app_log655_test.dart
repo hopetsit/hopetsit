@@ -499,4 +499,15 @@ void main() {
       expect(AppLog655.persistWrites, lessThanOrEqualTo(2));
     });
   });
+
+  test('19/12 — pile sans aucune ligne de l app : 6 lignes gardées, pas une seule', () {
+    final st = StackTrace.fromString([
+      for (var i = 0; i < 9; i++) '#$i      Element.f$i (package:flutter/src/widgets/framework.dart:$i)',
+    ].join('\n'));
+    final d = errorDetail655(TypeError(), st);
+    expect(d, contains('#0 Element.f0 (widgets/framework.dart:0)'));
+    expect(d, contains('#5 Element.f5'));
+    expect(d, isNot(contains('#6')));
+    expect(d.length, lessThan(800));
+  });
 }

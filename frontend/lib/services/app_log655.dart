@@ -816,7 +816,13 @@ String errorDetail655(Object e, StackTrace? st) {
           !l.contains('api_client.dart') &&
           !l.contains('app_log655.dart'),
       orElse: () => lines.firstWhere((l) => l.contains('package:hopetsit/'),
-          orElse: () => (st?.toString() ?? '').split('\n').first.trim()));
+          // 19/12 (BOB) — aucune ligne de l'app dans la pile (« Element.widget » du journal du 19/12 : endroit
+          // introuvable) : les 6 premières lignes au lieu d'une, sans le chemin complet des paquets.
+          orElse: () => lines
+              .where((l) => l.isNotEmpty)
+              .take(6)
+              .map((l) => l.replaceAll(RegExp(r'package:flutter/src/'), '').replaceAll(RegExp(r'\s+'), ' '))
+              .join(' < ')));
   final type = e.runtimeType.toString();
   return line.isEmpty ? type : '$type | $line';
 }
