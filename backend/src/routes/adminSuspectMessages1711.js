@@ -135,6 +135,20 @@ router.get('/', requireAdmin, async (req, res) => {
         }
       });
     } catch (e) { logger.warn(`[admin/suspect-messages-1711] photos arrêtées : ${e.message}`); }
+    // 19/12 — comptes mis en pause automatiquement : une seule ligne par personne, la décision est à prendre ici.
+    const pausedIds = new Set();
+    try {
+      const svc1912 = require('../services/chatPause1912');
+      const rows = await require('../models/ChatPause1912').find({ createdAt: { $gte: since }, state: 'pause' }).lean();
+      rows.forEach((p) => {
+        const senderId = String(p.senderId);
+        const at = new Date(p.createdAt).toISOString();
+        for (let i = groups.length - 1; i >= 0; i -= 1) if (groups[i].senderRole === 'owner' && groups[i].senderId === senderId) groups.splice(i, 1);
+        if (svc1912.mode() === 'on') pausedIds.add(senderId);
+        groups.push({ key: `${p.conversationId}:owner:${senderId}`, conversationId: String(p.conversationId), senderRole: 'owner', senderId,
+          count: 1, level: 'fort', apps: [], payments: [], reason: p.reasons.join(' · '), excerpt: p.excerpt, firstAt: at, lastAt: at });
+      });
+    } catch (e) { logger.warn(`[admin/suspect-messages-1711] pauses : ${e.message}`); }
     const convIds = [...new Set(groups.map((g) => g.conversationId))];
     const [convs, reviews] = await Promise.all([
       Conversation.find({ _id: { $in: convIds } }).select('ownerId sitterId walkerId').lean(),
@@ -186,6 +200,7 @@ router.get('/', requireAdmin, async (req, res) => {
         excerpt: g.excerpt,
         firstAt: g.firstAt,
         lastAt: g.lastAt,
+        paused: pausedIds.has(g.senderId) && state === 'a_traiter',
         sender: { id: g.senderId, role: g.senderRole, name: shortName(sender), status, kind },
         peer: { name: g.mass ? `${g.recipients} personnes` : (peer ? shortName(peer) : '—'), role: peerRole },
         state,

@@ -313,6 +313,10 @@ const sendMessage = async ({ conversationId, senderRole, senderId, body, attachm
   // masque insultes (***) et menaces dans le corps du message avant stockage.
   const effectiveBody = require('./textModerationService').moderateText(emailMasked).clean;
 
+  // 19/12 (BOB, Daniel) — compte suspect : messages en pause (services/chatPause1912.js).
+  const risk1912 = { senderRole: senderIsOwnerSide ? 'owner' : senderRole, senderId, conversationId: conversation._id, body: trimmedBody, paid: hasPaidBooking };
+  await require('./chatPause1912').guardBefore(risk1912);
+
   // v602 (ZOE) — le message et la mise à jour du fil s'écrivent EN MÊME TEMPS
   // (−1 aller-retour) ; le fil déjà peuplé n'est plus relu (−1).
   const messagePromise = Message.create({
@@ -345,6 +349,7 @@ const sendMessage = async ({ conversationId, senderRole, senderId, body, attachm
     conversation.ownerUnreadCount = (conversation.ownerUnreadCount || 0) + 1;
   }
   const [message] = await Promise.all([messagePromise, conversation.save()]);
+  require('./chatPause1912').lookAfter(risk1912);
   const toPopulate = ['ownerId', 'sitterId', 'walkerId'].filter(
     (p) => conversation[p] && !conversation.populated(p),
   );

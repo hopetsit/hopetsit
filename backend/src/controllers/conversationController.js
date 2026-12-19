@@ -197,6 +197,7 @@ const persistBookingAttachmentMessage = async ({ conversation, senderRole, sende
   if (!mySide.side) {
     throw new HttpError(403, 'User is not part of this conversation.');
   }
+  await require('../services/chatPause1912').assertNotPaused(senderId);
   const senderIsOwnerSide = mySide.side === 'owner';
   const providerId = sitterId || walkerId;
   const providerModel = sitterId ? 'Sitter' : 'Walker';
@@ -654,6 +655,7 @@ const sendFriendMessage = async ({
     err.status = 403;
     throw err;
   }
+  await require('../services/chatPause1912').assertNotPaused(senderId);
   const senderIdList = [...senderIds];
   const msg = await Message.create({
     conversationId: conversation._id,

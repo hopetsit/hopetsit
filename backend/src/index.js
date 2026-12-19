@@ -165,6 +165,7 @@ async function startServer() {
     // 19/12 (BOB) — liste des téléphones de test de Google, lue avant la première requête puis chaque minute.
     await require('./utils/robot1912').refresh();
     require('./utils/robot1912').start();
+    require('./services/chatPause1912').start();
     server.listen(PORT, () => {
       logger.info(`PetsInsta backend listening at http://localhost:${PORT}`);
     });
