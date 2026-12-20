@@ -24,6 +24,14 @@ test('aucune réservation ; pas payée ; remboursée : refusé', async () => {
   await booking({ status: 'agreed', paymentStatus: 'pending', endDate: day(-2) }); expect((await review()).status).toBe(400);
   await booking({ status: 'completed', paymentStatus: 'refunded', endDate: day(-2) }); expect((await review()).status).toBe(400);
 });
+test('21/12 — retour confirmé avant l’heure de fin prévue : avis accepté (essai de Daniel)', async () => {
+  await booking({ startDate: day(-0.01), endDate: day(0.05), confirmationStatus: 'confirmed', serviceEndedAt: new Date(), ownerConfirmedAt: new Date(), payoutStatus: 'completed', handover: { returnOwnerConfirmedAt: new Date() } });
+  expect((await review()).status).toBe(201);
+});
+test('21/12 — garde commencée, pas rendue, avant la fin : toujours refusé', async () => {
+  await booking({ startDate: day(-0.01), endDate: day(0.05), confirmationStatus: 'in_progress', serviceStartedAt: new Date() });
+  expect((await review()).body.code).toBe('REVIEW_TOO_EARLY');
+});
 test('payée mais pas terminée : refusé ; terminée : accepté, « vérifié », une seule fois', async () => {
   await booking({ startDate: day(1), endDate: day(3) }); const early = await review();
   expect(early.status).toBe(400); expect(early.body.code).toBe('REVIEW_TOO_EARLY');

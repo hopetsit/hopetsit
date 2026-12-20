@@ -118,9 +118,13 @@ const createReview = async (req, res) => {
     // 667 (Daniel, 17/12) — un avis vient d'une garde PAYÉE ICI et TERMINÉE : jamais remboursée, et pas avant le jour de
     // fin si elle est seulement « payée ». Date inconnue (anciennes réservations) : comme avant.
     query.paymentStatus = { $ne: 'refunded' };
-    const candidates667 = await Booking.find(query).select('_id status endDate startDate date').sort({ createdAt: -1 }).limit(20).lean();
+    const candidates667 = await Booking.find(query).select('_id status endDate startDate date confirmationStatus serviceEndedAt ownerConfirmedAt payoutStatus handover.returnOwnerConfirmedAt').sort({ createdAt: -1 }).limit(20).lean();
     const over667 = (b) => {
       if (b.status === 'completed') return true;
+      // 21/12 (Daniel, essai réel : « Retour confirmé » des deux côtés, versement débloqué, puis « Encore un peu de
+      // patience ») — une garde rendue et confirmée est finie, même avant son heure de fin prévue.
+      if (b.serviceEndedAt || b.ownerConfirmedAt || (b.handover && b.handover.returnOwnerConfirmedAt)) return true;
+      if (['confirmed', 'completed'].includes(String(b.confirmationStatus || '')) || b.payoutStatus === 'completed') return true;
       const t = new Date(b.endDate || b.startDate || b.date || NaN).getTime();
       return !Number.isFinite(t) || t <= Date.now();
     };
