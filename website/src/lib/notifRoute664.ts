@@ -57,7 +57,7 @@ export function notifCategory664(type: unknown): NotifCategory664 {
   if (["lost_pet_sighting", "sos_pet_nearby", "map_boost_activated", "profile_boost_activated", "pawspot_validated", "pawspot_popular", "good_samaritan_premium"].includes(t)) return "pawmap";
   if (["live_still_active", "live_session_ended"].includes(t) || t.startsWith("live_tracking_")) return "live";
   if (["new_review", "premium_achieved", "top_sitter_achieved"].includes(t)) return "reviews";
-  if (["subscription_activated", "kyc_verified", "kyc_rejected"].includes(t)) return "subscriptions";
+  if (["subscription_activated", "subscription_gift_669", "kyc_verified", "kyc_rejected"].includes(t)) return "subscriptions";
   if (/^(friend|family)_/.test(t)) return "friends";
   return "bookings";
 }

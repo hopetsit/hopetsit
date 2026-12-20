@@ -365,7 +365,7 @@ const A1011: Record<Lang, D> = {
     f_done_login: "Iniciar sessão",
     f_target_note: "O teu pedido é enviado primeiro a este pet sitter e depois aos outros perto de ti.",
     f_terms: "Ao publicar, aceitas as", f_terms_link: "condições de utilização", f_terms_after: ".",
-    svc_garde: "Guarda", svc_garde_sub: "dia e noite", svc_journee: "Guarda de dia", svc_journee_sub: "vou buscá-lo à noite",
+    svc_garde: "Guarda", svc_garde_sub: "dia e noite", svc_journee: "Guarda durante o dia", svc_journee_sub: "vou buscá-lo à noite",
     svc_promenade: "Passeio", svc_visites: "Visitas a casa", svc_aria: "Serviço",
     animal_chien: "Cão", animal_chat: "Gato", animal_autre: "Outro",
     place_label: "Cidade", place_ph: "Escreve a tua cidade…",
