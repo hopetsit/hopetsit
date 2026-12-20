@@ -73,7 +73,7 @@ async function conversationFor2511(ownerId, role, providerId) {
   let conv = found ? await identity599.resolveConversation(found._id, { select: '_id friendChat ownerId', lean: true }) : null;
   if (!conv) {
     conv = await identity599.findConversationBetweenPersons(
-      await identity599.identityIds(ownerId), await identity599.identityIds(providerId),
+      await identity599.identityIds(ownerId), await identity599.identityIds(providerId), { ownerSide: 'a' },
     );
   }
   // Un fil « amis », ou porté par un autre profil de la personne, ne convient pas à l'adresse signée (rôle owner de CE compte).

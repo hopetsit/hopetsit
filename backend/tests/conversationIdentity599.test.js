@@ -28,6 +28,7 @@ const mockEq = (a, b) => {
 };
 const getPath = (doc, path) => {
   if (path === 'participants.userId') return (doc.participants || []).map((p) => p.userId);
+  if (path.includes('.')) return path.split('.').reduce((o, k) => (o == null ? undefined : o[k]), doc);
   return doc[path];
 };
 const matchVal = (val, v) => {
@@ -108,6 +109,11 @@ jest.mock('../src/models/Message', () => mockModel('Message'));
 jest.mock('../src/models/Owner', () => userModel('Owner'));
 jest.mock('../src/models/Sitter', () => userModel('Sitter'));
 jest.mock('../src/models/Walker', () => userModel('Walker'));
+const mockBookings = [{ _id: 'bk1', ownerId: 'J1', sitterId: 'D2' }];
+jest.mock('../src/models/Booking', () => ({
+  find: jest.fn((q) => chain(mockBookings.filter((b) => String(b.ownerId) === String(q.ownerId)
+    && (q.sitterId ? String(b.sitterId) === String(q.sitterId) : String(b.walkerId) === String(q.walkerId))))),
+}));
 jest.mock('../src/utils/logger', () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 
 const id599 = require('../src/utils/conversationIdentity599');
@@ -176,56 +182,89 @@ describe('pickCanonical — le fil gardé est le plus récent', () => {
   });
 });
 
-describe('mergeDuplicatesFor — fusion sans perte de messages', () => {
-  beforeEach(seed);
-  test('John : A et B fusionnent dans F ; 4 messages déplacés ; non lus reportés', async () => {
+// 21/12/2026 — UN FIL PAR SENS (Daniel : « plusieurs réservations entre les mêmes propriétaire, gardien et promeneur,
+// faut pas que ça bug »). A (John propriétaire ↔ Daniel gardien) et B (Daniel propriétaire ↔ John promeneur) restent
+// deux fils ; le fil ami F rejoint le fil réservation le plus récent (A), qui reste le canonique.
+describe('mergeDuplicatesFor — un fil par sens, sans perte de messages', () => {
+  beforeEach(() => { delete process.env.CHAT_SENS_2112; seed(); });
+  test('John : F rejoint A ; B (autre sens) reste à part ; non lus reportés', async () => {
     const r = await id599.mergeDuplicatesFor(JOHN);
-    expect(r.merged).toBe(2);
-    expect(r.moved).toBe(4);
+    expect(r).toMatchObject({ merged: 1, moved: 2 });
     const byId = Object.fromEntries(mockStores.Conversation.map((c) => [c._id, c]));
-    expect(byId.A.mergedInto).toBe('F');
-    expect(byId.B.mergedInto).toBe('F');
-    expect(byId.F.mergedInto).toBeNull();
-    expect(byId.L.mergedInto).toBeNull(); // Léa n'est pas concernée
-    // Tous les messages de la paire vivent dans F, aucun perdu.
-    const inF = mockStores.Message.filter((m) => m.conversationId === 'F').map((m) => m._id).sort();
-    expect(inF).toEqual(['m1', 'm2', 'm3', 'm4', 'm5', 'm6']);
-    expect(mockStores.Message.find((m) => m._id === 'm7').conversationId).toBe('L');
-    // Non lus : Daniel avait 4 (A, côté gardien) + 2 (B, côté propriétaire)
-    // + 1 (F) = 7 ; John 0 (A) + 0 (B) + 3 (F) = 3.
-    const daniel = byId.F.participants.find((p) => p.userId === 'D1');
-    const john = byId.F.participants.find((p) => p.userId === 'J1');
-    expect(daniel.unreadCount).toBe(7);
-    expect(john.unreadCount).toBe(3);
+    expect(byId.F.mergedInto).toBe('A');
+    expect(byId.A.mergedInto).toBeNull();
+    expect(byId.B.mergedInto).toBeNull();
+    expect(byId.L.mergedInto).toBeNull();
+    const inConv = (c) => mockStores.Message.filter((m) => m.conversationId === c).map((m) => m._id).sort();
+    expect(inConv('A')).toEqual(['m1', 'm2', 'm5', 'm6']);
+    expect(inConv('B')).toEqual(['m3', 'm4']);
+    // A : Daniel côté gardien 4 + 1 (F) ; John côté propriétaire 0 + 3 (F).
+    expect(byId.A.sitterUnreadCount).toBe(5);
+    expect(byId.A.ownerUnreadCount).toBe(3);
   });
   test('idempotent : une 2e passe ne bouge plus rien', async () => {
     await id599.mergeDuplicatesFor(JOHN);
     const r2 = await id599.mergeDuplicatesFor(DANIEL);
-    expect(r2.merged).toBe(0);
-    expect(r2.moved).toBe(0);
+    expect(r2).toMatchObject({ merged: 0, moved: 0 });
   });
-  test('un message posé ensuite dans un fil fusionné est ramené dans le canonique', async () => {
+  test('un message posé ensuite dans le fil ami fusionné est ramené dans A', async () => {
     await id599.mergeDuplicatesFor(JOHN);
-    mockStores.Message.push({ _id: 'm8', conversationId: 'A', senderId: 'J1', senderRole: 'owner', body: 'après' });
+    mockStores.Message.push({ _id: 'm8', conversationId: 'F', senderId: 'J1', senderRole: 'owner', body: 'après' });
+    expect((await id599.mergeDuplicatesFor(JOHN)).moved).toBe(1);
+    expect(mockStores.Message.find((m) => m._id === 'm8').conversationId).toBe('A');
+  });
+  test('fusion v599 déjà faite entre les deux sens (A dans B) : défaite, chaque message revient dans son fil', async () => {
+    const byId = Object.fromEntries(mockStores.Conversation.map((c) => [c._id, c]));
+    byId.A.mergedInto = 'B';
+    for (const m of mockStores.Message) if (m.conversationId === 'A') m.conversationId = 'B';
+    mockStores.Message.push({ _id: 's1', conversationId: 'B', senderId: 'J1', senderRole: 'system', body: '✅ Paiement confirmé', metadata: { bookingId: 'bk1' } });
+    mockStores.Message.push({ _id: 'm9', conversationId: 'B', senderId: 'D2', senderRole: 'sitter', body: 'Garde' });
+    const c = await id599.resolveConversation('A');
+    expect(c._id).toBe('A');
+    expect(byId.A.mergedInto).toBeNull();
+    const inConv = (x) => mockStores.Message.filter((m) => m.conversationId === x).map((m) => m._id).sort();
+    expect(inConv('A')).toEqual(['m1', 'm2', 'm9', 's1']);
+    expect(inConv('B')).toEqual(['m3', 'm4']);
+  });
+  test('la même défusion passe aussi par la lecture de la liste', async () => {
+    const byId = Object.fromEntries(mockStores.Conversation.map((c) => [c._id, c]));
+    byId.A.mergedInto = 'B';
+    for (const m of mockStores.Message) if (m.conversationId === 'A') m.conversationId = 'B';
+    await id599.mergeDuplicatesFor(DANIEL);
+    expect(byId.A.mergedInto).toBeNull();
+    expect(mockStores.Message.filter((m) => m.conversationId === 'A').map((m) => m._id).sort()).toEqual(['m1', 'm2', 'm5', 'm6']);
+  });
+  test('promeneurs : John propriétaire ↔ Daniel promeneur rejoint A (même sens), Daniel propriétaire ↔ John promeneur (B) reste à part', async () => {
+    mockStores.Conversation.push({ _id: 'W', ownerId: 'J1', walkerId: 'D3', lastMessage: 'balade', lastMessageAt: '2026-09-20T10:00:00Z', ownerUnreadCount: 0, sitterUnreadCount: 0, mergedInto: null });
+    mockStores.Message.push({ _id: 'w1', conversationId: 'W', senderId: 'D3', senderRole: 'walker', body: 'balade' });
+    await id599.mergeDuplicatesFor(DANIEL);
+    const byId = Object.fromEntries(mockStores.Conversation.map((c) => [c._id, c]));
+    expect(byId.W.mergedInto).toBe('A');
+    expect(byId.B.mergedInto).toBeNull();
+    expect(mockStores.Message.find((m) => m._id === 'w1').conversationId).toBe('A');
+    expect(mockStores.Message.filter((m) => m.conversationId === 'B').map((m) => m._id).sort()).toEqual(['m3', 'm4']);
+    expect((await id599.findConversationBetweenPersons(DANIEL, JOHN, { ownerSide: 'a' }))._id).toBe('B');
+  });
+  test('CHAT_SENS_2112=off : comportement v599 (tout dans F)', async () => {
+    process.env.CHAT_SENS_2112 = 'off';
     const r = await id599.mergeDuplicatesFor(JOHN);
-    expect(r.moved).toBe(1);
-    expect(mockStores.Message.find((m) => m._id === 'm8').conversationId).toBe('F');
+    expect(r).toMatchObject({ merged: 2, moved: 4 });
+    delete process.env.CHAT_SENS_2112;
   });
 });
 
 describe('resolveConversation / findConversationBetweenPersons', () => {
-  beforeEach(seed);
+  beforeEach(() => { delete process.env.CHAT_SENS_2112; seed(); });
   test('un ancien id mène au fil canonique', async () => {
     await id599.mergeDuplicatesFor(JOHN);
-    const c = await id599.resolveConversation('A');
-    expect(String(c._id)).toBe('F');
-    expect(await id599.canonicalIdOf('B')).toBe('F');
+    expect(String((await id599.resolveConversation('F'))._id)).toBe('A');
+    expect(await id599.canonicalIdOf('B')).toBe('B');
     expect(await id599.canonicalIdOf('L')).toBe('L');
   });
-  test('avant fusion : un fil existe déjà entre les deux personnes (réservation préférée)', async () => {
-    const c = await id599.findConversationBetweenPersons(DANIEL, JOHN);
-    expect(c).not.toBeNull();
-    expect(['A', 'B']).toContain(c._id); // jamais un nouveau fil
+  test('sens imposé : Daniel propriétaire → B, John propriétaire → A ; sans sens, un fil réservation', async () => {
+    expect((await id599.findConversationBetweenPersons(DANIEL, JOHN, { ownerSide: 'a' }))._id).toBe('B');
+    expect((await id599.findConversationBetweenPersons(JOHN, DANIEL, { ownerSide: 'a' }))._id).toBe('A');
+    expect(['A', 'B']).toContain((await id599.findConversationBetweenPersons(DANIEL, JOHN))._id);
     expect(await id599.findConversationBetweenPersons(JOHN, new Set(['L1']))).toBeNull();
   });
 });

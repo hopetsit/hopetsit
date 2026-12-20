@@ -112,6 +112,73 @@ const sideOf = (conversation, myIds) => {
 };
 
 /**
+ * 21/12/2026 (BOB, Daniel : « si y a plusieurs réservations entre les mêmes propriétaire, gardien et promeneur,
+ * faut pas que ça bug ») — UN FIL PAR SENS. v599 fusionnait aussi deux fils de sens opposés (John propriétaire ↔
+ * Daniel gardien, et Daniel propriétaire ↔ John gardien) : le fil gardé imposait ses rôles, John restait « gardien »
+ * (bleu) dans une réservation où il était propriétaire. Désormais deux fils « réservation » ne se fusionnent que si
+ * la MÊME personne y est propriétaire ; un fil ami peut toujours rejoindre un fil réservation. Les fusions déjà
+ * faites entre sens opposés sont défaites à la première lecture (messages remis dans leur fil, rien n'est supprimé).
+ * Coupe-circuit : CHAT_SENS_2112=off (comportement v599).
+ */
+const sens2112 = () => String(process.env.CHAT_SENS_2112 || '').trim().toLowerCase() !== 'off';
+
+/** Clé « personne » du propriétaire d'un fil réservation (null pour un fil ami). */
+const ownerPersonKeyOf = async (conv) => {
+  if (!conv || conv.friendChat === true) return null;
+  const id = idOf(conv.ownerId);
+  if (!id) return null;
+  const doc = await require('../models/Owner').findById(id).select('email oldId').lean().catch(() => null);
+  return doc ? personKeyOf(doc) : `i:${id}`;
+};
+
+/** Vrai si deux fils réservation sont de sens opposés (pas le même propriétaire). */
+const crossDirection = async (a, b) => {
+  if (!sens2112() || !a || !b || a.friendChat === true || b.friendChat === true) return false;
+  const [ka, kb] = [await ownerPersonKeyOf(a), await ownerPersonKeyOf(b)];
+  return !!ka && !!kb && ka !== kb;
+};
+
+/**
+ * Défait la fusion de `dup` dans `canonId` : le fil redevient visible et reprend ses messages — ceux écrits par
+ * SES profils (ses ids de rôle ne sont pas ceux du fil canonique) et les bulles système de SES réservations.
+ */
+const unmergeCross = async (dup, canonId) => {
+  await Conversation.updateOne({ _id: dup._id }, { $set: { mergedInto: null } });
+  let moved = 0;
+  // Un même id peut servir à deux rôles (ancien compte : propriétaire = promeneur) : on regarde aussi le rôle d'envoi.
+  const who = [];
+  if (idOf(dup.ownerId)) who.push({ senderId: idOf(dup.ownerId), senderRole: 'owner' });
+  const prov = idOf(dup.sitterId) || idOf(dup.walkerId);
+  if (prov) who.push({ senderId: prov, senderRole: { $in: ['sitter', 'walker'] } });
+  if (who.length) {
+    const r = await Message.updateMany(
+      { conversationId: canonId, $or: who },
+      { $set: { conversationId: dup._id } },
+    );
+    moved += (r && (r.modifiedCount || r.nModified)) || 0;
+  }
+  try {
+    const providerField = idOf(dup.sitterId) ? 'sitterId' : 'walkerId';
+    const providerId = idOf(dup.sitterId) || idOf(dup.walkerId);
+    if (idOf(dup.ownerId) && providerId) {
+      const bookings = await require('../models/Booking').find({ ownerId: idOf(dup.ownerId), [providerField]: providerId }).select('_id').lean();
+      const bIds = (bookings || []).map((b) => String(b._id));
+      if (bIds.length) {
+        const r = await Message.updateMany(
+          { conversationId: canonId, senderRole: 'system', 'metadata.bookingId': { $in: bIds } },
+          { $set: { conversationId: dup._id } },
+        );
+        moved += (r && (r.modifiedCount || r.nModified)) || 0;
+      }
+    }
+  } catch (e) {
+    logger.warn(`[chat.sens2112] bulles système non remises : ${e && e.message ? e.message : e}`);
+  }
+  logger.info(`[chat.sens2112] fil ${idOf(dup)} séparé de ${idOf(canonId)} (${moved} message(s) remis)`);
+  return moved;
+};
+
+/**
  * Suit `mergedInto` jusqu'au fil canonique (3 sauts max). Renvoie le document
  * Mongoose (ou null). `select` / `populate` optionnels s'appliquent au fil final.
  */
@@ -129,6 +196,25 @@ const resolveConversation = async (conversationId, { select = null, populate = n
     if (!conv) return null;
     const next = idOf(conv.mergedInto);
     if (!next || next === id) return conv;
+    // 21/12 — fusionné dans un fil de l'AUTRE sens : on le sépare et on le rend tel quel.
+    if (sens2112()) {
+      // eslint-disable-next-line no-await-in-loop
+      const [me, target] = await Promise.all([
+        Conversation.findById(id).select('ownerId sitterId walkerId friendChat').lean(),
+        Conversation.findById(next).select('ownerId sitterId walkerId friendChat').lean(),
+      ]);
+      // eslint-disable-next-line no-await-in-loop
+      if (await crossDirection(me, target)) {
+        // eslint-disable-next-line no-await-in-loop
+        await unmergeCross({ ...me, _id: me._id }, target._id);
+        let again = Conversation.findById(id);
+        if (select) again = again.select(select);
+        if (populate) for (const p of [].concat(populate)) again = again.populate(p);
+        if (lean) again = again.lean();
+        // eslint-disable-next-line no-await-in-loop
+        return await again;
+      }
+    }
     id = next;
   }
   return conv;
@@ -145,7 +231,8 @@ const canonicalIdOf = async (conversationId) => {
  * Préfère un fil « réservation » (ownerId + prestataire) au fil « ami »,
  * puis le plus récent.
  */
-const findConversationBetweenPersons = async (idsA, idsB, { populate = null } = {}) => {
+// 21/12 — `ownerSide: 'a'` : A est le propriétaire, B le prestataire → seuls les fils de CE sens (ou un fil ami).
+const findConversationBetweenPersons = async (idsA, idsB, { populate = null, ownerSide = null } = {}) => {
   const a = [...toSet(idsA)];
   const b = [...toSet(idsB)];
   if (!a.length || !b.length) return null;
@@ -153,7 +240,7 @@ const findConversationBetweenPersons = async (idsA, idsB, { populate = null } = 
   const inB = { $in: b };
   const pairs = [
     { ownerId: inA, sitterId: inB }, { ownerId: inA, walkerId: inB },
-    { ownerId: inB, sitterId: inA }, { ownerId: inB, walkerId: inA },
+    ...(ownerSide === 'a' && sens2112() ? [] : [{ ownerId: inB, sitterId: inA }, { ownerId: inB, walkerId: inA }]),
     { friendChat: true, $and: [{ 'participants.userId': inA }, { 'participants.userId': inB }] },
   ];
   let q = Conversation.find({ $or: pairs, mergedInto: null }).sort({ lastMessageAt: -1, updatedAt: -1 });
@@ -267,6 +354,11 @@ const mergeDuplicatesFor = async (myIds) => {
       if (!target) continue;
       // eslint-disable-next-line no-await-in-loop
       const canonId = await canonicalIdOf(target);
+      // 21/12 — fusion ancienne entre deux sens : on la défait au lieu d'y verser les messages.
+      // eslint-disable-next-line no-await-in-loop
+      const canonDoc = String(canonId) === String(c._id) ? null : await Conversation.findById(canonId).select('ownerId sitterId walkerId friendChat').lean();
+      // eslint-disable-next-line no-await-in-loop
+      if (canonDoc && await crossDirection(c, canonDoc)) { moved += await unmergeCross(c, canonDoc._id); c.mergedInto = null; continue; }
       // eslint-disable-next-line no-await-in-loop
       const r = await Message.updateMany({ conversationId: c._id }, { $set: { conversationId: canonId } });
       moved += (r && (r.modifiedCount || r.nModified)) || 0;
@@ -290,11 +382,27 @@ const mergeDuplicatesFor = async (myIds) => {
     for (const c of live) {
       const others = [...memberIdsOf(c)].filter((id) => !mineSet.has(id));
       if (!others.length) continue; // fil avec moi-même : laissé tel quel (masqué par la liste)
-      const key = keyById.get(others[0]) || `i:${others[0]}`;
+      const person = keyById.get(others[0]) || `i:${others[0]}`;
+      // 21/12 — un groupe par SENS : « moi propriétaire » / « moi prestataire » ; un fil ami rejoint le plus récent.
+      const dir = !sens2112() ? '' : (c.friendChat === true ? '|f' : (mineSet.has(idOf(c.ownerId)) ? '|o' : '|p'));
+      const key = person + dir;
       const g = groups.get(key) || { convs: [], ids: new Set() };
       g.convs.push(c);
       for (const id of others) g.ids.add(id);
       groups.set(key, g);
+    }
+    if (sens2112()) {
+      // Fil ami : rattaché au groupe réservation le plus récent de la même personne (canonique = la réservation).
+      for (const [key, g] of [...groups]) {
+        if (!key.endsWith('|f')) continue;
+        const person = key.slice(0, -2);
+        const targets = ['|o', '|p'].map((d) => groups.get(person + d)).filter(Boolean);
+        if (!targets.length) continue;
+        const at = (x) => Math.max(...x.convs.map((c) => new Date(c.lastMessageAt || c.updatedAt || 0).getTime()));
+        const best = targets.sort((x, y) => at(y) - at(x))[0];
+        best.convs.push(...g.convs); for (const id of g.ids) best.ids.add(id);
+        groups.delete(key);
+      }
     }
     let merged = 0;
     for (const [, g] of groups) {
@@ -303,7 +411,9 @@ const mergeDuplicatesFor = async (myIds) => {
       const otherKey = keyById.get([...g.ids][0]);
       const otherAll = new Set(g.ids);
       if (otherKey) for (const [id, k] of keyById) if (k === otherKey) otherAll.add(id);
-      const canonical = pickCanonical(g.convs);
+      // 21/12 — avec des fils par sens, le canonique est une réservation dès qu'il y en a une.
+      const bookingsOnly = sens2112() ? g.convs.filter((c) => c.friendChat !== true) : [];
+      const canonical = pickCanonical(bookingsOnly.length ? bookingsOnly : g.convs);
       const dups = g.convs.filter((c) => idOf(c) !== idOf(canonical));
       // eslint-disable-next-line no-await-in-loop
       moved += await mergeInto(canonical, dups, mineSet, otherAll);
@@ -359,4 +469,5 @@ module.exports = {
   mergeDuplicatesFor,
   personalizeMessage,
   identityIds,
+  crossDirection,
 };

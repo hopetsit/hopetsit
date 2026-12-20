@@ -1198,7 +1198,7 @@ const startConversation = async (req, res) => {
       conversation = await identity599.findConversationBetweenPersons(
         await identity599.identityIds(ownerId),
         await identity599.identityIds(targetWalker ? walkerIdParam : sitterId),
-        { populate: ['ownerId', 'sitterId', 'walkerId'] },
+        { populate: ['ownerId', 'sitterId', 'walkerId'], ownerSide: 'a' }, // 21/12 — fil du même sens
       );
     }
 
@@ -1386,7 +1386,7 @@ const startConversationBySitter = async (req, res) => {
       conversation = await identity599.findConversationBetweenPersons(
         await identity599.identityIds(ownerId),
         await identity599.identityIds(sitterId),
-        { populate: ['ownerId', 'sitterId', 'walkerId'] },
+        { populate: ['ownerId', 'sitterId', 'walkerId'], ownerSide: 'a' }, // 21/12 — fil du même sens
       );
     }
 
@@ -1535,7 +1535,7 @@ const startConversationByWalker = async (req, res) => {
       conversation = await identity599.findConversationBetweenPersons(
         await identity599.identityIds(ownerId),
         await identity599.identityIds(walkerId),
-        { populate: ['ownerId', 'sitterId', 'walkerId'] },
+        { populate: ['ownerId', 'sitterId', 'walkerId'], ownerSide: 'a' }, // 21/12 — fil du même sens
       );
     }
 
