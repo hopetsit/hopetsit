@@ -1,13 +1,9 @@
-import 'dart:math' as math;
 import 'package:hopetsit/widgets/status0912.dart' show G662; // 663 (D4)
-import 'package:hopetsit/utils/app_colors.dart';
-import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/widgets/hps_banner670.dart';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/localization/app_translations.dart';
-import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/services/app_log655.dart';
 import 'package:hopetsit/utils/units657.dart';
 import 'package:hopetsit/utils/server_error_message.dart';
@@ -190,6 +186,8 @@ class CustomSnackbar {
     required String title,
     required String message,
     Object? cause,
+    String actionLabel = '',
+    VoidCallback? onAction,
   }) {
     if (_shouldSuppress(title, message)) return;
     // 655 — journal de l'app : toute erreur MONTRÉE est enregistrée. Seules
@@ -197,456 +195,41 @@ class CustomSnackbar {
     // contenir un prénom ou un message du serveur).
     AppLog655.error('ERROR_SHOWN',
         message: snackLogText655(title, message), cause: cause);
-    _AppBanner.show(
-      title: _t(title),
-      message: Units657.text(_t(message)),
-      kind: _BannerKind.error,
-    );
+    _show(BannerKind670.error, title, message, actionLabel, onAction);
   }
 
-  static void showSuccess({required String title, required String message}) {
+  static void showSuccess({required String title, required String message, String actionLabel = '', VoidCallback? onAction}) {
     if (_shouldSuppress(title, message)) return;
-    _AppBanner.show(
-      title: _t(title),
-      message: Units657.text(_t(message)),
-      kind: _BannerKind.success,
-    );
+    _show(BannerKind670.success, title, message, actionLabel, onAction);
   }
 
-  static void showWarning({required String title, required String message}) {
+  static void showWarning({required String title, required String message, String actionLabel = '', VoidCallback? onAction}) {
     if (_shouldSuppress(title, message)) return;
-    _AppBanner.show(
-      title: _t(title),
-      message: Units657.text(_t(message)),
-      kind: _BannerKind.warning,
-    );
+    _show(BannerKind670.warning, title, message, actionLabel, onAction);
+  }
+
+  /// 670 — bonne nouvelle (rose, cœur) : un gain, un cadeau, une personne qui répond.
+  static void showNews({required String title, required String message, String actionLabel = '', VoidCallback? onAction}) {
+    if (_shouldSuppress(title, message)) return;
+    _show(BannerKind670.news, title, message, actionLabel, onAction);
+  }
+
+  static final RegExp _success670 = RegExp(r'^common_success$');
+
+  /// Textes traduits, puis LE bandeau commun (widgets/hps_banner670.dart). « Succès » ou « Erreur » seuls ne disent rien :
+  /// quand le détail existe, c'est lui le titre.
+  static void _show(BannerKind670 kind, String title, String message, String actionLabel, VoidCallback? onAction) {
+    final String t = _t(title);
+    final String m = Units657.text(_t(message)).trim();
+    final bool empty = m.isNotEmpty && m.length <= 90 && (_success670.hasMatch(title) || t == 'common_success'.tr || t == 'common_error'.tr);
+    HpsBanner670.push(BannerEvent670(
+        kind: kind, title: empty ? m : t, body: empty ? '' : m, actionLabel: actionLabel, onAction: onAction));
   }
 
   /// v22.5 — info toast (blue ⓘ). Used for hints like multi-role detected.
-  static void showInfo({required String title, required String message}) {
+  static void showInfo({required String title, required String message, String actionLabel = '', VoidCallback? onAction}) {
     if (_shouldSuppress(title, message)) return;
-    _AppBanner.show(
-      title: _t(title),
-      message: Units657.text(_t(message)),
-      kind: _BannerKind.info,
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────────
-// Bannière flottante style iOS — implémentation privée.
-// ─────────────────────────────────────────────────────────────────────────
-
-enum _BannerKind { success, error, warning, info }
-
-class _BannerStyle {
-  final Color accent;
-  final IconData icon;
-  final Duration life;
-  const _BannerStyle(this.accent, this.icon, this.life);
-}
-
-const Map<_BannerKind, _BannerStyle> _kBannerStyles = <_BannerKind, _BannerStyle>{
-  _BannerKind.success: _BannerStyle(
-    Color(0xFF078A3C),
-    Icons.check_rounded,
-    Duration(seconds: 3),
-  ),
-  _BannerKind.error: _BannerStyle(
-    Color(0xFFE63131),
-    Icons.close_rounded,
-    Duration(seconds: 4),
-  ),
-  _BannerKind.warning: _BannerStyle(
-    Color(0xFFE28800),
-    Icons.priority_high_rounded,
-    Duration(seconds: 4),
-  ),
-  _BannerKind.info: _BannerStyle(
-    Color(0xFF2B6AFD),
-    Icons.info_outline_rounded,
-    Duration(seconds: 3),
-  ),
-};
-
-/// Gestionnaire d'Overlay : une seule bannière à l'écran, jamais d'empilement.
-class _AppBanner {
-  _AppBanner._();
-
-  static OverlayEntry? _entry;
-
-  static void show({
-    required String title,
-    required String message,
-    required _BannerKind kind,
-  }) {
-    // Post-frame : l'overlay GetX n'est pas prêt pendant initState / build.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      try {
-        // Ferme une éventuelle snackbar GetX historique (autres widgets).
-        if (Get.isSnackbarOpen) Get.closeCurrentSnackbar();
-      } catch (_) {
-        // Silencieux : jamais d'exception depuis une notification.
-      }
-      try {
-        final OverlayState? overlay = _resolveOverlay();
-        if (overlay == null || !overlay.mounted) return;
-
-        _removeCurrent();
-
-        late final OverlayEntry entry;
-        entry = OverlayEntry(
-          builder: (_) => _BannerCard(
-            title: title,
-            message: message,
-            kind: kind,
-            onDismissed: () => _remove(entry),
-          ),
-        );
-        _entry = entry;
-        overlay.insert(entry);
-        _haptic(kind);
-      } catch (_) {
-        // Aucun overlay monté → on n'affiche rien, sans casser l'appelant.
-      }
-    });
-    // v567 — sans image planifiée (app au repos, appel depuis un contrôleur
-    // après un await), le rappel post-frame n'arriverait qu'au prochain geste.
-    try {
-      WidgetsBinding.instance.ensureVisualUpdate();
-    } catch (_) {}
-  }
-
-  static OverlayState? _resolveOverlay() {
-    OverlayState? overlay;
-    try {
-      final ctx = Get.overlayContext;
-      if (ctx != null) overlay = Overlay.maybeOf(ctx, rootOverlay: true);
-    } catch (_) {
-      overlay = null;
-    }
-    try {
-      overlay ??= Get.key.currentState?.overlay;
-    } catch (_) {
-      // Navigator racine indisponible.
-    }
-    return overlay;
-  }
-
-  static void _removeCurrent() {
-    final previous = _entry;
-    _entry = null;
-    if (previous != null) _detach(previous);
-  }
-
-  static void _remove(OverlayEntry entry) {
-    if (identical(_entry, entry)) _entry = null;
-    _detach(entry);
-  }
-
-  static void _detach(OverlayEntry entry) {
-    try {
-      if (entry.mounted) entry.remove();
-    } catch (_) {
-      // Déjà retirée.
-    }
-  }
-
-  static void _haptic(_BannerKind kind) {
-    try {
-      final light =
-          kind == _BannerKind.success || kind == _BannerKind.info;
-      if (light) {
-        HapticFeedback.lightImpact();
-      } else {
-        HapticFeedback.mediumImpact();
-      }
-    } catch (_) {
-      // Pas de moteur haptique.
-    }
-  }
-}
-
-class _BannerCard extends StatefulWidget {
-  final String title;
-  final String message;
-  final _BannerKind kind;
-  final VoidCallback onDismissed;
-
-  const _BannerCard({
-    required this.title,
-    required this.message,
-    required this.kind,
-    required this.onDismissed,
-  });
-
-  @override
-  State<_BannerCard> createState() => _BannerCardState();
-}
-
-class _BannerCardState extends State<_BannerCard>
-    with TickerProviderStateMixin {
-  static const double _maxWidth = 520;
-  static const double _margin = 12;
-
-  late final _BannerStyle _style = _kBannerStyles[widget.kind]!;
-  late final AnimationController _enter = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 250),
-    reverseDuration: const Duration(milliseconds: 180),
-  );
-  late final AnimationController _life = AnimationController(
-    vsync: this,
-    duration: _style.life,
-  );
-
-  double _drag = 0;
-  bool _dragging = false;
-  bool _closing = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _life.addStatusListener(_onLifeStatus);
-    _enter.forward();
-    _life.forward();
-  }
-
-  void _onLifeStatus(AnimationStatus status) {
-    if (status == AnimationStatus.completed) _close();
-  }
-
-  @override
-  void dispose() {
-    _life.removeStatusListener(_onLifeStatus);
-    _enter.dispose();
-    _life.dispose();
-    super.dispose();
-  }
-
-  void _close() {
-    if (_closing) return;
-    _closing = true;
-    _life.stop();
-    _enter.reverse().then((_) => widget.onDismissed());
-  }
-
-  void _onDragStart(DragStartDetails _) {
-    _dragging = true;
-    _life.stop();
-  }
-
-  void _onDragUpdate(DragUpdateDetails details) {
-    setState(() {
-      // Uniquement vers le haut (valeurs négatives).
-      _drag = math.min(0, _drag + details.delta.dy);
-    });
-  }
-
-  void _onDragEnd(DragEndDetails details) {
-    _dragging = false;
-    final velocity = details.primaryVelocity ?? 0;
-    if (_drag < -24 || velocity < -260) {
-      _close();
-      return;
-    }
-    setState(() => _drag = 0);
-    if (!_closing) _life.forward();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final bool dark = Theme.of(context).brightness == Brightness.dark;
-    // 667 (essai Android, p_57 « Service démarré » grisé) — le bandeau prend la
-    // TEINTE DU RÔLE, opaque (D667.tint / D667.onTint : contraste ≥ 4,5 en
-    // clair comme en sombre). Avant : crème en fondu sur l'en-tête bleu, qui
-    // virait au gris pendant l'apparition.
-    final Color role = _roleAccent667();
-    final Color surface = D667.tint(context, role);
-    final Color titleColor = D667.ink(context);
-    final Color messageColor = D667.onTint(context, role);
-    final Color borderColor = D667.line(context, role);
-
-    final curved = CurvedAnimation(
-      parent: _enter,
-      curve: Curves.easeOutCubic,
-      reverseCurve: Curves.easeInCubic,
-    );
-
-    return Positioned(
-      top: 0,
-      left: 0,
-      right: 0,
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(_margin, _margin, _margin, 0),
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: _maxWidth),
-              // 667 — plus de fondu : une carte à moitié transparente sur
-              // l'en-tête virait au gris. Elle glisse depuis le haut, opaque.
-              child: RepaintBoundary(
-                child: SlideTransition(
-                  position: Tween<Offset>(
-                    begin: const Offset(0, -1.3),
-                    end: Offset.zero,
-                  ).animate(curved),
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onVerticalDragStart: _onDragStart,
-                    onVerticalDragUpdate: _onDragUpdate,
-                    onVerticalDragEnd: _onDragEnd,
-                    child: AnimatedContainer(
-                      duration: _dragging
-                          ? Duration.zero
-                          : const Duration(milliseconds: 180),
-                      curve: Curves.easeOut,
-                      transform: Matrix4.translationValues(0, _drag, 0),
-                      child: Material(
-                        color: Colors.transparent,
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: surface,
-                            borderRadius: BorderRadius.circular(18),
-                            border: Border.all(color: borderColor, width: 1),
-                            boxShadow: [
-                              BoxShadow(
-                                color: dark
-                                    ? const Color(0x668E2705)
-                                    : D667.of(role).main.withValues(alpha: 0.16),
-                                blurRadius: 22,
-                                offset: const Offset(0, 8),
-                              ),
-                            ],
-                          ),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(17),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                _body(titleColor, messageColor),
-                                _progressBar(dark),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// 667 — couleur du rôle actif (repli : la marque).
-  static Color _roleAccent667() {
-    try {
-      return AppColors.activeRoleAccent();
-    } catch (_) {
-      return AppColors.primaryColor;
-    }
-  }
-
-  /// Pastille : succès et info à la couleur pleine du rôle (texte blanc
-  /// lisible) ; erreur rouge et attention ambre gardent leur sens.
-  Color _dotColor667() => switch (widget.kind) {
-        _BannerKind.success || _BannerKind.info => AppColors.textFor(_roleAccent667()),
-        _BannerKind.warning => D667.amber.main,
-        _BannerKind.error => _style.accent,
-      };
-
-  Widget _body(Color titleColor, Color messageColor) {
-    final bool hasMessage =
-        widget.message.trim().isNotEmpty && widget.message != widget.title;
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: _dotColor667(),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(_style.icon, size: 20, color: Colors.white),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                PoppinsText(
-                  text: widget.title,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: titleColor,
-                  // 650d — 2 lignes : sur un petit écran le titre finissait
-                  // en « … » (« Palavra-passe demasiado curta. »).
-                  height: 1.25,
-                ),
-                if (hasMessage) ...[
-                  const SizedBox(height: 2),
-                  InterText(
-                    text: widget.message,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w400,
-                    color: messageColor,
-// 650d — message d'erreur lisible en entier
-                    height: 1.3,
-                  ),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(width: 4),
-          InkResponse(
-            onTap: _close,
-            radius: 18,
-            child: Padding(
-              padding: const EdgeInsets.all(6),
-              child: Icon(
-                Icons.close_rounded,
-                size: 16,
-                color: messageColor,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _progressBar(bool dark) {
-    return SizedBox(
-      height: 2,
-      width: double.infinity,
-      child: AnimatedBuilder(
-        animation: _life,
-        builder: (_, _) {
-          final double remaining = (1 - _life.value).clamp(0.0, 1.0);
-          return Align(
-            alignment: Alignment.centerLeft,
-            child: FractionallySizedBox(
-              widthFactor: remaining,
-              child: Container(
-                color: _dotColor667(),
-              ),
-            ),
-          );
-        },
-      ),
-    );
+    _show(BannerKind670.info, title, message, actionLabel, onAction);
   }
 }
 

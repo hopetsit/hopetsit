@@ -6,6 +6,7 @@
 // il s'ouvre sur la personne (ou sur l'endroit déjà connu), un seul repère au
 // centre, on déplace la carte, l'adresse s'écrit en bas et elle est rendue
 // avec la ville et le code postal.
+import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -115,8 +116,7 @@ class _LocationPickerMapScreenState extends State<LocationPickerMapScreen> {
       if (p != null) _hasPosition = true;
     });
     if (p == null) {
-      Get.snackbar('location573_title'.tr, 'location573_not_found'.tr,
-          backgroundColor: P662.surface(context), colorText: P662.ink(context), snackPosition: SnackPosition.TOP);
+      CustomSnackbar.showInfo(title: 'location573_title', message: 'location573_not_found');
       return;
     }
     // L'arrêt de la caméra lance la recherche d'adresse.

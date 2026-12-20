@@ -3,6 +3,7 @@
 // retirée (Daniel offre lui-même 3 mois à chaque inscription).
 // Rempli par le lot app-profile ; l'API ci-dessous est FIGÉE (voir
 // docs/v565_contracts.md §9), le lot app-home-bookings l'appelle.
+import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/utils/server_error_message.dart';
 import 'dart:io' show Platform;
 
@@ -102,8 +103,7 @@ Future<void> presentAppleOfferCodeSheet() async {
     await addition.presentCodeRedemptionSheet();
   } catch (e) {
     try {
-      Get.snackbar('common_error'.tr, e.toString(),
-          snackPosition: SnackPosition.BOTTOM, margin: EdgeInsets.all(12.w));
+      CustomSnackbar.showError(title: 'common_error', message: 'fixes576_err_generic', cause: e);
     } catch (_) {/* pas d'overlay */}
   }
 }
@@ -190,8 +190,7 @@ class _PromoCodeSheetBodyState extends State<_PromoCodeSheetBody> {
           .getPlatformAddition<InAppPurchaseStoreKitPlatformAddition>();
       await addition.presentCodeRedemptionSheet();
     } catch (e) {
-      Get.snackbar('common_error'.tr, e.toString(),
-          snackPosition: SnackPosition.BOTTOM, margin: EdgeInsets.all(12.w));
+      CustomSnackbar.showError(title: 'common_error', message: 'fixes576_err_generic', cause: e);
     } finally {
       if (mounted) setState(() => _iosBusy = false);
     }

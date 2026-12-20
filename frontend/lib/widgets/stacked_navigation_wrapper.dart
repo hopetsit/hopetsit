@@ -436,6 +436,7 @@ class _StackedNavigationWrapperState extends State<StackedNavigationWrapper>
     // 631 (PAM-C) — « Dernière page visitée » (Accueil, Chat, PawMap,
     // Réservations ; le Profil n'est pas mémorisé).
     OpenOnPrefs3110.rememberTab(index);
+    AppPopup669.onTab(); // 670
     // 667 (Daniel, 14/12) — un ami en direct : l'onglet PawMap ouvre la carte
     // sur MOI et propose la liste « En direct maintenant ». Plus jamais de
     // suivi d'office (avant, v599/610 : la carte filait sur l'ami).

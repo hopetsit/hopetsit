@@ -157,6 +157,26 @@ class ProfileLanguageField extends StatelessWidget {
     ['🇮🇳', 'हिन्दी'],
   ];
 
+  /// 670 — « fr », « fr, en » ou « french » (anciens comptes) → « Français », « Français, English ». Un nom déjà écrit, ou
+  /// un texte libre, passe inchangé. Pure, testée.
+  static String nameOf670(String raw) {
+    const Map<String, String> byCode = <String, String>{
+      'fr': 'Français', 'en': 'English', 'es': 'Español', 'de': 'Deutsch', 'it': 'Italiano', 'pt': 'Português',
+      'pl': 'Polski', 'ko': '한국어', 'ja': '日本語', 'ar': 'العربية', 'zh': '中文', 'ru': 'Русский', 'tr': 'Türkçe',
+      'nl': 'Nederlands', 'hi': 'हिन्दी', 'french': 'Français', 'spanish': 'Español', 'german': 'Deutsch',
+      'italian': 'Italiano', 'portuguese': 'Português',
+    };
+    final List<String> out = <String>[];
+    for (final String part in raw.split(',')) {
+      final String p = part.trim();
+      if (p.isEmpty) continue;
+      final String k = p.toLowerCase();
+      final String name = byCode[k] ?? (RegExp(r'^[a-z]{2}[-_][a-z]{2}$').hasMatch(k) ? byCode[k.substring(0, 2)] : null) ?? p;
+      if (!out.contains(name)) out.add(name);
+    }
+    return out.join(', ');
+  }
+
   static String flagOf(String language) {
     for (final l in languages) {
       if (l[1] == language) return l[0];

@@ -106,22 +106,22 @@ void main() {
   group('A — fenêtre d\'organisation', () {
     for (final Fmt f in kAll) {
       chatOf('owner', f, 'A7_organiser', then: (t) async {
-        await tapAt(t, k('meet667_invite_cta'));
+        await sOrganize(t);
       });
     }
     chatOf('owner', kClair, 'A8_organiser_bas', then: (t) async {
-      await tapAt(t, k('meet667_invite_cta'));
+      await sOrganize(t);
       await t.ensureVisible(k('meet667_note_field'));
       await bSettle(t, frames: 4);
     });
     chatOf('walker', kSombre, 'A8_organiser_bas', then: (t) async {
-      await tapAt(t, k('meet667_invite_cta'));
+      await sOrganize(t);
       await t.ensureVisible(k('meet667_note_field'));
       await bSettle(t, frames: 4);
     });
     for (final Fmt f in <Fmt>[kClair, kSombre, kFr320]) {
       chatOf('owner', f, 'A9_lieu', then: (t) async {
-        await tapAt(t, k('meet667_invite_cta'));
+        await sOrganize(t);
         await tapAt(t, k('meet667_on_map'));
         await tapAt(t, k('meet667_place_0'));
       });

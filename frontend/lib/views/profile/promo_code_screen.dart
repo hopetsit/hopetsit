@@ -83,15 +83,7 @@ class _PromoCodeScreenState extends State<PromoCodeScreen> {
     final ok = await _controller.redeem(_textController.text);
     if (!mounted) return;
     if (ok) {
-      Get.snackbar(
-        'promo_success_title'.tr,
-        _successMessage(),
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: widget.accent,
-        colorText: Colors.white,
-        margin: EdgeInsets.all(12.w),
-        duration: const Duration(seconds: 4),
-      );
+      CustomSnackbar.showNews(title: 'promo_success_title', message: _successMessage());
     }
   }
 

@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/views/profile/widgets/profile_about_fields.dart';
 import 'package:hopetsit/utils/street_address665.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:get_storage/get_storage.dart';
@@ -216,7 +217,7 @@ class EditWalkerProfileController extends GetxController {
       skillsController.text = walker.skills ?? '';
       languageController.text = walker.language;
       // v18.6 — sync multi-select chips depuis la string serveur.
-      final langText = (walker.language).trim();
+      final langText = ProfileLanguageField.nameOf670(walker.language); // 670 — « fr » → « Français »
       if (langText.isNotEmpty) {
         selectedLanguages.value = langText
             .split(RegExp(r'[,;]\s*'))

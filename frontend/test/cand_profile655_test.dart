@@ -97,10 +97,11 @@ void main() {
       // retouche BOB : « Lui parler » = bouton carré, bulle seule, libellé
       // pour VoiceOver.
       expect(find.bySemanticsLabel('Lui parler'), findsOneWidget);
-      expect((t.getSize(_talk).width - t.getSize(_talk).height).abs(), lessThan(14));
+      expect(t.getSize(_talk).height, greaterThanOrEqualTo(48)); // 670 — « Écrire » en toutes lettres
+      expect(find.text('Écrire'), findsOneWidget);
       expect(find.text('Mes candidats'), findsOneWidget);
       // retouche 2 : « Mes candidats » dans la barre du haut, à côté de la flèche.
-      expect(find.descendant(of: find.byType(AppBar), matching: find.text('Mes candidats')), findsOneWidget);
+      expect((t.getCenter(find.text('Mes candidats')).dy - t.getCenter(find.byKey(const ValueKey<String>('profile670_back'))).dy).abs(), lessThan(6)); // 670 — barre posée sur la photo
       // une seule rangée : « Lui parler » à gauche, « Choisir » plus large à droite.
       expect((t.getCenter(_talk).dy - t.getCenter(_choose).dy).abs(), lessThan(6));
       expect(t.getCenter(_talk).dx, lessThan(t.getCenter(_choose).dx));

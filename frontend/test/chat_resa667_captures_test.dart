@@ -52,6 +52,7 @@ import 'package:hopetsit/views/booking/booking_agreement_screen.dart';
 import 'package:hopetsit/views/chat_shared/chat_delete_sheet.dart';
 import 'package:hopetsit/views/chat_shared/chat_peer_sheet.dart';
 import 'package:hopetsit/views/chat_shared/chat_theme.dart';
+import 'package:hopetsit/views/chat_shared/pawfollow_widgets.dart' show PawFollowPill;
 import 'package:hopetsit/views/pet_owner/booking/owner_bookings_screen.dart';
 import 'package:hopetsit/views/pet_owner/chat/chat_screen.dart';
 import 'package:hopetsit/views/pet_owner/chat/individual_chat_screen.dart';
@@ -59,7 +60,13 @@ import 'package:hopetsit/views/pet_sitter/booking/sitter_bookings_screen.dart';
 import 'package:hopetsit/views/pet_sitter/chat/sitter_chat_screen.dart';
 import 'package:hopetsit/views/pet_sitter/chat/sitter_individual_chat_screen.dart';
 import 'package:hopetsit/views/pet_walker/booking/walker_bookings_screen.dart';
+import 'package:hopetsit/services/pre_meet667.dart';
+import 'package:hopetsit/views/meet667/meet_card667.dart';
+import 'package:hopetsit/views/service_provider/service_provider_detail_screen.dart';
+import 'package:hopetsit/views/service_provider/walker_detail_screen.dart';
+import 'package:hopetsit/views/service_provider/widgets/cand_profile_bar655.dart';
 import 'package:hopetsit/widgets/cand_banner655.dart';
+import 'package:hopetsit/widgets/hps_banner670.dart';
 
 import 'gris667_rendu.dart';
 import 'lotd_harness.dart';
@@ -458,17 +465,21 @@ List<Map<String, dynamic>> _messages(String role) {
   ];
 }
 
+/// 670 — variante « pack V3 » : promenade payée aujourd'hui, règle de contact montrée.
+bool _v3 = false;
+
 Map<String, dynamic> _context(String role) => <String, dynamic>{
       'conversationId': 'c1',
+      if (_v3) 'safeNotice669': true,
       'context': <String, dynamic>{
         'applicationId': 'a1',
         'postId': 'p1',
         'bookingId': _bookingHex,
         'providerRole': 'sitter',
-        'serviceType': 'pet_sitting',
+        'serviceType': _v3 ? 'dog_walking' : 'pet_sitting',
         'slot': <String, dynamic>{
-          'startDay': _rel(1),
-          'endDay': _rel(3),
+          'startDay': _rel(_v3 ? 0 : 1),
+          'endDay': _rel(_v3 ? 0 : 3),
           'timeFrom': '09:00',
           'timeTo': '',
           'timeSlot': '',
@@ -477,9 +488,9 @@ Map<String, dynamic> _context(String role) => <String, dynamic>{
         'applicationStatus': 'accepted',
         'price': <String, dynamic>{'amount': 135, 'currency': 'EUR', 'feesIncluded': true},
         'offer': null,
-        'state': role == 'owner' ? 'booking_waiting_payment' : 'booking_paid',
-        'awaiting': role == 'owner' ? 'owner' : null,
-        'nextAction': role == 'owner' ? 'pay' : 'view_booking',
+        'state': role == 'owner' && !_v3 ? 'booking_waiting_payment' : 'booking_paid',
+        'awaiting': role == 'owner' && !_v3 ? 'owner' : null,
+        'nextAction': role == 'owner' && !_v3 ? 'pay' : 'view_booking',
         'viewerSide': role == 'owner' ? 'owner' : 'provider',
         'petNames': <String>['Rex'],
         'petPhoto': ph('rex1'),
@@ -508,6 +519,13 @@ void _serveChat(String role, {List<Map<String, dynamic>>? convs, bool error = fa
       return <String, dynamic>{'conversations': convs ?? _convs(role)};
     }
     if (p.endsWith('/context0812')) return _context(role);
+    if (_v3 && p.contains('/bookings')) {
+      return <String, dynamic>{'bookings': <dynamic>[
+          _rawResa(_bookingHex, day: _rel(0), service: 'dog_walking', role: role, provider: 'Léa Bernard')
+            ..['sitter'] = <String, dynamic>{'id': role == 'owner' ? 'peer-c1' : 'u-test', 'name': 'Léa Bernard'}
+            ..['owner'] = <String, dynamic>{'id': role == 'owner' ? 'u-test' : 'peer-c1', 'name': 'Camille Durand'},
+        ]};
+    }
     if (p.contains('/messages')) return <String, dynamic>{'messages': _messages(role)};
     if (p.contains('chat-features')) return <String, dynamic>{'media': true, 'voice': true, 'reply': true};
     if (p.contains('/presence')) {
@@ -903,6 +921,122 @@ void main() {
           _serveChat(role);
           await _pump(t, _discussion(role), f, frames: 14);
           await _shot(t, 'chat_discussion_${kRole[role]}_${f.name}', f: f);
+        });
+      }
+    }
+    for (final String role in <String>['owner', 'walker']) {
+      for (final Fmt f in <Fmt>[kClair, kSombre, kPl320Texte]) {
+        testWidgets('670 pack V3 ${kRole[role]} ${f.name}', (t) async {
+          _v3 = true;
+          addTearDown(() => _v3 = false);
+          await t.runAsync(() => _setUp(role));
+          _serveChat(role);
+          await _pump(t, _discussion(role), f, frames: 14);
+          expect(find.byKey(const ValueKey<String>('safe669_notice')), findsOneWidget);
+          await _shot(t, 'v3_${kRole[role]}_${f.name}', f: f);
+          expect(find.byType(PawFollowPill), findsOneWidget);
+          if (role != 'owner' || f.name != kClair.name) return;
+          await t.tap(find.byKey(const ValueKey<String>('help669_button')));
+          await _settle(t, frames: 6);
+          await _shot(t, 'v3_aide_motifs', f: f);
+          await t.tap(find.byKey(const ValueKey<String>('help670_payment')));
+          await _settle(t, frames: 6);
+          await _shot(t, 'v3_aide_formulaire', f: f);
+        });
+      }
+    }
+    for (final Fmt f in <Fmt>[kClair, kSombre, kPl320Texte]) {
+      for (final String who in <String>['walker', 'sitter']) {
+        testWidgets('670 fiche candidat $who ${f.name}', (t) async {
+          await t.runAsync(() => _setUp('owner'));
+          PreMeetStore667.enabled.value = true;
+          addTearDown(() {
+            PreMeetStore667.enabled.value = false;
+            CandProfileCtx655.current = null;
+          });
+          Map<String, dynamic> base(String id, String name, String photo, String bio) => <String, dynamic>{
+                'id': id, 'name': name, 'currency': 'EUR', 'language': who == 'walker' ? 'fr' : 'Français, English', 'bio': bio,
+                'avatar': <String, dynamic>{'url': ph(photo)}, 'identityVerified': who == 'sitter',
+              };
+          lotdResponder = (req) {
+            final String p = req.url.path;
+            if (p.contains('/walkers/')) {
+              return <String, dynamic>{'walker': <String, dynamic>{
+                ...base('w-paul', 'Paul M.', 'paul', 'Je promène des chiens depuis 4 ans au bois de Boulogne, matin et soir.'),
+                'city': 'Paris 16e', 'service': <String>['dog_walking'],
+                'walkRates': <Map<String, dynamic>>[
+                  <String, dynamic>{'durationMinutes': 30, 'basePrice': 12, 'enabled': true},
+                  <String, dynamic>{'durationMinutes': 60, 'basePrice': 18, 'enabled': true},
+                ],
+              }};
+            }
+            if (p.endsWith('/sitters/s-camille')) {
+              return <String, dynamic>{'sitter': <String, dynamic>{
+                ...base('s-camille', 'Camille L.', 'lea', 'Je garde chiens et chats chez moi, dans un appartement avec terrasse.'),
+                'city': 'Paris 15e', 'dailyRate': 20, 'weeklyRate': 120, 'visitRate': 10, 'service': <String>['pet_sitting', 'house_sitting'],
+                'acceptedPetTypes': <String>['dog', 'cat'], 'rating': 4.9, 'reviewsCount': 26, 'completedServicesCount': 31, 'skills': 'Premiers secours',
+                'reviews': <Map<String, dynamic>>[<String, dynamic>{'rating': 5, 'comment': 'Parfait avec Rex, des photos tous les jours.', 'reviewer': <String, dynamic>{'name': 'Nora'}, 'createdAt': '2026-11-02T10:00:00Z'}],
+              }};
+            }
+            return Map<String, dynamic>.of(_empty);
+          };
+          final bool walker = who == 'walker';
+          CandProfileCtx655.current = CandProfileCtx655(
+            applicationId: 'a1', providerId: walker ? 'w-paul' : 's-camille', firstName: walker ? 'Paul' : 'Camille',
+            total: walker ? '21,60 €' : '158,40 €', onChoose: () async {}, onTalk: () async {});
+          await _pump(t, walker ? const WalkerDetailScreen(walkerId: 'w-paul') : const ServiceProviderDetailScreen(sitterId: 's-camille', status: 'pending'), f, frames: 14);
+          await t.runAsync(() => precacheImage(const AssetImage('assets/rex/notif/heart670.png'), t.element(find.byType(Scaffold).first)));
+          await _settle(t, frames: 3);
+          await _shot(t, 'v3_fiche_${who}_${f.name}', f: f);
+          await t.drag(find.byKey(const ValueKey<String>('profile670_scroll')), const Offset(0, -700));
+          await _settle(t, frames: 4);
+          for (final String k in <String>['services', 'reviews']) {
+            final Finder x = find.byKey(ValueKey<String>('profile670_$k'));
+            await t.ensureVisible(x);
+            await t.pump();
+            await t.tap(x, warnIfMissed: false);
+            await _settle(t, frames: 3);
+          }
+          await t.drag(find.byKey(const ValueKey<String>('profile670_scroll')), const Offset(0, -900));
+          await _settle(t, frames: 3);
+          await _shot(t, 'v3_fiche_${who}_${f.name}_bas', f: f);
+        });
+      }
+      testWidgets('670 pret a reserver ${f.name}', (t) async {
+        await t.runAsync(() => _setUp('owner'));
+        final MeetConv667 conv = MeetConv667.tryParse(<String, dynamic>{
+          'enabled': true, 'canPropose': true, 'side': 'owner', 'tz': 'Europe/Paris', 'meet': null,
+          'context': (_context('owner')['context'] as Map<String, dynamic>),
+        })!;
+        await _pump(
+            t,
+            Scaffold(body: SafeArea(child: SingleChildScrollView(padding: const EdgeInsets.all(12), child: MeetInvite667(
+                conversationId: 'c1', conv: conv, peer: const MeetPeer667(name: 'Léa Bernard', image: '', id: 'peer-c1', role: 'sitter'), accent: ChatRoleTheme.owner.accent, onHide: () {})))),
+            f,
+            frames: 6);
+        await _shot(t, 'v3_reserver_${f.name}', f: f);
+      });
+    }
+    for (final Fmt f in <Fmt>[kClair, kSombre]) {
+      for (final BannerKind670 k in BannerKind670.values) {
+        testWidgets('670 bandeau ${k.name} ${f.name}', (t) async {
+          await t.runAsync(() => _setUp('owner'));
+          _serveChat('owner');
+          await _pump(t, _chatList('owner'), f);
+          await t.runAsync(() => precacheImage(AssetImage('assets/rex/notif/${k.name}.png'), t.element(find.byType(Scaffold).first)));
+          final (String, String, String) x = switch (k) {
+            BannerKind670.success => ('Demande publiée', 'Tu peux suivre les réponses.', ''),
+            BannerKind670.error => ('Envoi impossible', 'Vérifie ta connexion.', 'Réessayer'),
+            BannerKind670.warning => ('Dates à vérifier', 'La fin précède le début.', ''),
+            BannerKind670.info => ('Position indisponible', 'Tu peux saisir ta ville.', ''),
+            BannerKind670.news => ('Nouvelle candidature', 'Une personne a répondu à ta demande.', ''),
+          };
+          HpsBanner670.push(BannerEvent670(kind: k, title: x.$1, body: x.$2, actionLabel: x.$3, onAction: x.$3.isEmpty ? null : () {}));
+          for (int i = 0; i < 4; i++) {
+            await t.pump(const Duration(milliseconds: 120));
+          }
+          await _shot(t, 'v3_bandeau_${k.name}_${f.name}', f: f);
+          HpsBanner670.clear();
         });
       }
     }

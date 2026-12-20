@@ -1,7 +1,7 @@
 name: hopetsit
 description: "A new Flutter project."
 publish_to: 'none'
-version: 23.1.630+669
+version: 23.1.631+670
 
 environment:
   sdk: ^3.9.2
@@ -202,6 +202,7 @@ flutter:
     # 667 — Rex (pack de Daniel, 16/12) : 48 en 1x à 4x, `grand/` pour 80 et 120.
     - assets/rex/
     - assets/rex/grand/
+    - assets/rex/notif/ # 670 — Rex des bandeaux et de l’aide (pack « Chat complet V3 » de Daniel, 20/12)
     - .env
 
   # v591 — icônes de la PawMap : police figée (voir PawSymbols dans

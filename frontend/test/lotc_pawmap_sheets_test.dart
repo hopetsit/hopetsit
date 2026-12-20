@@ -457,6 +457,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey<String>('btn_disabled')));
       await tester.tap(find.byKey(const ValueKey<String>('btn_loading')));
       await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 100));
       expect(taps, 0);
       expect(find.text('Pas maintenant'), findsOneWidget);
       expect(find.byType(CircularProgressIndicator), findsOneWidget);

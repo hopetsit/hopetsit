@@ -1,3 +1,4 @@
+import 'package:hopetsit/widgets/hps_banner670.dart';
 import 'package:google_maps_flutter_android/google_maps_flutter_android.dart';
 import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart';
 import 'dart:async' show TimeoutException, unawaited;
@@ -413,6 +414,7 @@ class MyApp extends StatelessWidget {
           onTap: () => FocusManager.instance.primaryFocus!.unfocus(),
           child: GetMaterialApp(
             debugShowCheckedModeBanner: false,
+            navigatorObservers: <NavigatorObserver>[BannerObserver670()], // 670
             // v23.1 part 235 — Daniel : "sa lag encore legerement". Force
             // ClampingScrollPhysics partout (Android natif) au lieu du
             // default BouncingScrollPhysics (iOS-style avec overscroll

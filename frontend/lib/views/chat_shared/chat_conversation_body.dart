@@ -151,13 +151,7 @@ class _ChatConversationBodyState extends State<ChatConversationBody>
   }
 
   Widget _daySeparator(BuildContext context, DateTime d) {
-    // 667 — pastille pâle du rôle (maquettes : pastilles coins 13).
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Center(
-        child: DayPill667(label: chatDayLabel(context, d), accent: widget.theme.accent),
-      ),
-    );
+    return DayLine670(label: chatDayLabel(context, d));
   }
 
   Widget _systemBubble(BuildContext context, ChatMessageBase m) {
@@ -407,9 +401,13 @@ class _ChatConversationBodyState extends State<ChatConversationBody>
         final double safeBottom = MediaQuery.paddingOf(context).bottom;
         final bool dark = D667.dark(context);
         final bool keyboard = _keyboardOpen(context);
-        final Widget? footer = widget.footerBuilder?.call(keyboard: keyboard);
+        // 670 (ZOE) — les messages d'abord : avec l'aide, la carte de l'animal et la règle, la grande carte du bout du fil les
+        // chassait de l'écran. Une ligne (qui s'ouvre d'un appui) dès qu'il y a des messages ; rien, clavier ouvert, sur petit écran.
+        final bool talk = msgs.any((ChatMessageBase m) => !m.isSystem);
+        final bool short = MediaQuery.sizeOf(context).height < 700;
+        final Widget? footer = keyboard && talk && short ? null : widget.footerBuilder?.call(keyboard: keyboard || talk);
         final int extra = footer == null ? 0 : 1;
-        final Widget? notice = widget.safeNotice?.call() == true ? SafeNotice669(accent: t.accent) : null;
+        final Widget? notice = widget.safeNotice?.call() == true ? SafeNotice669(keyboard: keyboard) : null;
         return SafeArea(
           top: false,
           bottom: false,
@@ -426,7 +424,7 @@ class _ChatConversationBodyState extends State<ChatConversationBody>
                           title: 'cs_empty_title'.tr,
                           body: 'cs_empty_body'.tr,
                         ),
-                        Column(mainAxisSize: MainAxisSize.min, children: <Widget>[?notice, ?footer]),
+                        footer,
                       )
                     : ListView.builder(
                         controller: _scroll,
@@ -434,12 +432,11 @@ class _ChatConversationBodyState extends State<ChatConversationBody>
                         keyboardDismissBehavior:
                             ScrollViewKeyboardDismissBehavior.onDrag,
                         padding: EdgeInsets.fromLTRB(12.w, 14, 12.w, 12),
-                        itemCount: msgs.length + extra + (notice == null ? 0 : 1),
+                        itemCount: msgs.length + extra,
                         itemBuilder: (context, position) {
                           // 667 — liste inversée : 0 = le bout du fil.
                           if (footer != null && position == 0) return footer;
                           final index = position - extra;
-                          if (index >= msgs.length) return notice!; // le haut du fil
                           final i = msgs.length - 1 - index;
                           final m = msgs[i];
                           final older = i > 0 ? msgs[i - 1] : null;
@@ -450,6 +447,7 @@ class _ChatConversationBodyState extends State<ChatConversationBody>
                       ),
               ),
               if (widget.actionsBuilder != null && !keyboard && !locked && !paymentRequired) widget.actionsBuilder!(),
+              if (notice != null && !locked && !paymentRequired) notice, // 670 — au-dessus du champ
               // v569 — le SafeArea ne protège pas le bas sur le Samsung de
               // Daniel (inset annoncé à 0) : la zone de saisie (micro, « + »,
               // envoyer) finissait sous la barre système. Clavier ouvert, le

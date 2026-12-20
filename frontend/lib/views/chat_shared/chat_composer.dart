@@ -3,6 +3,7 @@
 // long = enregistrer / glisser = annuler / relâcher = envoyer ; tap =
 // enregistrement verrouillé), bouton envoyer.
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -38,6 +39,17 @@ class ChatMenuItem {
   final VoidCallback onTap;
 }
 
+
+/// 670 — hauteur qui reste au-dessus du clavier, ramenée à un texte de taille normale.
+double chatWriteRoom670(BuildContext context) {
+  final view = View.of(context);
+  final double h = (view.physicalSize.height - view.viewInsets.bottom) / view.devicePixelRatio;
+  return h / (MediaQuery.textScalerOf(context).scale(10) / 10).clamp(1, 3);
+}
+
+/// 670 — le panneau d'emojis de la conversation affichée est-il ouvert ?
+final ValueNotifier<bool> chatPanelOpen670 = ValueNotifier<bool>(false);
+
 class ChatComposer extends StatefulWidget {
   const ChatComposer({
     super.key,
@@ -69,7 +81,20 @@ class _ChatComposerState extends State<ChatComposer> {
   final VoiceRecordController _rec = VoiceRecordController();
 
   /// 667 — panneau des emojis ouvert (à la place du clavier).
-  bool _emoji = false;
+  bool _emojiOn = false;
+  bool get _emoji => _emojiOn;
+
+  /// 670 — ouvert, le panneau prend la place du clavier : l'aide et la règle se réduisent (sinon 320 × 640 débordait).
+  set _emoji(bool v) {
+    _emojiOn = v;
+    // Tout de suite (même image que le panneau), sauf pendant un dessin.
+    if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.idle) {
+      chatPanelOpen670.value = v;
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) => chatPanelOpen670.value = v && mounted);
+    }
+  }
+
 
   @override
   void initState() {
@@ -101,6 +126,7 @@ class _ChatComposerState extends State<ChatComposer> {
 
   @override
   void dispose() {
+    if (_emojiOn) WidgetsBinding.instance.addPostFrameCallback((_) => chatPanelOpen670.value = false);
     widget.focusNode.removeListener(_onFocus);
     _rec.removeListener(_onRec);
     _rec.dispose();

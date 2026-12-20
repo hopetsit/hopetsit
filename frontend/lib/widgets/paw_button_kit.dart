@@ -36,6 +36,7 @@
 // central (`pawTwoLines`), puis réduction douce (FittedBox). Jamais « … ».
 // Test automatique : `test/lotd_button_titles_test.dart` (9 langues, 320 et
 // 375 px). Garde-fou : `test/lotd_raw_buttons_guard_test.dart`.
+import 'package:hopetsit/widgets/hps_banner670.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -244,9 +245,7 @@ class _PawButtonState extends State<PawButton> with TickerProviderStateMixin {
     if (!widget.enabled) {
       final why = widget.disabledReason;
       if (why != null && why.isNotEmpty) {
-        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-          SnackBar(content: Text(why)),
-        );
+        HpsBanner670.push(BannerEvent670(kind: BannerKind670.info, title: why), context: context);
       }
       return;
     }

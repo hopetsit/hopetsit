@@ -232,9 +232,14 @@ void main() {
       sServe(owner: true);
       await bPump(t, sChat(true), kClair, frames: 14);
       expect(k('meet667_invite'), findsOneWidget);
-      expect(find.text('Faites connaissance avant de réserver'), findsOneWidget);
+      expect(find.text('Prêt à réserver ?'), findsOneWidget); // 670 — réserver d'abord
+      // Des messages : carte réduite, mais réserver reste à un appui ; la toucher ouvre le reste.
+      expect(find.textContaining('Réserver directement · 134,40'), findsOneWidget);
+      expect(find.text('Organiser une rencontre gratuite'), findsNothing);
+      await tapAt(t, find.text('Prêt à réserver ?'));
       expect(find.text('Organiser une rencontre gratuite'), findsOneWidget);
       expect(find.textContaining('Réserver directement · 134,40'), findsOneWidget);
+      expect(t.getTopLeft(k('meet667_invite_book')).dy, lessThan(t.getTopLeft(k('meet667_invite_cta')).dy));
       // Une seule carte d'action : le bandeau « Choisir … » s'efface.
       expect(find.byKey(const Key('chat628_choose')), findsNothing);
     });
@@ -244,7 +249,7 @@ void main() {
       await bPump(t, sChat(false), kClair, frames: 14);
       expect(k('meet667_invite'), findsOneWidget);
       expect(k('meet667_invite_book'), findsNothing);
-      expect(find.textContaining('Rencontre Rex et Camille'), findsOneWidget);
+      expect(find.descendant(of: k('meet667_invite'), matching: find.textContaining('encontre')), findsWidgets); // 670 — carte réduite, les messages d'abord
     });
     testWidgets('interrupteur éteint : aucune trace de la rencontre, le reste marche', (t) async {
       await t.runAsync(() => bSetUp('owner'));
@@ -262,6 +267,7 @@ void main() {
       await t.runAsync(() => bSetUp('owner'));
       sServe(owner: true);
       await bPump(t, sChat(true), kClair, frames: 14);
+      await sOpenInvite(t);
       await tapAt(t, k('meet667_invite_hide'));
       expect(k('meet667_invite'), findsNothing);
       await tapAt(t, k('act667_more'));
@@ -278,7 +284,7 @@ void main() {
         return <String, dynamic>{};
       });
       await bPump(t, sChat(true), kClair, frames: 14);
-      await tapAt(t, k('meet667_invite_cta'));
+      await sOrganize(t);
       expect(k('meet667_sheet'), findsOneWidget);
       expect(find.text('Rex rencontre Léa'), findsOneWidget);
       expect(find.text('Parc Monceau'), findsWidgets); // proposé par défaut
@@ -299,7 +305,7 @@ void main() {
       sServe(owner: true);
       await bPump(t, sChat(true), kClair, frames: 14);
       PreMeetStore667.postOverride = (_, __) async => throw NetworkUnreachableException('hors ligne');
-      await tapAt(t, k('meet667_invite_cta'));
+      await sOrganize(t);
       await t.enterText(k('meet667_place_field'), 'Café des Arts');
       await t.pump();
       await t.tap(k('meet667_send'));
@@ -308,7 +314,7 @@ void main() {
       expect(k('meet667_sheet'), findsOneWidget);
       await t.tap(k('rex667_close'));
       await bSettle(t, frames: 4);
-      await tapAt(t, k('meet667_invite_cta'));
+      await sOrganize(t);
       expect(find.text('Café des Arts'), findsOneWidget);
     });
     testWidgets('gardien invité : Accepter, Autre horaire, Refuser ; accepté sur place', (t) async {

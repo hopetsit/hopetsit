@@ -175,7 +175,9 @@ class PublicProfileBannerAction extends StatelessWidget {
     required this.icon,
     required this.tooltip,
     this.onTap,
+    this.color,
   });
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -187,7 +189,8 @@ class PublicProfileBannerAction extends StatelessWidget {
           button: true,
           label: tooltip,
           child: Material(
-            color: Colors.white.withValues(alpha: 0.18),
+            // 670 — sur la photo : fond plein à la couleur du profil ; ailleurs, le voile blanc d'avant.
+            color: color ?? Colors.white.withValues(alpha: 0.18),
             shape: const CircleBorder(),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
@@ -1028,7 +1031,7 @@ class PublicProfileTag extends StatelessWidget {
       constraints: BoxConstraints(maxWidth: 240.w),
       padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 7.h),
       decoration: BoxDecoration(
-        color: AppColors.softTint(accent, 0.10),
+        color: _isDarkCtx(context) ? D667.tint(context, accent) : AppColors.softTint(accent, 0.10),
         borderRadius: BorderRadius.circular(999),
         border: Border.all(color: accent.withValues(alpha: 0.28)),
       ),

@@ -4,29 +4,31 @@
 // Même relation serveur que la fiche de l'interlocuteur (`FriendController`) ;
 // une amitié ne donne AUCUN droit sur la position.
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/controllers/friend_controller.dart';
 import 'package:hopetsit/models/friendship_model.dart';
-import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/design667.dart';
-import 'package:hopetsit/views/chat_shared/chat667_kit.dart' show inter667;
+import 'package:hopetsit/views/chat_shared/chat667_kit.dart' show inter667, pop667;
 import 'package:hopetsit/views/chat_shared/chat_models.dart';
 import 'package:hopetsit/views/chat_shared/chat_peer_sheet.dart';
 import 'package:hopetsit/views/chat_shared/chat_session.dart';
 import 'package:hopetsit/views/chat_shared/chat_theme.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 
-enum ChatFriend667 { unknown, none, sent, friend }
+enum ChatFriend667 { unknown, none, sent, received, friend }
 
 /// État de l'amitié avec [peerId]. Pure.
-ChatFriend667 chatFriendOf667(String peerId, {required Iterable<Friendship> friends, required Iterable<Friendship> sent}) {
+ChatFriend667 chatFriendOf667(String peerId,
+    {required Iterable<Friendship> friends, required Iterable<Friendship> sent, Iterable<Friendship> received = const <Friendship>[]}) {
   final String id = peerId.trim().toLowerCase();
   if (id.isEmpty) return ChatFriend667.unknown;
   bool same(Friendship f) => (f.other?.id ?? '').trim().toLowerCase() == id;
   if (friends.any((Friendship f) => f.status == 'accepted' && same(f))) return ChatFriend667.friend;
   if (sent.any((Friendship f) => f.status == 'pending' && same(f))) return ChatFriend667.sent;
+  if (received.any((Friendship f) => f.status == 'pending' && same(f))) return ChatFriend667.received; // 670
   return ChatFriend667.none;
 }
 
@@ -81,11 +83,26 @@ class _ChatRelation667State extends State<ChatRelation667> {
       _sentNow = err.isEmpty || err == 'ALREADY_PENDING';
     });
     if (err.isEmpty) {
-      CustomSnackbar.showSuccess(title: 'common_success'.tr, message: 'pawmap_member_request_sent'.tr);
+      CustomSnackbar.showSuccess(title: 'c670_waiting', message: 'pawmap_member_request_sent');
     } else if (err == 'ALREADY_PENDING' || err == 'ALREADY_ACCEPTED') {
       CustomSnackbar.showInfo(title: widget.contactName, message: 'pawmap_member_already'.tr);
     } else {
-      CustomSnackbar.showError(title: 'common_error'.tr, message: 'pawmap_member_request_failed'.tr);
+      CustomSnackbar.showError(title: 'c670_fail', message: 'pawmap_member_request_failed');
+      unawaited(_friends!.refresh()); // 670 — l'état vrai avant un nouvel essai
+    }
+  }
+
+  /// 670 — invitation reçue : accepter ou refuser sans quitter la conversation.
+  Future<void> _answer(bool yes) async {
+    final Friendship? f = _friends?.incomingRequestFrom(_conv?.contactId ?? '');
+    if (_sending || f == null) return;
+    setState(() => _sending = true);
+    final bool ok = yes ? await _friends!.accept(f.id) : await _friends!.decline(f.id);
+    if (!mounted) return;
+    setState(() => _sending = false);
+    if (!ok) {
+      CustomSnackbar.showError(title: 'common_error', message: 'fixes576_err_generic');
+      unawaited(_friends!.refresh());
     }
   }
 
@@ -102,8 +119,33 @@ class _ChatRelation667State extends State<ChatRelation667> {
   @override
   Widget build(BuildContext context) {
     final double w = MediaQuery.sizeOf(context).width;
-    // « Ajouter » écrit si le nom tient à côté, sinon l'icône (même geste).
-    final bool wide = w >= 375 && (w >= 430 || widget.contactName.length <= 12) && MediaQuery.textScalerOf(context).scale(10) < 12.5;
+    // « Ajouter en ami » écrit si le nom tient à côté, sinon l'icône (même geste, même libellé lu).
+    // Mesuré : le nom n'est jamais coupé pour laisser la place au libellé.
+    final TextScaler scaler = MediaQuery.textScalerOf(context);
+    double textW(String t, TextStyle st) {
+      final TextPainter p = TextPainter(text: TextSpan(text: t, style: st), textDirection: TextDirection.ltr, textScaler: scaler, maxLines: 1)..layout();
+      final double v = p.width;
+      p.dispose();
+      return v;
+    }
+
+    const double chrome = 64 + 46 + 10 + 44 + 6 + 6; // retour, photo, marges, « ••• »
+    final double nameW = textW(widget.contactName, pop667(size: 17, color: Colors.black, height: 1.2));
+    final double left = w - chrome - nameW - 42;
+    // Largeur du texte : une ligne, sinon deux (coupure à l'espace), sinon 0 = l'icône seule.
+    double label(String key) {
+      final TextStyle st = _labelStyle(Colors.black);
+      final double one = textW(key.tr, st);
+      if (one + 2 <= left) return one + 2;
+      final List<String> words = key.tr.split(' ');
+      if (words.length < 2) return 0;
+      double best = one;
+      for (int i = 1; i < words.length; i++) {
+        best = math.min(best, math.max(textW(words.take(i).join(' '), st), textW(words.skip(i).join(' '), st)));
+      }
+      return best + 2 <= left ? best + 2 : 0;
+    }
+
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
@@ -113,10 +155,21 @@ class _ChatRelation667State extends State<ChatRelation667> {
               _conv?.contactId ?? '',
               friends: _friends!.friends.toList(),
               sent: _friends!.outgoingRequests.toList(),
+              received: _friends!.incomingRequests.toList(),
             );
-            if (st == ChatFriend667.friend || st == ChatFriend667.unknown) return const SizedBox.shrink();
-            final bool sent = st == ChatFriend667.sent || _sentNow;
-            return _pill(context, sent: sent, wide: wide);
+            return switch (st) {
+              ChatFriend667.unknown => const SizedBox.shrink(),
+              ChatFriend667.friend =>
+                _pill(context, id: 'friends', label: 'c670_friends', icon: Icons.people_alt_rounded, text: label('c670_friends'), green: true),
+              ChatFriend667.received => Row(mainAxisSize: MainAxisSize.min, children: <Widget>[
+                  _pill(context, id: 'accept', label: 'c670_accept', icon: Icons.check_rounded, text: 0, green: true, onTap: () => unawaited(_answer(true))),
+                  const SizedBox(width: 4),
+                  _pill(context, id: 'reject', label: 'c670_reject', icon: Icons.close_rounded, text: 0, onTap: () => unawaited(_answer(false))),
+                ]),
+              _ when st == ChatFriend667.sent || _sentNow =>
+                _pill(context, id: 'sent', label: 'c670_waiting', icon: Icons.schedule_rounded, text: 0, green: true),
+              _ => _pill(context, id: 'add', label: 'c670_add', icon: Icons.person_add_alt_1_rounded, text: label('c670_add'), onTap: () => unawaited(_add())),
+            };
           }),
         IconButton(
           key: const ValueKey<String>('chat667_menu'),
@@ -129,56 +182,57 @@ class _ChatRelation667State extends State<ChatRelation667> {
     );
   }
 
-  Widget _pill(BuildContext context, {required bool sent, required bool wide}) {
-    // 669 (Daniel : « le bouton rose plus joli ») — dégradé framboise et ombre douce tant qu'on peut l'ajouter ;
-    // demande envoyée : pastille pâle, calme, avec une coche.
-    final Color fg = sent ? D667.onTint(context, AppColors.raspberry) : Colors.white;
-    final BorderRadius round = BorderRadius.circular(22);
-    final String label = (sent ? 'chat667_friend_sent' : 'chat667_friend_add').tr;
+  /// Le même style pour mesurer et pour écrire : sinon un mot se coupait en deux (« Ajoute / r en »).
+  static TextStyle _labelStyle(Color c) => inter667(size: 11.5, weight: FontWeight.w700, color: c, height: 1.15).copyWith(letterSpacing: 0);
+
+  /// 670 (pack V3) — pastille pêche cerclée d'orange ; vert pâle quand c'est fait. Sans [onTap] : un état, pas un bouton.
+  Widget _pill(BuildContext context,
+      {required String id, required String label, required IconData icon, required double text, bool green = false, VoidCallback? onTap}) {
+    final bool dark = D667.dark(context);
+    final Color fg = green
+        ? (dark ? const Color(0xFF8FE5AE) : const Color(0xFF08663D))
+        : (dark ? const Color(0xFFFFB794) : const Color(0xFFAB310B));
+    final Color bg = green
+        ? (dark ? const Color(0xFF12351F) : const Color(0xFFE2FAE9))
+        : (dark ? const Color(0xFF45200F) : const Color(0xFFFFEAD9));
+    final Color line = green
+        ? (dark ? const Color(0xFF2E7A4A) : const Color(0xFF94E6BE))
+        : (dark ? const Color(0xFFB4532A) : const Color(0xFFEE6B28));
+    final bool busy = _sending && onTap != null;
+    final bool wide = text > 0;
     return Semantics(
-      button: !sent,
-      label: label,
+      button: onTap != null,
+      label: label.tr,
       excludeSemantics: true,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: round,
-          color: sent ? D667.tint(context, AppColors.raspberry) : null,
-          gradient: sent
-              ? null
-              : const LinearGradient(
-                  begin: Alignment.topLeft, end: Alignment.bottomRight, colors: <Color>[Color(0xFFDE2D67), Color(0xFFB8164C)]),
-          boxShadow: sent
-              ? null
-              : const <BoxShadow>[BoxShadow(color: Color(0x47DE2D67), blurRadius: 12, offset: Offset(0, 4))],
-        ),
+      child: Tooltip(
+        message: wide ? '' : label.tr,
         child: Material(
-        type: MaterialType.transparency,
-        borderRadius: round,
-        child: InkWell(
-          key: const ValueKey<String>('chat667_add_friend'),
-          borderRadius: round,
-          onTap: sent || _sending ? null : () => unawaited(_add()),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: wide ? 12 : 10),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: <Widget>[
-                  if (_sending)
+          color: bg,
+          shape: StadiumBorder(side: BorderSide(color: line, width: 1.2)),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            key: ValueKey<String>(id == 'add' ? 'chat667_add_friend' : 'chat670_friend_$id'),
+            onTap: _sending ? null : onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: wide ? 9 : 0),
+                child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: <Widget>[
+                  if (busy)
                     SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: fg))
                   else
-                    Icon(sent ? Icons.check_rounded : Icons.person_add_alt_1_rounded, size: sent ? 20 : 21, color: fg),
+                    Icon(icon, size: wide ? 18 : 20, color: fg),
                   if (wide) ...<Widget>[
-                    const SizedBox(width: 6),
-                    Text(label, maxLines: 1, style: inter667(size: 13.5, weight: FontWeight.w700, color: fg, height: 1.2)),
+                    const SizedBox(width: 4),
+                    SizedBox(
+                      width: text,
+                      child: Text(label.tr, maxLines: 2, textAlign: TextAlign.center, style: _labelStyle(fg)),
+                    ),
                   ],
-                ],
+                ]),
               ),
             ),
           ),
-        ),
         ),
       ),
     );

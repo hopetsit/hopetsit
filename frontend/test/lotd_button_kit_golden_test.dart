@@ -180,6 +180,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.byType(PawButton));
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('Ajoute une carte d’abord'), findsOneWidget);
     // La coque désactivée est PLEINE (pas d'opacité) et pâle.
     final container = tester.widget<Container>(find.descendant(

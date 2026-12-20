@@ -90,7 +90,7 @@ class ChatHeaderBar extends StatelessWidget implements PreferredSizeWidget {
                   borderColor: accent,
                   borderWidth: 2.5,
                 )),
-            const SizedBox(width: 12),
+            const SizedBox(width: 10),
             Expanded(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -186,7 +186,7 @@ class ChatHeaderBar extends StatelessWidget implements PreferredSizeWidget {
           ],
         ),
       ),
-      actions: [...actions, SizedBox(width: 10.w)],
+      actions: [...actions, const SizedBox(width: 4)],
     );
   }
 }

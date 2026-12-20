@@ -629,7 +629,10 @@ void main() {
         await t.pump(const Duration(milliseconds: 400));
         expect(find.text('Request failed (500)'), findsNothing);
         expect(find.text(expected), findsOneWidget);
-        await t.pump(const Duration(seconds: 7));
+        // 670 — un échec reste affiché : la croix le ferme.
+        await t.pump(const Duration(milliseconds: 400));
+        await t.tap(find.byKey(const ValueKey<String>('banner670_close')));
+        await t.pump();
         await t.pump(const Duration(milliseconds: 600));
         await t.pumpWidget(_themed(Scaffold(body: BookingErrorState(
           message: 'ApiException(statusCode: 500, message: Request failed (500), details: null)',

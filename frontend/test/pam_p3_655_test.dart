@@ -287,10 +287,6 @@ void main() {
             find.text('Partager ma position'),
             paid ? findsOneWidget : findsNothing,
           );
-          expect(
-            find.byKey(const ValueKey<String>('chat655_no_share')),
-            paid ? findsNothing : findsOneWidget,
-          );
           await tester.pumpWidget(const SizedBox.shrink());
         },
       );

@@ -3,6 +3,7 @@
 // en-tête avec mes points + badge (GET /pawspots/me/points).
 // Identité PawSpot : empreinte / trophée sur accent DORÉ (0xFFE8A00A).
 
+import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -412,12 +413,7 @@ class _RewardsSheetState extends State<_RewardsSheet> {
       for (final g in awarded) {
         final rule = _earn607.firstWhere(
             (r) => r['key'] == g['key'], orElse: () => const <String, dynamic>{});
-        Get.snackbar(
-          'pp607_gain_toast'.trParams({'pts': '${(g['credited'] as num?)?.toInt() ?? 0}'}),
-          pawPoints607Text(rule['texts']),
-          snackPosition: SnackPosition.BOTTOM,
-          duration: const Duration(seconds: 4),
-        );
+        CustomSnackbar.showNews(title: 'pp607_gain_toast'.trParams({'pts': '${(g['credited'] as num?)?.toInt() ?? 0}'}), message: pawPoints607Text(rule['texts']));
       }
       await widget.onChanged();
       await _load();
@@ -512,13 +508,11 @@ class _RewardsSheetState extends State<_RewardsSheet> {
     final kind = (r['kind'] ?? '').toString();
     if (id.isEmpty || _busyId != null) return;
     if (_claimed.contains(id)) {
-      Get.snackbar('pawpoints_already_claimed'.tr, '',
-          snackPosition: SnackPosition.BOTTOM);
+      CustomSnackbar.showInfo(title: 'pawpoints_already_claimed'.tr, message: '');
       return;
     }
     if (_spendable < cost) {
-      Get.snackbar('pawpoints_not_enough'.tr, '',
-          snackPosition: SnackPosition.BOTTOM);
+      CustomSnackbar.showInfo(title: 'pawpoints_not_enough'.tr, message: '');
       return;
     }
     setState(() => _busyId = id);
@@ -527,19 +521,14 @@ class _RewardsSheetState extends State<_RewardsSheet> {
           .post('/pawpoints/redeem/$id', body: const {}, requiresAuth: true);
       if (!mounted) return;
       final applied = (res is Map ? res['applied'] : '')?.toString();
-      Get.snackbar(
-        'pawpoints_redeemed'.tr,
+      CustomSnackbar.showSuccess(title: 'pawpoints_redeemed', message: 
         kind == 'free_month' || applied == 'fulfilled'
             ? 'pawpoints_applied_now'.tr
-            : 'pawpoints_applied_next'.tr,
-        snackPosition: SnackPosition.BOTTOM,
-        duration: const Duration(seconds: 4),
-      );
+            : 'pawpoints_applied_next'.tr);
       await widget.onChanged();
       await _load();
     } catch (e) {
-      Get.snackbar('common_error'.tr, pawPoints607ErrorKey(e).tr,
-          snackPosition: SnackPosition.BOTTOM);
+      CustomSnackbar.showError(title: 'common_error', message: pawPoints607ErrorKey(e));
     } finally {
       if (mounted) setState(() => _busyId = null);
     }
@@ -569,13 +558,11 @@ class _RewardsSheetState extends State<_RewardsSheet> {
       await Get.find<ApiClient>()
           .post('/pawpoints/redeem/$id', body: const {}, requiresAuth: true);
       if (!mounted) return;
-      Get.snackbar('pp607_done'.trParams({'label': label}), '',
-          snackPosition: SnackPosition.BOTTOM, duration: const Duration(seconds: 4));
+      CustomSnackbar.showSuccess(title: 'pp607_done'.trParams({'label': label}), message: '');
       await widget.onChanged();
       await _load();
     } catch (e) {
-      Get.snackbar('common_error'.tr, pawPoints607ErrorKey(e).tr,
-          snackPosition: SnackPosition.BOTTOM);
+      CustomSnackbar.showError(title: 'common_error', message: pawPoints607ErrorKey(e));
       if (e is ApiException && (e.statusCode == 410 || e.statusCode == 409)) {
         await _load();
       }

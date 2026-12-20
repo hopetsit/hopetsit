@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:hopetsit/views/profile/widgets/profile_about_fields.dart';
 import 'package:hopetsit/data/network/api_exception.dart';
 import 'package:hopetsit/repositories/sitter_repository.dart';
 import 'package:hopetsit/utils/street_address665.dart';
@@ -391,7 +392,7 @@ class EditSitterProfileController extends GetxController {
       }
 
       // Populate language chips from the language string
-      final langText = languageController.text;
+      final langText = ProfileLanguageField.nameOf670(languageController.text); // 670
       if (langText.isNotEmpty) {
         selectedLanguages.value = langText.split(RegExp(r'[,;]\s*')).where((s) => s.isNotEmpty).toList();
       } else {

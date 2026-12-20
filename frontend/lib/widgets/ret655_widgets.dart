@@ -1,6 +1,7 @@
 // 655 (PAM, lot 4) — « retrouver ses profils » : le cœur « Garder », le filtre
 // « Tous / Mes préférés » de la feuille des candidats et le bloc « Tes
 // profils » de l'accueil propriétaire (dessin du site : captures 24 et 31).
+import 'package:hopetsit/widgets/hps_banner670.dart';
 import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -103,16 +104,8 @@ class FavHeart655 extends StatelessWidget {
           onTap: () async {
             final ok = await ctrl.toggleFavorite(providerId, providerRole);
             if (!ok && context.mounted) {
-              ScaffoldMessenger.maybeOf(context)
-                ?..hideCurrentSnackBar()
-                ..showSnackBar(
-                  SnackBar(
-                    key: const Key('ret655_fav_err'),
-                    content: Text('ret655_fav_err'.tr),
-                    behavior: SnackBarBehavior.floating,
-                    duration: const Duration(seconds: 3),
-                  ),
-                );
+              HpsBanner670.push(BannerEvent670(
+                  kind: BannerKind670.error, title: 'ret655_fav_err'.tr, cardKey: const Key('ret655_fav_err')));
             }
           },
           child: ConstrainedBox(
@@ -375,33 +368,14 @@ class _TesProfils655State extends State<TesProfils655> {
     );
   }
 
-  void _snack661(String text, {required String key, VoidCallback? onUndo}) {
-    final m = ScaffoldMessenger.maybeOf(context);
-    if (m == null) return;
-    m
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          key: Key(key),
-          content: Text(text),
-          behavior: SnackBarBehavior.floating,
-          // au-dessus du menu flottant du bas
-          margin: EdgeInsets.fromLTRB(16, 0, 16, 96 + appBottomInset(context)),
-          duration: const Duration(seconds: 5),
-          // ZOE 10/12 — Flutter ≥ 3.35 : un SnackBar AVEC action ne disparaît plus seul (persist = true par
-          // défaut) ; « Liste effacée · Annuler » restait affiché sur tous les onglets. On garde les 5 s.
-          persist: false,
-          action: onUndo == null
-              ? null
-              : SnackBarAction(
-                  key: const Key('ret661_viewed_undo'),
-                  label: 'ret661_viewed_undo'.tr,
-                  textColor: const Color(0xFFFFC9A8),
-                  onPressed: onUndo,
-                ),
-        ),
-      );
-  }
+  void _snack661(String text, {required String key, VoidCallback? onUndo}) => HpsBanner670.push(BannerEvent670(
+        kind: onUndo == null ? BannerKind670.error : BannerKind670.info,
+        title: text,
+        cardKey: Key(key),
+        actionKey: const Key('ret661_viewed_undo'),
+        actionLabel: onUndo == null ? '' : 'ret661_viewed_undo'.tr,
+        onAction: onUndo,
+      ));
 
   @override
   Widget build(BuildContext context) {
@@ -966,7 +940,11 @@ class ProfileRet655 extends StatefulWidget {
     required this.role,
     required this.name,
     this.applicationId,
+    this.round670 = false,
   });
+
+  /// 670 — rond blanc dans la barre du haut de la fiche (même cœur, mêmes règles, même compteur « vu récemment »).
+  final bool round670;
 
   final String providerId;
   final String role;
@@ -1008,7 +986,16 @@ class _ProfileRet655State extends State<ProfileRet655> {
     if (!Ret655Flags.on ||
         !_ownerViewer ||
         SelfProfiles.isMe(widget.providerId)) {
-      return const SizedBox.shrink();
+      return SizedBox(width: widget.round670 ? 44 : 0);
+    }
+    if (widget.round670) {
+      return Container(
+        key: const Key('ret655_profile_heart'),
+        width: 44,
+        height: 44,
+        decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+        child: FavHeart655(providerId: widget.providerId, providerRole: widget.role, name: widget.name, size: 23),
+      );
     }
     return Padding(
       padding: EdgeInsets.fromLTRB(16.w, 6.h, 16.w, 0),

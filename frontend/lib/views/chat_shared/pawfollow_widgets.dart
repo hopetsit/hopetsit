@@ -47,6 +47,9 @@ const Color kPawFollowLive = Color(0xFF09B950);
 /// bordure sur un fond sombre tombe sous le seuil de lisibilité.
 const Color kPawFollowPurpleOnDark = Color(0xFFFFC2D3);
 
+/// 670 (pack V3) — rose du suivi en direct.
+const LinearGradient kLive670 = LinearGradient(colors: <Color>[Color(0xFFD90858), Color(0xFFBA0045)]);
+
 const LinearGradient kPawFollowGradient = LinearGradient(
   colors: [kPawFollowPurpleSoft, kPawFollowPurple, kPawFollowPurpleDark],
   stops: [0.0, 0.55, 1.0],
@@ -498,7 +501,11 @@ class PawFollowPill extends StatelessWidget {
     this.maxWidth,
     this.stoppedLabel,
     this.stoppedIcon = Icons.replay_rounded,
+    this.inCard670 = false,
   });
+
+  /// 670 (pack V3) — dans la carte de la prestation : toujours avec son texte, 44 px de haut.
+  final bool inCard670;
 
   /// Libellé hors suivi (« Suivre en direct mon animal », « Partager ma position »).
   final String label;
@@ -520,16 +527,20 @@ class PawFollowPill extends StatelessWidget {
     final bool stopped = !live && stoppedLabel != null;
     final text = live ? 'cs_pf_live_open'.tr : (stoppedLabel ?? label);
     final radius = BorderRadius.circular(999);
+    // 670 — téléphone très étroit : l'icône seule (le texte reste lu par les lecteurs d'écran), sinon le nom devenait « Ca… ».
+    final bool tiny = !inCard670 && MediaQuery.sizeOf(context).width < 350;
     return Padding(
-      padding: EdgeInsets.only(right: 4.w),
+      padding: EdgeInsets.only(right: inCard670 ? 0 : 4.w),
       child: Center(
+        widthFactor: inCard670 ? 1 : null,
+        heightFactor: inCard670 ? 1 : null,
         child: Semantics(
           button: true,
           label: text,
           child: Container(
-            constraints: BoxConstraints(maxWidth: maxWidth ?? 124.w),
+            constraints: BoxConstraints(maxWidth: maxWidth ?? (inCard670 ? 150 : 124.w), minHeight: tiny || inCard670 ? 44 : 0, minWidth: tiny ? 44 : 0),
             decoration: BoxDecoration(
-              gradient: kPawFollowGradient,
+              gradient: kLive670,
               borderRadius: radius,
               border: Border.all(
                 color: Colors.white.withValues(alpha: 0.85),
@@ -554,23 +565,24 @@ class PawFollowPill extends StatelessWidget {
                 },
                 child: Padding(
                   padding:
-                      EdgeInsets.symmetric(horizontal: 11.w, vertical: 6.h),
+                      EdgeInsets.symmetric(horizontal: inCard670 ? 10 : 11.w, vertical: 6.h),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       if (live)
-                        const PawFollowLiveDot(size: 7)
+                        PawFollowLiveDot(size: tiny ? 12 : 7)
                       else
                         Icon(stopped ? stoppedIcon : icon,
-                            size: 15.sp, color: Colors.white),
-                      SizedBox(width: 5.w),
-                      Flexible(
+                            size: tiny ? 20 : 15.sp, color: Colors.white),
+                      if (!tiny) SizedBox(width: 5.w),
+                      if (!tiny) Flexible(
                         // v583 (lot A, capture de Daniel : « Suivre en direct
                         // m… ») — JAMAIS coupé : 2 lignes coupées à l'espace,
                         // aucun « … » ; libellés courts cs_pf_pill_* (9 langues).
                         child: InterText(
                           text: text,
-                          fontSize: 11.sp,
+                          fontSize: inCard670 ? 12.5 : 11.sp,
                           fontWeight: FontWeight.w800,
                           color: Colors.white,
                           maxLines: 2,

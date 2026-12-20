@@ -10,7 +10,14 @@ import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
+import 'package:hopetsit/services/pre_meet667.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/chat_shared/chat667_kit.dart' show pop667;
+import 'package:hopetsit/views/chat_shared/chat_open0812.dart';
+import 'package:hopetsit/views/meet667/meet_card667.dart' show showMeetInvite667;
+import 'package:hopetsit/views/meet667/meet_sheet667.dart' show showMeetSheet667;
 import '../../../widgets/app_text.dart';
+import 'profile_kit670.dart';
 import '../../map/widgets/pawmap_buttons.dart';
 import 'public_profile_kit.dart';
 
@@ -66,6 +73,29 @@ class CandProfileCtx655 {
   }
 }
 
+/// 670 (pack « Candidats ») — « Rencontre gratuite » depuis la fiche : le fil du candidat est retrouvé ou créé (sans quitter
+/// la fiche), puis la même fenêtre « proposer une rencontre » que dans le chat. Rencontre déjà proposée, ou pas permise par
+/// le serveur : la conversation s'ouvre, avec sa carte et son état. Null = la rencontre est éteinte, pas de ligne.
+Future<void> Function()? meetAction670(BuildContext context, CandProfileCtx655? ctx,
+    {required String role, required String name, required String avatar}) {
+  if (ctx == null || ctx.chosen || !PreMeetStore667.enabled.value) return null;
+  Future<String?> thread({required bool navigate}) => ChatOpen0812.open(
+      context: context, peerId: ctx.providerId, peerRole: role, peerName: name, peerAvatar: avatar, viewerRole: 'owner', navigate: navigate);
+  return () async {
+    final String? id = await thread(navigate: false);
+    if (id == null) return;
+    await PreMeetStore667.loadConversation(id);
+    final MeetConv667? conv = PreMeetStore667.convs[id];
+    if (!context.mounted) return;
+    if (conv != null && showMeetInvite667(conv)) {
+      final PreMeet667? made = await showMeetSheet667(context,
+          conversationId: id, conv: conv, peerName: name, peerImage: avatar, accent: Tone670.of(role).main);
+      if (made == null || !context.mounted) return;
+    }
+    await thread(navigate: true);
+  };
+}
+
 /// Contextes préparés par la feuille, par candidature (lus à l'ouverture).
 final Map<String, CandProfileCtx655> candProfileCtx655 =
     <String, CandProfileCtx655>{};
@@ -95,8 +125,11 @@ Widget candProfileTitle655() => Builder(
 /// Barre du bas du profil ouvert depuis un candidat : UNE rangée, « Lui
 /// parler » (contour) puis « Choisir {prénom} · {total} » (plein, plus large).
 class CandProfileBar655 extends StatelessWidget {
-  const CandProfileBar655({super.key, required this.ctx});
+  const CandProfileBar655({super.key, required this.ctx, required this.role});
   final CandProfileCtx655 ctx;
+
+  /// 670 — la barre prend la couleur du candidat (vert promeneur, bleu gardien).
+  final String role;
 
   Future<void> _leaveThen(
     BuildContext context,
@@ -109,6 +142,8 @@ class CandProfileBar655 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final Tone670 tone = Tone670.of(role);
+    final bool wide = MediaQuery.sizeOf(context).width >= 360 && MediaQuery.textScalerOf(context).scale(10) < 12;
     return PublicProfileActionBar(
       tight: true,
       // 655 (retouche BOB) — « Choisir Nora · 158,40 € » tient sur UNE ligne :
@@ -122,25 +157,28 @@ class CandProfileBar655 extends StatelessWidget {
               button: true,
               label: 'cand655_talk'.tr,
               excludeSemantics: true,
-              child: Tooltip(
-                message: 'cand655_talk'.tr,
-                child: Material(
-                  color: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16.r),
-                    side: const BorderSide(color: kOwnerRed655, width: 1.6),
-                  ),
-                  child: InkWell(
-                    key: const ValueKey<String>('cand655_pf_talk'),
-                    customBorder: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16.r)),
-                    onTap: () => _leaveThen(context, ctx.onTalk),
-                    child: SizedBox(
-                      width: 56,
-                      child: Center(
-                        child: Icon(Icons.chat_bubble_rounded,
-                            color: kOwnerRed655, size: 24.sp),
-                      ),
+              child: Material(
+                color: D667.dark(context) ? Colors.transparent : Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16.r),
+                  side: BorderSide(color: tone.ink(context), width: 1.6),
+                ),
+                child: InkWell(
+                  key: const ValueKey<String>('cand655_pf_talk'),
+                  customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
+                  onTap: () => _leaveThen(context, ctx.onTalk),
+                  // 670 — « Écrire » en toutes lettres ; la bulle seule sur un petit écran ou en grand texte.
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minWidth: 52, minHeight: 52),
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: wide ? 14 : 0),
+                      child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: <Widget>[
+                        Icon(Icons.chat_bubble_outline_rounded, color: tone.ink(context), size: 22),
+                        if (wide) ...<Widget>[
+                          const SizedBox(width: 7),
+                          Text('p670_write'.tr, style: pop667(size: 15, color: tone.ink(context), height: 1.2)),
+                        ],
+                      ]),
                     ),
                   ),
                 ),
@@ -152,7 +190,7 @@ class CandProfileBar655 extends StatelessWidget {
                 key: const ValueKey<String>('cand655_pf_choose'),
                 label: ctx.chooseLabel,
                 icon: Icons.check_circle_rounded,
-                color: kOwnerRed655,
+                color: tone.main,
                 action: PawButtonAction.book,
                 singleLine: true,
                 onTap: () => _leaveThen(context, ctx.onChoose),

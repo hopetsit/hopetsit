@@ -110,6 +110,7 @@ class ForegroundAlert664 {
       title: title.trim(),
       body: body.trim().replaceAll(RegExp(r'\s*\n\s*'), ' · '),
       accent: accentFor(role),
+      chat: isChat(type),
       onTap: () {
         final route = DeepLinkService.resolvePushRoute(type, d, role: role);
         unawaited(DeepLinkService.instance.openRoute(route, recipientRole: role));

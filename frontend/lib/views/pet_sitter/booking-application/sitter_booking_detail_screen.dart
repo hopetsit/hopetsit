@@ -320,7 +320,7 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
     final BookingModel live668 =
         (_liveBooking?.status ?? '').isNotEmpty ? _liveBooking! : booking; // 668 — l'état du serveur dès qu'il est lu
     final owner = booking.owner;
-    final location = owner.address.isNotEmpty ? owner.address : owner.language;
+    final location = owner.address; // 670 — sans adresse, la LANGUE (« fr ») s'affichait à la place du lieu
     final phone = owner.mobile;
 
     // 667 (Daniel 15/12 : « dans le même design ») — page crème à pattes

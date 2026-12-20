@@ -258,6 +258,16 @@ void main() {
               lang: lang,
             ));
             await tester.pump(const Duration(milliseconds: 50));
+            // 670 — à 320 px : l'icône seule (44 px, texte gardé pour les lecteurs d'écran) et le nom entier.
+            if (width < 350) {
+              final Size pill = tester.getSize(find.descendant(of: find.byKey(const ValueKey<String>('pill')), matching: find.byType(InkWell)));
+              expect(pill.shortestSide, greaterThanOrEqualTo(41));
+              expect(find.descendant(of: find.byKey(const ValueKey<String>('pill')), matching: find.byType(Text)), findsNothing);
+              final RenderParagraph name = tester.renderObject<RenderParagraph>(find.descendant(of: find.text('Camille Durand'), matching: find.byType(RichText)));
+              expect(name.didExceedMaxLines, isFalse, reason: lang);
+              expect(tester.takeException(), isNull);
+              continue;
+            }
             expect(tester.takeException(), isNull, reason: '$lang ${entry.key} $width');
             final label = lotA583I18n[lang]![entry.key]!;
             final textFinder = find.text(label);

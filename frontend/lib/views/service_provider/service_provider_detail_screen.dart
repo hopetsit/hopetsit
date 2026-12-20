@@ -24,6 +24,8 @@
 //     au milieu de la page ; partage et signalement restent en haut à droite,
 //     en boutons ronds translucides sur le bandeau.
 import 'dart:async';
+import 'package:hopetsit/views/service_provider/widgets/profile_kit670.dart';
+import 'package:hopetsit/views/profile/widgets/profile_about_fields.dart';
 import 'package:hopetsit/widgets/ret655_widgets.dart';
 import 'package:hopetsit/widgets/video655_owner.dart';
 
@@ -48,14 +50,12 @@ import 'package:hopetsit/models/sitter_model.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/service_type_translator.dart';
 import 'package:hopetsit/views/booking/widgets/booking_ui_kit.dart';
-import 'package:hopetsit/views/reviews/widgets/rating_stars.dart';
 import 'package:hopetsit/views/service_provider/widgets/public_profile_kit.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/report_dialog.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:hopetsit/widgets/paw_pattern_background.dart';
 import 'package:hopetsit/utils/owner_fee655.dart';
-import 'package:hopetsit/utils/de_nom667.dart';
 
 class Review {
   final String reviewerName;
@@ -124,28 +124,85 @@ class _ServiceProviderDetailContent extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.scaffold(context),
-      appBar: publicProfileAppBar(
-        palette: _palette,
-        title: CandProfileCtx655.forProvider(sitterId) != null
-            ? candProfileTitle655()
-            : Obx(
-          () => OneLine657(child: PoppinsText(
-            text: controller.sitter.value?.name ??
-                'sitter_detail_loading_name'.tr,
-            fontSize: 17,
-            fontWeight: FontWeight.w700,
-            color: Colors.white,
-            maxLines: 1,
-          )),
-        ),
-        actions: <Widget>[
+  Widget build(BuildContext context) => Obx(() {
+        final SitterModel? sitter = controller.sitter.value;
+        return controller.isLoading.value || sitter == null
+            ? _waiting(context)
+            : Scaffold(backgroundColor: AppColors.scaffold(context), body: _content(context, sitter)); // 670
+      });
+
+  Widget _content(BuildContext context, SitterModel sitter) {
+    final CandProfileCtx655? cand = CandProfileCtx655.forProvider(sitterId) ?? CandProfileCtx655.forProvider(sitter.id);
+    final String first = sitter.name.split(' ').first;
+    return Obx(() => Profile670(
+          role: 'sitter',
+          name: sitter.name,
+          photo: sitter.avatar.url,
+          title: cand != null ? candProfileTitle655() : const SizedBox.shrink(),
+          location: sitter.displayCity,
+          verified: sitter.identityVerified,
+          // Une SEULE pastille de statut (voir _hasBooking) ; pas de « En attente » devant un candidat.
+          statusChip: _hasBooking || cand != null ? null : _availabilityPill(context),
+          rating: sitter.rating,
+          reviewsCount: sitter.reviewsCount,
+          done: sitter.completedServicesCount,
+          doneLabel: 'profiles573_stat_services'.tr,
+          actions: _topActions(context),
+          heart: ProfileRet655(
+            providerId: sitter.id,
+            role: 'sitter',
+            name: first,
+            applicationId: CandProfileCtx655.current?.providerId == sitter.id ? CandProfileCtx655.current?.applicationId : null,
+            round670: true,
+          ),
+          top: <Widget>[
+            PioneerFicheBadge607(role: 'sitter', providerId: sitter.id),
+            ProfileVideo655(video: sitter.presentationVideo655, name: first, role: 'sitter', providerId: sitter.id),
+          ],
+          booking: _hasBooking ? _buildBookingCard(context) : null,
+          rates: _shownRates(sitter),
+          noRates: PublicProfileEmptyLine(icon: Icons.payments_outlined, text: 'profiles573_no_rates'.tr),
+          total: cand?.total ?? '',
+          onMeet: meetAction670(context, cand, role: 'sitter', name: sitter.name, avatar: sitter.avatar.url),
+          bio: (sitter.bio ?? '').trim(),
+          emptyBio: 'sitter_detail_no_bio'.tr,
+          language: ProfileLanguageField.nameOf670(sitter.language),
+          sections: <Widget>[_buildSkillsCard(context, sitter)],
+          services: _buildServices(context, sitter),
+          reviews: <Widget>[for (final dynamic r in sitter.reviews) _buildReviewItem(context, r)],
+          bottomBar: Obx(() {
+                if (SelfProfiles.isMe(sitterId) || SelfProfiles.isMe(sitter.id)) {
+                  return const SizedBox.shrink(key: ValueKey<String>('provider_self_no_actions'));
+                }
+                // 655 (ZOE P1 n°3) — ouvert depuis « Tes candidats » :
+                // « Choisir {prénom} · total », « Lui parler », « ← Mes candidats ».
+                final CandProfileCtx655? cand655 =
+                    CandProfileCtx655.forProvider(sitterId) ?? CandProfileCtx655.forProvider(sitter.id);
+                if (cand655 != null) return CandProfileBar655(ctx: cand655, role: 'sitter');
+                // 08/12 (ZOE, lot C, §3) — plus de verrou « après paiement »
+                // côté app : le serveur ouvre le chat dès qu'une demande lie
+                // les deux personnes (candidature OU réservation) et, sinon,
+                // dit l'étape qui manque. « Écrire à [prénom] » sous Réserver.
+                return ProviderActionBar(
+                  role: 'sitter',
+                  rates: _shownRates(sitter),
+                  noRate668: sitter.hourlyRate <= 0 && sitter.dailyRate <= 0 && sitter.weeklyRate <= 0 && sitter.monthlyRate <= 0,
+                  messageName: sitter.name,
+                  messageLoading: controller.isStartingChat.value,
+                  onBook: () => _book(context, sitter),
+                  onMessage: () => _message(context, controller, sitter),
+                );
+              }),
+        ));
+  }
+
+  /// Partager, signaler : dans la barre du haut, comme avant.
+  List<Widget> _topActions(BuildContext context) => <Widget>[
           // v531 — retour testeur US : « I can't find a way to share or
           // forward to friends ». Partage du profil prestataire via la
           // feuille native (WhatsApp, Instagram, SMS, email…).
           PublicProfileBannerAction(
+            color: Tone670.sitter.deep,
             icon: Icons.ios_share_rounded,
             tooltip: 'post_action_share'.tr,
             onTap: () {
@@ -166,6 +223,7 @@ class _ServiceProviderDetailContent extends StatelessWidget {
             },
           ),
           PublicProfileBannerAction(
+            color: Tone670.sitter.deep,
             icon: Icons.flag_outlined,
             tooltip: 'report_dialog_title'.tr,
             onTap: () {
@@ -177,7 +235,26 @@ class _ServiceProviderDetailContent extends StatelessWidget {
               );
             },
           ),
-        ],
+        ];
+
+  Widget _waiting(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.scaffold(context),
+      appBar: publicProfileAppBar(
+        palette: _palette,
+        title: CandProfileCtx655.forProvider(sitterId) != null
+            ? candProfileTitle655()
+            : Obx(
+          () => OneLine657(child: PoppinsText(
+            text: controller.sitter.value?.name ??
+                'sitter_detail_loading_name'.tr,
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
+            color: Colors.white,
+            maxLines: 1,
+          )),
+        ),
+        actions: _topActions(context),
       ),
       body: PawPatternBackground(
           color: AppColors.activeRoleAccent(),
@@ -197,129 +274,10 @@ class _ServiceProviderDetailContent extends StatelessWidget {
             );
           }
 
-          return Column(
-            children: <Widget>[
-              Expanded(
-                child: PublicProfileBackground(
-                  accent: _palette.accent,
-                  child: SingleChildScrollView(
-                    padding: EdgeInsets.only(
-                      bottom: publicProfileBottomPadding(
-                        context,
-                        hasActionBar: true,
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        _buildHero(context, sitter),
-                        // 607 NEO — badge « Pionnier » (seul à 25 km).
-                        PioneerFicheBadge607(role: 'sitter', providerId: sitter.id),
-                        // 655 (lot 4) — cœur « Garder » + repère « vu récemment ».
-                        ProfileRet655(
-                          providerId: sitter.id,
-                          role: 'sitter',
-                          name: sitter.name.split(' ').first,
-                          applicationId: CandProfileCtx655.current?.providerId == sitter.id
-                              ? CandProfileCtx655.current?.applicationId
-                              : null,
-                        ),
-                        // 655 (lot 3) — présentation vidéo en tête (comme le site).
-                        ProfileVideo655(
-                          video: sitter.presentationVideo655,
-                          name: sitter.name.split(' ').first,
-                          role: 'sitter',
-                          providerId: sitter.id,
-                        ),
-                        SizedBox(height: 18.h),
-                        Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 16.w),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              _buildStats(context, sitter),
-                              SizedBox(height: 14.h),
-                              if (_hasBooking) ...<Widget>[
-                                _buildBookingCard(context),
-                                SizedBox(height: 14.h),
-                              ],
-                              _buildRatesCard(context, sitter),
-                              SizedBox(height: 14.h),
-                              _buildAboutCard(context, sitter),
-                              SizedBox(height: 14.h),
-                              _buildSkillsCard(context, sitter),
-                              ..._buildServicesCard(context, sitter),
-                              SizedBox(height: 14.h),
-                              _buildReviewsCard(context, sitter),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              // v584 (25/09, point 8) — Réserver · dès X €/j EN PREMIER,
-              // le chat en second (rond). Même parcours de réservation que
-              // depuis l'épingle de la carte (SendRequestScreen pré-rempli).
-              // v586 (point 8, Daniel) — Réserver pour TOUS les spectateurs
-              // (gardien / promeneur : avec leur profil propriétaire) ; seule
-              // exception : sa propre fiche, sans barre d'action.
-              Obx(() {
-                if (SelfProfiles.isMe(sitterId) || SelfProfiles.isMe(sitter.id)) {
-                  return const SizedBox.shrink(key: ValueKey<String>('provider_self_no_actions'));
-                }
-                // 655 (ZOE P1 n°3) — ouvert depuis « Tes candidats » :
-                // « Choisir {prénom} · total », « Lui parler », « ← Mes candidats ».
-                final CandProfileCtx655? cand655 =
-                    CandProfileCtx655.forProvider(sitterId) ?? CandProfileCtx655.forProvider(sitter.id);
-                if (cand655 != null) return CandProfileBar655(ctx: cand655);
-                // 08/12 (ZOE, lot C, §3) — plus de verrou « après paiement »
-                // côté app : le serveur ouvre le chat dès qu'une demande lie
-                // les deux personnes (candidature OU réservation) et, sinon,
-                // dit l'étape qui manque. « Écrire à [prénom] » sous Réserver.
-                return ProviderActionBar(
-                  role: 'sitter',
-                  rates: _shownRates(sitter),
-                  noRate668: sitter.hourlyRate <= 0 && sitter.dailyRate <= 0 && sitter.weeklyRate <= 0 && sitter.monthlyRate <= 0,
-                  messageName: sitter.name,
-                  messageLoading: controller.isStartingChat.value,
-                  onBook: () => _book(context, sitter),
-                  onMessage: () => _message(context, controller, sitter),
-                );
-              }),
-            ],
-          );
+          return const SizedBox.shrink();
         }),
       ),
         ),
-    );
-  }
-
-  // ───────────────────────────── En-tête ─────────────────────────────
-
-  Widget _buildHero(BuildContext context, SitterModel sitter) {
-    return PublicProfileHero(
-      palette: _palette,
-      role: 'sitter',
-      name: sitter.name,
-      imageUrl: sitter.avatar.url,
-      // v23.1 part 251 — badge KYC only (flag legacy verified retiré).
-      verified: sitter.identityVerified,
-      // Une SEULE pastille de statut : sans réservation liée on montre la
-      // disponibilité ici, sinon c'est la carte « réservation » qui l'affiche.
-      // 655 (retouche 2) : pas de « En attente » pour le propriétaire qui
-      // regarde un candidat — la feuille dit déjà où en est la candidature.
-      statusChip: _hasBooking || CandProfileCtx655.forProvider(sitterId) != null
-          ? null
-          : _availabilityPill(context),
-      location: sitter.displayCity,
-      // v565 (point 38) — étoiles modernes, « Nouveau » sans avis.
-      rating: RatingStars(
-        rating: sitter.rating,
-        reviewsCount: sitter.reviewsCount,
-        size: 16,
-      ),
     );
   }
 
@@ -333,38 +291,13 @@ class _ServiceProviderDetailContent extends StatelessWidget {
     );
   }
 
-  // ───────────────────────────── Statistiques ─────────────────────────
-
-  Widget _buildStats(BuildContext context, SitterModel sitter) {
-    return PublicProfileStatsRow(
-      accent: _palette.accent,
-      stats: <PublicProfileStat>[
-        PublicProfileStat(
-          icon: Icons.star_rounded,
-          value: sitter.rating > 0 ? sitter.rating.toStringAsFixed(1) : '—',
-          label: 'profiles573_stat_rating'.tr,
-        ),
-        PublicProfileStat(
-          icon: Icons.reviews_rounded,
-          value: '${sitter.reviewsCount}',
-          label: 'profiles573_stat_reviews'.tr,
-        ),
-        PublicProfileStat(
-          icon: Icons.verified_user_rounded,
-          value: '${sitter.completedServicesCount}',
-          label: 'profiles573_stat_services'.tr,
-        ),
-      ],
-    );
-  }
-
   // ───────────────────────────── Sections ─────────────────────────────
 
   /// Carte « Détails de la réservation » — affichée UNIQUEMENT quand une
   /// réservation / candidature est liée, avec UNE seule pastille de statut.
   Widget _buildBookingCard(BuildContext context) {
-    return PublicProfileSection(
-      accent: _palette.accent,
+    return ProfileCard670(
+      role: 'sitter',
       icon: Icons.event_note_rounded,
       title: 'sitter_detail_booking_details_title'.tr,
       child: Row(
@@ -463,59 +396,12 @@ class _ServiceProviderDetailContent extends StatelessWidget {
         )));
   }
 
-  Widget _buildRatesCard(BuildContext context, SitterModel sitter) =>
-      Obx(() => _buildRatesCardWith(context, sitter, _shownRates(sitter)));
-
-  Widget _buildRatesCardWith(BuildContext context, SitterModel sitter, PawProviderRates shown) {
-    final List<Widget> rows = <Widget>[
-      for (final line in shown.lines)
-        PublicProfileRateRow(
-          label: line.label,
-          value: line.value,
-          accent: _palette.accent,
-        ),
-      if (shown.feesIncluded && shown.lines.isNotEmpty) feesIncludedNote655(context),
-    ];
-
-    return PublicProfileSection(
-      accent: _palette.accent,
-      icon: Icons.payments_rounded,
-      title: 'pawmap_rates_title'.tr,
-      child: rows.isEmpty
-          ? PublicProfileEmptyLine(
-              icon: Icons.payments_outlined,
-              text: 'profiles573_no_rates'.tr,
-            )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: rows,
-            ),
-    );
-  }
-
-
-
-  Widget _buildAboutCard(BuildContext context, SitterModel sitter) {
-    final String bio = (sitter.bio ?? '').trim();
-    return PublicProfileSection(
-      accent: _palette.accent,
-      icon: Icons.person_rounded,
-      title: 'sitter_detail_about_title'.trParamsNom667({'name': sitter.name}),
-      child: bio.isNotEmpty
-          ? PublicProfileBody(text: bio)
-          : PublicProfileEmptyLine(
-              icon: Icons.notes_rounded,
-              text: 'sitter_detail_no_bio'.tr,
-            ),
-    );
-  }
-
   Widget _buildSkillsCard(BuildContext context, SitterModel sitter) {
     final List<String> skills = sitter.skillsList
         .where((String s) => s.trim().isNotEmpty)
         .toList();
-    return PublicProfileSection(
-      accent: _palette.accent,
+    return ProfileCard670(
+      role: 'sitter',
       icon: Icons.workspace_premium_rounded,
       title: 'sitter_detail_skills_title'.tr,
       child: skills.isEmpty
@@ -536,20 +422,14 @@ class _ServiceProviderDetailContent extends StatelessWidget {
 
   /// v23.1 — services proposés + animaux acceptés. Condition INCHANGÉE : la
   /// section entière disparaît quand les deux listes sont vides.
-  List<Widget> _buildServicesCard(BuildContext context, SitterModel sitter) {
+  Widget? _buildServices(BuildContext context, SitterModel sitter) {
     final List<String> services =
         sitter.service.where((String s) => s.trim().isNotEmpty).toList();
     final List<String> petTypes =
         sitter.acceptedPetTypes.where((String p) => p.trim().isNotEmpty).toList();
-    if (services.isEmpty && petTypes.isEmpty) return const <Widget>[];
+    if (services.isEmpty && petTypes.isEmpty) return null;
 
-    return <Widget>[
-      SizedBox(height: 14.h),
-      PublicProfileSection(
-        accent: _palette.accent,
-        icon: Icons.work_rounded,
-        title: 'signup_services_offered'.tr,
-        child: Column(
+    return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             if (services.isNotEmpty)
@@ -586,9 +466,7 @@ class _ServiceProviderDetailContent extends StatelessWidget {
               ),
             ],
           ],
-        ),
-      ),
-    ];
+        );
   }
 
   // Mappe un code espèce (dog/cat/small/nac/bird) vers son libellé i18n, avec
@@ -600,39 +478,6 @@ class _ServiceProviderDetailContent extends StatelessWidget {
     if (translated != key) return translated;
     if (normalized.isEmpty) return code;
     return normalized[0].toUpperCase() + normalized.substring(1);
-  }
-
-  Widget _buildReviewsCard(BuildContext context, SitterModel sitter) {
-    final List<dynamic> reviews = sitter.reviews;
-    return PublicProfileSection(
-      accent: _palette.accent,
-      icon: Icons.star_rounded,
-      title: 'sitter_detail_reviews_title'.tr,
-      trailing: reviews.isEmpty
-          ? null
-          : InterText(
-              text: '${reviews.length}',
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textSecondary(context),
-            ),
-      // 617 (BOB, §B.3) — fiche sans avis : badge « Nouveau · vérifié »
-      // (ou « Nouveau ») à la place du vide, pour rassurer et donner envie
-      // d'être le premier à réserver.
-      child: reviews.isEmpty
-          ? NewProviderBadge617(
-              accent: _palette.accent,
-              verified: sitter.identityVerified,
-            )
-          : Column(
-              children: <Widget>[
-                for (int i = 0; i < reviews.length; i++) ...<Widget>[
-                  if (i > 0) SizedBox(height: 10.h),
-                  _buildReviewItem(context, reviews[i]),
-                ],
-              ],
-            ),
-    );
   }
 
   Widget _buildReviewItem(BuildContext context, dynamic review) {

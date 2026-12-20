@@ -1,3 +1,4 @@
+import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'dart:async';
 import 'package:hopetsit/widgets/net_image620.dart';
 
@@ -572,7 +573,7 @@ class _PetsMapScreenState extends State<PetsMapScreen> {
             onPressed: () async {
               final query = searchCtrl.text.trim();
               if (query.isEmpty) {
-                Get.snackbar('common_error'.tr, 'map_search_empty'.tr);
+                CustomSnackbar.showWarning(title: 'common_error', message: 'map_search_empty'.tr);
                 return;
               }
 
@@ -604,15 +605,12 @@ class _PetsMapScreenState extends State<PetsMapScreen> {
                     ),
                   );
                 } else {
-                  Get.snackbar(
-                    'common_error'.tr,
-                    'map_search_not_found'.trParams({'query': query}),
-                  );
+                  CustomSnackbar.showWarning(title: 'common_error', message: 'map_search_not_found'.trParams({'query': query}));
                 }
               } catch (e) {
                 // Ensure loading is closed
                 if (mounted) Navigator.of(context).pop();
-                Get.snackbar('common_error'.tr, 'map_search_failed'.tr);
+                CustomSnackbar.showWarning(title: 'common_error', message: 'map_search_failed'.tr);
               }
             },
             child: Text('common_search'.tr),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:hopetsit/views/profile/widgets/profile_about_fields.dart';
 import 'package:hopetsit/data/network/api_exception.dart';
 import 'package:hopetsit/controllers/profile_controller.dart';
 import 'package:hopetsit/controllers/auth_controller.dart';
@@ -220,7 +221,7 @@ class EditOwnerProfileController extends GetxController {
         languageController.text = rawLanguage?.toString() ?? '';
       }
       // v575 — puces « Langues parlées » alimentées par la chaîne serveur.
-      final langText = languageController.text.trim();
+      final langText = ProfileLanguageField.nameOf670(languageController.text); // 670
       selectedLanguages.value = langText.isEmpty
           ? <String>[]
           : langText

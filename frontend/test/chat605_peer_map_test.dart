@@ -147,6 +147,9 @@ Finder _headerAvatar() => find.descendant(
     of: find.byType(AppBar), matching: find.byWidgetPredicate(
         (w) => w.runtimeType.toString() == 'ChatAvatar'));
 
+/// « Ajouter en ami » de la FICHE (670 : la pastille de l'en-tête porte le même libellé).
+final Finder _sheetAdd = find.byWidgetPredicate((Widget w) => w is Text && w.data == 'Ajouter en ami' && w.maxLines != 2);
+
 void main() {
   test('règle pure : ami accepté reconnu sous n\'importe lequel de ses rôles', () {
     final list = <Friendship>[
@@ -189,7 +192,7 @@ void main() {
         expect(f.live, isTrue, reason: 'en direct → la carte le suit');
         expect(f.lat, 48.8606);
         expect(f.lng, 2.3376);
-        expect(find.text('Ajouter en ami'), findsNothing);
+        expect(_sheetAdd, findsNothing);
       });
 
       testWidgets('ami en direct sous un AUTRE de ses rôles → toujours suivi',
@@ -255,7 +258,7 @@ void main() {
         expect(requestedTab.value, -1);
         expect(pawMapPendingFriend.value, isNull);
         expect(pawMapPendingIntent.value, isNull);
-        expect(find.text('Ajouter en ami'), findsOneWidget);
+        expect(_sheetAdd, findsOneWidget);
         expect(find.text('Bloquer'), findsWidgets);
       });
 
@@ -276,7 +279,7 @@ void main() {
         await tester.tap(_headerName());
         await lotdSettle(tester, frames: 3);
         expect(pawMapPendingFriend.value?.userId, 'w-ana');
-        expect(find.text('Ajouter en ami'), findsNothing);
+        expect(_sheetAdd, findsNothing);
       });
     });
   }

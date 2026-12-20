@@ -13,7 +13,9 @@
 // deux, dans le même sens.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:get/get.dart';
 import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/design667.dart';
 
 class StatusBar667 {
   StatusBar667._();
@@ -35,10 +37,11 @@ class StatusBar667 {
   static SystemUiOverlayStyle style({
     required bool paleBackground,
     Color? navigationBarColor,
-    Brightness navigationBarIconBrightness = Brightness.dark,
+    Brightness? navigationBarIconBrightness,
     bool navigationBarContrastEnforced = true,
   }) {
-    final Color nav = navigationBarColor ?? AppColors.scaffoldLightForRole();
+    final bool night = navigationBarColor == null && _night670();
+    final Color nav = navigationBarColor ?? (night ? D667.pageDark : AppColors.scaffoldLightForRole());
     return SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
       // Android : couleur des ICÔNES.
@@ -49,16 +52,26 @@ class StatusBar667 {
       systemStatusBarContrastEnforced: false,
       systemNavigationBarColor: nav,
       systemNavigationBarDividerColor: nav,
-      systemNavigationBarIconBrightness: navigationBarIconBrightness,
+      systemNavigationBarIconBrightness: navigationBarIconBrightness ?? (night ? Brightness.light : Brightness.dark),
       systemNavigationBarContrastEnforced: navigationBarContrastEnforced,
     );
+  }
+
+  /// 670 — l'app est-elle en thème sombre ? La barre du bas suit, quel que soit l'écran (avant : claire, icônes invisibles).
+  static bool _night670() {
+    try {
+      final BuildContext? c = Get.context;
+      return c != null && Theme.of(c).brightness == Brightness.dark;
+    } catch (_) {
+      return false;
+    }
   }
 
   /// Style pour un fond de couleur [background] (en-tête, voile…).
   static SystemUiOverlayStyle forBackground(
     Color background, {
     Color? navigationBarColor,
-    Brightness navigationBarIconBrightness = Brightness.dark,
+    Brightness? navigationBarIconBrightness,
     bool navigationBarContrastEnforced = true,
   }) =>
       style(
@@ -70,9 +83,15 @@ class StatusBar667 {
 
   /// Style d'une page ordinaire (fond de l'app, sans en-tête coloré) : clair
   /// en thème clair, sombre en thème sombre.
-  static SystemUiOverlayStyle page(BuildContext context) => style(
-        paleBackground: Theme.of(context).brightness != Brightness.dark,
-      );
+  /// 670 — en sombre, la barre du téléphone est sombre aussi (avant : une bande claire sous le chat, Android).
+  static SystemUiOverlayStyle page(BuildContext context) {
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
+    return style(
+      paleBackground: !dark,
+      navigationBarColor: dark ? D667.page(context) : null,
+      navigationBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+    );
+  }
 
   /// Style posé sur un en-tête de couleur (dégradé du profil, bandeau héro) :
   /// heure blanche, en clair comme en sombre.

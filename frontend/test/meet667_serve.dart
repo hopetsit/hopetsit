@@ -1,5 +1,6 @@
 // 667 — réponses fictives du serveur pour une conversation (tests et planches).
 import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/controllers/sitter_bookings_controller.dart';
 import 'package:hopetsit/controllers/sitter_chat_controller.dart';
@@ -153,4 +154,28 @@ Map<String, dynamic> sBooking(
     'pricing': <String, dynamic>{'basePrice': net, 'totalPrice': total, 'platformFee': total - net, 'netPayout': net, 'currency': cur, if ((end ?? day) > day) 'totalDays': (end ?? day) - day},
     'createdAt': '2026-12-01T10:00:00Z', 'updatedAt': '2026-12-01T10:00:00Z',
   };
+}
+
+/// 670 — dès qu'il y a des messages la carte est réduite : un appui l'ouvre (propriétaire) ou ouvre la fenêtre (prestataire).
+Future<void> sOpenInvite(WidgetTester t) async {
+  if (find.byKey(const ValueKey<String>('meet667_invite_cta')).evaluate().isNotEmpty) return;
+  final Finder f = find.byKey(const ValueKey<String>('meet667_invite'));
+  await t.ensureVisible(f);
+  await t.tapAt(t.getTopLeft(f) + const Offset(120, 34));
+  for (int i = 0; i < 8; i++) {
+    await t.pump(const Duration(milliseconds: 250));
+  }
+}
+
+/// Ouvre la fenêtre « Organiser une rencontre » depuis la conversation.
+Future<void> sOrganize(WidgetTester t) async {
+  await sOpenInvite(t);
+  final Finder f = find.byKey(const ValueKey<String>('meet667_invite_cta'));
+  if (f.evaluate().isEmpty) return;
+  await t.ensureVisible(f);
+  await t.pump(const Duration(milliseconds: 300));
+  await t.tap(f);
+  for (int i = 0; i < 8; i++) {
+    await t.pump(const Duration(milliseconds: 250));
+  }
 }

@@ -20,6 +20,7 @@
 //     seulement » (noir encre, chevron or) : un appui = redevenir visible.
 
 import 'dart:typed_data';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/models/post_model.dart' show PostPet;
 import 'package:hopetsit/views/shared/pet_sheet655.dart';
@@ -629,8 +630,10 @@ class _MemberHeader extends StatelessWidget {
   final String roleLabel;
   final String priceLabel;
 
-  String get _approxKm =>
-      member.approxKm >= 1 && member.approxKm == member.approxKm.roundToDouble()
+  // 670 — jamais « à moins de 0.0 km » : la position est floutée à ~1 km.
+  String get _approxKm => member.approxKm < 1
+      ? '1'
+      : member.approxKm == member.approxKm.roundToDouble()
       ? member.approxKm.toStringAsFixed(0)
       : member.approxKm.toStringAsFixed(1);
 
@@ -3045,9 +3048,8 @@ class PawMapRatesBlock extends StatelessWidget {
       key: const ValueKey<String>('member_rates'),
       padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
       decoration: BoxDecoration(
-        color: color.withValues(
-          alpha: PawMapTheme.isDark(context) ? 0.16 : 0.07,
-        ),
+        // 670 (ZOE) — teinte OPAQUE : du bleu à 7 % sur la crème donnait un gris (#F0EFF0).
+        color: PawMapTheme.isDark(context) ? color.withValues(alpha: 0.16) : D667.of(color).tint,
         borderRadius: BorderRadius.circular(14.r),
         border: Border.all(color: color.withValues(alpha: 0.25)),
       ),

@@ -14,13 +14,13 @@
 //     tout effacer, vidéo de présentation.
 //
 // Zéro gris : surfaces crème du kit, filets et pastilles teintés du profil.
+import 'package:hopetsit/widgets/hps_banner670.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import 'package:hopetsit/controllers/ret655_controller.dart';
-import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:hopetsit/utils/ret655.dart';
 import 'package:hopetsit/utils/video655.dart';
@@ -322,30 +322,14 @@ class _OwnerFavorites662State extends State<OwnerFavorites662> {
     );
   }
 
-  void _snack(String text, {required String key, VoidCallback? onUndo}) {
-    final m = ScaffoldMessenger.maybeOf(context);
-    if (m == null) return;
-    m
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          key: Key(key),
-          content: Text(text),
-          behavior: SnackBarBehavior.floating,
-          margin: EdgeInsets.fromLTRB(16, 0, 16, 96 + appBottomInset(context)),
-          duration: const Duration(seconds: 5),
-          persist: false,
-          action: onUndo == null
-              ? null
-              : SnackBarAction(
-                  key: const Key('ret661_viewed_undo'),
-                  label: 'ret661_viewed_undo'.tr,
-                  textColor: const Color(0xFFFFC9A8),
-                  onPressed: onUndo,
-                ),
-        ),
-      );
-  }
+  void _snack(String text, {required String key, VoidCallback? onUndo}) => HpsBanner670.push(BannerEvent670(
+        kind: onUndo == null ? BannerKind670.error : BannerKind670.info,
+        title: text,
+        cardKey: Key(key),
+        actionKey: const Key('ret661_viewed_undo'),
+        actionLabel: onUndo == null ? '' : 'ret661_viewed_undo'.tr,
+        onAction: onUndo,
+      ));
 
   @override
   Widget build(BuildContext context) {

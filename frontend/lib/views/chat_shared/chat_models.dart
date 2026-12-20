@@ -440,6 +440,15 @@ abstract class ChatConversationBase {
 }
 
 /// Aperçu lisible d'un message pour la liste et les citations.
+/// 670 — aperçu « 🛟 Tom a demandé l'aide… » : écrit par le serveur dans la langue de celui qui demande, relu ici dans
+/// celle du lecteur. Tout autre texte passe inchangé. Pure, testée avec les 9 phrases du serveur.
+final RegExp _helpPreview670 = RegExp(
+    r'^🛟 (.+?)(?: a demandé l’aide de HoPetSit| asked HoPetSit for help| ha pedido ayuda a HoPetSit| hat HoPetSit um Hilfe| ha chiesto aiuto a HoPetSit| pediu ajuda à HoPetSit|님이 HoPetSit에|さんがHoPetSitに| prosi HoPetSit o pomoc)');
+String chatPreviewText670(String raw) {
+  final RegExpMatch? m = _helpPreview670.firstMatch(raw);
+  return m == null ? raw : '🛟 ${'help669_asked'.tr.nom667('{name}', m.group(1)!)}';
+}
+
 String chatPreviewForKind(String kind, String body) {
   switch (kind) {
     case 'audio':

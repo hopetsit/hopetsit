@@ -26,6 +26,8 @@ import 'package:hopetsit/utils/name_dots655.dart';
 import 'package:hopetsit/utils/place667.dart';
 import 'package:hopetsit/utils/ux651.dart';
 import 'package:hopetsit/views/booking/widgets/booking667_kit.dart' show ResaAction667;
+import 'package:hopetsit/views/chat_shared/chat667_kit.dart' show inter667;
+import 'package:hopetsit/views/chat_shared/chat_composer.dart' show chatPanelOpen670, chatWriteRoom670;
 import 'package:hopetsit/views/chat_shared/chat_open0812.dart';
 import 'package:hopetsit/views/notifications/notification_post_view_screen.dart';
 import 'package:hopetsit/widgets/app_text.dart';
@@ -361,7 +363,11 @@ class ChatContextBar0812 extends StatefulWidget {
     this.onContext,
     this.onSafeNotice,
     this.extraLine,
+    this.trailing670,
   });
+
+  /// 670 (pack V3) — « Suivre en direct » dans la carte de la prestation ; null = rien à suivre. Lu à chaque construction.
+  final Widget? Function()? trailing670;
 
   /// 667 — le contexte lu (barre d'actions de la conversation).
   final void Function(ChatContext0812? ctx)? onContext;
@@ -394,7 +400,7 @@ class ChatContextBar0812 extends StatefulWidget {
   State<ChatContextBar0812> createState() => _ChatContextBar0812State();
 }
 
-class _ChatContextBar0812State extends State<ChatContextBar0812> {
+class _ChatContextBar0812State extends State<ChatContextBar0812> with WidgetsBindingObserver {
   ChatContext0812? _ctx;
   bool _answering = false;
 
@@ -408,6 +414,8 @@ class _ChatContextBar0812State extends State<ChatContextBar0812> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    chatPanelOpen670.addListener(_room);
     _load();
     final w = widget.watch;
     if (w != null) {
@@ -418,8 +426,22 @@ class _ChatContextBar0812State extends State<ChatContextBar0812> {
     }
   }
 
+  /// 670 (ZOE) — clavier ou émojis ouverts : la carte se replie d'elle-même, le champ de message garde toujours sa place.
+  bool _typing = false;
+
+  @override
+  void didChangeMetrics() => _room();
+
+  void _room() {
+    if (!mounted) return;
+    final bool v = chatPanelOpen670.value || View.of(context).viewInsets.bottom > 0;
+    if (v != _typing) setState(() => _typing = v);
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    chatPanelOpen670.removeListener(_room);
     _worker?.dispose();
     _debounce?.cancel();
     super.dispose();
@@ -584,6 +606,11 @@ class _ChatContextBar0812State extends State<ChatContextBar0812> {
   Widget build(BuildContext context) {
     final c = _ctx;
     if (c == null) return const SizedBox.shrink();
+    // Petit téléphone ou très grand texte : la carte s'efface le temps d'écrire, le dernier message et le champ restent visibles.
+    final double room670 = chatWriteRoom670(context);
+    if (_typing && room670 < 400) return const SizedBox.shrink();
+    // Clavier fermé mais très grand texte : repliée d'office, et elle défile si on l'ouvre.
+    final bool cramped = room670 < 360;
     final first = ChatOpen0812.firstNameOf(widget.peerName);
     final summary = chatSummaryLine0812(c);
     final status = chatStatusLine0812(c, first);
@@ -593,13 +620,30 @@ class _ChatContextBar0812State extends State<ChatContextBar0812> {
     final bool mustAct = actions.any((a) => a != ChatCtxAction0812.seeBooking);
     final String extra = widget.extraLine?.call() ?? '';
     final bool hasMore = actions.isNotEmpty || net.isNotEmpty || place.isNotEmpty || c.others > 0 || c.price != null;
-    final bool open = hasMore && (_open667 ?? mustAct);
+    final bool open = !_typing && hasMore && (_open667 ?? (mustAct && !cramped));
     final accentText = AppColors.accentOn(context, widget.accent);
     // 667 (PAM, 15/12) — carte crème flottante des maquettes : coins 22,
     // sans contour, ombre douce teintée du rôle ; texte brun, boutons pilule.
     // Mêmes lignes, mêmes actions, mêmes conditions qu'avant.
     final BorderRadius radius = BorderRadius.circular(D667.rTile - 6);
-    return Padding(
+    // 670 — le bouton à droite du nom ; sur un petit téléphone ou en grand texte, dessous, pour ne couper ni l'un ni l'autre.
+    final Widget? live670 = _typing ? null : widget.trailing670?.call();
+    bool tight670() {
+      if (c.myTurn || open || MediaQuery.textScalerOf(context).scale(10) > 11.5) return true;
+      final double room = MediaQuery.sizeOf(context).width - 24.w - 14 - 44 - 9 - 6 - 150 - 24;
+      double wide(String t) {
+        final TextPainter p = TextPainter(text: TextSpan(text: t, style: inter667(size: 13.5.sp, weight: FontWeight.w800)), textDirection: TextDirection.ltr, maxLines: 1)..layout();
+        final double v = p.width;
+        p.dispose();
+        return v;
+      }
+
+      return wide(chatSummaryHead667(c)) > room || wide(chatSlotLabel0812(c)) > room;
+    }
+
+    final bool below670 = live670 != null && tight670();
+    final bool beside670 = live670 != null && !below670;
+    final Widget card = Padding(
       padding: EdgeInsets.fromLTRB(12.w, 4, 12.w, 6),
       child: DecoratedBox(
         decoration: BoxDecoration(
@@ -609,7 +653,7 @@ class _ChatContextBar0812State extends State<ChatContextBar0812> {
         child: Container(
       key: const Key('chat0812_context_bar'),
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
+      padding: EdgeInsets.fromLTRB(beside670 ? 10 : 14, 12, beside670 ? 4 : 8, 12),
       decoration: BoxDecoration(
         color: D667.card(context),
         borderRadius: radius,
@@ -621,7 +665,7 @@ class _ChatContextBar0812State extends State<ChatContextBar0812> {
           Row(
             children: [
               _PetDot(url: c.petPhoto, accent: widget.accent),
-              const SizedBox(width: 12),
+              SizedBox(width: beside670 ? 9 : 12),
               Expanded(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -646,7 +690,8 @@ class _ChatContextBar0812State extends State<ChatContextBar0812> {
                         fontSize: 13.5.sp,
                         color: D667.ink(context),
                       ),
-                    if (status.isNotEmpty) ...[
+                    // 670 — à côté du bouton : deux lignes comme la maquette ; l'état se lit en ouvrant la carte (ou si c'est à moi).
+                    if (status.isNotEmpty && !_typing && (!beside670 || open || c.myTurn)) ...[
                       SizedBox(height: 2.h),
                       InterText(
                         key: const Key('chat0812_status'),
@@ -660,7 +705,7 @@ class _ChatContextBar0812State extends State<ChatContextBar0812> {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ],
-                    if (extra.isNotEmpty) ...[
+                    if (extra.isNotEmpty && !_typing) ...[
                       SizedBox(height: 2.h),
                       InterText(
                         key: const Key('chat667_extra'),
@@ -707,7 +752,7 @@ class _ChatContextBar0812State extends State<ChatContextBar0812> {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ],
-                    if (c.others > 0) ...[
+                    if (c.others > 0 && !_typing) ...[
                       SizedBox(height: 2.h),
                       InterText(
                         key: const Key('chat0812_others'),
@@ -722,6 +767,7 @@ class _ChatContextBar0812State extends State<ChatContextBar0812> {
                   ],
                 ),
               ),
+              if (beside670) ...<Widget>[const SizedBox(width: 6), live670],
               // 667 — le chevron des maquettes : détail de la prestation,
               // total, état et accès à la réservation.
               if (hasMore)
@@ -732,9 +778,13 @@ class _ChatContextBar0812State extends State<ChatContextBar0812> {
                   child: InkWell(
                     key: const Key('chat667_chevron'),
                     customBorder: const CircleBorder(),
-                    onTap: () => setState(() => _open667 = !open),
+                    onTap: () {
+                      // Clavier ouvert : on le range d'abord, sinon la carte resterait repliée.
+                      if (_typing) FocusManager.instance.primaryFocus?.unfocus();
+                      setState(() => _open667 = !open);
+                    },
                     child: SizedBox(
-                      width: 44,
+                      width: beside670 ? 24 : 44,
                       height: 44,
                       child: AnimatedRotation(
                         turns: open ? 0.5 : 0,
@@ -746,6 +796,7 @@ class _ChatContextBar0812State extends State<ChatContextBar0812> {
                 ),
             ],
           ),
+          if (below670) Padding(padding: const EdgeInsets.only(top: 8), child: live670),
           if (open && actions.isNotEmpty) ...[
             const SizedBox(height: 12),
             // 667 — côte à côte quand la carte est assez large ; sinon (petit
@@ -785,6 +836,11 @@ class _ChatContextBar0812State extends State<ChatContextBar0812> {
       ),
         ),
       ),
+    );
+    if (!cramped) return card;
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.2),
+      child: SingleChildScrollView(child: card),
     );
   }
 }

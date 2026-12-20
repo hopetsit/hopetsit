@@ -15,6 +15,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/controllers/chat_controller.dart';
+import 'package:hopetsit/controllers/sitter_chat_controller.dart';
 import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/data/network/api_exception.dart';
 import 'package:hopetsit/repositories/owner_repository.dart';
@@ -265,6 +267,9 @@ class ChatOpen0812 {
     String? viewerRole,
     VoidCallback? onSendRequest,
     VoidCallback? onApply,
+
+    /// 670 — faux : trouve ou crée le fil et rend son identifiant, sans ouvrir la conversation.
+    bool navigate = true,
   }) async {
     final pid = peerId.trim();
     final role = viewerRole ?? viewerRoleNow();
@@ -328,9 +333,20 @@ class ChatOpen0812 {
           title: 'common_error'.tr, message: 'c0812_open_failed'.tr);
       return null;
     }
+    if (!navigate) return id;
     // Déjà ouvert plus bas (profil ouvert depuis la conversation) : on y
     // revient, sans deuxième copie de l'écran.
-    if (navigatorOverride == null && bringToFront(id)) return id;
+    if (navigatorOverride == null && bringToFront(id)) {
+      // 670 (ZOE) — le texte prêt (« poser une question ») était perdu : il va dans le champ du fil déjà ouvert.
+      if (initialDraft.trim().isNotEmpty) {
+        if (route == ChatRoute0812.ownerToProvider) {
+          if (Get.isRegistered<ChatController>()) Get.find<ChatController>().unsent670.value = (id, initialDraft);
+        } else if (Get.isRegistered<SitterChatController>()) {
+          Get.find<SitterChatController>().unsent670.value = (id, initialDraft);
+        }
+      }
+      return id;
+    }
     (navigatorOverride ?? _navigate)(
         route, id, (peerName.trim().isEmpty ? first : peerName.trim()),
         peerAvatar, initialDraft);

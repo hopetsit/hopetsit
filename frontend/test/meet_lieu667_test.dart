@@ -95,7 +95,7 @@ void main() {
         return <String, dynamic>{};
       });
       await bPump(t, sChat(true), f, frames: 14);
-      await tapAt(t, k('meet667_invite_cta'));
+      await sOrganize(t);
       expect(k('meet667_sheet'), findsOneWidget);
       return () => posts;
     }

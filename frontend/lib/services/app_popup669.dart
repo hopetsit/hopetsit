@@ -18,8 +18,9 @@ class AppPopup669 with WidgetsBindingObserver {
   static bool _started = false;
   static DateTime? _last;
 
-  /// Une relecture au plus toutes les 15 minutes, au retour dans l'app.
-  static const Duration every = Duration(minutes: 15);
+  /// Relu au retour dans l'app et au changement d'onglet, au plus une fois par minute (670 ; avant : 15 minutes, un
+  /// message envoyé pendant que l'app était ouverte n'arrivait pas).
+  static const Duration every = Duration(minutes: 1);
 
   static void start() {
     if (!_started) {
@@ -27,6 +28,11 @@ class AppPopup669 with WidgetsBindingObserver {
       WidgetsBinding.instance.addObserver(_it);
     }
     unawaited(check());
+  }
+
+  /// 670 — changement d'onglet. Sans effet avant [start] : « Nouvelle version » passe toujours en premier.
+  static void onTab() {
+    if (_started) unawaited(check());
   }
 
   @visibleForTesting

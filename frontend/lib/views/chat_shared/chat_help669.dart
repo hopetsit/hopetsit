@@ -9,9 +9,13 @@ import 'package:hopetsit/data/network/api_exception.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/views/chat_shared/chat667_kit.dart';
+import 'package:hopetsit/views/chat_shared/chat_composer.dart';
+import 'package:hopetsit/views/meet667/meet_kit667.dart' show RexLink667, RexLinks667;
 import 'package:hopetsit/views/chat_shared/chat_models.dart';
 import 'package:hopetsit/views/chat_shared/chat_theme.dart';
-import 'package:hopetsit/widgets/one_line657.dart';
+import 'package:get_storage/get_storage.dart';
+import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/widgets/hps_banner670.dart';
 import 'package:hopetsit/widgets/ui661.dart';
 
 /// Ligne fine sous l'en-tête : toujours lisible, le nom garde sa place. Cachée
@@ -50,30 +54,57 @@ class _ChatHelpButton669State extends State<ChatHelpButton669> with WidgetsBindi
 
   @override
   Widget build(BuildContext context) {
-    if (_keyboard) return const SizedBox.shrink();
-    final Color ink = D667.accent(context, widget.theme.accent);
+    return ValueListenableBuilder<bool>(
+        valueListenable: chatPanelOpen670, builder: (BuildContext c, bool panel, _) => _keyboard || panel ? const SizedBox.shrink() : _button(c));
+  }
+
+  Widget _button(BuildContext context) {
+    // 670 (pack V3) — bouton large pêche avec Rex, orange de la marque pour les trois rôles.
+    final bool dark = D667.dark(context);
+    final bool low = MediaQuery.sizeOf(context).height < 700;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.fromLTRB(12, 2, 12, 4),
       child: Semantics(
         button: true,
-        child: InkWell(
-          key: const ValueKey<String>('help669_button'),
-          borderRadius: BorderRadius.circular(22),
-          onTap: () => showChatHelp669(context, conversationId: widget.conversationId, theme: widget.theme),
-          child: SizedBox(
-            height: 44,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: <Widget>[
-                ExcludeSemantics(child: Icon(Icons.support_agent_rounded, size: 20, color: ink)),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: OneLine657(
-                    child: Text('help669_a11y'.tr,
-                        maxLines: 1, softWrap: false, style: inter667(size: 14, weight: FontWeight.w700, color: ink, height: 1.2)),
+        child: Material(
+          color: Colors.transparent,
+          child: Ink(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              color: dark ? D667.cardDark : null,
+              gradient: dark ? null : const LinearGradient(colors: <Color>[Color(0xFFFFF1D9), Color(0xFFFFE0CE)]),
+              border: Border.all(color: dark ? const Color(0xFF8A4326) : const Color(0xFFFFC29B)),
+            ),
+            child: InkWell(
+              key: const ValueKey<String>('help669_button'),
+              borderRadius: BorderRadius.circular(20),
+              onTap: () => showChatHelp669(context, conversationId: widget.conversationId, theme: widget.theme),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: low ? 48 : 60),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  child: Row(
+                    children: <Widget>[
+                      ExcludeSemantics(child: RexBadge670(kind: BannerKind670.info, size: low ? 40 : 52, badge: false)),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text('help669_a11y'.tr,
+                            maxLines: 2,
+                            style: pop667(size: 15.5, color: dark ? D667.inkDark : const Color(0xFF8F2A0A), height: 1.2)),
+                      ),
+                      const SizedBox(width: 8),
+                      ExcludeSemantics(
+                        child: Container(
+                          width: 32,
+                          height: 32,
+                          decoration: const BoxDecoration(color: Color(0xFFE53715), shape: BoxShape.circle),
+                          child: const Icon(Icons.chevron_right_rounded, size: 24, color: Colors.white),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ],
+              ),
             ),
           ),
         ),
@@ -81,6 +112,15 @@ class _ChatHelpButton669State extends State<ChatHelpButton669> with WidgetsBindi
     );
   }
 }
+
+/// Motifs de la demande d'aide ; la clé part au serveur, l'équipe la lit en français.
+const List<(String, IconData, Color)> helpTopics670 = <(String, IconData, Color)>[
+  ('booking', Icons.event_available_rounded, Color(0xFF235BCC)),
+  ('payment', Icons.credit_card_rounded, Color(0xFFC32960)),
+  ('code', Icons.lock_outline_rounded, Color(0xFFB93912)),
+  ('walk', Icons.location_on_outlined, Color(0xFF067341)),
+  ('other', Icons.chat_bubble_outline_rounded, Color(0xFF8A4326)),
+];
 
 Future<void> showChatHelp669(BuildContext context, {required String conversationId, required ChatRoleTheme theme}) =>
     showModalBottomSheet<void>(
@@ -103,13 +143,21 @@ class _HelpSheet669 extends StatefulWidget {
 }
 
 class _HelpSheet669State extends State<_HelpSheet669> {
-  final TextEditingController _note = TextEditingController();
+  // 670 — fermée par erreur ou envoi raté : le texte et le motif sont encore là en rouvrant (par conversation).
+  static final Map<String, (String, String)> _drafts = <String, (String, String)>{};
+  late final TextEditingController _note = TextEditingController(text: _drafts[widget.conversationId]?.$2 ?? '');
+  late String _topic = _drafts[widget.conversationId]?.$1 ?? '';
   bool _busy = false;
   String _done = '';
   String _error = '';
 
   @override
   void dispose() {
+    if (_done.isEmpty && (_note.text.trim().isNotEmpty)) {
+      _drafts[widget.conversationId] = (_topic, _note.text);
+    } else {
+      _drafts.remove(widget.conversationId);
+    }
     _note.dispose();
     super.dispose();
   }
@@ -125,12 +173,14 @@ class _HelpSheet669State extends State<_HelpSheet669> {
     try {
       final dynamic r = await Get.find<ApiClient>().post(
         '/conversations/${widget.conversationId}/help669',
-        body: <String, dynamic>{'note': _note.text.trim()},
+        body: <String, dynamic>{'note': _note.text.trim(), 'topic': _topic},
         requiresAuth: true,
       );
       done = (r is Map && r['already'] == true ? 'help669_already' : 'help669_ok').tr;
     } catch (e) {
-      error = (e is ApiException && e.statusCode == 429 ? 'help669_limit' : 'e0812_network').tr;
+      // 670 — « pas de réseau » seulement quand c'est le réseau ; le serveur en panne se dit autrement.
+      final int? code = e is ApiException ? e.statusCode : null;
+      error = (code == 429 ? 'help669_limit' : code == null ? 'e0812_network' : 'fixes576_err_server').tr;
     }
     if (!mounted) return;
     setState(() {
@@ -154,31 +204,76 @@ class _HelpSheet669State extends State<_HelpSheet669> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             Center(child: SheetHandle667(accent: accent)),
-            const SizedBox(height: 14),
-            Semantics(header: true, child: Text('help669_t'.tr, style: pop667(size: 21, color: D667.ink(context)))),
+            const SizedBox(height: 6),
+            Row(children: <Widget>[
+              const ExcludeSemantics(child: RexBadge670(kind: BannerKind670.info, size: 62, badge: false)),
+              const Spacer(),
+              IconButton(
+                key: const ValueKey<String>('help670_x'),
+                tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                style: IconButton.styleFrom(backgroundColor: D667.tint(context, accent)),
+                onPressed: () => Navigator.of(context).pop(),
+                icon: Icon(Icons.close_rounded, size: 22, color: D667.onTint(context, accent)),
+              ),
+            ]),
             const SizedBox(height: 8),
+            Semantics(
+                header: true,
+                child: Text((_done.isNotEmpty ? 'h670_sent' : _topic.isEmpty ? 'h670_title' : 'h670_$_topic').tr,
+                    style: pop667(size: 21, color: D667.ink(context)))),
+            const SizedBox(height: 10),
             if (_done.isNotEmpty) ...<Widget>[
               Semantics(liveRegion: true, child: Text(_done, key: const ValueKey<String>('help669_done'), style: text)),
               const SizedBox(height: 18),
               Primary661(key: const ValueKey<String>('help669_close'), label: 'common_ok'.tr, accent: accent, onTap: () => Navigator.of(context).pop()),
+            ] else if (_topic.isEmpty) ...<Widget>[
+              for (final (String key, IconData icon, Color color) in helpTopics670)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Material(
+                    color: D667.dark(context) ? D667.creamDeepDark : Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
+                      side: BorderSide(color: D667.dark(context) ? D667.lineDark : const Color(0xFFFFDDC6)),
+                    ),
+                    child: InkWell(
+                      key: ValueKey<String>('help670_$key'),
+                      borderRadius: BorderRadius.circular(18),
+                      onTap: () => setState(() => _topic = key),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 54),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                          child: Row(children: <Widget>[
+                            Icon(icon, size: 24, color: AppColors.accentOn(context, color)),
+                            const SizedBox(width: 12),
+                            Expanded(child: Text('h670_$key'.tr, style: inter667(size: 15.5, weight: FontWeight.w600, color: D667.ink(context), height: 1.25))),
+                            const Icon(Icons.chevron_right_rounded, size: 24, color: Color(0xFFE53715)),
+                          ]),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
             ] else ...<Widget>[
-              Text('help669_b'.tr, style: text),
-              const SizedBox(height: 16),
+              Text('h670_label'.tr, style: inter667(size: 15, weight: FontWeight.w700, color: D667.ink(context))),
+              const SizedBox(height: 8),
               TextField(
                 key: const ValueKey<String>('help669_note'),
                 controller: _note,
                 enabled: !_busy,
-                minLines: 2,
-                maxLines: 4,
+                minLines: 3,
+                maxLines: 5,
                 maxLength: 500,
                 textCapitalization: TextCapitalization.sentences,
                 style: inter667(size: 16, color: D667.ink(context)),
                 decoration: InputDecoration(
-                  hintText: 'help669_hint'.tr,
+                  hintText: 'h670_hint'.tr,
                   hintMaxLines: 2,
                   hintStyle: inter667(size: 15, color: D667.soft(context)),
-                  helperText: 'help669_private'.tr,
-                  helperMaxLines: 2,
+                  helperText: 'h670_joined'.tr,
+                  helperMaxLines: 4,
                   helperStyle: inter667(size: 13, color: D667.soft(context)),
                   counterText: '',
                   filled: true,
@@ -202,12 +297,15 @@ class _HelpSheet669State extends State<_HelpSheet669> {
               const SizedBox(height: 16),
               Primary661(
                 key: const ValueKey<String>('help669_send'),
-                label: 'help669_send'.tr,
+                label: 'h670_send'.tr,
                 icon: Icons.support_agent_rounded,
                 accent: accent,
                 loading: _busy,
                 onTap: _busy ? null : _send,
               ),
+              RexLinks667(accent: accent, links: <RexLink667>[
+                RexLink667('h670_back'.tr, _busy ? null : () => setState(() { _topic = ''; _error = ''; }), key: const ValueKey<String>('help670_back')),
+              ]),
             ],
           ],
         ),
@@ -251,23 +349,124 @@ class AdminMessageCard669 extends StatelessWidget {
       );
 }
 
-/// Rappel en haut du fil, comme le message de sécurité d'une messagerie.
-class SafeNotice669 extends StatelessWidget {
-  const SafeNotice669({super.key, required this.accent});
-  final Color accent;
+/// 670 (pack V3) — la règle de contact, au-dessus du champ. Montrée seulement tant que le serveur masque les coordonnées
+/// (avant une réservation payée, hors amis). Un appui la réduit à une ligne ou la rouvre ; elle est réduite d'office
+/// clavier ouvert et sur un petit écran, pour laisser la place à la conversation.
+class SafeNotice669 extends StatefulWidget {
+  const SafeNotice669({super.key, this.keyboard = false});
+  final bool keyboard;
 
   @override
-  Widget build(BuildContext context) => Padding(
-        key: const ValueKey<String>('safe669_notice'),
-        padding: const EdgeInsets.fromLTRB(8, 4, 8, 12),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(color: D667.tint(context, accent), borderRadius: BorderRadius.circular(18)),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
-            ExcludeSemantics(child: Icon(Icons.shield_outlined, size: 20, color: D667.onTint(context, accent))),
-            const SizedBox(width: 10),
-            Expanded(child: Text('safe669'.tr, style: inter667(size: 13.5, weight: FontWeight.w600, color: D667.onTint(context, accent), height: 1.4))),
-          ]),
+  State<SafeNotice669> createState() => _SafeNotice669State();
+}
+
+class _SafeNotice669State extends State<SafeNotice669> {
+  static const String _key = 'chat670_rule_folded';
+  bool? _folded;
+
+  bool get _stored {
+    try {
+      return GetStorage().read(_key) == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  void dispose() {
+    // Lue une fois en entier : repliée la fois suivante (un appui la rouvre).
+    if (_seen) {
+      try {
+        GetStorage().write(_key, true);
+      } catch (_) {/* sans stockage */}
+    }
+    super.dispose();
+  }
+
+  bool _seen = false;
+
+  void _toggle(bool folded) {
+    setState(() => _folded = !folded);
+    try {
+      GetStorage().write(_key, !folded);
+    } catch (_) {/* sans stockage : pour cet écran seulement */}
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+      valueListenable: chatPanelOpen670, builder: (BuildContext c, bool panel, _) => _rule(c, widget.keyboard || panel));
+
+  Widget _rule(BuildContext context, bool tight) {
+    // Plus la place pour écrire : la règle revient dès que le clavier se range.
+    if (widget.keyboard && chatWriteRoom670(context) < 270) return const SizedBox.shrink();
+    final bool dark = D667.dark(context);
+    final bool small = MediaQuery.sizeOf(context).height < 740 || MediaQuery.textScalerOf(context).scale(10) > 12.5;
+    final bool folded = tight || (_folded ?? (_stored || small));
+    if (!folded) _seen = true;
+    final Color ink = dark ? D667.inkDark : const Color(0xFF5A2410);
+    final Color shield = dark ? const Color(0xFFFFB088) : const Color(0xFFC8460F);
+    return Padding(
+      key: const ValueKey<String>('safe669_notice'),
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
+      child: Semantics(
+        button: !tight,
+        expanded: !folded,
+        child: Material(
+          color: dark ? D667.cardDark : const Color(0xFFFFE9DB),
+          borderRadius: BorderRadius.circular(18),
+          child: InkWell(
+            key: const ValueKey<String>('safe670_toggle'),
+            borderRadius: BorderRadius.circular(18),
+            onTap: tight ? null : () => _toggle(folded),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: tight ? 34 : 44),
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 14, vertical: folded ? 6 : 10),
+                child: Row(children: <Widget>[
+                  ExcludeSemantics(child: Icon(Icons.verified_user_outlined, size: folded ? 18 : 28, color: shield)),
+                  SizedBox(width: folded ? 8 : 12),
+                  Expanded(
+                    child: folded
+                        ? Text('c670_short'.tr, maxLines: 3, style: inter667(size: 12.5, weight: FontWeight.w600, color: ink, height: 1.25))
+                        : Text.rich(
+                            TextSpan(children: <InlineSpan>[
+                              TextSpan(text: '${'c670_rule'.tr} '),
+                              TextSpan(text: 'c670_keep'.tr, style: const TextStyle(fontWeight: FontWeight.w800)),
+                            ]),
+                            style: inter667(size: 13, weight: FontWeight.w500, color: ink, height: 1.35),
+                          ),
+                  ),
+                  if (!tight)
+                    ExcludeSemantics(
+                        child: Icon(folded ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded, size: 20, color: ink)),
+                ]),
+              ),
+            ),
+          ),
         ),
-      );
+      ),
+    );
+  }
+}
+
+/// 670 (pack V3) — « Aujourd'hui » entre deux filets.
+class DayLine670 extends StatelessWidget {
+  const DayLine670({super.key, required this.label});
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final Widget line = Expanded(child: Container(height: 1, color: D667.dark(context) ? D667.lineDark : const Color(0xFFF3D3C2)));
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      child: Row(children: <Widget>[
+        line,
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Text(label, style: inter667(size: 13.5, weight: FontWeight.w600, color: D667.soft(context), height: 1.2)),
+        ),
+        line,
+      ]),
+    );
+  }
 }

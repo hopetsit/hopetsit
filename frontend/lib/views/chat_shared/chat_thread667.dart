@@ -289,6 +289,13 @@ class ChatThread667 {
   Widget footer({required bool keyboard}) => Obx(() {
         final MeetConv667? c = PreMeetStore667.convs[conversationId];
         if (!PreMeetStore667.enabled.value || inviteHidden.value || !showMeetInvite667(c)) return const SizedBox.shrink();
+        // 670 (ZOE) — prestataire qui n'a pas encore postulé : « Postuler » est déjà ouvert en haut. Sur un petit téléphone, la
+        // rencontre reste dans la barre du bas et les messages gardent la place.
+        final ChatContext0812? k = ctx.value;
+        final double tall = Get.context == null ? 1000 : MediaQuery.sizeOf(Get.context!).height;
+        if (keyboard && !c!.isOwner && tall < 820 && k != null && chatActions0812(k).any((ChatCtxAction0812 a) => a != ChatCtxAction0812.seeBooking)) {
+          return const SizedBox.shrink();
+        }
         return Padding(
           padding: const EdgeInsets.only(top: 10, bottom: 6),
           child: MeetInvite667(

@@ -1,3 +1,4 @@
+import 'package:hopetsit/widgets/hps_banner670.dart';
 import 'package:hopetsit/controllers/my_pets_controller.dart';
 import 'package:hopetsit/services/open_on_prefs_3110.dart';
 import 'dart:async';
@@ -50,6 +51,7 @@ import 'package:hopetsit/controllers/user_controller.dart';
 // entre comptes (Daniel se reconnectait et voyait les anciennes données).
 import 'package:hopetsit/controllers/applications_controller.dart';
 import 'package:hopetsit/controllers/chat_controller.dart';
+import 'package:hopetsit/controllers/friend_controller.dart';
 import 'package:hopetsit/controllers/choose_service_controller.dart';
 import 'package:hopetsit/repositories/sitter_repository.dart';
 import 'package:hopetsit/views/auth/login_screen.dart';
@@ -328,6 +330,10 @@ class AuthController extends GetxController with WidgetsBindingObserver {
   /// 656 — la dernière connexion a été refusée pour identifiants invalides.
   bool _loginBadCredentials656 = false;
 
+  /// 670 — compte suspendu ou banni : la fenêtre « Ton compte est suspendu » s'ouvre déjà (664) ; plus de bandeau
+  /// « connexion échouée » par-dessus, qui faisait croire à une panne.
+  bool _loginBlocked670 = false;
+
   /// 661 — e-mail de la session (pour retenir le profil actif au changement
   /// de profil) ; repli : e-mail du profil enregistré, puis « se souvenir ».
   String _email661 = '';
@@ -355,6 +361,7 @@ class AuthController extends GetxController with WidgetsBindingObserver {
     isLoading.value = true;
     errorMessage.value = null;
     _loginBadCredentials656 = false;
+    _loginBlocked670 = false;
 
     // 661 (ZOE) — sans rôle précisé, on rouvre le DERNIER profil actif de ce
     // compte sur ce téléphone (sinon le serveur prend gardien avant promeneur).
@@ -503,6 +510,10 @@ class AuthController extends GetxController with WidgetsBindingObserver {
       errorMessage.value = extractedMessage;
       // 656 — 401 « Invalid email or password » : erreur de saisie, pas une panne.
       _loginBadCredentials656 = isBadCredentials656(error);
+      final Object? d670 = error.details;
+      _loginBlocked670 = error.statusCode == 401 &&
+          d670 is Map &&
+          const <String>{'suspended', 'banned'}.contains((d670['status'] ?? '').toString());
 
       // Check if the error is about email verification
       // Check both the error message and status code (403 = Forbidden, often used for unverified accounts)
@@ -1622,7 +1633,7 @@ class AuthController extends GetxController with WidgetsBindingObserver {
             verificationType: VerificationType.login,
           ),
         );
-      } else {
+      } else if (!_loginBlocked670) {
         // v599 — FLO : c'est une CONNEXION qui échoue, pas une inscription
         // (le titre « Échec de l'inscription » trompait l'utilisateur).
         // 656 — identifiants refusés : on le dit, et on rappelle le lien
@@ -2193,6 +2204,7 @@ class AuthController extends GetxController with WidgetsBindingObserver {
     _forceDelete<NotificationsController>();
     _forceDelete<UnifiedNotificationController>();
     _forceDelete<ChatController>();
+    _forceDelete<FriendController>(); // 670 — les amis du compte précédent restaient jusqu'au redémarrage
     // v23.1.397 — Daniel : « Session expirée » à la reconnexion. Le
     // SitterChatController résiduel relançait des requêtes avec le token
     // effacé → 401 → snackbar parasite. On le purge, et on COUPE le socket
@@ -2205,6 +2217,7 @@ class AuthController extends GetxController with WidgetsBindingObserver {
     } catch (_) {/* le logout doit toujours réussir */}
 
     // Navigate to login screen
+    HpsBanner670.clear(); // 670 — aucun message de l'ancien compte
     Get.offAll(() => const LoginScreen());
   }
 

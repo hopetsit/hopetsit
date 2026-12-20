@@ -109,6 +109,9 @@ class MeetInvite667 extends StatefulWidget {
 class _MeetInvite667State extends State<MeetInvite667> {
   bool _busy = false;
 
+  /// 670 — la ligne réduite a été ouverte d'un appui.
+  bool _open = false;
+
   Future<void> _organize() async {
     track667(kEvMeetOpen667);
     final PreMeet667? m = await showMeetSheet667(
@@ -146,26 +149,72 @@ class _MeetInvite667State extends State<MeetInvite667> {
             .tr
             .nom667('{pet}', pet)
             .nom667('{name}', widget.peer.first);
-    if (widget.compact) {
-      return RexCard667(
-        key: const ValueKey<String>('meet667_invite'),
-        accent: widget.accent,
-        onTap: _organize,
-        panel: RexPanel667(
-          accent: widget.accent,
-          eyebrow: 'meet667_eyebrow'.tr,
-          title: 'meet667_invite_cta'.tr,
-          pose: RexPose667.heart,
-          compact: true,
-        ),
-      );
-    }
     final BookPath667 path = c.isOwner
         ? bookPath667(c.context, applicationById667(c.context?.applicationId), peerRole: widget.peer.role)
         : BookPath667.none;
+    final bool canBook = path != BookPath667.none;
     final String total = bookTotal667(c.context, applicationById667(c.context?.applicationId));
+    final bool priced = total.isNotEmpty && path != BookPath667.profile;
     // Petit téléphone (320 × 640) : la carte entière tient sous les messages.
     final bool small = MediaQuery.sizeOf(context).height < 700;
+    Widget bookButton() => Primary661(
+          key: const ValueKey<String>('meet667_invite_book'),
+          label: priced ? 'r670_book'.tr.replaceAll('{amount}', total) : 'meet667_book_direct'.tr,
+          trailing: Icons.arrow_forward_rounded,
+          accent: widget.accent,
+          twoLines: true,
+          loading: _busy,
+          onTap: _busy ? null : _book,
+        );
+    if (widget.compact && !_open) {
+      return RexCard667(
+        key: const ValueKey<String>('meet667_invite'),
+        accent: widget.accent,
+        // 670 — le propriétaire ouvre la carte entière (réserver, rencontre, plus tard) ; le prestataire n'a qu'une action.
+        onTap: canBook ? () => setState(() => _open = true) : _organize,
+        panel: RexPanel667(
+          accent: widget.accent,
+          eyebrow: (canBook ? 'r670_label' : 'meet667_eyebrow').tr,
+          title: (canBook ? 'r670_title' : 'meet667_invite_cta').tr,
+          pose: RexPose667.heart,
+          compact: true,
+        ),
+        // Réserver reste à un seul appui, sauf clavier ouvert ou petit écran : les messages passent d'abord.
+        children: <Widget>[if (canBook && !small && View.of(context).viewInsets.bottom <= 0) bookButton()],
+      );
+    }
+    // 670 (pack « Réservation » de Daniel) — le propriétaire peut réserver : c'est la première action, avec le vrai total du
+    // serveur ; la rencontre gratuite vient ensuite. Aucun prix connu : le bouton n'en écrit pas, le récapitulatif le dira.
+    if (canBook) {
+      return RexCard667(
+        key: const ValueKey<String>('meet667_invite'),
+        accent: widget.accent,
+        panel: RexPanel667(
+          accent: widget.accent,
+          eyebrow: 'r670_label'.tr,
+          title: 'r670_title'.tr,
+          pose: RexPose667.heart,
+          small: small,
+          lines: <RexLine667>[if (!small) RexLine667('r670_body'.tr)],
+        ),
+        children: <Widget>[
+          bookButton(),
+          const SizedBox(height: 8),
+          Secondary661(
+            key: const ValueKey<String>('meet667_invite_cta'),
+            label: 'r670_meet'.tr,
+            icon: Icons.calendar_today_rounded,
+            accent: widget.accent,
+            onTap: _organize,
+          ),
+          if (widget.onHide != null)
+            RexLinks667(
+              accent: widget.accent,
+              links: <RexLink667>[RexLink667('r670_later'.tr, widget.onHide, key: const ValueKey<String>('meet667_invite_hide'))],
+            ),
+        ],
+      );
+    }
     return RexCard667(
       key: const ValueKey<String>('meet667_invite'),
       accent: widget.accent,
@@ -186,16 +235,6 @@ class _MeetInvite667State extends State<MeetInvite667> {
           twoLines: true,
           onTap: _organize,
         ),
-        if (path != BookPath667.none) ...<Widget>[
-          const SizedBox(height: 8),
-          Secondary661(
-            key: const ValueKey<String>('meet667_invite_book'),
-            label: total.isEmpty || path == BookPath667.profile ? 'meet667_book_direct'.tr : '${'meet667_book_direct'.tr} · $total',
-            accent: widget.accent,
-            loading: _busy,
-            onTap: _busy ? null : _book,
-          ),
-        ],
         if (widget.onHide != null)
           RexLinks667(
             accent: widget.accent,
@@ -410,7 +449,7 @@ class _MeetCard667State extends State<MeetCard667> {
           Primary661(
             key: const ValueKey<String>('meet667_after_open'),
             label: 'meet667_after_open'.tr,
-            icon: Icons.arrow_forward_rounded,
+            trailing: Icons.arrow_forward_rounded,
             accent: widget.accent,
             twoLines: true,
             onTap: _after,

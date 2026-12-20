@@ -69,7 +69,6 @@ class IndividualChatScreen extends StatefulWidget {
 class _IndividualChatScreenState extends State<IndividualChatScreen> {
   late ChatController chatController;
   late TextEditingController _localMessageController;
-  VoidCallback? _sharedControllerListener;
 
   /// v500 — Daniel : « le clavier s'ouvre mais se referme en une demi-
   /// seconde ». FocusNode STABLE possédé par le State : sans lui, le
@@ -121,62 +120,22 @@ class _IndividualChatScreenState extends State<IndividualChatScreen> {
 
     chatController = Get.find<ChatController>();
 
-    // Create a local controller that syncs with the shared one
-    // Use a safe approach to get initial text
-    String initialText = '';
-    try {
-      initialText = chatController.messageController.text;
-    } catch (e) {
-      // Controller might be disposed, use empty string
-      initialText = '';
-    }
-
     // 644 — message prêt : il remplace un éventuel reste de brouillon.
-    if (widget.initialDraft.trim().isNotEmpty) {
-      initialText = widget.initialDraft;
-      try {
-        chatController.messageController.text = initialText;
-      } catch (_) {/* contrôleur partagé déjà libéré : le champ local suffit */}
-    }
-
+    final String initialText = widget.initialDraft.trim().isNotEmpty
+        ? widget.initialDraft
+        : (chatController.drafts670[widget.conversationId] ?? '');
     _localMessageController = TextEditingController(text: initialText);
-
-    // Sync changes from local to shared controller
+    // 670 — le brouillon de CETTE conversation, et rien d'autre (voir drafts670).
     _localMessageController.addListener(() {
-      if (mounted) {
-        try {
-          if (chatController.messageController.text !=
-              _localMessageController.text) {
-            chatController.messageController.text =
-                _localMessageController.text;
-          }
-        } catch (e) {
-          // Controller might be disposed, ignore
-        }
+      final String t = _localMessageController.text;
+      if (t.trim().isEmpty) {
+        chatController.drafts670.remove(widget.conversationId);
+      } else {
+        chatController.drafts670[widget.conversationId] = t;
       }
     });
-
-    // Sync changes from shared to local controller (when cleared after sending)
-    _sharedControllerListener = () {
-      if (mounted) {
-        try {
-          if (chatController.messageController.text.isEmpty &&
-              _localMessageController.text.isNotEmpty) {
-            _localMessageController.clear();
-          }
-        } catch (e) {
-          // Controller might be disposed, ignore
-        }
-      }
-    };
-
-    // Only add listener if controller is still valid
-    try {
-      chatController.messageController.addListener(_sharedControllerListener!);
-    } catch (e) {
-      // If adding listener fails, controller is disposed - we'll work with local controller only
-      _sharedControllerListener = null;
-    }
+    _unsentWorker670 = ever<(String, String)?>(chatController.unsent670, (_) => _restoreUnsent670());
+    _restoreUnsent670();
     _thread667 = ChatThread667(
       conversationId: widget.conversationId,
       session: chatController,
@@ -235,18 +194,20 @@ class _IndividualChatScreenState extends State<IndividualChatScreen> {
     });
   }
 
+  /// 670 — message non parti : son texte revient dans le champ, devant ce qui a été écrit entre-temps.
+  Worker? _unsentWorker670;
+  void _restoreUnsent670() {
+    final (String, String)? u = chatController.unsent670.value;
+    if (!mounted || u == null || u.$1 != widget.conversationId) return;
+    chatController.unsent670.value = null;
+    final String typed = _localMessageController.text.trim();
+    final String text = typed.isEmpty || typed == u.$2 ? u.$2 : '${u.$2}\n$typed';
+    _localMessageController.value = TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
+  }
+
   @override
   void dispose() {
-    // Remove listener to prevent memory leaks
-    if (_sharedControllerListener != null) {
-      try {
-        chatController.messageController.removeListener(
-          _sharedControllerListener!,
-        );
-      } catch (e) {
-        // Controller might already be disposed, ignore
-      }
-    }
+    _unsentWorker670?.dispose();
     _thread667.dispose();
     _localMessageController.dispose();
     _inputFocusNode.dispose();
@@ -802,12 +763,19 @@ class _IndividualChatScreenState extends State<IndividualChatScreen> {
 
   void _sendText() {
     if (!mounted || _localMessageController.text.trim().isEmpty) return;
+    final String text = _localMessageController.text;
     try {
-      // Sync local controller to shared controller before sending (v500).
-      chatController.messageController.text = _localMessageController.text;
+      // 670 — toujours vers la personne affichée : le contrôleur peut encore être sur un autre fil.
+      if (chatController.currentChatId.value != widget.conversationId) {
+        chatController.setContactInfo(widget.contactName, widget.contactImage);
+        chatController.loadChatMessages(widget.conversationId, contactName: widget.contactName, contactImage: widget.contactImage);
+      }
+      chatController.messageController.text = text;
+      _localMessageController.clear();
       chatController.sendMessage();
     } catch (_) {
-      // Controller might be disposed, skip sending.
+      // Contrôleur déjà libéré : rien n'est parti, le texte reste.
+      if (mounted && _localMessageController.text.isEmpty) _localMessageController.text = text;
     }
   }
 
@@ -828,6 +796,61 @@ class _IndividualChatScreenState extends State<IndividualChatScreen> {
       onSendText: _sendText,
       contactName: widget.contactName,
       roleMenuItems: _roleMenuItems(),
+    );
+  }
+
+  /// 670 — « Suivre en direct » / « Partager ma position » : mêmes règles et mêmes gestes qu'avant, nouvelle place. null = rien.
+  /// À appeler dans un `Obx`.
+  Widget? _live670({bool card = false}) {
+    // v604 (ZOE) — état SERVEUR par sens (socket `pawfollow:state`
+    // + relecture), croisé avec mon direct et ce que la PawMap reçoit
+    // de l'autre. Priorité à l'autre : son direct, puis son arrêt.
+    final msgs = chatController.currentChatMessages;
+    final h = pawFollowHeaderFor(
+      msgs,
+      conversationId: widget.conversationId,
+      contactId: pawFollowContactId(
+          chatController.conversations, widget.conversationId),
+    );
+    final ChatMessageBase? m = h.message;
+    // 655 (ZOE P2 n°14) — pas de « Suivre en direct » avant une
+    // réservation payée en cours (sauf partage déjà existant).
+    if (kChatFollow655 && h.kind == PawFollowHeaderKind.none) {
+      final bookings = Get.isRegistered<BookingsController>()
+          ? Get.find<BookingsController>().bookings.toList()
+          : const <BookingModel>[];
+      final bool paid = hasLivePaidBooking655(
+        bookings,
+        contactId: pawFollowContactId(chatController.conversations, widget.conversationId),
+        contactName: widget.contactName,
+      );
+      if (!paid) {
+        return null;
+      }
+    }
+    return PawFollowPill(
+      inCard670: card,
+      key: ValueKey<String>('chat_pf_pill_${h.kind.name}'),
+      icon: Icons.my_location_rounded,
+      // v583 (lot A) — libellé court, jamais coupé (9 langues).
+      label: 'c670_live'.tr,
+      live: h.live,
+      stoppedLabel: switch (h.kind) {
+        PawFollowHeaderKind.myStopped => 'chat603_live_restart'.tr,
+        PawFollowHeaderKind.peerStopped =>
+          'chat603_live_stopped_ask'.tr,
+        _ => null,
+      },
+      onTap: switch (h.kind) {
+        PawFollowHeaderKind.peerLive ||
+        PawFollowHeaderKind.myLive =>
+          m != null ? () => _openLiveMap(m) : _onSuivreTap,
+        PawFollowHeaderKind.myStopped => () =>
+            unawaited(LiveShareStarter.startWithFeedback()),
+        PawFollowHeaderKind.peerStopped ||
+        PawFollowHeaderKind.none =>
+          _onSuivreTap,
+      },
     );
   }
 
@@ -861,57 +884,8 @@ class _IndividualChatScreenState extends State<IndividualChatScreen> {
           // direct), plus seulement la demande acceptée : arrêté → « Relancer
           // le direct » (si c'est ma position) ou « Direct arrêté ·
           // redemander » (si c'est celle de l'autre).
-          Obx(() {
-            // v604 (ZOE) — état SERVEUR par sens (socket `pawfollow:state`
-            // + relecture), croisé avec mon direct et ce que la PawMap reçoit
-            // de l'autre. Priorité à l'autre : son direct, puis son arrêt.
-            final msgs = chatController.currentChatMessages;
-            final h = pawFollowHeaderFor(
-              msgs,
-              conversationId: widget.conversationId,
-              contactId: pawFollowContactId(
-                  chatController.conversations, widget.conversationId),
-            );
-            final ChatMessageBase? m = h.message;
-            // 655 (ZOE P2 n°14) — pas de « Suivre en direct » avant une
-            // réservation payée en cours (sauf partage déjà existant).
-            if (kChatFollow655 && h.kind == PawFollowHeaderKind.none) {
-              final bookings = Get.isRegistered<BookingsController>()
-                  ? Get.find<BookingsController>().bookings.toList()
-                  : const <BookingModel>[];
-              final bool paid = hasLivePaidBooking655(
-                bookings,
-                contactId: pawFollowContactId(chatController.conversations, widget.conversationId),
-                contactName: widget.contactName,
-              );
-              if (!paid) {
-                return const SizedBox.shrink(key: ValueKey<String>('chat655_no_follow'));
-              }
-            }
-            return PawFollowPill(
-              key: ValueKey<String>('chat_pf_pill_${h.kind.name}'),
-              icon: Icons.my_location_rounded,
-              // v583 (lot A) — libellé court, jamais coupé (9 langues).
-              label: 'cs_pf_pill_follow'.tr,
-              live: h.live,
-              stoppedLabel: switch (h.kind) {
-                PawFollowHeaderKind.myStopped => 'chat603_live_restart'.tr,
-                PawFollowHeaderKind.peerStopped =>
-                  'chat603_live_stopped_ask'.tr,
-                _ => null,
-              },
-              onTap: switch (h.kind) {
-                PawFollowHeaderKind.peerLive ||
-                PawFollowHeaderKind.myLive =>
-                  m != null ? () => _openLiveMap(m) : _onSuivreTap,
-                PawFollowHeaderKind.myStopped => () =>
-                    unawaited(LiveShareStarter.startWithFeedback()),
-                PawFollowHeaderKind.peerStopped ||
-                PawFollowHeaderKind.none =>
-                  _onSuivreTap,
-              },
-            );
-          }),
+          // 670 (pack V3) — dans la carte de la prestation quand il y en a une ; ici sinon (amis, pas de demande liée).
+          Obx(() => _thread667.ctx.value != null ? const SizedBox.shrink() : (_live670() ?? const SizedBox.shrink())),
           Obx(() {
             final bool follow667 = _followShown667; // réservations, amis, partage : observables
             return ChatRelation667(
@@ -921,7 +895,7 @@ class _IndividualChatScreenState extends State<IndividualChatScreen> {
               contactImage: widget.contactImage,
               theme: t,
               onReport: () => unawaited(_thread667.report(context)),
-              room: !follow667,
+              room: !follow667 || _thread667.ctx.value != null, // 670 — la pilule est dans la carte
             );
           }),
         ],
@@ -943,6 +917,7 @@ class _IndividualChatScreenState extends State<IndividualChatScreen> {
             Obx(() {
               // 667 — la ligne « Rencontre » suit l'état en direct.
               final String line667 = _meetLine667();
+              final Widget? live = _live670(card: true);
               return ChatContextBar0812(
               key: const ValueKey<String>('chat667_ctx'),
               conversationId: widget.conversationId,
@@ -952,6 +927,7 @@ class _IndividualChatScreenState extends State<IndividualChatScreen> {
               onContext: (c) => _thread667.ctx.value = c,
               onSafeNotice: (on) => _thread667.safeNotice669.value = on,
               extraLine: () => line667,
+              trailing670: () => live,
             );
             }),
             // 667 — UNE seule carte d'action : quand la carte de la rencontre

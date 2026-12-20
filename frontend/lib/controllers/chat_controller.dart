@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
+import 'package:hopetsit/widgets/hps_banner670.dart';
 import 'package:hopetsit/data/network/api_exception.dart';
 import 'package:hopetsit/repositories/chat_repository.dart';
 import 'package:hopetsit/services/live_share_starter.dart';
@@ -138,6 +139,13 @@ class ChatController extends GetxController
   final SocketService _socketService;
   @override
   final TextEditingController messageController = TextEditingController();
+
+  /// 670 (ZOE) — un brouillon appartient à UNE conversation. Avant, [messageController] était le champ de tous les fils :
+  /// un texte commencé pour Paul se retrouvait, prêt à partir, dans le champ d'Inès. Il ne sert plus qu'à l'envoi.
+  final Map<String, String> drafts670 = <String, String>{};
+
+  /// 670 — message non parti : (conversation, texte) à remettre dans le champ de CE fil.
+  final Rxn<(String, String)> unsent670 = Rxn<(String, String)>();
   final ImagePicker _imagePicker = ImagePicker();
 
   // Observable state
@@ -497,7 +505,7 @@ class ChatController extends GetxController
         if (!isMine && !exists && _isRenderableMessage(newMessage)) {
           currentChatMessages.add(newMessage);
           // Update last message in conversations
-          _updateLastMessage(newMessage.message);
+          _updateLastMessage(chatPreviewText670(newMessage.message));
         }
       } else {
         // v23.1 part 35 — fix Daniel "badge Chat marche pas" : quand un
@@ -783,7 +791,7 @@ class ChatController extends GetxController
         '';
     final lastMessage = lastMessageKind.isNotEmpty
         ? chatPreviewForKind(lastMessageKind, '')
-        : lastMessageRaw;
+        : chatPreviewText670(lastMessageRaw);
 
     // Extract last message time
     DateTime lastMessageTime;
@@ -1399,22 +1407,14 @@ class ChatController extends GetxController
         // sans comprendre pourquoi.
         currentChatMessages[idx] = original;
         currentChatMessages.refresh();
-        Get.snackbar(
-          'common_error'.tr,
-          'chat_delete_message_error'.tr,
-          snackPosition: SnackPosition.BOTTOM,
-        );
+        CustomSnackbar.showError(title: 'common_error', message: 'chat_delete_message_error');
       }
       return ok;
     } catch (e) {
       AppLogger.logError('deleteMessage failed', error: e);
       currentChatMessages[idx] = original;
       currentChatMessages.refresh();
-      Get.snackbar(
-        'common_error'.tr,
-        'chat_delete_message_error'.tr,
-        snackPosition: SnackPosition.BOTTOM,
-      );
+      CustomSnackbar.showError(title: 'common_error', message: 'chat_delete_message_error');
       return false;
     }
   }
@@ -1435,6 +1435,8 @@ class ChatController extends GetxController
     }
 
     final tempId = 'tmp_${DateTime.now().microsecondsSinceEpoch}';
+    final String chatId670 = currentChatId.value;
+    final target670 = replyTarget.value;
     // v565 — réponse à un message : instantané local + `replyTo.messageId`.
     final replyRef = snapshotReply();
     final optimisticMessage = buildLocalMessage(
@@ -1449,7 +1451,9 @@ class ChatController extends GetxController
     currentChatMessages.add(optimisticMessage);
     messageController.clear();
     replyTarget.value = null;
+    final before670 = conversations.firstWhereOrNull((c) => c.id == chatId670);
     _updateLastMessage(messageText);
+    final mine670 = conversations.firstWhereOrNull((c) => c.id == chatId670);
 
     try {
       final response = await ChatApi.sendText(
@@ -1506,11 +1510,15 @@ class ChatController extends GetxController
       } else if (index != -1) {
         currentChatMessages[index] = optimisticMessage.copyWith(isPending: false);
       }
+      HpsBanner670.resolved(); // 670 — « Non envoyé » ne reste pas après un envoi réussi
       // Socket will handle real-time updates for other users.
     } catch (e) {
       AppLogger.logError('Error sending message', error: e);
       // Remove optimistic message on error
       currentChatMessages.removeWhere((msg) => msg.id == tempId);
+      // 670 (ZOE) — la liste des chats disait « ✓ texte » pour un message jamais parti.
+      final int at670 = conversations.indexWhere((c) => identical(c, mine670));
+      if (at670 != -1 && before670 != null) conversations[at670] = before670;
       if (_isChatLockedAfterPaymentError(e)) {
         isChatLocked.value = true;
         messageController.clear();
@@ -1522,7 +1530,10 @@ class ChatController extends GetxController
         return;
       }
       // Restore message text (and the quoted message) so the user can retry.
-      messageController.text = messageText;
+      // 670 — jusqu'ici le texte revenait dans le champ partagé seulement : l'écran restait vide et le message était perdu.
+      // L'écran de CE fil le reprend (tout de suite, ou en y revenant) : jamais dans le champ d'une autre conversation.
+      if (currentChatId.value == chatId670) replyTarget.value ??= target670;
+      unsent670.value = (chatId670, messageText);
       if (ChatApi.isFeatureDisabled(e)) {
         // v565 — l'admin a désactivé les réponses : on renvoie sans citation.
         final f = features.value;

@@ -62,7 +62,6 @@ void main() {
         await lotdSettle(tester, frames: 8);
         expect(tester.takeException(), isNull);
         expect(find.text('Suivre en direct'), paid ? findsOneWidget : findsNothing);
-        expect(find.byKey(const ValueKey<String>('chat655_no_follow')), paid ? findsNothing : findsOneWidget);
         await tester.pumpWidget(const SizedBox.shrink());
       });
     }

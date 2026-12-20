@@ -76,13 +76,15 @@ void main() {
     await _run(t);
     await t.tap(find.byKey(const ValueKey<String>('help669_button')));
     await _run(t);
+    await t.tap(find.byKey(const ValueKey<String>('help670_code')));
+    await _run(t);
     await t.enterText(find.byKey(const ValueKey<String>('help669_note')), ' Le code ');
     await t.tap(find.byKey(const ValueKey<String>('help669_send')));
     await t.tap(find.byKey(const ValueKey<String>('help669_send')), warnIfMissed: false);
     await _run(t);
     final List<LotdRequest> sent = lotdRequests.where((LotdRequest r) => r.path.endsWith('/conversations/c1/help669')).toList();
     expect(sent, hasLength(1));
-    expect(sent.first.body, <String, dynamic>{'note': 'Le code'});
+    expect(sent.first.body, <String, dynamic>{'note': 'Le code', 'topic': 'code'});
     expect(find.text(_fr('help669_ok')), findsOneWidget);
   });
 
@@ -96,7 +98,9 @@ void main() {
     await _run(t);
     await t.tap(find.byKey(const ValueKey<String>('help669_button')));
     await _run(t);
-    expect(t.getRect(find.byKey(const ValueKey<String>('help669_send'))).bottom, lessThanOrEqualTo(812 - 48));
+    await t.tap(find.byKey(const ValueKey<String>('help670_code')));
+    await _run(t);
+    expect(t.getRect(find.byKey(const ValueKey<String>('help670_back'))).bottom, lessThanOrEqualTo(812 - 48));
     await t.tap(find.byKey(const ValueKey<String>('help669_send')));
     await _run(t);
     expect(t.getRect(find.byKey(const ValueKey<String>('help669_close'))).bottom, lessThanOrEqualTo(812 - 48));
@@ -108,6 +112,8 @@ void main() {
     await t.pumpWidget(lotdApp(Scaffold(body: ChatHelpButton669(conversationId: 'c1', theme: ChatRoleTheme.forRole('owner')))));
     await _run(t);
     await t.tap(find.byKey(const ValueKey<String>('help669_button')));
+    await _run(t);
+    await t.tap(find.byKey(const ValueKey<String>('help670_code')));
     await _run(t);
     await t.enterText(find.byKey(const ValueKey<String>('help669_note')), 'Le code');
     await t.tap(find.byKey(const ValueKey<String>('help669_send')));
