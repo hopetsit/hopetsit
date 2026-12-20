@@ -28,6 +28,7 @@ const NUMBER_WORDS = [
   'due', 'tre', 'quattro', 'cinque', 'sei', 'sette', 'otto', 'nove',
   'null', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'fuenf', 'sechs', 'sieben', 'acht', 'neun',
   'um', 'dois', 'três', 'quatro', 'sete', 'oito',
+  'jeden', 'dwa', 'trzy', 'cztery', 'pięć', 'sześć', 'siedem', 'osiem', 'dziewięć', // 671 — polonais
 ].sort((a, b) => b.length - a.length).join('|');
 const WORD_RUN = new RegExp(`(?<![\\p{L}\\d])(?:(?:${NUMBER_WORDS}|\\d)[\\s.,·_/()*-]{0,4}){7,40}(?!\\p{L})`, 'giu');
 const ONE_WORD = new RegExp(`(?:${NUMBER_WORDS})`, 'giu');
@@ -36,9 +37,7 @@ const maskSpelledPhones = (input) => input.replace(WORD_RUN, (match) => {
   // 669 — « les 21 et 22 et 23 décembre », « um 18.30, um 19.30 » : « et » / « um » relient des dates, ce ne sont pas des nombres.
   const words = (match.match(ONE_WORD) || []).filter((w) => !/^(?:et|um)$/i.test(w)).length;
   const singles = (match.match(/(?<!\d)\d(?!\d)/g) || []).length;
-  // « 06 et 12 et 34 et 56 et 78 » : cinq paires dont la première commence par 0, c'est un numéro, pas des dates.
-  const pairs = /^\D*0\d(?!\d)/.test(match) && (match.match(/(?<!\d)\d{2}(?!\d)/g) || []).length >= 5;
-  if (words < 2 && !(words + singles >= 7) && !pairs) return match;
+  if (words < 2 && !(words + singles >= 7)) return match; // paires « 06 et 12 et 34 » : voir maskLinkedPairs
   const tail = match.match(/[\s.,·_/()*-]*$/)[0];
   return MASK + tail;
 });
@@ -46,19 +45,37 @@ const maskSpelledPhones = (input) => input.replace(WORD_RUN, (match) => {
 // 670 (20/12/2026) — chiffres pleine largeur (« ０９０ー１２３４… ») relus comme des chiffres ordinaires, un signe pour un signe ;
 // et numéro écrit en lettres en coréen ou en japonais. Un numéro y commence toujours par zéro : on l'exige, pour ne
 // jamais toucher une phrase ordinaire.
-const toAscii = (s) => s.replace(/[\uFF10-\uFF19\uFF0B\uFF0D\uFF0E\uFF08\uFF09\u3000]/g, (c) => (c === '\u3000' ? ' ' : String.fromCharCode(c.charCodeAt(0) - 0xfee0)))
+const toAscii = (s) => s.replace(ARABIC, (c) => String(c.charCodeAt(0) & 0xf)).replace(/[\uFF10-\uFF19\uFF0B\uFF0D\uFF0E\uFF08\uFF09\u3000]/g, (c) => (c === '\u3000' ? ' ' : String.fromCharCode(c.charCodeAt(0) - 0xfee0)))
   .replace(/(\d)[ー－―‐–](?=\d)/g, '$1-');
+/** 671 — chiffres arabes et persans relus un pour un. */
+const ARABIC = /[\u0660-\u0669\u06F0-\u06F9]/g;
 const CJK_WORDS = [
   /[공영](?:[\s.,·-]{0,2}[공영일이삼사오육륙칠팔구]){7,14}/g,
   /(?:ゼロ|れい|零|〇)(?:[\s.,、・ー-]{0,2}(?:ゼロ|れい|零|〇|いち|に|さん|よん|し|ご|ろく|なな|しち|はち|きゅう|[一二三四五六七八九])){7,14}/g,
 ];
 
+// 671 (ZOE) — chiffres et mots MÉLANGÉS (« 010 일이삼사 오육칠팔 », « 공1공 1234 5678 », « ゼロきゅうゼロの… ») : une suite d'au moins
+// neuf chiffres, quelle que soit leur écriture, qui commence par ZÉRO et contient au moins un chiffre écrit en lettres.
+const CJK_DIGIT = 'ゼロ|ぜろ|れい|レイ|零|〇|[공영]|いち|イチ|きゅう|キュウ|さん|サン|よん|ヨン|ろく|ロク|なな|ナナ|しち|シチ|はち|ハチ|に|ニ|ご|ゴ|し|シ|く|ク|[一二三四五六七八九]|[일이삼사오육륙칠팔구]';
+const CJK_MIXED = new RegExp(`(?<![\\d\\p{sc=Hangul}\\p{sc=Katakana}])(?:0|ゼロ|ぜろ|れい|レイ|零|〇|[공영])(?:[\\s.,、・ー\\-のノ]{0,2}(?:\\d|${CJK_DIGIT})){8,14}(?!\\d)`, 'gu');
+const maskMixedPhones = (s) => s.replace(CJK_MIXED, (m) => (/[^\d\s.,、・ー\-]/.test(m) ? MASK : m));
+
+// 671 (ZOE) — « 06 und 12 und 34 und 56 und 78 » : paires reliées par un petit mot dans nos langues. Des dates se suivent dans
+// l'ordre et ne dépassent pas 31 : il faut une paire au-dessus de 31, ou un ordre qui n'est pas celui d'un calendrier.
+const LINK = '(?:et|und|and|y|e|i|com|mit|dann|then|puis|poi|luego|그리고|と)';
+const PAIRS = new RegExp(`(?<!\\d)0\\d(?:[\\s.,·/-]{0,3}(?:${LINK}(?!\\p{L}))?[\\s.,·/-]{0,3}\\d{2}(?!\\d)){4,6}`, 'giu');
+const maskLinkedPairs = (s) => s.replace(PAIRS, (m) => {
+  const n = m.match(/\d{2}/g).map(Number);
+  const calendar = n.every((x, i) => x >= 1 && x <= 31 && (i === 0 || x > n[i - 1]));
+  return calendar ? m : MASK;
+});
+
 const maskPhonesInText = (input) => {
   if (!input || typeof input !== 'string') return input;
   const ascii = toAscii(input);
-  const out = CJK_WORDS.reduce((t, re) => t.replace(re, MASK), maskSpelledPhones(ascii.replace(CANDIDATE, (match) =>
+  const out = CJK_WORDS.reduce((t, re) => t.replace(re, MASK), maskMixedPhones(maskSpelledPhones(maskLinkedPairs(ascii.replace(CANDIDATE, (match) =>
     countDigits(match.replace(DATES, ' ')) >= 8 ? MASK : match
-  )));
+  )))));
   return out === ascii ? input : out; // rien à masquer : le texte de la personne reste exactement le sien
 };
 

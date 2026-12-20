@@ -11,7 +11,6 @@ try {
 } catch (_) {
   Walker = null;
 }
-const Block = require('../models/Block');
 const Booking = require('../models/Booking');
 const { sanitizeConversation, sanitizeMessage } = require('../utils/sanitize');
 const {
@@ -200,13 +199,8 @@ const persistBookingAttachmentMessage = async ({ conversation, senderRole, sende
   await require('../services/chatPause1912').assertNotPaused(senderId);
   const senderIsOwnerSide = mySide.side === 'owner';
   const providerId = sitterId || walkerId;
-  const providerModel = sitterId ? 'Sitter' : 'Walker';
-  const blocked = await Block.exists({
-    $or: [
-      { blockerId: ownerId, blockerModel: 'Owner', blockedId: providerId, blockedModel: providerModel },
-      { blockerId: providerId, blockerModel: providerModel, blockedId: ownerId, blockedModel: 'Owner' },
-    ],
-  });
+  // 671 — par PERSONNE : un blocage posé depuis un autre profil compte aussi.
+  const blocked = await require('../services/blockService').personsBlocked671(ownerId, providerId);
   if (blocked) throw new HttpError(403, 'Messaging is disabled because one user has been blocked.');
   const cleanBody = typeof body === 'string'
     ? require('../services/textModerationService').moderateText(body.trim()).clean
@@ -655,8 +649,20 @@ const sendFriendMessage = async ({
     err.status = 403;
     throw err;
   }
+  // 671 (ZOE) — un fil entre amis ne lisait jamais les blocages : la personne bloquée pouvait continuer à écrire.
+  const { personsBlocked671 } = require('../services/blockService');
+  for (const p of conversation.participants || []) {
+    // eslint-disable-next-line no-await-in-loop
+    if (!senderIds.has(String(p.userId)) && await personsBlocked671(senderId, String(p.userId))) {
+      throw new HttpError(403, 'Messaging is disabled because one user has been blocked.');
+    }
+  }
   await require('../services/chatPause1912').assertNotPaused(senderId);
   const senderIdList = [...senderIds];
+  // 671 — amis ou non : numéros et e-mails masqués tant qu'aucune réservation n'est payée entre eux, comme dans les autres fils.
+  if (typeof body === 'string' && body && !(await require('../services/blockService').friendThreadOpen671(conversation, senderIds))) {
+    body = require('../utils/phoneMask').maskContactInfoInText(body);
+  }
   const msg = await Message.create({
     conversationId: conversation._id,
     senderId,
@@ -1145,23 +1151,7 @@ const startConversation = async (req, res) => {
 
     // Check if blocked
     const otherProviderId = targetWalker ? walkerIdParam : sitterId;
-    const otherProviderModel = targetWalker ? 'Walker' : 'Sitter';
-    const isBlocked = await Block.exists({
-      $or: [
-        {
-          blockerId: ownerId,
-          blockerModel: 'Owner',
-          blockedId: otherProviderId,
-          blockedModel: otherProviderModel,
-        },
-        {
-          blockerId: otherProviderId,
-          blockerModel: otherProviderModel,
-          blockedId: ownerId,
-          blockedModel: 'Owner',
-        },
-      ],
-    });
+    const isBlocked = await require('../services/blockService').personsBlocked671(ownerId, otherProviderId); // 671 — par personne
 
     if (isBlocked) {
       return res.status(403).json({ error: 'Messaging is disabled because one user has been blocked.' });
@@ -1359,22 +1349,7 @@ const startConversationBySitter = async (req, res) => {
     }
 
     // Check if blocked
-    const isBlocked = await Block.exists({
-      $or: [
-        {
-          blockerId: ownerId,
-          blockerModel: 'Owner',
-          blockedId: sitterId,
-          blockedModel: 'Sitter',
-        },
-        {
-          blockerId: sitterId,
-          blockerModel: 'Sitter',
-          blockedId: ownerId,
-          blockedModel: 'Owner',
-        },
-      ],
-    });
+    const isBlocked = await require('../services/blockService').personsBlocked671(ownerId, sitterId); // 671 — par personne
 
     if (isBlocked) {
       return res.status(403).json({ error: 'Messaging is disabled because one user has been blocked.' });
@@ -1525,12 +1500,7 @@ const startConversationByWalker = async (req, res) => {
       return res.status(404).json({ error: 'Walker not found.' });
     }
 
-    const isBlocked = await Block.exists({
-      $or: [
-        { blockerId: ownerId, blockerModel: 'Owner', blockedId: walkerId, blockedModel: 'Walker' },
-        { blockerId: walkerId, blockerModel: 'Walker', blockedId: ownerId, blockedModel: 'Owner' },
-      ],
-    });
+    const isBlocked = await require('../services/blockService').personsBlocked671(ownerId, walkerId); // 671 — par personne
     if (isBlocked) {
       return res.status(403).json({ error: 'Messaging is disabled because one user has been blocked.' });
     }
@@ -1766,10 +1736,12 @@ const getConversationContext0812 = async (req, res) => {
     if (!conversation) return res.status(404).json({ error: 'Conversation not found.' });
     const out = await require('../services/chatContext0812').contextFor({ conversation, viewerId: String(req.user?.id || ''), viewerRole: String(req.user?.role || '') });
     if (out.forbidden) return res.status(403).json({ error: 'You are not part of this conversation.' });
-    // 669 (Daniel) — rappel « pas de numéro » : vrai exactement quand les numéros sont masqués (pas entre amis, pas payé).
+    // 669 (Daniel) — rappel « pas de numéro » : vrai exactement quand les numéros sont masqués (amis compris depuis la 671, tant que rien n'est payé).
     const idOf669 = (v) => (v ? String(v._id || v) : null);
-    const safeNotice669 = conversation.friendChat !== true && !(await require('../services/conversationService')
-      .hasValidPaidBooking(idOf669(conversation.ownerId), idOf669(conversation.sitterId), idOf669(conversation.walkerId)));
+    const safeNotice669 = conversation.friendChat === true
+      ? !(await require('../services/blockService').friendThreadOpen671(conversation, await identity599.identityIds(String(req.user?.id || '')))) // 671
+      : !(await require('../services/conversationService')
+        .hasValidPaidBooking(idOf669(conversation.ownerId), idOf669(conversation.sitterId), idOf669(conversation.walkerId)));
     return res.json({ conversationId: String(conversation._id), context: out.context || null, safeNotice669 });
   } catch (error) {
     if (error && error.name === 'CastError') return res.status(400).json({ error: 'Invalid ID format.' });

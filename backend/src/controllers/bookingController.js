@@ -6465,11 +6465,22 @@ const requestLiveTrackingByConversation = async (req, res) => {
     //   - conversation booking + fenêtre de service OUVERTE → autorisé ;
     //   - conversation booking + service fini : autorisé SI le demandeur a un
     //     abonnement actif, sinon 410 + message d'upsell.
+    // 671 — personne bloquée : plus aucune demande de suivi dans un fil entre amis.
+    if (conversation.friendChat === true) {
+      const { personsBlocked671 } = require('../services/blockService');
+      for (const p of conversation.participants || []) {
+        // eslint-disable-next-line no-await-in-loop
+        if (String(p.userId) !== String(userId) && await personsBlocked671(String(userId), String(p.userId))) {
+          return res.status(403).json({ error: 'Messaging is disabled because one user has been blocked.', code: 'BLOCKED' });
+        }
+      }
+    }
     if (conversation.friendChat !== true) {
       const convOwnerId = idStr(conversation.ownerId);
       const convProviderField = conversation.walkerId ? 'walkerId' : 'sitterId';
       const convProviderId = idStr(conversation.walkerId) || idStr(conversation.sitterId);
       let hasOpenServiceWindow = false;
+      let everPaid671 = false;
       if (convOwnerId && convProviderId) {
         const recent = await Booking.find({
           ownerId: convOwnerId,
@@ -6481,11 +6492,16 @@ const requestLiveTrackingByConversation = async (req, res) => {
           .limit(10)
           .lean();
         hasOpenServiceWindow = recent.some((b) => !isServiceTrackingClosed(b));
+        everPaid671 = recent.length > 0;
       }
       if (!hasOpenServiceWindow) {
         // Abonnement PawFollow / PawFamily actif du DEMANDEUR → autorisé
         // (suivi continu = le produit). Sinon : blocage + message d'upsell.
         const subscribed = await hasActiveTrackingSubscription(userId, userRole);
+        // 671 (ZOE) — jamais payé : « la prestation est terminée » était faux.
+        if (!subscribed && !everPaid671) {
+          return res.status(403).json({ error: 'Location sharing is available once the booking is paid.', code: 'TRACKING_NOT_PAID' });
+        }
         if (!subscribed) {
           return res.status(410).json({
             error:

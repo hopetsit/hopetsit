@@ -171,3 +171,21 @@ describe('661 — « Vus récemment » : retirer, tout effacer, annuler', () => 
     expect(Object.keys(g.body.viewed[0]).sort()).toEqual(['candidacies', 'provider', 'providerId', 'providerRole', 'viewedAt']);
   });
 });
+
+test('671 — demande payée : plus aucun autre candidat « A postulé » tant que le balayage n’est pas passé', async () => {
+  const P = oid(); const B = oid(); const CHOSEN = oid(); const OTHER = oid();
+  await db.collection('posts').insertOne({ _id: P, ownerId: O2, postType: 'request', body: 'Garde', status: 'open', serviceTypes: ['house_sitting'], createdAt: new Date(), startDate: new Date(Date.now() + 5 * 86400000), endDate: new Date(Date.now() + 6 * 86400000), location: { lat: PARIS.lat, lng: PARIS.lng, city: 'Paris' } });
+  await db.collection('bookings').insertOne({ _id: B, ownerId: O2, sitterId: S1, status: 'agreed', paymentStatus: 'pending', createdAt: new Date() });
+  const base = { postId: P, ownerId: O2, walkerId: null, archivedAt: null, createdAt: new Date(), updatedAt: new Date() };
+  await db.collection('applications').insertMany([
+    { ...base, _id: CHOSEN, sitterId: S1, status: 'accepted', bookingId: B }, { ...base, _id: OTHER, sitterId: S2, status: 'pending' },
+  ]);
+  for (const id of [S1, S2]) await request(app).post(BASE).set(tok(O2, 'owner')).send({ providerId: String(id), providerRole: 'sitter' });
+  const open = async () => {
+    const r = await request(app).get(BASE).set(tok(O2, 'owner'));
+    return r.body.viewed.flatMap((v) => v.candidacies.map((c) => c.applicationId));
+  };
+  expect(await open()).toContain(String(OTHER)); // pas encore payé : on peut toujours changer d'avis
+  await db.collection('bookings').updateOne({ _id: B }, { $set: { paymentStatus: 'paid', paidAt: new Date() } });
+  expect(await open()).toEqual([]);
+});

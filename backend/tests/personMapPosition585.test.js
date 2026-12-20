@@ -281,3 +281,18 @@ describe('bug 11 — PawBoost vaut pour la personne', () => {
     expect(jn.isBoosted).toBe(true);
   });
 });
+
+// 671 (ZOE, X16) — la note se lit au niveau de la personne dans les DEUX couches (la fiche disait « Nouveau » à la place de « 4,5 · 2 avis »).
+test('671 : note et nombre d’avis au niveau de la personne, proches comme monde', async () => {
+  const sitter = DOCS.Sitter.find((d) => d.email === 'john@example.test');
+  Object.assign(sitter, { rating: 4.5, reviewsCount: 2 });
+  try {
+    for (const r of [await call(nearby(), { id: 'dan_walker', role: 'walker' }, Q)]) {
+      for (const m of r.body.members.filter((x) => (x.personIds || []).includes('john_owner'))) {
+        const own = m.roles.find((x) => x.id === m.id);
+        expect([m.rating, m.reviewsCount]).toEqual([own.rating, own.reviewsCount]);
+        expect(m.roles.some((x) => x.rating === 4.5 && x.reviewsCount === 2)).toBe(true);
+      }
+    }
+  } finally { delete sitter.rating; delete sitter.reviewsCount; }
+});

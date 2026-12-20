@@ -803,7 +803,7 @@ const prepareNotification = async ({ userId, role, type, rawData = {}, emailExtr
     dataForRender = require('../utils/applicationNewText617').enrichPrice620(dataForRender, locale);
   }
   const renderData = {
-    ...dataForRender,
+    ...require('../utils/maskedLabel671').unmaskLabels671(dataForRender, locale), // 671 — « (coordonnées masquées) »
     emailLink:
       emailRoute !== '/notifications' || !data.emailLink
         ? `${SITE_BASE}${emailRoute}`
@@ -1428,7 +1428,7 @@ const sendBadgeSync = async ({ role, userId, unreadCount, personUnreadCount = nu
 const renderNotificationContent = (type, data = {}, userLanguage) => {
   try {
     const locale = resolveLocale(userLanguage);
-    let safeData = data && typeof data === 'object' ? data : {};
+    let safeData = require('../utils/maskedLabel671').unmaskLabels671(data && typeof data === 'object' ? data : {}, locale); // 671
     const named667 = require('../utils/rdvPush667').render667(safeData.push667, locale); // 667 — mêmes mots qu'à l'envoi
     if (named667) return named667;
     // 615 (ZOE) — la cloche RE-REND le texte à la lecture : il faut les mêmes

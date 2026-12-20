@@ -1,6 +1,5 @@
 const Conversation = require('../models/Conversation');
 const Message = require('../models/Message');
-const Block = require('../models/Block');
 const Booking = require('../models/Booking');
 const {
   sanitizeConversation,
@@ -225,7 +224,6 @@ const sendMessage = async ({ conversationId, senderRole, senderId, body, attachm
 
   // v18.8 — block rule walker-aware : sitter OU walker en face.
   const otherProviderId = sitterId || walkerId;
-  const otherProviderModel = sitterId ? 'Sitter' : 'Walker';
   // v602 (ZOE) — « réception molle » : base à ~130 ms du serveur. Les trois
   // lectures indépendantes (participant, blocage, réservation payée) partent
   // ENSEMBLE au lieu de l'une après l'autre (−2 allers-retours). Les décisions
@@ -238,22 +236,8 @@ const sendMessage = async ({ conversationId, senderRole, senderId, body, attachm
       (v) => ({ ok: true, v }),
       (e) => ({ ok: false, e }),
     ),
-    Block.exists({
-    $or: [
-      {
-        blockerId: ownerId,
-        blockerModel: 'Owner',
-        blockedId: otherProviderId,
-        blockedModel: otherProviderModel,
-      },
-      {
-        blockerId: otherProviderId,
-        blockerModel: otherProviderModel,
-        blockedId: ownerId,
-        blockedModel: 'Owner',
-      },
-    ],
-    }),
+    // 671 (ZOE) — par PERSONNE : un blocage posé depuis un autre profil compte aussi.
+    require('./blockService').personsBlocked671(ownerId, otherProviderId),
     hasValidPaidBooking(ownerId, sitterId, walkerId),
     conversation.populate(['ownerId', 'sitterId', 'walkerId']),
   ]);

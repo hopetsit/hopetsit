@@ -17,7 +17,7 @@
      → reload forcé (1 seule fois, garde-fou sessionStorage anti-boucle). -->
 <script>
 (function () {
-  var EMBEDDED = 'v670'; // ⚠️ garder synchro avec le badge "Build version" + ADMIN_BUILD backend
+  var EMBEDDED = 'v671'; // ⚠️ garder synchro avec le badge "Build version" + ADMIN_BUILD backend
   try {
     fetch('/__build?cb=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { return r.text(); })
@@ -237,6 +237,9 @@ header select { font-family: inherit; }
 .c18-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.45; }
 .c18-msgs .bubble.provider { background: #E8EFFD; border-color: #C9DAFB; }
 .c18-msgs .bubble.owner { background: #FCEBE5; border-color: #F5C9BC; }
+.c18-msgs .bubble.r-sitter { background: #E8EFFD; border-color: #C9DAFB; }
+.c18-msgs .bubble.r-walker { background: #E3F7EB; border-color: #B4E4C8; }
+.c18-msgs .bubble.r-owner { background: #FCEBE5; border-color: #F5C9BC; }
 .c18-del { margin-left: auto; color: var(--red); font-size: 11px; }
 .c18-day { align-self: center; font-size: 12px; font-weight: 700; color: var(--text-muted); background: var(--surface2); border-radius: 999px; padding: 4px 12px; margin: 6px 0; }
 @media (max-width: 900px) {
@@ -2004,7 +2007,7 @@ input[type="file"] { font-size: 13px; color: var(--ink-2); }
       <button class="nav-toggle" type="button" onclick="adaToggleNav()" aria-label="Menu">☰ Menu</button>
       <span class="header-logo">🐾 HoPetSit</span>
       <span class="header-badge">ADMIN</span>
-      <span class="header-badge" style="background:#10B981" title="Build version">v670</span>
+      <span class="header-badge" style="background:#10B981" title="Build version">v671</span>
     </div>
     <div class="header-right">
       <span id="api-url-display" style="font-size:12px;color:var(--text-muted)"></span>
@@ -13006,7 +13009,7 @@ async function loadChatMessages(convId) {
       const text = meet
         ? `<div class="c18-text"><b>🤝 <span>${C18_MEET[meet.status] || 'Rencontre gratuite'}</span></b><br>${a11D(new Date(meet.startAt).toLocaleString(adminLocale(), { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: meet.tz || undefined }))} <span>(heure sur place)</span><br>📍 ${/^unnamed$/i.test(meet.placeLabel || '') ? '<span>Lieu indiqué sur la carte</span>' : a11D(meet.placeLabel)}</div><div class="rk-sub" style="margin-top:6px"><span>Texte reçu :</span> ${a11D(m.body)}</div>`
         : `<div class="c18-text" data-no-i18n>${escapeHtml(m.body || '')}</div>`;
-      return `${sep}<div class="bubble ${side} ${m.deletedAt ? 'deleted' : ''}">
+      return `${sep}<div class="bubble ${side} ${who ? 'r-' + who.role : ''} ${m.deletedAt ? 'deleted' : ''}">
         <div class="meta">${who ? `<b style="color:${C18_COLOR[who.role]}">${c18Name(who)}</b>` : '<b>HoPetSit</b>'} <span data-no-i18n>${at ? at.toLocaleTimeString(adminLocale(), { hour: '2-digit', minute: '2-digit' }) : ''}</span> ${typeChip} ${btn}</div>
         ${quote}
         ${text}
@@ -16130,6 +16133,9 @@ try { a11Hero(); } catch (_) {}
     .v6-hero-v small { font-size:20px; font-weight:700; opacity:.9; margin-left:8px; }
     .v6-hero-n { font-size:15px; font-weight:600; opacity:.95; }
     .v6-hero img { position:absolute; right:14px; top:30px; width:118px; height:auto; z-index:1; filter:drop-shadow(0 6px 10px #0003); }
+    .v6-hero-v, .v6-hero-n, .v6-hero-k { position:relative; z-index:2; padding-right:126px; }
+    .v6-hero { container-type:inline-size; }
+    @container (max-width:400px) { .v6-hero img { width:76px; top:14px; right:10px; } .v6-hero-v, .v6-hero-n, .v6-hero-k { padding-right:80px; } .v6-hero-v { font-size:36px; } }
     .v6-hero-box { margin-top:auto; position:relative; z-index:2; background:#FFF9F3; color:var(--v6-ink); border-radius:16px; padding:14px 16px; display:flex; align-items:center; gap:12px; border:0; text-align:left; cursor:pointer; font:inherit; width:100%; }
     .v6-hero-box b { display:block; font-size:15.5px; }
     .v6-hero-box span.s { display:block; font-size:13px; color:var(--v6-muted); margin-top:3px; }

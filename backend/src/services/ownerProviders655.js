@@ -93,7 +93,11 @@ async function loadCandidacies(ownerId, refs) {
     .sort({ createdAt: -1 })
     .lean();
   const { filterVisibleApplications } = require('../utils/applicationsVisible3110');
-  const visible = require('../utils/robot1912').hidePendingApplications(await filterVisibleApplications(apps), ownerId);
+  const paidPosts = await require('./siblings1011').paidPostIds(apps.map((a) => a.postId)).catch(() => new Set());
+  const visible = require('../utils/robot1912').hidePendingApplications(await filterVisibleApplications(apps), ownerId)
+    // 671 (ZOE) — demande déjà PAYÉE : les autres candidats ne sont refusés que par le balayage de 10 min ; d'ici là,
+    // « A postulé » proposait encore de choisir quelqu'un d'autre. On ne montre plus aucune candidature de cette demande.
+    .filter((a) => !paidPosts.has(String(a.postId)));
   // 06/12 (Daniel, ZOE, PAM) — `distanceKm655` de chaque candidature = distance PUBLIQUE demande ↔ prestataire
   // (utils/pairDistance655), la même que sur la carte de candidat et que celle que voit le prestataire.
   // Deux lectures groupées (demandes, positions de profil), jamais une par candidature.

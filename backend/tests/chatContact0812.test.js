@@ -277,7 +277,7 @@ describe('4. Contact refusé : l’étape qui manque est donnée', () => {
 });
 
 // 669 (Daniel) — rappel « pas de numéro » : vrai exactement quand les numéros sont masqués.
-test('669 — rappel : sans demande oui, réservation payée non, entre amis non', async () => {
+test('669 — rappel : sans demande oui, réservation payée non, entre amis oui (671, Daniel)', async () => {
   const alone = await Conversation.create({ ownerId: S.owner._id, sitterId: S.sitterAlone._id });
   const a = await ctx(String(alone._id), S.owner, 'owner');
   expect([a.status, a.body.context, a.body.safeNotice669]).toEqual([200, null, true]);
@@ -285,5 +285,26 @@ test('669 — rappel : sans demande oui, réservation payée non, entre amis non
   expect((await ctx(String(alone._id), S.owner, 'owner')).body.safeNotice669).toBe(false);
   await Booking.collection.deleteOne({ _id: b.insertedId });
   const f = await Conversation.create({ friendChat: true, participants: [{ userId: S.owner._id, userModel: 'Owner' }, { userId: S.stranger._id, userModel: 'Owner' }] });
-  expect((await ctx(String(f._id), S.owner, 'owner')).body.safeNotice669).toBe(false);
+  expect((await ctx(String(f._id), S.owner, 'owner')).body.safeNotice669).toBe(true);
+});
+
+test('671 (X27) — l’heure reste dans le fil après la réservation ; créneau nommé ou garde sans heure : pas d’heure inventée', async () => {
+  const pair = { ownerId: S.owner._id, sitterId: S.sitterAlone._id };
+  const conv = (await Conversation.findOne(pair)) || (await Conversation.create(pair));
+  for (const [timeSlot, from, to] of [['10:00 AM', '10:00', ''], ['12:30 PM', '12:30', ''], ['12:05 AM', '00:05', ''], ['18:30 - 19:30', '18:30', '19:30'], ['allday', '', ''], ['morning', '', '']]) {
+    const b = await Booking.collection.insertOne({ ownerId: S.owner._id, sitterId: S.sitterAlone._id, status: 'accepted', paymentStatus: 'pending', serviceDay: '2099-12-21', timeSlot, updatedAt: new Date() });
+    const { slot } = (await ctx(String(conv._id), S.owner, 'owner')).body.context;
+    expect([timeSlot, slot.startDay, slot.timeFrom, slot.timeTo]).toEqual([timeSlot, '2099-12-21', from, to]);
+    await Booking.collection.deleteOne({ _id: b.insertedId });
+  }
+});
+
+test('671 (X21) — « [MASQUÉ] » dit dans la langue du destinataire, données brutes intactes', () => {
+  const { unmaskLabels671 } = require('../src/utils/maskedLabel671');
+  const raw = { preview: 'appelle [MASQUÉ] ou [MASQUÉ], [MASQUÉ]', n: 2 };
+  expect(unmaskLabels671(raw, 'fr').preview).toBe('appelle (coordonnées masquées) ou (coordonnées masquées)');
+  expect(unmaskLabels671(raw, 'en-US').preview).toContain('(contact details hidden)');
+  expect(raw.preview).toContain('[MASQUÉ]');
+  const same = { preview: 'On se voit a 18 h' };
+  expect(unmaskLabels671(same, 'fr')).toBe(same);
 });

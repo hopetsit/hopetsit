@@ -127,7 +127,11 @@ const blockUser = async (req, res) => {
       blockerId: { $in: myIds },
       blockedId: { $in: targetIds },
     }).populate('blockedId');
+    // 671 — le blocage met fin à l'amitié (chat, position). Une panne ici n'annule jamais le blocage.
+    const endFriendship = () => require('../services/blockService').endFriendship671(blockerId, targetUserId)
+      .catch((e) => logger.error('[block] amitié non retirée', e));
     if (already) {
+      await endFriendship();
       return res.status(201).json({ block: formatBlockResponse(already) });
     }
 
@@ -146,6 +150,7 @@ const blockUser = async (req, res) => {
       },
       { new: true, upsert: true, setDefaultsOnInsert: true }
     ).populate('blockedId');
+    await endFriendship();
 
     res.status(201).json({ block: formatBlockResponse(block) });
   } catch (error) {

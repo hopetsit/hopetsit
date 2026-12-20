@@ -613,6 +613,9 @@ router.get('/members/nearby', requireAuth, async (req, res) => {
           currency: require('../utils/serviceCurrency667').currencyOfProfile(e.d), // 667 : devise du pays, jamais l'EUR par défaut
           ...topFields655(e.d, e.role), // 655 — P3
         })),
+        // 671 (ZOE) — note au niveau de la personne, comme la couche monde (sinon « Nouveau » à la place de « 4,5 · 2 avis »).
+        rating: Number(d.rating) > 0 ? Number(d.rating) : 0,
+        reviewsCount: Number(d.reviewsCount) > 0 ? Number(d.reviewsCount) : 0,
         priceFrom: role === 'owner' ? 0 : rolePriceFrom604(d, role),
         ownerPriceFrom655: ownerPrice655(d, role, rolePriceFrom604(d, role)),
         priceAlt: rolePriceAlt605(d, role, rolePriceFrom604(d, role)),
@@ -2126,6 +2129,10 @@ router.post('/request', requireAuth, async (req, res) => {
     if (gMe.set.has(String(targetId))) {
       return res.status(400).json({ error: 'Cannot befriend yourself.' });
     }
+    // 671 — bloqué d'un côté ou de l'autre : pas de demande d'ami (débloquer d'abord).
+    if (await require('../services/blockService').personsBlocked671(user.id, targetId)) {
+      return res.status(403).json({ error: 'Messaging is disabled because one user has been blocked.', code: 'BLOCKED' });
+    }
 
     // Avoid duplicates in either direction.
     // v23.1.177 — Daniel : "demande amis erreur une demande est deja en
@@ -2588,7 +2595,8 @@ router.get('/:id/track-access', requireAuth, async (req, res) => {
         { requesterId: { $in: gOtherTrack.ids }, addresseeId: { $in: gMeTrack.ids } },
       ],
     }).lean();
-    if (!friendship) {
+    // 671 — bloqué d'un côté ou de l'autre : comme s'il n'y avait plus d'amitié.
+    if (!friendship || await require('../services/blockService').personsBlocked671(user.id, otherId)) {
       return res.json({ canTrack: false, reason: 'no_friendship' });
     }
 
@@ -2693,7 +2701,7 @@ router.get('/:id/last-position', requireAuth, async (req, res) => {
     }
 
     let canTrack = false;
-    if (friendship) {
+    if (friendship && !(await require('../services/blockService').personsBlocked671(user.id, otherId))) { // 671
       // Family bypass.
       try {
         if (await isInSameFamily(user.id, otherId)) canTrack = true;
@@ -2822,6 +2830,8 @@ router.get('/live-positions', requireAuth, async (req, res) => {
     const now = Date.now();
     const positions = [];
     const seenOther = new Set(); // dédoublonne si 2 amitiés couvrent la même personne
+    // 671 — amitié d'avant un blocage : plus aucune position, dans les deux sens.
+    const blocked671 = await require('../utils/nearbyHidden1812').blockedPeople(g.set);
 
     // v576 — PERFORMANCE. La boucle appelait `identityGroup(otherId)` pour
     // CHAQUE ami : 6 requêtes par ami, soit 600 requêtes pour 100 amis, à
@@ -2836,7 +2846,7 @@ router.get('/live-positions', requireAuth, async (req, res) => {
       const otherId = iAmRequester ? String(f.addresseeId) : String(f.requesterId);
       const otherModel = iAmRequester ? f.addresseeModel : f.requesterModel;
       // Mes propres profils ne sont pas des amis à suivre.
-      if (g.set.has(otherId)) continue;
+      if (g.set.has(otherId) || blocked671.has(otherId)) continue;
 
       // Opt-out explicite de L'AUTRE → jamais visible (prime sur tout).
       const otherShareFlag = iAmRequester

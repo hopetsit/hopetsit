@@ -94,3 +94,16 @@ describe('670 — chiffres pleine largeur, coréen et japonais', () => {
   test.each(['１２月２４日　１８時に', '２匹のトイプードルです', '오늘 일이 있어서 이사 갔어요', '영화 보고 공원에서 만나요', '二十四日と二十五日、三泊です', 'ゼロから始めます', 'れいの公園で会いましょう', '15 000 ₩ 하루, 12월 24일', 'les 21 et 22 et 23 décembre'])(
     'intact : %s', (txt) => expect(maskContactInfoInText(txt)).toBe(txt));
 });
+
+describe('671 — numéros mélangés (ZOE), phrases ordinaires intactes', () => {
+  test.each([
+    '010 일이삼사 오육칠팔', '공1공 1234 5678', '공일공 일이삼사 오육칠팔', '〇九〇の一二三四の五六七八', 'ゼロ ハチ ゼロ イチ ニ サン ヨン ゴ ロク ナナ ハチ',
+    'ぜろきゅうぜろいちにさんよんごろくななはち', '06 und 12 und 34 und 56 und 78', '06 y 12 y 34 y 56 y 78', '06 i 12 i 34 i 56 i 78',
+    '٠٦١٢٣٤٥٦٧٨', 'zero sześć jeden dwa trzy cztery pięć sześć siedem osiem', '06 et 12, 34 et 56 et 78',
+  ])('masqué : %s', (t) => { const o = maskPhonesInText(t); expect(o).toContain(MASK); expect(o.replace(MASK, '')).not.toMatch(/\d{2}|[일이삼사]{2}/); });
+  test.each([
+    'le 05 et 06 et 07 et 08 et 09 janvier', 'frei am 05 und 06 und 07 und 08 und 09 Januar', 'Wolne 05 i 06 i 07 i 08 i 09 stycznia',
+    '공원에서 이삼일 산책하고 오육일 쉬어요', '영이는 일이 많아서 이번 주 오지 못해요', '二匹の犬と三匹の猫、一日に二回ごはんです', 'れいちゃんにごはんをよろしくお願いします',
+    '1月2日と3日と4日と5日、10時に', 'يوم ٢٤ و ٢٦ ديسمبر', 'dwa psy i trzy koty, jeden spacer', '08:00, 12:00, 18:00 et 20:00', '二〇二六年十二月二十四日',
+  ])('intact : %s', (t) => expect(maskContactInfoInText(t)).toBe(t));
+});

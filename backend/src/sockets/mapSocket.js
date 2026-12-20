@@ -389,6 +389,18 @@ async function tickLiveShare() {
 
 /** List friends who currently receive my position (based on their toggle). */
 async function listPositionListeners(userId, role) {
+  const all = await _listPositionListeners(userId, role);
+  if (!all.length || all.every((l) => l.booking)) return all;
+  // 671 (ZOE) — ma position n'est jamais relayée à une personne bloquée (d'un côté ou de l'autre), amitié ou famille.
+  // Une prestation payée en cours garde son suivi.
+  const blocked = await require('../utils/nearbyHidden1812').blockedPeople(all.personIds || [String(userId)]);
+  if (!blocked.size) return all;
+  const kept = all.filter((l) => l.booking || !blocked.has(String(l.userId)));
+  if (all.personIds) Object.defineProperty(kept, 'personIds', { value: all.personIds, enumerable: false });
+  return kept;
+}
+
+async function _listPositionListeners(userId, role) {
   const model = ROLE_TO_MODEL_NAME[role];
   if (!model) return [];
 

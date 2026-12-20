@@ -67,13 +67,28 @@ const realLocal663 = (post, v) => {
 const HHMM = /^([01]?\d|2[0-3]):[0-5]\d$/;
 const cleanTime = (s) => (HHMM.test(String(s || '').trim()) ? String(s).trim().padStart(5, '0') : '');
 
+/** 671 (ZOE, X27) — « 10:00 AM », « 10:00 », « 10:00 - 11:00 » → ['10:00', '11:00' ou '']. Créneau nommé (allday, morning…) : ['', '']. */
+const slotHours671 = (raw) => {
+  const out = [];
+  for (const m of String(raw || '').matchAll(/(\d{1,2})[:hH](\d{2})\s*([AaPp])?(?:\.?[Mm])?/g)) {
+    let h = Number(m[1]);
+    if (m[3]) h = (h % 12) + (m[3].toLowerCase() === 'p' ? 12 : 0);
+    out.push(cleanTime(`${h}:${m[2]}`));
+  }
+  return [out[0] || '', out[1] || ''];
+};
+
 /** Créneau normalisé, lisible par l'app sans calcul de fuseau. */
 function slotOf({ post, booking, app }) {
   if (booking) {
     const startDay = booking.serviceDay || dayOf(booking.startDate) || dayOf(booking.date);
     const endDay = booking.endDay || dayOf(booking.endDate) || startDay;
+    // 671 — l'heure reste dans le fil une fois la réservation créée : celle de la demande (même jour), sinon celle du créneau réservé.
+    const asked = post ? slotOf({ post }) : null;
+    const same = asked && asked.startDay === startDay && asked.timeFrom;
+    const [from, to] = same ? [asked.timeFrom, asked.timeTo] : slotHours671(booking.timeSlot);
     return {
-      startDay, endDay: endDay || startDay, timeFrom: '', timeTo: '',
+      startDay, endDay: endDay || startDay, timeFrom: from, timeTo: to,
       timeSlot: String(booking.timeSlot || '').trim(), tbd: !startDay,
     };
   }
@@ -89,7 +104,8 @@ function slotOf({ post, booking, app }) {
   }
   const startDay = (app && (app.serviceDay || dayOf(app.startDate) || dayOf(app.serviceDate))) || '';
   const endDay = (app && (app.endDay || dayOf(app.endDate))) || startDay;
-  return { startDay, endDay, timeFrom: '', timeTo: '', timeSlot: String((app && app.timeSlot) || '').trim(), tbd: !startDay };
+  const [from, to] = slotHours671(app && app.timeSlot);
+  return { startDay, endDay, timeFrom: from, timeTo: to, timeSlot: String((app && app.timeSlot) || '').trim(), tbd: !startDay };
 }
 
 const firstService = (v) => {
@@ -308,7 +324,7 @@ async function contextFor({ conversation, viewerId, viewerRole = '', now = new D
     { ownerId: { $in: B }, sitterId: { $in: A } }, { ownerId: { $in: B }, walkerId: { $in: A } },
   ];
   const mine = new Set([...myIds].map(String));
-  const POST_FIELDS = 'petId petIds animalCount animalTypes serviceTypes startDate endDate dateMode dayOnly startDay endDay timeFrom timeTo status';
+  const POST_FIELDS = 'petId petIds animalCount animalTypes serviceTypes startDate endDate dateMode dayOnly startDay endDay timeFrom timeTo status serviceLocation placeChosen667';
   // 667 — nombre d'animaux de la DEMANDE (modifiable tant que rien n'est payé), sinon celui des fiches jointes.
   const animals667 = (post, petIds) => ({
     animalCount: Number(post && post.animalCount) > 0 ? Number(post.animalCount) : (petIds || []).length,
@@ -334,7 +350,9 @@ async function contextFor({ conversation, viewerId, viewerRole = '', now = new D
     const viewerSide = mine.has(idOf(app.ownerId)) ? 'owner' : 'provider';
     const d = describe({ app, booking, post, viewerSide, now });
     const petIds = (booking && booking.petIds && booking.petIds.length ? booking.petIds : null) || (post && (post.petIds && post.petIds.length ? post.petIds : (post.petId ? [post.petId] : []))) || app.petIds || [];
-    items.push({ d: { ...d, ...animals667(post, petIds) }, viewerSide, at: new Date(app.updatedAt || 0).getTime(), petIds });
+    // 671 (ZOE) — le lieu reste dans le titre après la candidature (« Garde chez toi »).
+    const place671 = post ? { serviceLocation: post.serviceLocation || '', placeChosen667: post.placeChosen667 === true } : {};
+    items.push({ d: { ...d, ...animals667(post, petIds), ...place671 }, viewerSide, at: new Date(app.updatedAt || 0).getTime(), petIds });
   }
   for (const booking of bookings) {
     if (seenBookings.has(idOf(booking))) continue;

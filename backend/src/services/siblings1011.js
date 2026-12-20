@@ -47,6 +47,21 @@ async function hasPaidChoice(application) {
   return (await previousChoices(application)).some((c) => isPaid(c.booking));
 }
 
+/** 671 — parmi ces demandes, celles qui ont déjà un gardien PAYÉ (Set d'identifiants). Deux lectures, jamais une par demande. */
+async function paidPostIds(postIds) {
+  const ids = [...new Set(postIds.filter(Boolean).map(String))];
+  if (!ids.length) return new Set();
+  const Application = require('../models/Application');
+  const Booking = require('../models/Booking');
+  const chosen = await Application.find({ postId: { $in: ids }, status: 'accepted', bookingId: { $ne: null } }).select('postId bookingId').lean();
+  if (!chosen.length) return new Set();
+  const paid = await Booking.find({
+    _id: { $in: chosen.map((c) => c.bookingId) }, $or: [{ paymentStatus: 'paid' }, { status: 'paid' }, { paidAt: { $ne: null } }],
+  }).select('_id').lean();
+  const ok = new Set(paid.map((b) => String(b._id)));
+  return new Set(chosen.filter((c) => ok.has(String(c.bookingId))).map((c) => String(c.postId)));
+}
+
 /** Le propriétaire change d'avis avant d'avoir payé : on libère l'ancien choix. Renvoie le nombre libéré. */
 async function releasePreviousChoices(application, { ownerId, notify } = {}) {
   let n = 0;
@@ -125,4 +140,4 @@ const startSiblingsScheduler = (opts = {}) => {
 };
 const stopSiblingsScheduler = () => { if (timer) { clearInterval(timer); timer = null; } };
 
-module.exports = { enabled, isPaid, hasPaidChoice, releasePreviousChoices, closeSiblingsOfPaid, startSiblingsScheduler, stopSiblingsScheduler };
+module.exports = { enabled, isPaid, hasPaidChoice, paidPostIds, releasePreviousChoices, closeSiblingsOfPaid, startSiblingsScheduler, stopSiblingsScheduler };
