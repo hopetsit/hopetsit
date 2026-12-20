@@ -69,7 +69,10 @@ const maxFreeRetries = (env = process.env) => {
 /** Un compte refusé peut-il relancer gratuitement ? */
 function canRetryFree(user, env = process.env) {
   if (!user || user.kycStatus !== 'rejected') return false;
-  if (!isFreeEnabled(env) && !isFreeRetryException(user)) return false;
+  // 20/12/2026 (BOB, Agnès Cataldo : « on me dit de recommencer et de repayer ») — quand la vérification est payante,
+  // un compte qui a DÉJÀ PAYÉ ses 3 € puis s'est fait refuser recevait « paiement requis » (5 fois le 20/12) : la
+  // relance gratuite ne valait que si la gratuité était allumée. Payer une fois suffit : jamais un 2e paiement.
+  if (!isFreeEnabled(env) && !isFreeRetryException(user) && !user.kycPaidAt) return false;
   return (Number(user.kycFreeRetries) || 0) < maxFreeRetries(env);
 }
 

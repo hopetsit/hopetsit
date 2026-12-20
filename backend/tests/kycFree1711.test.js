@@ -87,6 +87,18 @@ describe('kycFree1711 — relance gratuite après un refus', () => {
   });
 });
 
+// 20/12/2026 — Agnès Cataldo : payé 3 €, refusée, « Relancer » = « paiement requis » ×5. Payé une fois = relances offertes.
+describe('20/12 — payé puis refusé : jamais un 2e paiement, même quand c\'est payant', () => {
+  test('payé + refusé, gratuité éteinte → relance gratuite, dans la limite de 3', () => {
+    const agnes = { _id: '6b282364eb32ca854ae602d4', kycStatus: 'rejected', kycPaidAt: new Date('2026-12-20T18:55:35Z'), kycFreeRetries: 0 };
+    expect(kycFree.canRetryFree(agnes, OFF)).toBe(true);
+    expect(kycFree.canRetryFree({ ...agnes, kycFreeRetries: 3 }, OFF)).toBe(false);
+  });
+  test('jamais payé + refusé, gratuité éteinte → doit payer (inchangé)', () => {
+    expect(kycFree.canRetryFree({ kycStatus: 'rejected', kycFreeRetries: 0 }, OFF)).toBe(false);
+  });
+});
+
 describe('10/12 — vérification offerte aux 5 candidates actives (Daniel : « Oui, on paie »)', () => {
   const k = require('../src/utils/kycFree1711');
   const off = { KYC_FREE_3011: 'off' };
