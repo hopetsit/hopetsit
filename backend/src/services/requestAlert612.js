@@ -39,6 +39,7 @@ const crypto = require('crypto');
 const logger = require('../utils/logger');
 const { decrypt } = require('../utils/encryption');
 const { haversineKm, withinRadiusKm } = require('../utils/searchRadius');
+const { chosenRadiusKm } = require('../utils/ownAlertRadius2012');
 const { isWalkingService } = require('../utils/requestAlertText612');
 const { TEST_EMAIL_RE } = require('../utils/testAccount2809');
 
@@ -117,7 +118,7 @@ const alertKeyOf = ({ ownerKey, services, city, startDate, endDate, slot }) => {
   return sha(parts.join('|'));
 };
 
-const SELECT = '_id oldId email status isStaff marketingOptOut city coverageCity location';
+const SELECT = '_id oldId email status isStaff marketingOptOut city coverageCity location coverageRadiusKm coverageRadiusSetAt';
 const modelOf = (role) => (role === 'walker' ? require('../models/Walker') : require('../models/Sitter'));
 
 /**
@@ -136,7 +137,7 @@ const modelOf = (role) => (role === 'walker' ? require('../models/Walker') : req
 const selectRecipients = async ({ center, city, services, selfIds, ownerIsTest = false, geocode = null, radiusKm = ALERT_RADIUS_KM, excludeStaff = null }) => {
   const dropStaff = excludeStaff === true || (excludeStaff !== false && staffExcluded663());
   const roles = rolesForServices(services);
-  const excluded = { self: 0, test: 0, notTest: 0, staff: 0, inactive: 0, blocked: 0, tooFar: 0, noPosition: 0, samePerson: 0 };
+  const excluded = { self: 0, test: 0, notTest: 0, staff: 0, inactive: 0, blocked: 0, tooFar: 0, noPosition: 0, samePerson: 0, ownRadius: 0 };
   const hasCenter = !!(center && Number.isFinite(center.lat) && Number.isFinite(center.lng));
   const postCity = foldCity(city);
   const staff = staffEmails();
@@ -252,6 +253,9 @@ const selectRecipients = async ({ center, city, services, selfIds, ownerIsTest =
     if (dropStaff && (d.isStaff === true || staff.has(email))) { excluded.staff += 1; continue; }
     if (d.status && d.status !== 'active') { excluded.inactive += 1; continue; }
     if (blockedIds.has(id) || (email && blockedEmails.has(email))) { excluded.blocked += 1; continue; }
+    // 20/12 — rayon choisi par la personne dans son profil. Pas pour les CHIFFRES (excludeStaff : prix « à partir de »).
+    const own = excludeStaff === true ? null : chosenRadiusKm(d);
+    if (own != null && c.km != null && !withinRadiusKm(c.km, own)) { excluded.ownRadius += 1; continue; }
     const key = personKeyOf(d);
     const cand = {
       id, role: c.role, personKey: key, km: c.km == null ? null : Math.round(c.km * 10) / 10, via: c.via,

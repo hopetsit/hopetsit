@@ -1318,7 +1318,10 @@ const updateSitterProfile = async (req, res) => {
     }
     if (coverageRadiusKm !== undefined) {
       const km = typeof coverageRadiusKm === 'number' ? coverageRadiusKm : parseInt(coverageRadiusKm, 10);
-      if (!isNaN(km) && km > 0) updateData.coverageRadiusKm = km;
+      if (!isNaN(km) && km > 0) {
+        updateData.coverageRadiusKm = km;
+        if (require('../utils/ownAlertRadius2012').radiusChanged(sitter.coverageRadiusKm, km)) updateData.coverageRadiusSetAt = new Date();
+      }
     }
 
     // Update service (array)

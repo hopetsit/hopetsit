@@ -388,6 +388,7 @@ const sitterSchema = new mongoose.Schema(
     acceptedPetTypes: [{ type: String, trim: true }],
     availableDays: [{ type: String, trim: true }], // monday..sunday
     coverageRadiusKm: { type: Number, default: 20 },
+    coverageRadiusSetAt: { type: Date, default: null }, // 20/12 — rayon changé par la personne : utils/ownAlertRadius2012
     responseTimeMinutes: { type: Number, default: null },
     twoFactorEnabled: { type: Boolean, default: false },
     preferences: {

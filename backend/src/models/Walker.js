@@ -208,6 +208,7 @@ const walkerSchema = new mongoose.Schema(
     // rural qui choisissait 100 était silencieusement ramené à 3 km et ne
     // recevait plus aucune demande, sans le moindre message.
     coverageRadiusKm: { type: Number, default: 3, min: 1, max: 100 },
+    coverageRadiusSetAt: { type: Date, default: null }, // 20/12 — rayon changé par la personne : utils/ownAlertRadius2012
 
     // Pricing — per-walk duration.
     walkRates: { type: [walkRateEntrySchema], default: [] },

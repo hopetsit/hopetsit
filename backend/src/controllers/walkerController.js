@@ -522,6 +522,12 @@ const updateMyWalkerProfile = async (req, res) => {
     // 1011 (BOB) — « J'ai un véhicule » : booléen, ou null pour effacer ; autre valeur ignorée.
     if (typeof req.body.hasVehicle === 'boolean' || req.body.hasVehicle === null) update.hasVehicle = req.body.hasVehicle;
 
+    // 20/12 — rayon changé par la personne : ses alertes le suivent (utils/ownAlertRadius2012).
+    if (update.coverageRadiusKm !== undefined) {
+      const before = await Walker.findById(req.user.id).select('coverageRadiusKm').lean();
+      if (before && require('../utils/ownAlertRadius2012').radiusChanged(before.coverageRadiusKm, update.coverageRadiusKm)) update.coverageRadiusSetAt = new Date();
+    }
+
     // v575 — « prénom » + « nom » : `name` reste la source d'affichage et est
     // recalculé depuis firstName/lastName ; une ancienne app qui n'envoie que
     // `name` voit ses deux parties re-dérivées (utils/personName.js).
