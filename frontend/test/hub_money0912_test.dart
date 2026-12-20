@@ -61,7 +61,8 @@ void main() {
         for (final v in <String>['meetings', 'requests', 'history']) {
           await tester.tap(find.byKey(ValueKey<String>('booking_tab_$v')));
           await lotdSettle(tester);
-          expect(find.descendant(of: find.byKey(_header), matching: find.text('Paiements et factures')),
+          // 671 — une ou deux lignes choisies par l'en-tête.
+          expect(find.descendant(of: find.byKey(_header), matching: find.byWidgetPredicate((w) => w is Text && (w.data ?? '').replaceAll('\n', ' ') == 'Paiements et factures')),
               findsOneWidget, reason: v);
           expect(find.text('Mon wallet'), findsNothing, reason: v);
           expect(find.text('Mes factures'), findsNothing, reason: v);

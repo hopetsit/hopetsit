@@ -178,7 +178,10 @@ String hubWalkSlot664(BookingModel b, {DateTime? now}) {
 /// « dans la journée » pour une promenade (elle ne dure pas toute la journée).
 String hubAllDayText664(BookingModel b) => hubIsWalk664(b)
     ? 'rdv661_in_the_day'.tr
-    : 'resa664_all_day'.tr;
+    : _small671('resa664_all_day'.tr); // 671 — au milieu d'une ligne : pas de majuscule
+
+/// Première lettre seulement : « ganzer Tag » garde son T.
+String _small671(String s) => s.isEmpty ? s : s[0].toLowerCase() + s.substring(1);
 
 /// 664 — l'heure d'un rendez-vous d'UN jour, sur une carte ou dans une phrase :
 /// « 9 h – 12 h », « Matin », ou [hubAllDayText664] quand aucune heure n'est

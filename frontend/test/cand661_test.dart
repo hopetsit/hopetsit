@@ -431,7 +431,7 @@ void main() {
           findsOneWidget);
       expect(find.descendant(of: k('cand661_pitch_c3'), matching: find.textContaining('Écris-lui')), findsOneWidget);
       // Avis et identité.
-      expect(tester.widget<Text>(k('cand655_km_c1')).textSpan!.toPlainText(), contains('★ 4.9 (12)'));
+      expect(tester.widget<Text>(k('cand655_km_c1')).textSpan!.toPlainText(), contains('★ 4,9 (12)'));
       expect(tester.widget<Text>(k('cand655_km_c3')).textSpan!.toPlainText(), contains('Nouveau'));
       expect(k('cand655_verified_c1'), findsOneWidget);
       // Pas de pastille de rôle, aucun « recommandé ».

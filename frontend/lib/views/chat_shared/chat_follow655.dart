@@ -3,6 +3,7 @@
 // avec une réservation payée en cours avec ce gardien / promeneur, ou quand
 // un partage existe déjà (en direct, arrêté). Pure.
 import 'package:hopetsit/models/booking_model.dart';
+import 'package:hopetsit/utils/ux651.dart' show serviceLabel651;
 
 const bool kChatFollow655 = bool.fromEnvironment('CHAT_FOLLOW_655', defaultValue: true);
 
@@ -51,6 +52,18 @@ bool hasLivePaidBookingAsProvider655(
     if (want.isNotEmpty && n.isNotEmpty && (n == want || n.contains(want) || want.contains(n))) return true;
   }
   return false;
+}
+
+/// 671 (ZOE) — la réservation payée que suit le bouton « en direct » : « Mia · Promenade ». '' si aucune. Elle est écrite
+/// au-dessus du bouton quand la carte du fil parle d'une AUTRE demande (Rex, pas encore payée).
+String livePaidLabel671(Iterable<BookingModel> bookings, {required String contactId, required String contactName, bool asProvider = false}) {
+  for (final BookingModel b in bookings) {
+    final bool ok = asProvider
+        ? hasLivePaidBookingAsProvider655(<BookingModel>[b], ownerId: contactId, ownerName: contactName)
+        : hasLivePaidBooking655(<BookingModel>[b], contactId: contactId, contactName: contactName);
+    if (ok) return <String>[b.petName.trim(), serviceLabel651(b.serviceType)].where((String x) => x.isNotEmpty).join(' · ');
+  }
+  return '';
 }
 
 /// P3 (ZOE 06/12) — « Partager ma position » dans le chat d'un gardien /

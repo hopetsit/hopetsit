@@ -628,7 +628,7 @@ class _SitterApplicationScreenState extends State<SitterApplicationScreen> {
       color: booking.petColor,
       date: formattedDate,
       time: formattedTime,
-      phoneNumber: maskPhoneNumber(booking.owner.mobile),
+      phoneNumber: (booking.paymentStatus ?? '').toLowerCase() == 'paid' ? booking.owner.mobile : maskPhoneNumber(booking.owner.mobile), // 671
       email: booking.owner.email,
       location: booking.owner.address,
       ownerId: booking.owner.id,

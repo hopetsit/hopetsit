@@ -125,7 +125,7 @@ const Map<String, Map<String, String>> dates620I18n = <String, Map<String, Strin
     'dates620_stale_banner_sub': '@n candidat(s) doivent encore ajouter leur tarif pour ce service. Tu seras prévenu et leur total s\'affichera ici.',
     'dates620_rates_from_notif': 'Ajoute ton tarif pour ce service : ta candidature sera recalculée.',
     'dates620_rates_sitting_title': 'Garde — par jour ou par nuit',
-    'dates620_rates_sitting_hint': 'Garde multi-jours et garderie : un tarif par jour (semaine et mois en dégressif).',
+    'dates620_rates_sitting_hint': 'Garde multi-jours et garde en journée : un tarif par jour (semaine et mois en dégressif).',
     'dates620_rates_visit_title': 'Visite à domicile — par visite',
     'dates620_rates_visit_label': 'Tarif par visite',
     'dates620_rates_visit_hint': 'Laisse vide si tu ne proposes pas les visites.',

@@ -356,6 +356,10 @@ class _SitterIndividualChatScreenState
       if (!mounted) return;
       // v23.1.349 — service fini → message clair traduit (cf côté owner).
       final raw = e.toString();
+      if (raw.contains('TRACKING_NOT_PAID')) {
+        CustomSnackbar.showInfo(title: 'c671_after_pay'.tr, message: '');
+        return;
+      }
       if (raw.contains('TRACKING_ENDED') || raw.contains('Service is over')) {
         CustomSnackbar.showWarning(
           title: 'tracking_service_over_title'.tr,
@@ -503,6 +507,7 @@ class _SitterIndividualChatScreenState
         contactId: pawFollowContactId(chatController.conversations, widget.conversationId),
         conversationId: widget.conversationId,
         build: (liveNow, peerLiveNow) => PawfollowRequestCard(
+          peerFirst671: ChatOpen0812.firstNameOf(widget.contactName),
       peerLiveNow: peerLiveNow,
         // v604 (ZOE) — arrêter CE sens (suiveur) ou mon direct (partageur).
         onStop: () => openLiveSheetFromChat(context,
@@ -546,16 +551,18 @@ class _SitterIndividualChatScreenState
 
   /// P3 (ZOE 06/12) — partager sa position : réservation payée en cours avec
   /// ce propriétaire, ou ami (inchangé). Lu dans un Obx : réactif.
+  List<BookingModel> get _myBookings671 => chatController.myRole == 'walker'
+      ? (Get.isRegistered<WalkerBookingsController>()
+          ? Get.find<WalkerBookingsController>().bookings.toList()
+          : const <BookingModel>[])
+      : (Get.isRegistered<SitterBookingsController>()
+          ? Get.find<SitterBookingsController>().bookings.toList()
+          : const <BookingModel>[]);
+
   bool _shareAllowed655() {
     final String peerId =
         pawFollowContactId(chatController.conversations, widget.conversationId);
-    final List<BookingModel> bookings = chatController.myRole == 'walker'
-        ? (Get.isRegistered<WalkerBookingsController>()
-            ? Get.find<WalkerBookingsController>().bookings.toList()
-            : const <BookingModel>[])
-        : (Get.isRegistered<SitterBookingsController>()
-            ? Get.find<SitterBookingsController>().bookings.toList()
-            : const <BookingModel>[]);
+    final List<BookingModel> bookings = _myBookings671;
     final bool paid = hasLivePaidBookingAsProvider655(bookings,
         ownerId: peerId, ownerName: widget.contactName);
     final bool friend = Get.isRegistered<FriendController>() &&
@@ -563,7 +570,11 @@ class _SitterIndividualChatScreenState
     final h = pawFollowHeaderFor(chatController.currentChatMessages,
         conversationId: widget.conversationId, contactId: peerId);
     return providerShareChipVisible655(
-        existingShare: h.kind != PawFollowHeaderKind.none, paid: paid, friend: friend);
+        existingShare: h.kind != PawFollowHeaderKind.none,
+        paid: paid,
+        // 671 (ZOE) — l'amitié ne suffit pas quand le fil porte une demande pas encore payée : le serveur refusait, avec une
+        // raison fausse (« la prestation est terminée »). Entre amis, sans demande : inchangé.
+        friend: friend && _thread667.ctx.value == null);
   }
 
   /// 667 — la pilule « Partager » occupe déjà la place de « Ajouter ».
@@ -666,6 +677,8 @@ class _SitterIndividualChatScreenState
     }
     return PawFollowPill(
       inCard670: card,
+      // 671 — c'est MOI qui partage : l'arrêt reste à un geste.
+      onStop671: h.kind == PawFollowHeaderKind.myLive ? () => unawaited(_thread667.run(context, ChatAct667.gpsStop)) : null,
       key: ValueKey<String>('chat_pf_pill_${h.kind.name}'),
       icon: Icons.share_location_rounded,
       // v583 (lot A) — libellé court, jamais coupé (9 langues).
@@ -731,6 +744,7 @@ class _SitterIndividualChatScreenState
               contactImage: widget.contactImage,
               theme: t,
               onReport: () => unawaited(_thread667.report(context)),
+              onMore: () => unawaited(_thread667.moreAll671(context)),
               room: !follow667 || _thread667.ctx.value != null, // 670 — la pilule est dans la carte
             );
           }),
@@ -752,6 +766,7 @@ class _SitterIndividualChatScreenState
               // 667 — la ligne « Rencontre » suit l'état en direct.
               final String line667 = _meetLine667();
               final Widget? live = _live670(card: true);
+              final List<ChatCardAct671> acts671 = _thread667.cardActs671(context);
               return ChatContextBar0812(
               key: const ValueKey<String>('chat667_ctx'),
               conversationId: widget.conversationId,
@@ -762,6 +777,15 @@ class _SitterIndividualChatScreenState
               onSafeNotice: (on) => _thread667.safeNotice669.value = on,
               extraLine: () => line667,
               trailing670: () => live,
+              liveFor671: () => livePaidLabel671(
+                _myBookings671,
+                contactId: pawFollowContactId(chatController.conversations, widget.conversationId),
+                contactName: widget.contactName,
+                asProvider: true,
+              ),
+              role671: t.role,
+              acts671: () => acts671,
+              onOpen671: (bool open) => _thread667.cardOpen671.value = open,
             );
             }),
             ChatHelpButton669(conversationId: widget.conversationId, theme: t),

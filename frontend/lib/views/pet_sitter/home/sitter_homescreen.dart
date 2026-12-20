@@ -2535,8 +2535,8 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
         CustomSnackbar.showSuccess(
           title: 'common_success'.tr,
           message: duplicatePrevented
-              ? (response['message']?.toString() ?? 'request_send_success'.tr)
-              : 'request_send_success'.tr,
+              ? (response['message']?.toString() ?? 'apply661_sent_title'.tr)
+              : 'apply661_sent_title'.tr,
         );
       }
       if (kApplyFirst655 && sent655 && mounted) {
@@ -2578,13 +2578,13 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
             ? 'fixes575_own_post'.tr
             : (serverMessage.isNotEmpty
                 ? serverMessage
-                : 'request_send_failed'.tr),
+                : 'apply671_send_failed'.tr),
       );
     } catch (error) {
       AppLogger.logError('Failed to send request', error: error);
       CustomSnackbar.showError(
         title: 'common_error'.tr,
-        message: 'request_send_failed'.tr,
+        message: 'apply671_send_failed'.tr,
       );
     } finally {
       if (mounted) {

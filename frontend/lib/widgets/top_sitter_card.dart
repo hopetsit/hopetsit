@@ -1,3 +1,4 @@
+import 'package:hopetsit/utils/note671.dart';
 import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:get/get.dart';
@@ -214,7 +215,7 @@ class _TopSitterCardState extends State<TopSitterCard>
                     : 'top_sitter_need_more'.trParams({
                         'bookings':
                             (_goal - _completed).clamp(0, _goal).toString(),
-                        'rating': (4.5 - _avg).toStringAsFixed(1),
+                        'rating': note671(4.5 - _avg),
                       })),
             fontSize: 12.sp,
             fontWeight: FontWeight.w600,

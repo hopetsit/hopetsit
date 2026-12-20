@@ -26,6 +26,7 @@ class ProviderActionBar extends StatelessWidget {
     required this.onMessage,
     this.canBook = true,
     this.noRate668 = false,
+    this.onAsk671,
     this.askFirst = false,
     this.messageLocked = false,
     this.messageLoading = false,
@@ -46,6 +47,9 @@ class ProviderActionBar extends StatelessWidget {
   /// 668 — aucun tarif réservable : « Tarif à venir » à la place de
   /// « Réserver » (la demande aurait été refusée à l'envoi), Message reste.
   final bool noRate668;
+
+  /// 671 — sans tarif : « Envoyer une demande », il proposera son prix. Null = le texte seul.
+  final VoidCallback? onAsk671;
 
   /// « Demander une réservation » quand il faut d'abord une demande acceptée.
   final bool askFirst;
@@ -76,13 +80,23 @@ class ProviderActionBar extends StatelessWidget {
         ? Padding(
             key: const ValueKey<String>('provider_no_rate668'),
             padding: EdgeInsets.symmetric(vertical: 8.h),
-            child: Center(
-              child: Text(
+            child: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
+              Text(
                 ((rates.visit ?? 0) > 0 ? 'near668_sub_visit' : 'near668_no_rate').tr,
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w800, color: AppColors.textPrimary(context)),
               ),
-            ),
+              if (onAsk671 != null) ...<Widget>[
+                SizedBox(height: 8.h),
+                PawSignatureButton(
+                  key: const ValueKey<String>('provider_ask671'),
+                  label: 'send_request_title'.tr,
+                  icon: Icons.send_rounded,
+                  color: color,
+                  onTap: onAsk671!,
+                ),
+              ],
+            ]),
           )
         : PawSignatureButton(
         key: const ValueKey<String>('provider_book'),

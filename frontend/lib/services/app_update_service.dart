@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io' show Platform;
 
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/views/chat_shared/chat667_kit.dart' show inter667, pop667;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -276,10 +278,7 @@ class AppUpdateService {
               Text(
                 (forced ? 'update_required_title' : 'update_available_title')
                     .tr,
-                style: const TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.w800,
-                ),
+                style: pop667(size: 20, color: D667.ink(sheetCtx)), // 671 — mêmes titres que partout
               ),
               const SizedBox(height: 8),
               Text(
@@ -289,11 +288,7 @@ class AppUpdateService {
                               ? 'update_required_body'
                               : 'update_available_body')
                           .tr,
-                style: TextStyle(
-                  fontSize: 14,
-                  height: 1.4,
-                  color: AppColors.textSecondary(sheetCtx),
-                ),
+                style: inter667(size: 14.5, weight: FontWeight.w500, height: 1.4, color: D667.soft(sheetCtx)),
               ),
               const SizedBox(height: 18),
               SizedBox(

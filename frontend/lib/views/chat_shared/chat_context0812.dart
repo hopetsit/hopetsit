@@ -14,6 +14,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:hopetsit/utils/slot663.dart';
+import 'package:hopetsit/utils/time_phrase656.dart';
+import 'package:hopetsit/utils/service_location587.dart';
+import 'package:hopetsit/utils/nbsp655.dart' show label671;
+import 'package:hopetsit/views/chat_shared/chat_card671.dart';
 import 'package:hopetsit/data/network/api_client.dart';
 import 'package:hopetsit/data/network/api_exception.dart';
 import 'package:hopetsit/repositories/post_repository.dart';
@@ -25,10 +30,10 @@ import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/utils/name_dots655.dart';
 import 'package:hopetsit/utils/place667.dart';
 import 'package:hopetsit/utils/ux651.dart';
-import 'package:hopetsit/views/booking/widgets/booking667_kit.dart' show ResaAction667;
-import 'package:hopetsit/views/chat_shared/chat667_kit.dart' show inter667;
+import 'package:hopetsit/views/chat_shared/chat667_kit.dart' show pop667;
 import 'package:hopetsit/views/chat_shared/chat_composer.dart' show chatPanelOpen670, chatWriteRoom670;
 import 'package:hopetsit/views/chat_shared/chat_open0812.dart';
+import 'package:hopetsit/views/chat_shared/pawfollow_widgets.dart' show PawFollowPill;
 import 'package:hopetsit/views/notifications/notification_post_view_screen.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
@@ -227,13 +232,14 @@ String chatSlotLabel0812(ChatContext0812 c, {DateTime? now}) {
       c.endDay != c.startDay &&
       c.timeTo.compareTo(c.timeFrom) < 0 &&
       (DateTime.tryParse(c.endDay)?.difference(DateTime.tryParse(c.startDay) ?? DateTime(1970)).inDays ?? 9) == 1;
-  final days = dateRange651(
+  final days671 = dateRange651(
       serviceDay: c.startDay,
       endDay: (c.endDay.isEmpty || overMidnight663) ? null : c.endDay,
       now: now);
+  final days = shortRange671(days671); // « 2 → 5 janv. 2027 », partout pareil
   if (c.timeFrom.isEmpty) return days;
-  final hours =
-      c.timeTo.isEmpty ? c.timeFrom : '${c.timeFrom}–${c.timeTo}';
+  // 671 (ZOE, X23) — même écriture que partout : « 10 h–11 h », « 10:00 AM–11:00 AM ».
+  final hours = hoursText671(c.timeFrom, c.timeTo, TimePhrase656.appLang());
   return days.isEmpty ? hours : '$days · $hours';
 }
 
@@ -245,6 +251,18 @@ String chatSummaryHead667(ChatContext0812 c) => <String>[
       chatPetsLabel0812(c.petNames),
       serviceLabel651(c.serviceType),
     ].where((s) => s.trim().isNotEmpty).join(' · ');
+
+/// 671 — « Garde chez toi », « Garde chez Julie » : seulement si le lieu est vraiment connu ; sinon le nom du service. Pure (hors `.tr`).
+String chatServiceTitle671(ChatContext0812 c, String peerFirst) {
+  final String label = serviceLabel651(c.serviceType);
+  if (serviceLocationFamily(c.serviceType) != ServiceLocationFamily.sitting || label != 'service_pet_sitting'.tr) return label;
+  final String raw = c.serviceLocation.trim().toLowerCase();
+  final bool atSitter = raw == 'at_sitter';
+  if (!atSitter && !(raw == 'at_owner' && c.placeChosen)) return label;
+  final bool mine = atSitter != c.isOwner; // chez le gardien vu par lui, ou chez le propriétaire vu par lui
+  if (mine) return 'c671_home_you'.tr;
+  return peerFirst.trim().isEmpty ? label : 'c671_home_name'.tr.nom667('{name}', peerFirst.trim());
+}
 
 /// Première ligne : animal · service · créneau. Pure.
 String chatSummaryLine0812(ChatContext0812 c, {DateTime? now}) {
@@ -304,6 +322,9 @@ String chatStatusLine0812(ChatContext0812 c, String peerFirst) {
   return '';
 }
 
+/// 671 — la réservation de ce fil est payée (en cours ou terminée). Pure.
+bool chatIsPaid671(ChatContext0812 c) => c.state == 'booking_paid' || c.state == 'booking_done';
+
 /// Ligne « Tu toucherais X » (prestataire devant une proposition). Pure.
 String chatNetLine0812(ChatContext0812 c) {
   if (c.isOwner || c.state != 'offer_waiting_provider') return '';
@@ -350,6 +371,15 @@ List<ChatCtxAction0812> chatActions0812(ChatContext0812 c) {
 
 // ── Widget ─────────────────────────────────────────────────────────────────
 
+/// 671 — un bouton du fil posé dans la carte.
+class ChatCardAct671 {
+  const ChatCardAct671({required this.key, required this.label, required this.icon, required this.onTap});
+  final Key key;
+  final String label;
+  final IconData icon;
+  final VoidCallback onTap;
+}
+
 class ChatContextBar0812 extends StatefulWidget {
   const ChatContextBar0812({
     super.key,
@@ -364,10 +394,26 @@ class ChatContextBar0812 extends StatefulWidget {
     this.onSafeNotice,
     this.extraLine,
     this.trailing670,
+    this.liveFor671,
+    this.role671 = 'owner',
+    this.acts671,
+    this.onOpen671,
   });
+
+  /// 671 — métier de la personne connectée : couleur de la carte.
+  final String role671;
+
+  /// 671 — boutons du fil montrés dans la carte ouverte (« Voir ma proposition », « Rencontre »…), à la suite des siens.
+  final List<ChatCardAct671> Function()? acts671;
+
+  /// 671 — carte ouverte ou repliée : la barre du bas ne répète pas les mêmes boutons.
+  final void Function(bool open)? onOpen671;
 
   /// 670 (pack V3) — « Suivre en direct » dans la carte de la prestation ; null = rien à suivre. Lu à chaque construction.
   final Widget? Function()? trailing670;
+
+  /// 671 — ce que suit ce bouton (« Mia · Promenade ») quand la carte parle d'une autre demande, pas encore payée.
+  final String Function()? liveFor671;
 
   /// 667 — le contexte lu (barre d'actions de la conversation).
   final void Function(ChatContext0812? ctx)? onContext;
@@ -530,76 +576,78 @@ class _ChatContextBar0812State extends State<ChatContextBar0812> with WidgetsBin
   Widget _button(ChatContext0812 c, ChatCtxAction0812 a, bool primary) {
     // 667 — pilules des maquettes (même comportement qu'ActionPillButton :
     // mêmes clés, libellés, icônes et appels ; « en cours » gardé).
-    final tone = widget.accent;
+    final ChatTone671 tone = ChatTone671.of(widget.role671);
     switch (a) {
       case ChatCtxAction0812.apply:
-        return ResaAction667(
+        return ChatBtn671(
           key: const Key('chat667_apply'),
           label: 'apply661_apply'.tr,
           icon: Icons.send_rounded,
-          accent: tone,
+          tone: tone,
           primary: primary,
-          compact: true,
-          haptic: true,
           busy: _answering,
-          onPressed: () => _apply667(c.postId!),
+          onTap: () => _apply667(c.postId!),
         );
       case ChatCtxAction0812.acceptOffer:
-        return ResaAction667(
+        return ChatBtn671(
           key: const Key('chat0812_accept_offer'),
           label: 'c0812_accept_price'.tr.replaceAll('{price}', c.offer?.providerLabel ?? ''),
           icon: Icons.check_rounded,
-          accent: tone,
+          tone: tone,
           primary: primary,
-          compact: true,
-          haptic: true,
           busy: _answering,
-          onPressed: () => _answer(true),
+          onTap: () => _answer(true),
         );
       case ChatCtxAction0812.keepPrice:
-        return ResaAction667(
+        return ChatBtn671(
           key: const Key('chat0812_keep_price'),
           label: 'c0812_keep_price'.tr,
-          accent: tone,
+          tone: tone,
           primary: primary,
-          compact: true,
           busy: _answering,
-          onPressed: () => _answer(false),
+          onTap: () => _answer(false),
         );
       case ChatCtxAction0812.pay:
-        return ResaAction667(
+        return ChatBtn671(
           key: const Key('chat0812_pay'),
           label: c.price == null
               ? 'owner_pay_now'.tr
               : 'c0812_pay'.tr.replaceAll('{price}', c.price!.label),
           icon: Icons.account_balance_wallet_rounded,
-          accent: tone,
+          tone: tone,
           primary: primary,
-          compact: true,
-          onPressed: () =>
+          onTap: () =>
               DeepLinkService.instance.openBookingPayment628(c.bookingId!),
         );
       case ChatCtxAction0812.answerBooking:
-        return ResaAction667(
+        return ChatBtn671(
           key: const Key('chat0812_answer_booking'),
           label: 'c0812_answer_booking'.tr,
           icon: Icons.reply_rounded,
-          accent: tone,
+          tone: tone,
           primary: primary,
-          compact: true,
-          onPressed: () => openBookingDetail0812(c.bookingId!),
+          onTap: () => openBookingDetail0812(c.bookingId!),
         );
       case ChatCtxAction0812.seeBooking:
-        return ResaAction667(
+        return ChatBtn671(
           key: const Key('chat0812_see_booking'),
           label: 'c0812_see_booking'.tr,
           icon: Icons.event_note_rounded,
-          accent: tone,
+          tone: tone,
           primary: primary,
-          compact: true,
-          onPressed: () => openBookingDetail0812(c.bookingId!),
+          onTap: () => openBookingDetail0812(c.bookingId!),
         );
     }
+  }
+
+  bool? _told671;
+
+  void _tellOpen671(bool open) {
+    if (_told671 == open) return;
+    _told671 = open;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onOpen671?.call(_told671 ?? false);
+    });
   }
 
   @override
@@ -610,238 +658,187 @@ class _ChatContextBar0812State extends State<ChatContextBar0812> with WidgetsBin
     final double room670 = chatWriteRoom670(context);
     if (_typing && room670 < 400) return const SizedBox.shrink();
     // Clavier fermé mais très grand texte : repliée d'office, et elle défile si on l'ouvre.
-    final bool cramped = room670 < 360;
-    final first = ChatOpen0812.firstNameOf(widget.peerName);
-    final summary = chatSummaryLine0812(c);
-    final status = chatStatusLine0812(c, first);
-    final net = chatNetLine0812(c);
-    final place = chatPlaceLine667(c, first);
-    final actions = chatActions0812(c);
+    final bool cramped = room670 < 360 || (MediaQuery.sizeOf(context).width < 350 && MediaQuery.textScalerOf(context).scale(10) > 11.5);
+    final double tall = MediaQuery.sizeOf(context).height;
+    final bool narrow = MediaQuery.sizeOf(context).width < 350;
+    final ChatTone671 tone = ChatTone671.of(widget.role671);
+    final String first = ChatOpen0812.firstNameOf(widget.peerName);
+    final bool paid = c.state == 'booking_paid';
+    final bool asks = c.state == 'request_open' && !c.isOwner; // pas encore postulé
+    final String service = chatServiceTitle671(c, (widget.peerName.trim().isEmpty || widget.peerName == 'Unknown') ? '' : first);
+    final String head = <String>[chatPetsLabel0812(c.petNames), service].where((String x) => x.trim().isNotEmpty).join(' · ');
+    final String slot = chatSlotLabel0812(c);
+    final String status = paid
+        ? 'c671_confirmed'.tr
+        : asks
+            ? (first.trim().isEmpty ? 'c671_tip_anon'.tr : 'c671_tip'.tr.nom667('{name}', first))
+            : chatStatusLine0812(c, first);
+    final String net = chatNetLine0812(c);
+    // Le lieu déjà écrit dans le titre n'est pas répété.
+    final String place = service == serviceLabel651(c.serviceType) ? chatPlaceLine667(c, first) : '';
+    final List<ChatCtxAction0812> actions = chatActions0812(c);
+    final List<ChatCardAct671> acts = widget.acts671?.call() ?? const <ChatCardAct671>[];
     final bool mustAct = actions.any((a) => a != ChatCtxAction0812.seeBooking);
     final String extra = widget.extraLine?.call() ?? '';
-    final bool hasMore = actions.isNotEmpty || net.isNotEmpty || place.isNotEmpty || c.others > 0 || c.price != null;
-    final bool open = !_typing && hasMore && (_open667 ?? (mustAct && !cramped));
-    final accentText = AppColors.accentOn(context, widget.accent);
-    // 667 (PAM, 15/12) — carte crème flottante des maquettes : coins 22,
-    // sans contour, ombre douce teintée du rôle ; texte brun, boutons pilule.
-    // Mêmes lignes, mêmes actions, mêmes conditions qu'avant.
-    final BorderRadius radius = BorderRadius.circular(D667.rTile - 6);
-    // 670 — le bouton à droite du nom ; sur un petit téléphone ou en grand texte, dessous, pour ne couper ni l'un ni l'autre.
-    final Widget? live670 = _typing ? null : widget.trailing670?.call();
-    bool tight670() {
-      if (c.myTurn || open || MediaQuery.textScalerOf(context).scale(10) > 11.5) return true;
-      final double room = MediaQuery.sizeOf(context).width - 24.w - 14 - 44 - 9 - 6 - 150 - 24;
-      double wide(String t) {
-        final TextPainter p = TextPainter(text: TextSpan(text: t, style: inter667(size: 13.5.sp, weight: FontWeight.w800)), textDirection: TextDirection.ltr, maxLines: 1)..layout();
-        final double v = p.width;
-        p.dispose();
-        return v;
-      }
+    final Widget? live = _typing ? null : widget.trailing670?.call();
+    final bool sharing = live is PawFollowPill && live.live;
+    // 671 (ZOE) — le direct vaut pour une autre réservation, déjà payée : il passe APRÈS l'action attendue, avec son nom.
+    final bool liveLater = live is PawFollowPill && !paid && !sharing && mustAct;
+    final String liveName = liveLater ? (widget.liveFor671?.call() ?? '') : '';
+    final bool hasMore = actions.isNotEmpty || acts.isNotEmpty || net.isNotEmpty || place.isNotEmpty || c.others > 0 || c.price != null || live != null;
+    final bool open = !_typing && hasMore && (_open667 ?? (!cramped && (asks ? tall >= 700 && !narrow : mustAct || (live != null && paid && tall >= 700))));
+    _tellOpen671(open);
+    final Color ink = D667.ink(context), soft = D667.soft(context), tint = tone.text(context);
+    final bool big = open && tall >= 600 && !narrow;
 
-      return wide(chatSummaryHead667(c)) > room || wide(chatSlotLabel0812(c)) > room;
-    }
+    final Widget facts = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(head.isEmpty ? 'c0812_ctx_label'.tr : head,
+            key: const Key('chat0812_summary'), maxLines: 2, overflow: TextOverflow.ellipsis, style: pop667(size: narrow ? 15 : 17, color: ink, height: 1.22)),
+        if (slot.isNotEmpty)
+          ChatFact671(icon: Icons.calendar_today_rounded, text: slot, color: D667.dark(context) ? ink : const Color(0xFF5A2410), size: narrow ? 13 : 14, lines: 3, textKey: const Key('chat667_summary_slot')),
+        if (status.isNotEmpty && !_typing)
+          ChatFact671(
+            icon: paid ? Icons.check_circle_rounded : null,
+            text: status,
+            color: c.myTurn || paid || asks ? tint : soft,
+            iconColor: paid ? const Color(0xFF12B04D) : null,
+            size: narrow ? 12.5 : 13.5,
+            lines: 3,
+            bold: c.myTurn || paid || asks,
+            textKey: const Key('chat0812_status'),
+          ),
+        if (extra.isNotEmpty && !_typing)
+          ChatFact671(icon: Icons.handshake_outlined, text: extra, color: tint, size: 13, bold: true, textKey: const Key('chat667_extra')),
+        // 671 (ZOE) — le prix déjà dit par l'état n'est pas répété dessous.
+        if (open && c.price != null && net.isEmpty && c.state != 'booking_closed' && !status.contains(c.price!.label))
+          ChatFact671(
+            icon: null,
+            // 671 — payé : on ne dit plus « à payer ».
+            text: label671((!c.isOwner ? 'act667_you_get' : chatIsPaid671(c) ? 'm0812_total_paid' : 'meet667_l_total').tr) + c.price!.label,
+            color: ink,
+            size: 13,
+            bold: true,
+            textKey: const Key('chat667_price'),
+          ),
+        if (open && place.isNotEmpty) ChatFact671(icon: null, text: place, color: soft, size: 13, textKey: const Key('chat667_place')),
+        if (open && net.isNotEmpty)
+          ChatFact671(icon: null, text: net, color: AppColors.accentOn(context, const Color(0xFF077A38)), size: 13, bold: true, textKey: const Key('chat0812_net')),
+        if (c.others > 0 && !_typing)
+          ChatFact671(icon: null, text: 'c0812_others'.tr.replaceAll('{n}', '${c.others}'), color: soft, size: 12, textKey: const Key('chat0812_others')),
+      ],
+    );
 
-    final bool below670 = live670 != null && tight670();
-    final bool beside670 = live670 != null && !below670;
+    final List<Widget> buttons = <Widget>[
+      if (open) ...<Widget>[
+        for (final ChatCtxAction0812 a in actions)
+          // Le partage rose passe devant : le dossier reste à un geste sur le résumé.
+          if (!(a == ChatCtxAction0812.seeBooking && live != null && actions.length == 1)) _button(c, a, a == actions.first && (a != ChatCtxAction0812.seeBooking)),
+        for (final ChatCardAct671 a in acts)
+          ChatBtn671(key: a.key, label: a.label, icon: a.icon, tone: tone, primary: actions.isEmpty && a == acts.first, onTap: a.onTap),
+      ],
+    ];
+
     final Widget card = Padding(
-      padding: EdgeInsets.fromLTRB(12.w, 4, 12.w, 6),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: radius,
-          boxShadow: D667.cardShadow(context, widget.accent, main: true),
-        ),
-        child: Container(
-      key: const Key('chat0812_context_bar'),
-      width: double.infinity,
-      padding: EdgeInsets.fromLTRB(beside670 ? 10 : 14, 12, beside670 ? 4 : 8, 12),
-      decoration: BoxDecoration(
-        color: D667.card(context),
-        borderRadius: radius,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              _PetDot(url: c.petPhoto, accent: widget.accent),
-              SizedBox(width: beside670 ? 9 : 12),
-              Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // 667 — une ligne si tout tient, sinon le créneau passe
-                    // entier à la ligne suivante ; « … » en dernier recours.
-                    if (summary.isEmpty)
-                      InterText(
-                        key: const Key('chat0812_summary'),
-                        text: 'c0812_ctx_label'.tr,
-                        fontSize: 13.5.sp,
-                        fontWeight: FontWeight.w800,
-                        color: D667.ink(context),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      )
-                    else
-                      ChatSummary667(
-                        head: chatSummaryHead667(c),
-                        slot: chatSlotLabel0812(c),
-                        fontSize: 13.5.sp,
-                        color: D667.ink(context),
-                      ),
-                    // 670 — à côté du bouton : deux lignes comme la maquette ; l'état se lit en ouvrant la carte (ou si c'est à moi).
-                    if (status.isNotEmpty && !_typing && (!beside670 || open || c.myTurn)) ...[
-                      SizedBox(height: 2.h),
-                      InterText(
-                        key: const Key('chat0812_status'),
-                        text: status,
-                        fontSize: 12.sp,
-                        fontWeight: c.myTurn ? FontWeight.w800 : FontWeight.w600,
-                        color: c.myTurn
-                            ? accentText
-                            : D667.soft(context),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                    if (extra.isNotEmpty && !_typing) ...[
-                      SizedBox(height: 2.h),
-                      InterText(
-                        key: const Key('chat667_extra'),
-                        text: extra,
-                        fontSize: 12.sp,
-                        fontWeight: FontWeight.w700,
-                        color: accentText,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                    if (open && c.price != null && net.isEmpty) ...[
-                      SizedBox(height: 2.h),
-                      InterText(
-                        key: const Key('chat667_price'),
-                        text: (c.isOwner ? 'meet667_l_total' : 'act667_you_get').tr + (Get.locale?.languageCode == 'fr' ? ' : ' : ': ') + c.price!.label,
-                        fontSize: 12.sp,
-                        fontWeight: FontWeight.w700,
-                        color: D667.ink(context),
-                        maxLines: 2,
-                      ),
-                    ],
-                    if (open && place.isNotEmpty) ...[
-                      SizedBox(height: 2.h),
-                      InterText(
-                        key: const Key('chat667_place'),
-                        text: place,
-                        fontSize: 12.sp,
-                        fontWeight: FontWeight.w600,
-                        color: D667.soft(context),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                    if (open && net.isNotEmpty) ...[
-                      SizedBox(height: 2.h),
-                      InterText(
-                        key: const Key('chat0812_net'),
-                        text: net,
-                        fontSize: 12.sp,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.accentOn(context, const Color(0xFF077A38)),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                    if (c.others > 0 && !_typing) ...[
-                      SizedBox(height: 2.h),
-                      InterText(
-                        key: const Key('chat0812_others'),
-                        text: 'c0812_others'.tr.replaceAll('{n}', '${c.others}'),
-                        fontSize: 11.sp,
-                        fontWeight: FontWeight.w500,
-                        color: D667.soft(context),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              if (beside670) ...<Widget>[const SizedBox(width: 6), live670],
-              // 667 — le chevron des maquettes : détail de la prestation,
-              // total, état et accès à la réservation.
-              if (hasMore)
-                Semantics(
-                  button: true,
-                  label: (open ? 'ctx667_less' : 'ctx667_more').tr,
-                  excludeSemantics: true,
-                  child: InkWell(
-                    key: const Key('chat667_chevron'),
-                    customBorder: const CircleBorder(),
-                    onTap: () {
-                      // Clavier ouvert : on le range d'abord, sinon la carte resterait repliée.
-                      if (_typing) FocusManager.instance.primaryFocus?.unfocus();
-                      setState(() => _open667 = !open);
-                    },
-                    child: SizedBox(
-                      width: beside670 ? 24 : 44,
-                      height: 44,
-                      child: AnimatedRotation(
-                        turns: open ? 0.5 : 0,
-                        duration: const Duration(milliseconds: 180),
-                        child: Icon(Icons.keyboard_arrow_down_rounded, size: 26, color: accentText),
-                      ),
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
+      child: ChatCardBox671(
+        key: const Key('chat0812_context_bar'),
+        tone: tone,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: Semantics(
+                    button: c.bookingId != null,
+                    hint: c.bookingId != null ? 'c0812_see_booking'.tr : null,
+                    child: InkWell(
+                      key: const Key('chat671_summary_tap'),
+                      borderRadius: BorderRadius.circular(16),
+                      // Réservation connue : le résumé ouvre le dossier. Sinon il plie ou déplie la carte.
+                      onTap: c.bookingId != null ? () => openBookingDetail0812(c.bookingId!) : (hasMore ? () => _flip671(open) : null),
+                      child: Row(children: <Widget>[
+                        ChatPet671(url: c.petPhoto, tone: tone, size: big ? 66 : 46),
+                        SizedBox(width: big ? 13 : 11),
+                        Expanded(child: facts),
+                      ]),
                     ),
                   ),
                 ),
+                if (live is PawFollowPill && !open && !sharing && !liveLater) ...<Widget>[const SizedBox(width: 6), live.round671()],
+                // 667 — le chevron des maquettes : détail de la prestation, total, état et accès à la réservation.
+                if (hasMore)
+                  Semantics(
+                    button: true,
+                    expanded: open,
+                    label: (open ? 'ctx667_less' : 'ctx667_more').tr,
+                    excludeSemantics: true,
+                    child: InkWell(
+                      key: const Key('chat667_chevron'),
+                      customBorder: const CircleBorder(),
+                      onTap: () => _flip671(open),
+                      child: SizedBox(
+                        width: 44,
+                        height: 48,
+                        child: AnimatedRotation(
+                          turns: open ? 0.5 : 0,
+                          duration: const Duration(milliseconds: 180),
+                          child: Icon(Icons.keyboard_arrow_down_rounded, size: 30, color: tint),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            if (live != null && !liveLater && (open || sharing || live is! PawFollowPill)) Padding(padding: const EdgeInsets.only(top: 10), child: live),
+            if (buttons.isNotEmpty) ...<Widget>[
+              const SizedBox(height: 10),
+              // 667 — côte à côte quand la carte est assez large ; sinon (petit téléphone, texte agrandi) l'un sous l'autre.
+              LayoutBuilder(
+                builder: (BuildContext context, BoxConstraints box) {
+                  final bool stack = buttons.length > 2 || (buttons.length > 1 && (box.maxWidth < 270 || MediaQuery.textScalerOf(context).scale(10) >= 12));
+                  return stack
+                      ? Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
+                          for (int i = 0; i < buttons.length; i++) Padding(padding: EdgeInsets.only(top: i > 0 ? 8 : 0), child: buttons[i]),
+                        ])
+                      // 671 — largeurs selon les libellés : les deux s'écrivent à la même taille.
+                      : Row(children: <Widget>[
+                          for (int i = 0; i < buttons.length; i++) ...<Widget>[
+                            if (i > 0) const SizedBox(width: 8),
+                            Expanded(flex: buttons[i] is ChatBtn671 ? (buttons[i] as ChatBtn671).naturalWidth(context).round() : 100, child: buttons[i]),
+                          ],
+                        ]);
+                },
+              ),
             ],
-          ),
-          if (below670) Padding(padding: const EdgeInsets.only(top: 8), child: live670),
-          if (open && actions.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            // 667 — côte à côte quand la carte est assez large ; sinon (petit
-            // téléphone, texte agrandi) l'un sous l'autre, pleine largeur :
-            // un libellé n'est jamais réduit au point de devenir illisible.
-            Padding(
-              padding: const EdgeInsets.only(right: 6), // marges égales (le chevron est plus au bord)
-              child: LayoutBuilder(
-              builder: (BuildContext context, BoxConstraints box) {
-                final bool stack = actions.length > 1 &&
-                    (box.maxWidth < 300 ||
-                        MediaQuery.textScalerOf(context).scale(10) >= 12);
-                if (stack) {
-                  return Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (var i = 0; i < actions.length; i++) ...[
-                        if (i > 0) const SizedBox(height: 8),
-                        _button(c, actions[i], i == 0),
-                      ],
-                    ],
-                  );
-                }
-                return Row(
-                  children: [
-                    for (var i = 0; i < actions.length; i++) ...[
-                      if (i > 0) SizedBox(width: 8.w),
-                      Expanded(child: _button(c, actions[i], i == 0)),
-                    ],
-                  ],
-                );
-              },
-            ),
-            ),
+            if (live != null && liveLater && open) ...<Widget>[
+              if (liveName.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Text(liveName, key: const Key('chat671_live_for'), textAlign: TextAlign.center, style: pop667(size: 13.5, color: tint, height: 1.25)),
+                ),
+              Padding(padding: EdgeInsets.only(top: liveName.isEmpty ? 10 : 6), child: live),
+            ],
           ],
-        ],
-      ),
         ),
       ),
     );
-    if (!cramped) return card;
+    // 671 — carte très garnie (deux réservations) sur un petit écran : elle défile au lieu de dépasser ;
+    // ouverte d'office, elle laisse le dernier message visible.
     return ConstrainedBox(
-      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.2),
+      constraints: BoxConstraints(maxHeight: tall * (cramped ? 0.2 : tall < 700 ? (_open667 == true ? 0.46 : 0.38) : 0.5)),
       child: SingleChildScrollView(child: card),
     );
+  }
+
+  void _flip671(bool open) {
+    // Clavier ouvert : on le range d'abord, sinon la carte resterait repliée.
+    if (_typing) FocusManager.instance.primaryFocus?.unfocus();
+    setState(() => _open667 = !open);
   }
 }
 
@@ -922,39 +919,6 @@ class ChatSummary667 extends StatelessWidget {
           ],
         );
       },
-    );
-  }
-}
-
-class _PetDot extends StatelessWidget {
-  const _PetDot({required this.url, required this.accent});
-  final String url;
-  final Color accent;
-
-  // 667 — portrait de l'animal cerclé de la couleur du rôle (maquettes).
-  @override
-  Widget build(BuildContext context) {
-    final double size = 44;
-    final Widget fallback = Container(
-      color: D667.slot(context, accent),
-      alignment: Alignment.center,
-      child: Icon(Icons.pets_rounded,
-          size: 20, color: D667.onTint(context, accent)),
-    );
-    return Container(
-      width: size,
-      height: size,
-      padding: const EdgeInsets.all(2.5),
-      decoration: BoxDecoration(shape: BoxShape.circle, color: D667.of(accent).ring),
-      child: ClipOval(
-        child: url.isEmpty || !url.startsWith('http')
-            ? fallback
-            : Image.network(
-                url,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => fallback,
-              ),
-      ),
     );
   }
 }

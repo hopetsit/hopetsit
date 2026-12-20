@@ -99,7 +99,7 @@ const Map<String, Map<String, String>> chatI18n = <String, Map<String, String>>{
     'cs_pf_sheet_title_share': 'Partager ma position',
     'cs_pf_sheet_with_pet': 'S’occupe de @pet',
     'cs_pf_sheet_contact_follow': 'Recevra ta demande de suivi en direct',
-    'cs_pf_sheet_contact_share': 'Sera invité à suivre ta position',
+    'cs_pf_sheet_contact_share': 'Recevra une invitation à suivre ta position',
     'cs_pf_step_follow_1': 'Une carte de demande est envoyée dans ce chat.',
     'cs_pf_step_share_1': 'Ta position est proposée dans ce chat sous forme de carte.',
     'cs_pf_step_2': 'L’autre personne accepte ou refuse — rien n’est partagé sans accord.',

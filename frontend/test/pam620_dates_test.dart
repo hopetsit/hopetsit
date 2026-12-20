@@ -9,6 +9,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/localization/v565/chat671_i18n.dart';
 import 'package:hopetsit/controllers/publish_reservation_request_controller.dart';
 import 'package:hopetsit/controllers/sign_up_controller.dart';
 import 'package:hopetsit/repositories/auth_repository.dart';
@@ -104,8 +105,8 @@ void main() {
   setUpAll(() {
     Get.testMode = true;
     Get.addTranslations(<String, Map<String, String>>{
-      'fr_FR': dates620I18n['fr']!,
-      'en_US': dates620I18n['en']!,
+      'fr_FR': <String, String>{...dates620I18n['fr']!, ...chat671I18n['fr']!},
+      'en_US': <String, String>{...dates620I18n['en']!, ...chat671I18n['en']!},
     });
     Get.locale = const Locale('fr', 'FR');
     Get.fallbackLocale = const Locale('en', 'US');

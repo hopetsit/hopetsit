@@ -17,7 +17,7 @@ const Map<String, Map<String, String>> post569I18n =
     'post569_see_less': 'See less',
     'post569_essentials': 'The essentials',
     'post569_description': 'The request',
-    'post569_type_sitting': 'Pet sitting',
+    'post569_type_sitting': 'House sitting',
     'post569_type_walk': 'Walk',
     'post569_type_visit': 'Visit',
     'post569_type_generic': 'Request',

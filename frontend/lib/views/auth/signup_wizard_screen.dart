@@ -1055,8 +1055,8 @@ class SignupWizardScreen extends StatelessWidget {
     final err = c.validateStep(step);
     if (err != null) {
       CustomSnackbar.showWarning(
-        title: 'error_invalid_details_title'.tr,
-        message: err,
+        title: err, // 671 — la phrase utile seule, sans « Détails invalides »
+        message: '',
       );
       return;
     }

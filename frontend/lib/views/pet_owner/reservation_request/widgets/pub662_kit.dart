@@ -517,10 +517,16 @@ class ServiceTile662 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color fg = selected ? Colors.white : D667.onTint(context, color);
+    // 671 (ZOE) — service pas proposé : le fond garde sa vraie teinte pâle (un voile sur le crème virait au gris), le contenu s'efface.
+    final bool off = onTap == null && !selected;
+    final Color ink = off
+        ? Color.alphaBlend(D667.onTint(context, color).withValues(alpha: 0.5), P662.pale(context, color))
+        : D667.onTint(context, color);
+    final Color fg = selected ? Colors.white : ink;
     final Color fill = AppColors.textFor(color);
     return Semantics(
       button: true,
+      enabled: !off,
       selected: selected,
       label: label,
       excludeSemantics: true,
@@ -559,7 +565,7 @@ class ServiceTile662 extends StatelessWidget {
                       borderRadius: BorderRadius.circular(14),
                       color: selected ? Colors.white : D667.card(context),
                     ),
-                    child: icon(selected ? fill : D667.onTint(context, color)),
+                    child: icon(selected ? fill : ink),
                   ),
                   const Spacer(),
                   AnimatedOpacity(
@@ -580,7 +586,7 @@ class ServiceTile662 extends StatelessWidget {
                 double longest = 0;
                 for (final String w in label.split(RegExp(r'\s+'))) {
                   final TextPainter tp = TextPainter(
-                    text: TextSpan(text: w, style: st),
+                    text: TextSpan(text: w, style: DefaultTextStyle.of(ctx).style.merge(st)), // 671 (X29) — même espacement que le texte posé
                     textDirection: Directionality.of(ctx),
                     textScaler: MediaQuery.textScalerOf(ctx),
                     maxLines: 1,

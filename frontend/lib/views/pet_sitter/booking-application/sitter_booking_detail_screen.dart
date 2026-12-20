@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:hopetsit/views/booking/widgets/rdv661.dart' show hubAllDayText664;
+import 'package:hopetsit/utils/nbsp655.dart';
 import 'package:hopetsit/views/booking/handover/return_status667.dart';
 import 'package:hopetsit/views/booking/widgets/booking_actions0812.dart';
 import 'package:hopetsit/utils/design667.dart';
@@ -263,11 +265,15 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
     String? rawTimeSlot, {
     String? day,
     bool? dayOnly,
+    String? allDay,
   }) {
     final String slot = (rawTimeSlot ?? '').trim();
     // 607 (ZOE) — créneau traduit (« morning » → « Matin »…, heure locale).
+    // 671 (ZOE) — promenade sans heure : « dans la journée », jamais « Toute la journée ».
     final String named = slot.isEmpty
         ? ''
+        : allDay != null && BookingDateFormat.namedSlot(slot, 'en') == 'All day'
+        ? allDay
         : BookingDateFormat.localizedTime(slot);
     final bool isClock = slot.isNotEmpty && TimePhrase656.parse(slot) != null;
     final String dateStr = BookingDateFormat.localizedDate(
@@ -354,7 +360,7 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
 
                 // Requests section – client card
                 InterText(
-                  text: 'sitter_requests_section'.tr,
+                  text: 'role_owner'.tr, // 671 — au-dessus du propriétaire
                   fontSize: 16.sp,
                   fontWeight: FontWeight.w700,
                   color: AppColors.textPrimary(context),
@@ -419,7 +425,8 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
                                   ),
                                   SizedBox(width: 6.w),
                                   InterText(
-                                    text: maskPhoneNumber(phone),
+                                    // 671 (ZOE) — réservation payée : le numéro est donné (rendez-vous) ; avant, il reste masqué.
+                                    text: (booking.paymentStatus ?? '').toLowerCase() == 'paid' ? phone : maskPhoneNumber(phone),
                                     fontSize: 13.sp,
                                     fontWeight: FontWeight.w500,
                                     color: AppColors.textPrimary(context),
@@ -503,13 +510,13 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
                               booking.date,
                               booking.timeSlot,
                               day: booking.serviceDay,
-                              dayOnly: booking.dayOnly,
+                              dayOnly: booking.dayOnly, allDay: hubAllDayText664(booking),
                             ).trim().isNotEmpty
                             ? _formatBookingDate(
                                 booking.date,
                                 booking.timeSlot,
                                 day: booking.serviceDay,
-                                dayOnly: booking.dayOnly,
+                                dayOnly: booking.dayOnly, allDay: hubAllDayText664(booking),
                               )
                             : 'sitter_no_date_available'.tr,
                       ),
@@ -755,7 +762,7 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               InterText(
-                text: '$label:',
+                text: label671(label).trimRight(),
                 fontSize: 13.sp,
                 fontWeight: FontWeight.w500,
                 color: AppColors.textSecondary(context),

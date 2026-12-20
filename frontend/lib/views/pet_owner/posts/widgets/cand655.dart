@@ -19,6 +19,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:hopetsit/utils/note671.dart';
 import 'package:hopetsit/utils/units657.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
@@ -166,7 +167,8 @@ List<CandPin655> candPins655(
 }) {
   final out = <CandPin655>[];
   for (final a in sorted) {
-    if (a.status.toLowerCase().trim() != 'pending') continue;
+    // 671 (ZOE) — le candidat CHOISI garde son prix sur la carte.
+    if (!const <String>{'pending', 'accepted'}.contains(a.status.toLowerCase().trim())) continue;
     final double? la = a.sitter.lat, ln = a.sitter.lng;
     if (la == null || ln == null || !la.isFinite || !ln.isFinite) continue;
     if (la == 0 && ln == 0) continue;
@@ -599,6 +601,45 @@ Future<_Icon655?> _homeIcon655({required bool walking}) async {
   }
 }
 
+/// 671 — centre et zoom pour que la maison (étiquette « Ma demande » comprise) et chaque bulle tiennent ENTIÈRES dans [w] × [h]
+/// points. Projection de Google (Mercator, 256 points au zoom 0). Pure, testée.
+({double lat, double lng, double zoom}) fitCandMap671({
+  required double homeLat,
+  required double homeLng,
+  required List<CandPin655> pins,
+  required double w,
+  required double h,
+  double maxZoom = 14,
+}) {
+  double mx(double lng) => (lng + 180) / 360 * 256;
+  double my(double lat) {
+    final double s = math.sin(lat.clamp(-85.0, 85.0) * math.pi / 180);
+    return (0.5 - math.log((1 + s) / (1 - s)) / (4 * math.pi)) * 256;
+  }
+
+  // (x, y, demi-largeur, au-dessus, au-dessous) — en points d'écran pour les trois derniers.
+  final List<(double, double, double, double, double)> b = <(double, double, double, double, double)>[
+    (mx(homeLng), my(homeLat), 46, 66, 10),
+    for (final CandPin655 p in pins) (mx(p.lng), my(p.lat), 46, 44, 6),
+  ];
+  double zoom = maxZoom;
+  double cx = b.first.$1, cy = b.first.$2;
+  for (; zoom >= 3; zoom -= 0.1) {
+    final double k = math.pow(2, zoom).toDouble();
+    final double left = b.map((e) => e.$1 * k - e.$3).reduce(math.min), right = b.map((e) => e.$1 * k + e.$3).reduce(math.max);
+    final double top = b.map((e) => e.$2 * k - e.$4).reduce(math.min), bottom = b.map((e) => e.$2 * k + e.$5).reduce(math.max);
+    cx = (left + right) / 2 / k;
+    cy = (top + bottom) / 2 / k;
+    if (right - left <= w - 12 && bottom - top <= h - 8) break;
+  }
+  final double n = math.pi - 2 * math.pi * cy / 256;
+  return (
+    lat: 180 / math.pi * math.atan(0.5 * (math.exp(n) - math.exp(-n))),
+    lng: cx / 256 * 360 - 180,
+    zoom: math.max(zoom, 3),
+  );
+}
+
 class _GoogleCandMap655 extends StatefulWidget {
   const _GoogleCandMap655({required this.spec});
   final CandMapSpec655 spec;
@@ -735,7 +776,7 @@ class _GoogleCandMap655State extends State<_GoogleCandMap655> {
     setState(() => _markers = out);
   }
 
-  /// Cadre la demande ET toutes les pastilles (marge pour les bulles).
+  /// Cadre la demande ET toutes les pastilles, bulles comprises.
   Future<void> _frame() async {
     final s = widget.spec;
     final lats = <double>[s.homeLat, ...s.pins.map((p) => p.lat)];
@@ -747,6 +788,14 @@ class _GoogleCandMap655State extends State<_GoogleCandMap655> {
       await Future<void>.delayed(const Duration(milliseconds: 250));
       final c = _ctl;
       if (c == null || !mounted) return;
+      // 671 (ZOE) — l'étiquette « Ma demande » était coupée en haut : on compte la hauteur des bulles, pas seulement les points.
+      final Size? box = context.size;
+      if (box != null && box.width > 120 && box.height > 90) {
+        final f = fitCandMap671(homeLat: s.homeLat, homeLng: s.homeLng, pins: s.pins, w: box.width, h: box.height);
+        await c.moveCamera(CameraUpdate.newLatLngZoom(LatLng(f.lat, f.lng), f.zoom));
+        await _relayout();
+        return;
+      }
       if ((north - south).abs() < 0.004 && (east - west).abs() < 0.004) {
         await c.moveCamera(
           CameraUpdate.newLatLngZoom(
@@ -885,7 +934,7 @@ class CandRow655 extends StatelessWidget {
     // · coche d'identité sur UNE ligne, un badge au plus, prix + « TOTAL »,
     // petit cœur « Garder ». La couleur du rôle est portée par la photo.
     final String rating = app.sitter.rating > 0
-        ? '★ ${app.sitter.rating.toStringAsFixed(1)}'
+        ? '★ ${note671(app.sitter.rating)}'
         : 'ret655_row_new'.tr;
     final Color sec = AppColors.textSecondary(context);
     final String offer0812 = candOfferLine0812(app, first);

@@ -18,6 +18,26 @@ import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/widgets/hps_banner670.dart';
 import 'package:hopetsit/widgets/ui661.dart';
 
+/// 671 — Rex et sa bulle bleue (pack « Chat Sitter Walker »). En sombre : posé sur un rond crème, son contour reste visible.
+class Rex671 extends StatelessWidget {
+  const Rex671({super.key, required this.size});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: size,
+        height: size,
+        padding: EdgeInsets.all(D667.dark(context) ? 4 : 0),
+        decoration: D667.dark(context) ? const BoxDecoration(color: Color(0xFFFFF5EE), shape: BoxShape.circle) : null,
+        child: Image.asset('assets/rex/notif/help671.png', fit: BoxFit.contain),
+      );
+}
+
+bool get _isCjk671 => const <String>{'ja', 'ko'}.contains(Get.locale?.languageCode);
+
+/// Japonais, coréen : la ligne se réduit pour tenir, au lieu de laisser un caractère seul dessous.
+Widget _cjk671(Widget text) => _isCjk671 ? Align(alignment: AlignmentDirectional.centerStart, child: FittedBox(fit: BoxFit.scaleDown, child: text)) : text;
+
 /// Ligne fine sous l'en-tête : toujours lisible, le nom garde sa place. Cachée
 /// quand le clavier est ouvert, pour laisser la place aux messages.
 class ChatHelpButton669 extends StatefulWidget {
@@ -71,36 +91,29 @@ class _ChatHelpButton669State extends State<ChatHelpButton669> with WidgetsBindi
           child: Ink(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(20),
-              color: dark ? D667.cardDark : null,
-              gradient: dark ? null : const LinearGradient(colors: <Color>[Color(0xFFFFF1D9), Color(0xFFFFE0CE)]),
-              border: Border.all(color: dark ? const Color(0xFF8A4326) : const Color(0xFFFFC29B)),
+              // 671 (maquette de Daniel) — bande pêche unie, sans contour ; crème dorée chez le propriétaire, dont la carte est pêche.
+              color: dark ? const Color(0xFF542916) : (widget.theme.role == 'owner' ? const Color(0xFFFFF1D9) : const Color(0xFFFFEADB)),
             ),
             child: InkWell(
               key: const ValueKey<String>('help669_button'),
               borderRadius: BorderRadius.circular(20),
               onTap: () => showChatHelp669(context, conversationId: widget.conversationId, theme: widget.theme),
               child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: low ? 48 : 60),
+                constraints: BoxConstraints(minHeight: low ? 48 : 56),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                   child: Row(
                     children: <Widget>[
-                      ExcludeSemantics(child: RexBadge670(kind: BannerKind670.info, size: low ? 40 : 52, badge: false)),
+                      ExcludeSemantics(child: Rex671(size: low ? 40 : 48)),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: Text('help669_a11y'.tr,
-                            maxLines: 2,
-                            style: pop667(size: 15.5, color: dark ? D667.inkDark : const Color(0xFF8F2A0A), height: 1.2)),
+                        // 671 — japonais et coréen : jamais un caractère seul à la ligne.
+                        child: _cjk671(Text('help669_a11y'.tr,
+                            maxLines: _isCjk671 ? 1 : 2,
+                            style: pop667(size: 15.5, color: dark ? const Color(0xFFFFD9BF) : const Color(0xFF9C3010), height: 1.2))),
                       ),
                       const SizedBox(width: 8),
-                      ExcludeSemantics(
-                        child: Container(
-                          width: 32,
-                          height: 32,
-                          decoration: const BoxDecoration(color: Color(0xFFE53715), shape: BoxShape.circle),
-                          child: const Icon(Icons.chevron_right_rounded, size: 24, color: Colors.white),
-                        ),
-                      ),
+                      ExcludeSemantics(child: Icon(Icons.chevron_right_rounded, size: 28, color: dark ? const Color(0xFFFFBD88) : const Color(0xFFAD3510))),
                     ],
                   ),
                 ),
@@ -162,6 +175,15 @@ class _HelpSheet669State extends State<_HelpSheet669> {
     super.dispose();
   }
 
+  /// 671 — une seule fermeture, clavier rangé d'abord, même si la croix est touchée deux fois.
+  bool _closing = false;
+  void _close() {
+    if (_closing || !mounted) return;
+    _closing = true;
+    FocusManager.instance.primaryFocus?.unfocus();
+    Navigator.of(context).pop();
+  }
+
   Future<void> _send() async {
     if (_busy || _done.isNotEmpty) return;
     FocusScope.of(context).unfocus();
@@ -213,20 +235,20 @@ class _HelpSheet669State extends State<_HelpSheet669> {
                 tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
                 constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                 style: IconButton.styleFrom(backgroundColor: D667.tint(context, accent)),
-                onPressed: () => Navigator.of(context).pop(),
+                onPressed: _close,
                 icon: Icon(Icons.close_rounded, size: 22, color: D667.onTint(context, accent)),
               ),
             ]),
             const SizedBox(height: 8),
             Semantics(
                 header: true,
-                child: Text((_done.isNotEmpty ? 'h670_sent' : _topic.isEmpty ? 'h670_title' : 'h670_$_topic').tr,
-                    style: pop667(size: 21, color: D667.ink(context)))),
+                child: _cjk671(Text((_done.isNotEmpty ? 'h670_sent' : _topic.isEmpty ? 'h670_title' : 'h670_$_topic').tr,
+                    style: pop667(size: 21, color: D667.ink(context))))),
             const SizedBox(height: 10),
             if (_done.isNotEmpty) ...<Widget>[
               Semantics(liveRegion: true, child: Text(_done, key: const ValueKey<String>('help669_done'), style: text)),
               const SizedBox(height: 18),
-              Primary661(key: const ValueKey<String>('help669_close'), label: 'common_ok'.tr, accent: accent, onTap: () => Navigator.of(context).pop()),
+              Primary661(key: const ValueKey<String>('help669_close'), label: 'common_ok'.tr, accent: accent, onTap: _close),
             ] else if (_topic.isEmpty) ...<Widget>[
               for (final (String key, IconData icon, Color color) in helpTopics670)
                 Padding(
@@ -262,7 +284,7 @@ class _HelpSheet669State extends State<_HelpSheet669> {
               TextField(
                 key: const ValueKey<String>('help669_note'),
                 controller: _note,
-                enabled: !_busy,
+                readOnly: _busy, // garde le champ en place pendant l'envoi
                 minLines: 3,
                 maxLines: 5,
                 maxLength: 500,
@@ -353,20 +375,36 @@ class AdminMessageCard669 extends StatelessWidget {
 /// (avant une réservation payée, hors amis). Un appui la réduit à une ligne ou la rouvre ; elle est réduite d'office
 /// clavier ouvert et sur un petit écran, pour laisser la place à la conversation.
 class SafeNotice669 extends StatefulWidget {
-  const SafeNotice669({super.key, this.keyboard = false});
+  const SafeNotice669({super.key, this.keyboard = false, this.conversationId = ''});
   final bool keyboard;
+
+  /// 671 — la règle se lit en entier à la première ouverture de CHAQUE conversation, puis se résume.
+  final String conversationId;
 
   @override
   State<SafeNotice669> createState() => _SafeNotice669State();
 }
 
 class _SafeNotice669State extends State<SafeNotice669> {
-  static const String _key = 'chat670_rule_folded';
+  static const String _store = 'chat671_rule_seen';
+  static const int _max = 200;
+
+  List<String> get _read {
+    final Object? raw = GetStorage().read<Object>(_store);
+    return raw is List ? raw.map((Object? e) => '$e').toList() : <String>[];
+  }
+
+  void _write(bool folded) {
+    final List<String> all = _read..remove(widget.conversationId);
+    if (folded) all.insert(0, widget.conversationId);
+    GetStorage().write(_store, all.take(_max).toList());
+  }
+
   bool? _folded;
 
   bool get _stored {
     try {
-      return GetStorage().read(_key) == true;
+      return _read.contains(widget.conversationId);
     } catch (_) {
       return false;
     }
@@ -377,7 +415,7 @@ class _SafeNotice669State extends State<SafeNotice669> {
     // Lue une fois en entier : repliée la fois suivante (un appui la rouvre).
     if (_seen) {
       try {
-        GetStorage().write(_key, true);
+        _write(true);
       } catch (_) {/* sans stockage */}
     }
     super.dispose();
@@ -388,7 +426,7 @@ class _SafeNotice669State extends State<SafeNotice669> {
   void _toggle(bool folded) {
     setState(() => _folded = !folded);
     try {
-      GetStorage().write(_key, !folded);
+      _write(!folded);
     } catch (_) {/* sans stockage : pour cet écran seulement */}
   }
 
@@ -427,7 +465,7 @@ class _SafeNotice669State extends State<SafeNotice669> {
                   SizedBox(width: folded ? 8 : 12),
                   Expanded(
                     child: folded
-                        ? Text('c670_short'.tr, maxLines: 3, style: inter667(size: 12.5, weight: FontWeight.w600, color: ink, height: 1.25))
+                        ? Text('c671_safety'.tr, maxLines: 3, style: inter667(size: 12.5, weight: FontWeight.w600, color: ink, height: 1.25))
                         : Text.rich(
                             TextSpan(children: <InlineSpan>[
                               TextSpan(text: '${'c670_rule'.tr} '),
@@ -438,7 +476,7 @@ class _SafeNotice669State extends State<SafeNotice669> {
                   ),
                   if (!tight)
                     ExcludeSemantics(
-                        child: Icon(folded ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded, size: 20, color: ink)),
+                        child: Icon(folded ? Icons.keyboard_arrow_down_rounded : Icons.keyboard_arrow_up_rounded, size: 26, color: ink)),
                 ]),
               ),
             ),
@@ -457,15 +495,22 @@ class DayLine670 extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Widget line = Expanded(child: Container(height: 1, color: D667.dark(context) ? D667.lineDark : const Color(0xFFF3D3C2)));
+    final Widget paw = Icon(Icons.pets_rounded, size: 18, color: D667.dark(context) ? const Color(0xFF6B3320) : const Color(0xFFFFCDB0)); // 671
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       child: Row(children: <Widget>[
+        const SizedBox(width: 26),
+        paw,
+        const SizedBox(width: 10),
         line,
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14),
           child: Text(label, style: inter667(size: 13.5, weight: FontWeight.w600, color: D667.soft(context), height: 1.2)),
         ),
         line,
+        const SizedBox(width: 10),
+        paw,
+        const SizedBox(width: 26),
       ]),
     );
   }

@@ -30,7 +30,7 @@ import 'package:hopetsit/services/pre_meet667.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/utils/suivi661.dart' show ProviderApps661;
-import 'package:hopetsit/utils/ux651.dart' show MyApplication651, serviceLabel651;
+import 'package:hopetsit/utils/ux651.dart' show MyApplication651;
 import 'package:hopetsit/views/chat_shared/chat667_kit.dart' show inter667;
 import 'package:hopetsit/views/chat_shared/chat_change667.dart';
 import 'package:hopetsit/views/chat_shared/chat_context0812.dart';
@@ -293,14 +293,16 @@ class ChatThread667 {
         // rencontre reste dans la barre du bas et les messages gardent la place.
         final ChatContext0812? k = ctx.value;
         final double tall = Get.context == null ? 1000 : MediaQuery.sizeOf(Get.context!).height;
-        if (keyboard && !c!.isOwner && tall < 820 && k != null && chatActions0812(k).any((ChatCtxAction0812 a) => a != ChatCtxAction0812.seeBooking)) {
+        // 671 — la carte ouverte porte déjà « Rencontre ».
+        if (!c!.isOwner && _covered671) return const SizedBox.shrink();
+        if (keyboard && !c.isOwner && tall < 820 && k != null && chatActions0812(k).any((ChatCtxAction0812 a) => a != ChatCtxAction0812.seeBooking)) {
           return const SizedBox.shrink();
         }
         return Padding(
           padding: const EdgeInsets.only(top: 10, bottom: 6),
           child: MeetInvite667(
             conversationId: conversationId,
-            conv: c!,
+            conv: c,
             peer: peer,
             accent: accent,
             compact: keyboard,
@@ -346,8 +348,45 @@ class ChatThread667 {
         inCare: inCare,
       );
 
+  /// 671 — la carte du haut est ouverte (voir ChatContextBar0812.onOpen671).
+  final RxBool cardOpen671 = false.obs;
+
+  /// États où la carte ouverte porte déjà les boutons de la barre : une seule occurrence de « Postuler », « Payer »…
+  bool get _covered671 {
+    final String s = ctx.value?.state ?? '';
+    return cardOpen671.value && (s == 'request_open' || s == 'booking_waiting_payment' || (!isOwner && s == 'application_waiting_owner'));
+  }
+
+  /// Boutons du fil montrés dans la carte ouverte, à la suite des siens. À lire dans un `Obx`.
+  List<ChatCardAct671> cardActs671(BuildContext context) {
+    final String s = ctx.value?.state ?? '';
+    if (isOwner || (s != 'request_open' && s != 'application_waiting_owner')) return const <ChatCardAct671>[];
+    return <ChatCardAct671>[
+      for (final ChatAct667 a in _acts().main)
+        if (a != ChatAct667.apply)
+          ChatCardAct671(
+            key: ValueKey<String>('card671_${a.name}'),
+            label: a == ChatAct667.myOffer ? 'c671_offer'.tr : labelOf(a, short: true),
+            icon: iconOf(a),
+            onTap: () => unawaited(run(context, a)),
+          ),
+    ];
+  }
+
+  /// 671 — « Plus d'options » du menu ••• : toutes les actions du fil, même quand la carte remplace la barre.
+  Future<void> moreAll671(BuildContext context) {
+    final acts = _acts();
+    return more(context, <ChatAct667>[
+      ...acts.main,
+      for (final ChatAct667 a in acts.more)
+        if (!acts.main.contains(a) && a != ChatAct667.report) a,
+    ]);
+  }
+
   Widget actionBar() => Obx(() {
+        final bool covered = _covered671;
         final acts = _acts();
+        if (covered) return const SizedBox(height: 4);
         return _ActionBar667(thread: this, main: acts.main, more: acts.more);
       });
 
@@ -524,7 +563,7 @@ class ChatThread667 {
   Widget _head(BuildContext context, RexPose667 pose) {
     final ChatContext0812? c = ctx.value;
     final String pet = chatPetsLabel0812(c?.petNames ?? const <String>[]);
-    final String service = c == null ? '' : serviceLabel651(c.serviceType);
+    final String service = c == null ? '' : chatServiceTitle671(c, peer.first);
     return RexPanel667(
       accent: accent,
       eyebrow: '',

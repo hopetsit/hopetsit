@@ -141,7 +141,7 @@ void main() {
             'enabled': true, 'side': 'owner', 'canPropose': can, 'tz': 'Europe/Paris', 'meet': meet, 'context': bContext(state: st, startDay: _day(5)),
           })!;
       expect(showMeetInvite667(c('application_waiting_owner')), isTrue);
-      expect(showMeetInvite667(c('booking_waiting_payment')), isTrue);
+      expect(showMeetInvite667(c('booking_waiting_payment')), isFalse); // 671 — « Payer » est déjà là deux fois
       expect(showMeetInvite667(c('booking_paid', can: false)), isFalse);
       expect(showMeetInvite667(c('application_not_chosen')), isFalse);
       expect(showMeetInvite667(c('application_waiting_owner', meet: bMeet(startAt: _at(1, 18)))), isFalse);

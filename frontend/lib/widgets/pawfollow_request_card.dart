@@ -19,6 +19,7 @@
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/utils/de_nom667.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -78,7 +79,11 @@ class PawfollowRequestCard extends StatelessWidget {
     // sens) / « Arrêter mon direct » (ma position part : coupe ma diffusion,
     // jamais mon suivi de l'autre).
     this.onStop,
+    this.peerFirst671 = '',
   });
+
+  /// 671 — prénom de l'autre personne, pour la phrase reçue (« Paul veut partager sa position avec toi »).
+  final String peerFirst671;
 
   final VoidCallback? onStop;
   final bool? isMine;
@@ -135,7 +140,7 @@ class PawfollowRequestCard extends StatelessWidget {
     } else if (isResponder) {
       headerText = requesterRole == 'owner'
           ? 'pawfollow_request_owner_wants_to_follow'.tr
-          : 'pawfollow_request_provider_wants_to_share'.tr;
+          : (peerFirst671.trim().isEmpty ? 'pawfollow_request_provider_wants_to_share'.tr : 'c671_wants_share'.tr.nom667('{name}', peerFirst671.trim()));
     } else {
       headerText = 'pawfollow_request_generic'.tr;
     }
@@ -246,7 +251,7 @@ class PawfollowRequestCard extends StatelessWidget {
                           text: headerText,
                           fontSize: 11.sp,
                           color: D667.soft(context),
-                          maxLines: 2,
+                          maxLines: 4, // 671 — jamais coupée
                         ),
                       ],
                     ),
@@ -449,7 +454,8 @@ class PawfollowRequestCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _bullet(context, 'pawfollow_bullet_transparency'.tr),
+                    // 671 — celui qui lit est le propriétaire : on lui parle à lui.
+                    _bullet(context, (myRole == 'owner' && requesterRole != 'owner' ? 'c671_see_pet' : 'pawfollow_bullet_transparency').tr),
                     SizedBox(height: 6.h),
                     _bullet(context, 'pawfollow_bullet_control'.tr),
                     SizedBox(height: 6.h),

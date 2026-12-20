@@ -1,6 +1,7 @@
 // 655 (PAM, lot 4) — « retrouver ses profils » : le cœur « Garder », le filtre
 // « Tous / Mes préférés » de la feuille des candidats et le bloc « Tes
 // profils » de l'accueil propriétaire (dessin du site : captures 24 et 31).
+import 'package:hopetsit/utils/note671.dart';
 import 'package:hopetsit/widgets/hps_banner670.dart';
 import 'dart:async';
 
@@ -44,6 +45,7 @@ class FavHeart655 extends StatelessWidget {
     this.size = 22,
     this.withLabel = false,
     this.disc = false,
+    this.onWhite = false,
   });
 
   final String providerId;
@@ -57,6 +59,9 @@ class FavHeart655 extends StatelessWidget {
   /// Rond blanc derrière le cœur (posé sur une photo).
   final bool disc;
 
+  /// 671 — posé sur un fond blanc par l'appelant (rond de la fiche) : teinte vive, aussi en mode sombre.
+  final bool onWhite;
+
   @override
   Widget build(BuildContext context) {
     if (!Ret655Flags.on || providerId.trim().isEmpty) {
@@ -66,10 +71,12 @@ class FavHeart655 extends StatelessWidget {
     return Obx(() {
       final bool fav = ctrl.favs.favoriteIds.contains(providerId.trim());
       final Color red = AppColors.accentOn(context, _ownerRed);
+      // 671 — sur le rond BLANC (photos, fiche), la teinte claire du mode sombre ne se voyait presque pas.
+      final Color ink = disc || onWhite ? _ownerRed : red;
       final Widget icon = Icon(
         fav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
         size: size.sp,
-        color: fav ? red : red.withValues(alpha: 0.75),
+        color: fav || disc || onWhite ? ink : ink.withValues(alpha: 0.75),
       );
       final Widget drawn = disc
           ? Container(
@@ -654,7 +661,7 @@ class _ProfileTile655 extends StatelessWidget {
     );
     final video = PresentationVideo655.tryParse(p.video);
     final String sub = p.rating > 0
-        ? '★ ${p.rating.toStringAsFixed(1)}'
+        ? '★ ${note671(p.rating)}'
         : p.city;
     // Le cœur est posé DANS la vignette (coin haut droit) : un élément qui
     // déborde d'un Stack ne reçoit pas les appuis.
@@ -994,7 +1001,7 @@ class _ProfileRet655State extends State<ProfileRet655> {
         width: 44,
         height: 44,
         decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-        child: FavHeart655(providerId: widget.providerId, providerRole: widget.role, name: widget.name, size: 23),
+        child: FavHeart655(providerId: widget.providerId, providerRole: widget.role, name: widget.name, size: 23, onWhite: true),
       );
     }
     return Padding(

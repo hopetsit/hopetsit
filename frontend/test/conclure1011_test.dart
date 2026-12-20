@@ -366,7 +366,7 @@ void main() {
         // La case affiche « De 09:00 » en entier, même à 320 px (pas de « … »).
         final cell = find.descendant(
           of: find.byKey(const Key('c1011_time_from'), skipOffstage: false),
-          matching: find.textContaining('09:00', skipOffstage: false),
+          matching: find.textContaining(RegExp(r'9\s?(h|時)'), skipOffstage: false),
           skipOffstage: false,
         );
         expect(cell, findsOneWidget);

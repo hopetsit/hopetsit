@@ -2576,7 +2576,7 @@ class _PawMapScreenState extends State<PawMapScreen>
       role: role,
       name: name,
       avatar: avatar,
-      online: onlineNow,
+      online: onlineNow || liveNow == PawFollowState.live, // 671 (ZOE) — en direct = en ligne
       premium: premium,
       boosted: boosted,
       verified: verified,
@@ -9073,7 +9073,7 @@ class _PawMapScreenState extends State<PawMapScreen>
       }
       CustomSnackbar.showSuccess(
         title: 'common_success'.tr,
-        message: dup ? 'pawmap_request_already'.tr : 'request_send_success'.tr,
+        message: dup ? 'pawmap_request_already'.tr : 'apply661_sent_title'.tr,
       );
       if (!dup) await _afterApply655(r.id);
       return dup ? PawProposeState.already : PawProposeState.sent;
@@ -9101,7 +9101,7 @@ class _PawMapScreenState extends State<PawMapScreen>
         title: 'common_error'.tr,
         message: msg.contains('ALREADY') || msg.contains('duplicate')
             ? 'pawmap_request_already'.tr
-            : (code.isNotEmpty && server.isNotEmpty ? server : 'request_send_failed'.tr),
+            : (code.isNotEmpty && server.isNotEmpty ? server : 'apply671_send_failed'.tr),
       );
       return msg.contains('ALREADY') || msg.contains('duplicate')
           ? PawProposeState.already

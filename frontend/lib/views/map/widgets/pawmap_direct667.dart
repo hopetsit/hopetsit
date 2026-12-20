@@ -385,7 +385,7 @@ class PawStopDirectSheet667 extends StatelessWidget {
               PawAct667(
                 key: const ValueKey<String>('pawmap_stop_live_confirm'),
                 label: 'pm667_stop_yes'.tr,
-                icon: PawLine667.stop,
+                icon: PawLine667.stopRound,
                 color: PawChrome667.stop,
                 onTap: () => Navigator.of(context).pop(true),
               ),

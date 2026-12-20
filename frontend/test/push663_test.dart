@@ -12,6 +12,8 @@ import 'package:hopetsit/localization/v565/v565_i18n.dart';
 import 'package:hopetsit/services/deep_link_service.dart';
 import 'package:hopetsit/services/push_notification_service.dart';
 
+String _plain(String s) => s.replaceAll(RegExp('[\u2060\u200B]'), '').replaceAll('\u00A0', ' ');
+
 void main() {
   group('alertes après déconnexion', () {
     test('gardé seulement si réglage allumé ET notifications autorisées', () {
@@ -58,13 +60,13 @@ void main() {
 
   test('663 — bulle de paiement : jour + heure de la réservation, rien d’inventé', () async {
     await initializeDateFormatting('fr');
-    expect(paymentBubbleSlot663(<String, dynamic>{'serviceDay': '2026-12-20', 'timeSlot': '20:00 - 21:00'}, 'fr'), 'dim. 20 déc. · 20:00');
-    expect(paymentBubbleSlot663(<String, dynamic>{'serviceDay': '2026-12-20', 'timeSlot': 'All Day'}, 'fr'), 'dim. 20 déc.');
-    expect(paymentBubbleSlot663(<String, dynamic>{'timeSlot': '9h'}, 'fr'), '');
+    expect(_plain(paymentBubbleSlot663(<String, dynamic>{'serviceDay': '2026-12-20', 'timeSlot': '20:00 - 21:00'}, 'fr')), 'dim. 20 déc. · 20 h');
+    expect(_plain(paymentBubbleSlot663(<String, dynamic>{'serviceDay': '2026-12-20', 'timeSlot': 'All Day'}, 'fr')), 'dim. 20 déc.');
+    expect(_plain(paymentBubbleSlot663(<String, dynamic>{'timeSlot': '9h'}, 'fr')), '');
     // ZOE 663 — format réel du serveur (Booking.timeSlot « 7:45 PM ») : l'après-midi ne perd plus 12 heures.
-    expect(paymentBubbleSlot663(<String, dynamic>{'serviceDay': '2026-12-12', 'timeSlot': '7:45 PM'}, 'fr'), 'sam. 12 déc. · 19:45');
-    expect(paymentBubbleSlot663(<String, dynamic>{'serviceDay': '2026-12-13', 'timeSlot': '10:30 AM'}, 'fr'), 'dim. 13 déc. · 10:30');
-    expect(paymentBubbleSlot663(<String, dynamic>{'serviceDay': '2026-12-13', 'timeSlot': '12:15 AM'}, 'fr'), 'dim. 13 déc. · 00:15');
-    expect(paymentBubbleSlot663(<String, dynamic>{'serviceDay': '2026-12-13', 'timeSlot': '12:05 PM'}, 'fr'), 'dim. 13 déc. · 12:05');
+    expect(_plain(paymentBubbleSlot663(<String, dynamic>{'serviceDay': '2026-12-12', 'timeSlot': '7:45 PM'}, 'fr')), 'sam. 12 déc. · 19 h 45');
+    expect(_plain(paymentBubbleSlot663(<String, dynamic>{'serviceDay': '2026-12-13', 'timeSlot': '10:30 AM'}, 'fr')), 'dim. 13 déc. · 10 h 30');
+    expect(_plain(paymentBubbleSlot663(<String, dynamic>{'serviceDay': '2026-12-13', 'timeSlot': '12:15 AM'}, 'fr')), 'dim. 13 déc. · 0 h 15');
+    expect(_plain(paymentBubbleSlot663(<String, dynamic>{'serviceDay': '2026-12-13', 'timeSlot': '12:05 PM'}, 'fr')), 'dim. 13 déc. · 12 h 05');
   });
 }

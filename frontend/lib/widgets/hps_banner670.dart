@@ -93,6 +93,12 @@ class HpsBanner670 {
   static final List<BannerEvent670> _queue = <BannerEvent670>[];
   static final List<BannerEvent670> _pending = <BannerEvent670>[];
 
+  /// 671 (ZOE) — le bandeau affiché est en train de se fermer : le même message a le droit de revenir.
+  static bool _leaving = false;
+
+  /// 671 — un message est-il visible, ou sur le point de l'être ? (un doublon n'est refusé que dans ce cas)
+  static bool get busy671 => _pending.isNotEmpty || _queue.isNotEmpty || (_shown != null && !_leaving);
+
   static BannerEvent670? get shown => _shown;
   static int get waiting => _queue.length;
 
@@ -120,7 +126,7 @@ class HpsBanner670 {
     final List<BannerEvent670> all = List<BannerEvent670>.of(_pending);
     _pending.clear();
     for (final BannerEvent670 e in all) {
-      switch (bannerMove670(_shown, _queue, e)) {
+      switch (bannerMove670(_leaving ? null : _shown, _queue, e)) {
         case BannerMove670.skip:
           break;
         case BannerMove670.wait:
@@ -149,6 +155,7 @@ class HpsBanner670 {
     } catch (_) {
       return;
     }
+    _leaving = false;
     _entry = entry;
     _host = overlay;
     _shown = e;
@@ -249,6 +256,7 @@ class BannerCard670 extends StatefulWidget {
 
 class _BannerCard670State extends State<BannerCard670> with TickerProviderStateMixin, WidgetsBindingObserver {
   late final BannerTone670 _tone = bannerTones670[widget.event.kind]!;
+  late final CurvedAnimation _curve = CurvedAnimation(parent: _in, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
   late final AnimationController _in = AnimationController(
       vsync: this, duration: const Duration(milliseconds: 200), reverseDuration: const Duration(milliseconds: 150));
   // Un bandeau avec un bouton (« Annuler ») laisse le temps de lire et de le toucher.
@@ -290,7 +298,7 @@ class _BannerCard670State extends State<BannerCard670> with TickerProviderStateM
 
   /// Le temps ne court pas : message qui reste, lecteur d'écran actif, app en arrière-plan.
   void _run() {
-    if (widget.event.sticky || _closing) return;
+    if (!mounted || widget.event.sticky || _closing) return;
     if (MediaQuery.maybeAccessibleNavigationOf(context) ?? false) return;
     _life.forward();
   }
@@ -306,6 +314,7 @@ class _BannerCard670State extends State<BannerCard670> with TickerProviderStateM
     WidgetsBinding.instance.removeObserver(this);
     if (widget.event.sticky) GestureBinding.instance.pointerRouter.removeGlobalRoute(_outside);
     HpsBanner670._gone(widget.event);
+    _curve.dispose();
     _in.dispose();
     _life.dispose();
     super.dispose();
@@ -314,6 +323,7 @@ class _BannerCard670State extends State<BannerCard670> with TickerProviderStateM
   void _close() {
     if (_closing) return;
     _closing = true;
+    if (identical(HpsBanner670.shown, widget.event)) HpsBanner670._leaving = true;
     _life.stop();
     _in.reverse().whenComplete(widget.onClosed);
   }
@@ -344,7 +354,6 @@ class _BannerCard670State extends State<BannerCard670> with TickerProviderStateM
     final bool dark = D667.dark(context);
     final Color line = dark ? _tone.bright : _tone.tone;
     final bool hasBody = e.body.trim().isNotEmpty && e.body.trim() != e.title.trim();
-    final CurvedAnimation curve = CurvedAnimation(parent: _in, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
     const BorderRadius radius = BorderRadius.all(Radius.circular(20));
     Widget card = Material(
       key: e.cardKey ?? const ValueKey<String>('banner670'),
@@ -417,7 +426,7 @@ class _BannerCard670State extends State<BannerCard670> with TickerProviderStateM
             child: ConstrainedBox(
               constraints: BoxConstraints(maxWidth: 520, maxHeight: MediaQuery.sizeOf(context).height * 0.6),
               child: SlideTransition(
-                position: Tween<Offset>(begin: const Offset(0, -1.4), end: Offset.zero).animate(curve),
+                position: Tween<Offset>(begin: const Offset(0, -1.4), end: Offset.zero).animate(_curve),
                 child: Transform.translate(
                   offset: Offset(0, _drag),
                   child: Semantics(

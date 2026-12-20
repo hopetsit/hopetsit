@@ -380,7 +380,7 @@ void main() {
       final row = tester.getRect(k('cand655_row_c2'));
       expect(row.height, lessThanOrEqualTo(80), reason: 'hauteur ${row.height}');
       final meta = tester.widget<Text>(k('cand655_km_c2'));
-      expect(meta.textSpan!.toPlainText(), contains('★ 4.9'));
+      expect(meta.textSpan!.toPlainText(), contains('★ 4,9'));
       expect(tester.widget<Text>(k('cand655_km_c4')).textSpan!.toPlainText(), contains('Nouveau'));
       expect(find.descendant(of: k('cand655_row_c2'), matching: find.text('Gardien')), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());

@@ -107,6 +107,11 @@ class CityLocationPicker extends StatefulWidget {
   /// rouge propriétaire par défaut.
   final Color? accent;
 
+  /// 671 — mêmes tons que les champs voisins de la feuille (fond, contour, libellé) ; null = ceux du kit.
+  final Color? fill671;
+  final Color? line671;
+  final Color? soft671;
+
   /// 661 (PAM, 2e passe) — habillage du kit `ui661` (puces neutres à filet,
   /// champ blanc, bouton secondaire). Logique identique ; faux par défaut
   /// (écrans de profil et d'inscription inchangés).
@@ -137,6 +142,9 @@ class CityLocationPicker extends StatefulWidget {
     this.onLocationSelected,
     this.prominentAuto = false,
     this.accent,
+    this.fill671,
+    this.line671,
+    this.soft671,
     this.kit661 = false,
     this.onAddress665,
     this.initialLat665,
@@ -490,9 +498,9 @@ class _CityLocationPickerState extends State<CityLocationPicker> {
     // profil, indication en encre teintée lisible (≥ 4,5:1).
     final Color a662 = _accent655;
     // 667 — mêmes tons que tous les champs du nouveau design.
-    final Color line = D667.line(context, a662);
-    final Color fill662 = D667.card(context);
-    final Color hint662 = D667.soft(context);
+    final Color line = widget.line671 ?? D667.line(context, a662);
+    final Color fill662 = widget.fill671 ?? D667.card(context);
+    final Color hint662 = widget.soft671 ?? D667.soft(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -505,7 +513,7 @@ class _CityLocationPickerState extends State<CityLocationPicker> {
                 text: 'label_city'.tr,
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: AppColors.textSecondary(context),
+                color: widget.soft671 ?? AppColors.textSecondary(context),
                 letterSpacing: 0.1,
                 maxLines: 1,
               )),

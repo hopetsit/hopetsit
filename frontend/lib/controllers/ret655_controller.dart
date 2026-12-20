@@ -76,6 +76,12 @@ class Ret655Controller extends GetxController {
     super.onClose();
   }
 
+  /// 671 (ZOE) — après un paiement, « Vus récemment » et « Mes préférés » ne proposent plus un autre candidat de la même demande.
+  static void afterPayment671() {
+    if (!Ret655Flags.on || !_isOwner() || !Get.isRegistered<Ret655Controller>()) return;
+    unawaited(Get.find<Ret655Controller>().refreshAll());
+  }
+
   static bool _isOwner() {
     try {
       final r = (Get.find<AuthController>().userRole.value ?? '').toLowerCase();

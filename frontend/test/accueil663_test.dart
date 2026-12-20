@@ -1386,7 +1386,8 @@ void main() {
       final line = find.byKey(const ValueKey<String>('acc663_line_newRequest'));
       expect(line, findsOneWidget);
       expect(find.descendant(of: line, matching: find.text('Nouvelle promenade près de chez toi')), findsOneWidget);
-      await tester.ensureVisible(line);
+      await Scrollable.ensureVisible(tester.element(line), alignment: 0.5); // jamais sous l'en-tête fixe
+      await tester.pump();
       await tester.tap(line);
       await lotdSettle(tester, frames: 6);
       expect(find.byType(NotificationPostViewScreen), findsOneWidget);

@@ -1,3 +1,4 @@
+import 'package:hopetsit/utils/note671.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:hopetsit/utils/design667.dart';
@@ -174,7 +175,7 @@ class MyReviewsScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     PoppinsText(
-                      text: rating.toStringAsFixed(1),
+                      text: note671(rating),
                       fontSize: 26.sp,
                       fontWeight: FontWeight.w800,
                       color: AppColors.textPrimary(context),

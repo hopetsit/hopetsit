@@ -19,6 +19,9 @@ import 'package:hopetsit/utils/de_nom667.dart';
 
 const Color _green655 = Color(0xFF077A38);
 
+/// 671 — la vidéo porte la couleur du métier : vert promeneur, bleu gardien.
+Color videoColor671(String role) => role == 'walker' ? _green655 : const Color(0xFF215DEB);
+
 /// La vidéo doit-elle s'afficher ? (interrupteur de l'app + champ présent)
 bool showVideo655(PresentationVideo655? v) => Video655Flags.on && v != null && !v.hidden;
 
@@ -126,7 +129,8 @@ class VideoAvatarPlay655 extends StatelessWidget {
 
 /// Pastille « ▶ Présentation vidéo · 0:24 ».
 class VideoBadge655 extends StatelessWidget {
-  const VideoBadge655({super.key, required this.video, this.onTap});
+  const VideoBadge655({super.key, required this.video, this.onTap, this.tint = _green655});
+  final Color tint;
   final PresentationVideo655 video;
   final VoidCallback? onTap;
 
@@ -135,14 +139,14 @@ class VideoBadge655 extends StatelessWidget {
     final Widget pill = Container(
       padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
       decoration: BoxDecoration(
-        color: AppColors.softTint(_green655, 0.10),
+        color: AppColors.softTint(tint, 0.10),
         borderRadius: BorderRadius.circular(20.r),
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: <Widget>[
         Container(
           width: 16.w,
           height: 16.w,
-          decoration: const BoxDecoration(color: _green655, shape: BoxShape.circle),
+          decoration: BoxDecoration(color: tint, shape: BoxShape.circle),
           child: Icon(Icons.play_arrow_rounded, size: 12.w, color: Colors.white),
         ),
         SizedBox(width: 5.w),
@@ -153,7 +157,7 @@ class VideoBadge655 extends StatelessWidget {
                 : 'vid655_vid_badge'.tr,
             fontSize: 12,
             fontWeight: FontWeight.w800,
-            color: AppColors.accentOn(context, _green655),
+            color: AppColors.accentOn(context, tint),
             maxLines: 1,
           )),
         ),
@@ -205,7 +209,7 @@ Future<void> showVideoSheet655(
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                VideoBadge655(video: video),
+                VideoBadge655(video: video, tint: videoColor671(role)),
                 IconButton(
                   key: const ValueKey<String>('video655_sheet_close'),
                   tooltip: 'vid655_vid_report_cancel'.tr,
@@ -227,6 +231,7 @@ Future<void> showVideoSheet655(
                     key: const ValueKey<String>('video655_sheet_player'),
                     video: video,
                     name: name,
+                    playColor: videoColor671(role),
                     startOpen: true,
                     autoPlay: true,
                     onFirstPlay: onFirstPlay ?? () => track654(kEvCandVideoPlayed655),
@@ -360,6 +365,7 @@ class ProfileVideo655 extends StatelessWidget {
             key: const ValueKey<String>('video655_profile_thumb'),
             video: v!,
             name: name,
+            color: videoColor671(role),
             onTap: () => showVideoSheet655(context,
                 video: v,
                 name: name,

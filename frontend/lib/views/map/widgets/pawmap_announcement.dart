@@ -6,6 +6,7 @@
 // (`GET /app-config/announcements`, filtrées par le serveur : rôle,
 // plateforme, build, dates). Chaque appareil n'en voit une qu'UNE fois :
 // l'id est mémorisé dès l'affichage. Jamais pendant la découverte guidée.
+import 'package:hopetsit/views/chat_shared/chat667_kit.dart' show pop667;
 import 'package:hopetsit/utils/app_colors.dart';
 import 'dart:async';
 
@@ -211,12 +212,7 @@ Future<void> showPawAnnouncement(BuildContext context, PawAnnouncement a) {
                               a.title.isNotEmpty ? a.title : (a.scope == 'app' ? 'HoPetSit' : 'PawMap'),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 17.sp,
-                                fontWeight: FontWeight.w800,
-                                height: 1.2,
-                              ),
+                              style: pop667(size: 18, color: Colors.white, height: 1.2), // 671 — mêmes titres que partout
                             ),
                           ),
                           Semantics(

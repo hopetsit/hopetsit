@@ -127,7 +127,7 @@ class PawProviderRates {
     if ((visit ?? 0) > 0) {
       final d = visitDurationMinutes ?? 30;
       out.add(PawMapRateLine(
-          label: '${'dates620_service_home_visit'.tr} (${d >= 60 ? '1 h' : '$d min'})',
+          label: '${'dates620_service_home_visit'.tr} (${d >= 60 ? 'c671_hour'.tr : 'c671_minutes'.tr.replaceAll('{n}', '$d')})',
           value: f(visit!)));
     }
     if ((extraPet ?? 0) > 0) out.add(PawMapRateLine(label: 'pawmap_rate_extra_pet'.tr, value: '+ ${f(extraPet!)}')); // 667 — s'ajoute au prix

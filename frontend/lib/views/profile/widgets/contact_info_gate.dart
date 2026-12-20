@@ -170,9 +170,8 @@ class _Tint665 {
   bool get _own => role == 'owner';
   Color get _a => profileAccentFor(role);
   static const Color _night = Color(0xFF210702);
-  Color surface(BuildContext c) => _own
-      ? P662.surface(c)
-      : Color.lerp(P662.dark(c) ? _night : Colors.white, _a, P662.dark(c) ? 0.13 : 0.05)!;
+  // 671 (ZOE, X22) — en clair, la crème des autres feuilles : 5 % de vert sur blanc se lisait presque gris.
+  Color surface(BuildContext c) => _own || !P662.dark(c) ? P662.surface(c) : Color.lerp(_night, _a, 0.13)!;
   Color field(BuildContext c) => _own
       ? P662.field(c)
       : Color.lerp(P662.dark(c) ? _night : Colors.white, _a, P662.dark(c) ? 0.20 : 0.10)!;
@@ -637,6 +636,9 @@ class _ContactInfoSheetState extends State<_ContactInfoSheet> {
               // (ou « Ma position » / carte), jamais du texte libre.
               CityLocationPicker(
                 accent: accent,
+                fill671: widget.role == 'owner' ? null : _tint.field(context),
+                line671: widget.role == 'owner' ? null : _tint.line(context),
+                soft671: widget.role == 'owner' ? null : _tint.soft(context),
                 kit661: true,
                 cityController: _city,
                 onGetLocation: _detectCity,

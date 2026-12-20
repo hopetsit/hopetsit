@@ -263,7 +263,7 @@ void main() {
           final w = hubWhenLines664(b, now: at);
           expect(w.day, 'Demain, lundi 14 décembre');
           expect(w.time, 'Toute la journée');
-          expect(hubWhenLabel0812(b, now: at), 'Demain · Toute la journée');
+          expect(hubWhenLabel0812(b, now: at), 'Demain · toute la journée');
           expect(rdvCodeOpensText661(b, now: at), 'Code disponible demain');
           expect(codePanelFor0912(b, isOwner: owner, now: at), CodePanel0912.none,
               reason: 'le code n’est pas accessible la veille');
@@ -362,7 +362,7 @@ void main() {
       final w = hubWhenLines664(b, now: _atParis(13, 12));
       expect(w.day, startsWith('Demain · 14'));
       expect(w.day, contains('17 déc'));
-      expect(w.time, '3 jours · Toute la journée');
+      expect(w.time, '3 jours · toute la journée');
       // En cours : plus « demain », et toujours pas « passée ».
       expect(hubWhenLines664(b, now: _atParis(16, 12)).day, startsWith('14'));
       // Historique : la date entière, avec l'année.

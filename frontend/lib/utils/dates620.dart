@@ -320,7 +320,11 @@ class TargetProvider620 {
     }
   }
 
-  bool offers(String? service) => rateFor(service) != null;
+  /// 671 — aucun tarif du tout : on peut quand même lui demander ce que son métier permet, il proposera son prix.
+  bool get noRates671 => !((rateDay ?? 0) > 0) && !((rateVisit ?? 0) > 0) && !((rateWalk ?? 0) > 0);
+
+  bool offers(String? service) =>
+      rateFor(service) != null || (noRates671 && (ServiceCatalog620.unitFor(service) == ServiceUnit620.walk) == (role == 'walker'));
 
   Map<String, String> get wire => <String, String>{'role': role, 'id': id};
 }

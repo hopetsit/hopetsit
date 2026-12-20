@@ -1585,7 +1585,7 @@ const Map<String, String> ptPTTranslations = <String, String>{
       'send_request_missing_service': 'Tipo de serviço',
       'send_request_missing_duration': 'Duração',
       'send_request_missing_venue': 'Local',
-      'publish_request_title': 'Publicar pedido de reserva',
+      'publish_request_title': 'Publicar pedido',
       'publish_request_select_pets': 'Selecione os animais',
       'publish_request_add_pet': 'Adicionar um animal',
       'publish_request_selected_pets': '@count selecionados',

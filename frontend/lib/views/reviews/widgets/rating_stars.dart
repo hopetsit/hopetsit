@@ -5,6 +5,7 @@
 //   • note > 0 ET au moins un avis → 5 étoiles (pleine / demie / vide),
 //     valeur en gras, nombre d'avis en gris ;
 //   • sinon → pastille « Nouveau » (jamais « 0.0 (0 avis) » ni étoiles vides).
+import 'package:hopetsit/utils/note671.dart';
 import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -73,7 +74,7 @@ class RatingStars extends StatelessWidget {
     }
 
     final value = OneLine657(child: InterText(
-      text: rating.toStringAsFixed(1),
+      text: note671(rating),
       fontSize: (size - 1).sp,
       fontWeight: FontWeight.w700,
       color: AppColors.textPrimary(context),

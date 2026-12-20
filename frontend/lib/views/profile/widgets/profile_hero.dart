@@ -12,6 +12,7 @@
 //      tap → fiche animal, « + Ajouter un animal » s'il n'y en a pas)
 //   3. badges d'abonnement redessinés (ActiveBenefitsRow en mode hero)
 //   4. rangée de 3 statistiques en tuiles de verre, toutes cliquables.
+import 'package:hopetsit/utils/note671.dart';
 import 'package:hopetsit/utils/status_bar667.dart';
 import 'package:hopetsit/widgets/role_chip.dart';
 import 'package:hopetsit/widgets/net_image620.dart';
@@ -379,7 +380,7 @@ class ProfileStats667 extends StatelessWidget {
           final isNew = count <= 0 && avg <= 0;
           return _StatTile(
             label: 'hero_stat_rating'.tr,
-            value: isNew ? 'hero_rating_new'.tr : avg.toStringAsFixed(1),
+            value: isNew ? 'hero_rating_new'.tr : note671(avg),
             leading: isNew ? null : _Stars(rating: avg),
             onTap: () => openMyReviews(role: role, accent: _accent),
           );

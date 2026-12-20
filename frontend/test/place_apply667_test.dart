@@ -122,7 +122,11 @@ void main() {
     ))));
     await lotdSettle(t);
     expect(t.takeException(), isNull);
-    expect(find.text("Tu n'as pas encore postulé : Corinne ne peut pas te choisir."), findsOneWidget);
+    expect(find.text('Postule pour que Corinne puisse te choisir.'), findsOneWidget); // 671 — maquette de Daniel
+    // 671 (ZOE, X14) — 320 de large : repliée d'office, les messages restent visibles ; un appui l'ouvre.
+    expect(find.text('Postuler'), findsNothing);
+    await t.tap(find.byKey(const Key('chat667_chevron')));
+    await lotdSettle(t);
     expect(find.text('Tu gardes son chien chez Corinne'), findsOneWidget);
     expect(find.text('Postuler'), findsOneWidget);
     // Retour haptique : le canal plateforme répond (sinon il n'aboutit jamais en test).
@@ -144,7 +148,7 @@ void main() {
     testWidgets('image — carte + chat (${dark ? 'sombre' : 'clair'})', (t) async {
       // 667 — cartes au nouveau design, plus hautes ; le bandeau porte le
       // chevron des maquettes (créneau à la ligne) : image de 790 de haut.
-      lotdPhone(t, width: 375, height: 790);
+      lotdPhone(t, width: 375, height: 900);
       const k = Key('p667');
       await t.pumpWidget(lotdApp(RepaintBoundary(key: k, child: Scaffold(body: Padding(
         padding: const EdgeInsets.all(12),

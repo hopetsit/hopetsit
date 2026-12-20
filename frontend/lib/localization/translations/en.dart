@@ -2047,7 +2047,7 @@ const Map<String, String> enUSTranslations = <String, String>{
       'send_request_missing_venue': 'Venue',
       // Publish reservation request (owner) - UI only
       'publish_request_home_cta': 'Publish reservation request',
-      'publish_request_title': 'Publish Reservation Request',
+      'publish_request_title': 'Publish a request',
       'publish_request_select_pets': 'Select pet(s)',
       'publish_request_add_pet': 'Add a pet',
       'publish_request_selected_pets': '@count selected',
@@ -2734,7 +2734,7 @@ const Map<String, String> enUSTranslations = <String, String>{
       'post_price_net_label': 'You get',
       'post_card_service_house_sitting': 'House sitting',
       'post_card_service_dog_walking': 'Dog walking',
-      'post_card_service_pet_sitting': 'Pet sitting',
+      'post_card_service_pet_sitting': 'House sitting',
       'post_card_service_pet_grooming': 'Pet grooming',
       'post_card_service_pet_training': 'Pet training',
       'post_card_service_overnight_care': 'Overnight care',

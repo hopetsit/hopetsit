@@ -208,10 +208,14 @@ class AppDialogPrimaryButton extends StatelessWidget {
 class AppDialogSecondaryButton extends StatelessWidget {
   final String label;
   final VoidCallback? onTap;
+
+  /// 671 — couleur du profil qui agit ; null = celle du profil actif.
+  final Color? accent;
   const AppDialogSecondaryButton({
     super.key,
     required this.label,
     required this.onTap,
+    this.accent,
   });
 
   @override
@@ -220,7 +224,7 @@ class AppDialogSecondaryButton extends StatelessWidget {
     // à plat (plus de contour qui tirait au gris).
     return Secondary661(
       label: label,
-      accent: AppColors.activeRoleAccent(),
+      accent: accent ?? AppColors.activeRoleAccent(),
       height: 50,
       onTap: onTap,
     );
@@ -345,6 +349,7 @@ class _AppConfirmDialogState extends State<_AppConfirmDialog> {
           if ((widget.cancelLabel ?? '').isNotEmpty)
             AppDialogSecondaryButton(
               label: widget.cancelLabel!,
+              accent: widget.destructive ? null : widget.accent,
               onTap: _busy ? null : () => Navigator.of(context).pop(false),
             ),
         ],

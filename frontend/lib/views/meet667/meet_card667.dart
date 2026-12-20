@@ -51,6 +51,8 @@ bool showMeetInvite667(MeetConv667? c, {DateTime? now}) {
   final ChatContext0812? x = c.context;
   if (x == null) return true;
   if (const <String>{'application_not_chosen', 'booking_closed', 'booking_paid', 'booking_done'}.contains(x.state)) return false;
+  // 671 (ZOE) — accepté, à payer : « Payer » est déjà en haut du fil et dans la barre. La rencontre reste dans la barre.
+  if (x.isOwner && x.state == 'booking_waiting_payment') return false;
   final DateTime? end = DateTime.tryParse(x.endDay.isEmpty ? x.startDay : x.endDay);
   final DateTime n = now ?? DateTime.now();
   return end == null || !end.isBefore(DateTime(n.year, n.month, n.day));

@@ -196,7 +196,7 @@ String visitWhenLabel0812(HomeVisit0812 v, DateTime now, {String? locale}) {
       ? hubAllDayText664(v.booking) // 664 — garde : « Toute la journée » ; promenade : « Dans la journée »
       : TimePhrase656.clock(s.hour, s.minute, loc);
   try {
-    day = DateFormat('EEE d MMM', loc).format(s);
+    day = DateFormat.MMMEd(loc).format(s);
   } catch (_) {
     day = DateFormat('EEE d MMM').format(s);
   }

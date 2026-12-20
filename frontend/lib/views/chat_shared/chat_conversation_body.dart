@@ -407,7 +407,7 @@ class _ChatConversationBodyState extends State<ChatConversationBody>
         final bool short = MediaQuery.sizeOf(context).height < 700;
         final Widget? footer = keyboard && talk && short ? null : widget.footerBuilder?.call(keyboard: keyboard || talk);
         final int extra = footer == null ? 0 : 1;
-        final Widget? notice = widget.safeNotice?.call() == true ? SafeNotice669(keyboard: keyboard) : null;
+        final Widget? notice = widget.safeNotice?.call() == true ? SafeNotice669(keyboard: keyboard, conversationId: widget.conversationId) : null;
         return SafeArea(
           top: false,
           bottom: false,

@@ -459,10 +459,13 @@ class _MyLinkProfileTile607State extends State<MyLinkProfileTile607> {
 /// Pastille « Pionnier » sur la fiche publique d'un gardien / promeneur.
 /// Lit `GET /public/providers/badge/:role/:id` ; rien tant qu'on ne sait pas.
 class PioneerFicheBadge607 extends StatefulWidget {
-  const PioneerFicheBadge607({super.key, required this.role, required this.providerId, this.fetcher});
+  const PioneerFicheBadge607({super.key, required this.role, required this.providerId, this.fetcher, this.chip});
   final String role;
   final String providerId;
   final Future<bool> Function(String role, String id)? fetcher;
+
+  /// 671 — dessin de la fiche (même pastille que ses voisines) ; null = la pastille d'origine, centrée.
+  final Widget? chip;
 
   @override
   State<PioneerFicheBadge607> createState() => _PioneerFicheBadge607State();
@@ -509,6 +512,7 @@ class _PioneerFicheBadge607State extends State<PioneerFicheBadge607> {
   @override
   Widget build(BuildContext context) {
     if (!_pioneer) return const SizedBox.shrink();
+    if (widget.chip != null) return widget.chip!;
     return Padding(
       padding: const EdgeInsets.only(top: 10),
       child: Center(child: PioneerBadge607(accent: accentFor607(widget.role))),

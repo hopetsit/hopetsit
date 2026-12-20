@@ -13,6 +13,8 @@
 //   · la ville / l'adresse (même expression qu'avant) remonte dans l'en-tête
 //     au lieu d'une carte à elle seule — rien n'est perdu.
 import 'dart:async';
+import 'package:hopetsit/utils/ask_provider671.dart';
+import 'package:hopetsit/utils/dates620.dart' show TargetProvider620;
 import 'package:hopetsit/views/service_provider/widgets/profile_kit670.dart';
 import 'package:hopetsit/views/profile/widgets/profile_about_fields.dart';
 import 'package:hopetsit/widgets/ret655_widgets.dart';
@@ -22,7 +24,6 @@ import 'package:hopetsit/utils/unique_labels656.dart';
 import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:hopetsit/utils/owner_fee655.dart';
-import 'package:hopetsit/widgets/bring_clients607.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/data/network/secure_token_store.dart';
 import 'package:hopetsit/models/walker_model.dart';
@@ -184,13 +185,14 @@ class _WalkerDetailScreenState extends State<WalkerDetailScreen> {
         round670: true,
       ),
       top: <Widget>[
-        PioneerFicheBadge607(role: 'walker', providerId: w.id),
         ProfileVideo655(video: w.presentationVideo655, name: first, role: 'walker', providerId: w.id),
       ],
       rates: providerRates,
       total: cand?.total ?? '',
       onMeet: meetAction670(context, cand, role: 'walker', name: w.name, avatar: w.avatar.url),
+      pioneerId671: w.id,
       bio: (w.bio ?? '').trim(),
+      emptyBio: 'sitter_detail_no_bio'.tr,
       language: language,
       services: services.isEmpty
           ? null
@@ -215,6 +217,7 @@ class _WalkerDetailScreenState extends State<WalkerDetailScreen> {
                 : ProviderActionBar(
                 role: 'walker',
                 rates: providerRates,
+                onAsk671: () => askProvider671(context, target: TargetProvider620(id: w.id, role: 'walker', name: w.name, currency: w.currency.isEmpty ? 'EUR' : w.currency)),
                 noRate668: !w.walkRates.any((r) => r.enabled && r.basePrice > 0),
                 messageLoading: _startingChat,
                 messageName: w.name, // 08/12 lot C — « Écrire à [prénom] »

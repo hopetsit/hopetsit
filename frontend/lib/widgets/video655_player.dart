@@ -64,7 +64,11 @@ class Video655Player extends StatefulWidget {
     this.startOpen = false,
     this.autoPlay = false,
     this.badgeColor,
+    this.playColor = const Color(0xFF077A38),
   });
+
+  /// 671 — triangle de lecture à la couleur du métier.
+  final Color playColor;
 
   /// Couleur du texte de la pastille (couleur du rôle).
   final Color? badgeColor;
@@ -254,7 +258,7 @@ class _Video655PlayerState extends State<Video655Player> {
                     BoxShadow(color: AppColors.shadow(0.25), blurRadius: 16, offset: const Offset(0, 6)),
                   ],
                 ),
-                child: Icon(Icons.play_arrow_rounded, size: 40.w, color: const Color(0xFF077A38)),
+                child: Icon(Icons.play_arrow_rounded, size: 40.w, color: widget.playColor),
               ),
             ),
             if ((widget.video?.durationSec ?? 0) > 0)

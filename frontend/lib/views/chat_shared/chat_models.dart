@@ -13,6 +13,7 @@
 //   type          = 'text' | 'voice' | 'pawfollow_request' | 'phone_share' |
 //                   'address_share' | …
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/slot663.dart' show hoursText671;
 import 'package:hopetsit/utils/de_nom667.dart';
 import 'package:intl/intl.dart';
 
@@ -484,7 +485,7 @@ String paymentBubbleSlot663(Map<String, dynamic> md, String locale) {
   if (day == null) return '';
   String dayText;
   try {
-    dayText = DateFormat('EEE d MMM', locale).format(day);
+    dayText = DateFormat.MMMEd(locale).format(day);
   } catch (_) {
     dayText = DateFormat('d/M').format(day);
   }
@@ -497,5 +498,5 @@ String paymentBubbleSlot663(Map<String, dynamic> md, String locale) {
   if (h != null && ap == 'p' && h < 12) h += 12;
   if (h != null && ap == 'a' && h == 12) h = 0;
   if (h == null || h > 23 || mm > 59) return dayText;
-  return '$dayText · ${h.toString().padLeft(2, '0')}:${mm.toString().padLeft(2, '0')}';
+  return '$dayText · ${hoursText671('$h:${mm.toString().padLeft(2, '0')}', '', locale.split(RegExp('[-_]')).first)}'; // 671 (X28) — « 10 h »
 }

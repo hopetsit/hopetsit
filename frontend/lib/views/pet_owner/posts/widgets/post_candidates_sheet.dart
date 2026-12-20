@@ -1,3 +1,4 @@
+import 'package:hopetsit/utils/note671.dart';
 import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/utils/slot_display663.dart';
 import 'package:hopetsit/utils/units657.dart';
@@ -1927,12 +1928,12 @@ class _CandidateCard extends StatelessWidget {
         : '';
     final String meta = [
       app.sitter.rating > 0
-          ? '★ ${app.sitter.rating.toStringAsFixed(1)}'
+          ? '★ ${note671(app.sitter.rating)}'
               '${app.sitter.reviewsCount > 0 ? ' (${app.sitter.reviewsCount})' : ''}'
           : 'cand2610_no_reviews'.tr,
       if ((app.sitter.city ?? '').isNotEmpty) app.sitter.city!,
       if (km != null) Units657.text('cand2610_c1610_km_about'.tr.replaceAll('{km}', '$km')),
-    ].join(' · ');
+    ].join('\u00A0· '); // 671 — jamais « · » seul en début de ligne
     final Color owner = AppColors.primaryColor;
     final bool chooseLocked = _stale || _indicative || tbd;
     // 663 (contrôle de ZOE, G4 — Daniel a demandé « Proposer un autre prix »
@@ -2079,11 +2080,8 @@ class _CandidateCard extends StatelessWidget {
                         // « ★ 4,9 » se lisait « nouveau membre » : la pastille
                         // n'apparaît plus quand la personne a déjà une note (le
                         // cadre de la carte dit déjà qu'elle vient d'arriver).
-                        if (highlighted && !(app.sitter.rating > 0))
-                          // 661 (PAM, 2e passe) — « Nouveau » en pastille
-                          // neutre (plus de rose).
-                          _chip(context, 'cand2610_c1610_new'.tr, null,
-                              U661.quiet(context), U661.ink(context)),
+                        // 671 (ZOE, X24) — et sans note, la ligne dessous dit
+                        // déjà « Nouveau sur HoPetSit » : plus de pastille.
                       ],
                     ),
                     SizedBox(height: 4.h),

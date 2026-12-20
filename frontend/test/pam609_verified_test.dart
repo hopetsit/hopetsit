@@ -105,7 +105,8 @@ void main() {
     await t.pumpWidget(app(true, 'fr'));
     await t.pump(const Duration(milliseconds: 400));
     expect(find.byKey(const ValueKey<String>('pawmap_focus_verified')), findsOneWidget);
-    expect(find.text('Vérifié'), findsOneWidget);
+    // 671 — la coche seule ; le mot est lu par les lecteurs d'écran.
+    expect(find.byWidgetPredicate((w) => w is Semantics && w.properties.label == 'identity_badge_verified'.tr), findsOneWidget);
     expect(t.takeException(), isNull);
     await t.pumpWidget(app(false, 'fr'));
     await t.pump(const Duration(milliseconds: 400));

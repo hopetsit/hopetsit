@@ -502,7 +502,11 @@ class PawFollowPill extends StatelessWidget {
     this.stoppedLabel,
     this.stoppedIcon = Icons.replay_rounded,
     this.inCard670 = false,
+    this.onStop671,
   });
+
+  /// 671 — je partage ma position : l'arrêt reste à un geste, dans la carte.
+  final VoidCallback? onStop671;
 
   /// 670 (pack V3) — dans la carte de la prestation : toujours avec son texte, 44 px de haut.
   final bool inCard670;
@@ -526,80 +530,106 @@ class PawFollowPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final bool stopped = !live && stoppedLabel != null;
     final text = live ? 'cs_pf_live_open'.tr : (stoppedLabel ?? label);
-    final radius = BorderRadius.circular(999);
     // 670 — téléphone très étroit : l'icône seule (le texte reste lu par les lecteurs d'écran), sinon le nom devenait « Ca… ».
     final bool tiny = !inCard670 && MediaQuery.sizeOf(context).width < 350;
-    return Padding(
-      padding: EdgeInsets.only(right: inCard670 ? 0 : 4.w),
-      child: Center(
-        widthFactor: inCard670 ? 1 : null,
-        heightFactor: inCard670 ? 1 : null,
-        child: Semantics(
-          button: true,
-          label: text,
-          child: Container(
-            constraints: BoxConstraints(maxWidth: maxWidth ?? (inCard670 ? 150 : 124.w), minHeight: tiny || inCard670 ? 44 : 0, minWidth: tiny ? 44 : 0),
-            decoration: BoxDecoration(
-              gradient: kLive670,
-              borderRadius: radius,
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.85),
-                width: 1.2,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: kPawFollowPurple.withValues(alpha: 0.38),
-                  blurRadius: 12,
-                  offset: const Offset(0, 5),
-                ),
-              ],
-            ),
-            child: Material(
-              color: Colors.transparent,
-              borderRadius: radius,
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: () {
-                  HapticFeedback.selectionClick();
-                  onTap();
-                },
-                child: Padding(
-                  padding:
-                      EdgeInsets.symmetric(horizontal: inCard670 ? 10 : 11.w, vertical: 6.h),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      if (live)
-                        PawFollowLiveDot(size: tiny ? 12 : 7)
-                      else
-                        Icon(stopped ? stoppedIcon : icon,
-                            size: tiny ? 20 : 15.sp, color: Colors.white),
-                      if (!tiny) SizedBox(width: 5.w),
-                      if (!tiny) Flexible(
-                        // v583 (lot A, capture de Daniel : « Suivre en direct
-                        // m… ») — JAMAIS coupé : 2 lignes coupées à l'espace,
-                        // aucun « … » ; libellés courts cs_pf_pill_* (9 langues).
-                        child: InterText(
-                          text: text,
-                          fontSize: inCard670 ? 12.5 : 11.sp,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white,
-                          maxLines: 2,
-                          textAlign: TextAlign.center,
-                          overflow: TextOverflow.visible,
-                        ),
+    // 671 (maquette de Daniel) — dans la carte : grand bouton rose franc, une ligne, icône blanche. Dans l'en-tête : petite pilule.
+    final Color top = const Color(0xFFE0266F), low = const Color(0xFFC30C52);
+    final Widget glyph = live ? PawFollowLiveDot(size: inCard670 ? 10 : 8) : Icon(stopped ? stoppedIcon : icon, size: inCard670 ? 23 : 16, color: Colors.white);
+    final BorderRadius round = BorderRadius.circular(inCard670 ? 18 : 999);
+    final Widget pill = Semantics(
+      button: true,
+      label: text,
+      excludeSemantics: true,
+      child: Container(
+        constraints: BoxConstraints(maxWidth: maxWidth ?? (inCard670 ? double.infinity : 150.w), minHeight: inCard670 ? 52 : (tiny ? 44 : 34), minWidth: tiny ? 44 : 0),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: <Color>[top, low]),
+          borderRadius: round,
+        ),
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: round,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () {
+              HapticFeedback.selectionClick();
+              onTap();
+            },
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: tiny ? 10 : (inCard670 ? 14 : 11), vertical: 6),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: <Widget>[
+                  glyph,
+                  if (!tiny) SizedBox(width: inCard670 ? 10 : 6),
+                  if (!tiny)
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(text,
+                            maxLines: 1,
+                            softWrap: false,
+                            style: inCard670
+                                ? pop667(size: 16.5, color: Colors.white, height: 1.2).copyWith(fontWeight: FontWeight.w600)
+                                : inter667(size: 12.5, weight: FontWeight.w700, color: Colors.white, height: 1.2)),
                       ),
-                    ],
-                  ),
-                ),
+                    ),
+                ],
               ),
             ),
           ),
         ),
       ),
     );
+    if (inCard670 && onStop671 != null) {
+      final bool dark = D667.dark(context);
+      final Color fg = dark ? const Color(0xFFFFC4DD) : const Color(0xFFB00D4C);
+      return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
+        pill,
+        const SizedBox(height: 8),
+        Material(
+          color: dark ? const Color(0xFF301810) : const Color(0xFFFFFCF8),
+          shape: RoundedRectangleBorder(borderRadius: round, side: BorderSide(color: dark ? const Color(0xFFA63C72) : low, width: 1.5)),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            key: const ValueKey<String>('chat671_stop'),
+            onTap: onStop671,
+            child: SizedBox(
+              height: 48,
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: <Widget>[
+                Icon(Icons.location_off_rounded, size: 20, color: fg),
+                const SizedBox(width: 9),
+                Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text('c671_stop'.tr, maxLines: 1, softWrap: false, style: pop667(size: 15, color: fg, height: 1.2).copyWith(fontWeight: FontWeight.w600)))),
+              ]),
+            ),
+          ),
+        ),
+      ]);
+    }
+    if (inCard670) return pill;
+    return Padding(padding: EdgeInsets.only(right: 4.w), child: Center(child: pill));
   }
+
+  /// 671 — carte repliée : la même action dans un rond rose de 46, libellé lu par les lecteurs d'écran.
+  Widget round671() => Semantics(
+        button: true,
+        label: stoppedLabel ?? label,
+        excludeSemantics: true,
+        child: Material(
+          color: const Color(0xFFD01660),
+          shape: const CircleBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            key: const ValueKey<String>('chat671_pink_round'),
+            onTap: () {
+              HapticFeedback.selectionClick();
+              onTap();
+            },
+            child: SizedBox(width: 46, height: 46, child: Icon(stoppedLabel != null ? stoppedIcon : icon, size: 22, color: Colors.white)),
+          ),
+        ),
+      );
 }
 
 /// Bouton principal violet (feuille de demande, carte « Suivi actif »).
@@ -714,6 +744,7 @@ _PfError _mapPawFollowError(Object e) {
   if (e is NetworkUnreachableException) {
     return _PfError('cs_pf_err_network_title'.tr, 'cs_send_failed_body'.tr);
   }
+  if (raw.contains('TRACKING_NOT_PAID')) return _PfError('c671_after_pay'.tr, '');
   if (raw.contains('TRACKING_ENDED') || low.contains('service is over')) {
     return _PfError(
       'tracking_service_over_title'.tr,

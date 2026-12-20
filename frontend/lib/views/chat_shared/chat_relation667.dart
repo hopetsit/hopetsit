@@ -41,6 +41,8 @@ class ChatRelation667 extends StatefulWidget {
     required this.contactImage,
     required this.theme,
     this.onReport,
+
+    this.onMore,
     this.room = true,
   });
   final ChatSession session;
@@ -49,6 +51,9 @@ class ChatRelation667 extends StatefulWidget {
   final String contactImage;
   final ChatRoleTheme theme;
   final VoidCallback? onReport;
+
+  /// 671 — « Plus d'options » : les actions du fil, même quand la carte remplace la barre.
+  final VoidCallback? onMore;
 
   /// Faux quand la pilule du suivi en direct prend déjà la place.
   final bool room;
@@ -114,6 +119,7 @@ class _ChatRelation667State extends State<ChatRelation667> {
         contactImage: widget.contactImage,
         theme: widget.theme,
         onReport: widget.onReport,
+        onMore: widget.onMore,
       ));
 
   @override

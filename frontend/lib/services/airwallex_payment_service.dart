@@ -551,7 +551,9 @@ class PayChoice665 extends StatelessWidget {
   /// un « h » seul sur sa ligne.
   String get _recapLines {
     final parts = recap.split(' · ');
-    return parts.length < 3 ? recap : '${parts.take(parts.length - 1).join(' · ')}\n${parts.last}';
+    if (parts.length < 3 || parts.last.isEmpty) return recap;
+    // 671 — nouvelle ligne = majuscule (« Annulation gratuite 72 h »).
+    return '${parts.take(parts.length - 1).join(' · ')}\n${parts.last[0].toUpperCase()}${parts.last.substring(1)}';
   }
 
   @override

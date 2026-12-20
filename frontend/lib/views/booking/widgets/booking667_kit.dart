@@ -44,7 +44,11 @@ class ResaHeaderPill667 extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.maxWidth,
+    this.lines671,
   });
+
+  /// 671 (ZOE, X25) — lignes décidées par l'en-tête (« Paiements / et factures ») : jamais coupées au milieu d'un mot.
+  final String? lines671;
 
   final IconData icon;
   final String label;
@@ -52,6 +56,15 @@ class ResaHeaderPill667 extends StatelessWidget {
 
   /// Largeur maximale (défaut : 46 % de l'écran).
   final double? maxWidth;
+
+  Widget _text(BuildContext context, String s, {bool wrap = true}) => Text(
+        s,
+        maxLines: 2,
+        softWrap: wrap,
+        textWidthBasis: TextWidthBasis.longestLine,
+        textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2),
+        style: inter667(size: 13, weight: FontWeight.w700, color: D667.ink(context), height: 1.2),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -81,13 +94,9 @@ class ResaHeaderPill667 extends StatelessWidget {
                     Icon(icon, size: 18, color: D667.accent(context, accent)),
                     const SizedBox(width: 7),
                     Flexible(
-                      child: Text(
-                        label,
-                        maxLines: 2,
-                        textWidthBasis: TextWidthBasis.longestLine,
-                        textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2),
-                        style: inter667(size: 13, weight: FontWeight.w700, color: D667.ink(context), height: 1.2),
-                      ),
+                      child: lines671 == null
+                          ? _text(context, label)
+                          : FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: _text(context, lines671!, wrap: false)),
                     ),
                   ],
                 ),
@@ -131,7 +140,7 @@ class ResaHeader667 extends StatelessWidget {
 
   double _oneLine(BuildContext context, String text, TextStyle style, {double maxScale = 99}) {
     final TextPainter tp = TextPainter(
-      text: TextSpan(text: text, style: style),
+      text: TextSpan(text: text, style: DefaultTextStyle.of(context).style.merge(style)), // 671 — même espacement que le texte posé
       maxLines: 1,
       textDirection: Directionality.of(context),
       textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: maxScale),
@@ -143,11 +152,16 @@ class ResaHeader667 extends StatelessWidget {
 
   /// Largeur de la plus longue des deux lignes, coupées à l'espace le plus
   /// central ; infinie si le libellé est d'un seul mot.
-  double _twoLines(BuildContext context, String label) {
+  static int _cut671(String label) {
     int cut = -1;
     for (int i = 0; i < label.length; i++) {
       if (label[i] == ' ' && (cut < 0 || (i - label.length / 2).abs() < (cut - label.length / 2).abs())) cut = i;
     }
+    return cut;
+  }
+
+  double _twoLines(BuildContext context, String label) {
+    final int cut = _cut671(label);
     if (cut < 0) return double.infinity;
     final TextStyle st = inter667(size: 13, weight: FontWeight.w700, height: 1.2);
     final double a = _oneLine(context, label.substring(0, cut), st, maxScale: 1.2);
@@ -210,19 +224,21 @@ class ResaHeader667 extends StatelessWidget {
             // Côte à côte seulement si le titre tient sur UNE ligne à sa taille
             // à côté de la pilule (à sa largeur naturelle, plafonnée à 46 %).
             final double titleW = _oneLine(context, title, _titleStyle(context));
-            final double pillW = (_oneLine(
-                      context,
-                      pill!.label,
-                      inter667(size: 13, weight: FontWeight.w700, height: 1.2),
-                      maxScale: 1.2,
-                    ) +
-                    52)
-                .clamp(0, MediaQuery.sizeOf(context).width * 0.46)
-                .toDouble();
+            final double oneW = _oneLine(
+                  context,
+                  pill!.label,
+                  inter667(size: 13, weight: FontWeight.w700, height: 1.2),
+                  maxScale: 1.2,
+                ) +
+                54;
+            final double capW = MediaQuery.sizeOf(context).width * 0.46;
+            final double pillW = oneW > capW ? capW : oneW;
+            final int cut = _cut671(pill!.label);
+            final String two = cut < 0 ? pill!.label : '${pill!.label.substring(0, cut)}\n${pill!.label.substring(cut + 1)}';
             // Maquettes : « Paiements / et factures » sur deux lignes à côté du
             // titre quand une seule ligne ne tient pas.
             final double twoW = _twoLines(context, pill!.label) + 56;
-            for (final double w in <double>[pillW, twoW]) {
+            for (final (double w, String lines) in <(double, String)>[(pillW, oneW > capW ? two : pill!.label), (twoW, two)]) {
               if (titleW + 10 + w > room) continue;
               return Row(
                 children: <Widget>[
@@ -234,6 +250,7 @@ class ResaHeader667 extends StatelessWidget {
                     icon: pill!.icon,
                     label: pill!.label,
                     onTap: pill!.onTap,
+                    lines671: lines,
                     maxWidth: w,
                   ),
                 ],

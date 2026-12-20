@@ -4,6 +4,8 @@
 // états chargement / vide / erreur, tirer pour rafraîchir.
 import 'dart:async';
 
+import 'package:hopetsit/utils/name_dots655.dart' show masked655;
+import 'package:hopetsit/utils/nbsp655.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -362,9 +364,9 @@ class _ConversationTile extends StatelessWidget {
     final status = c.lastMessageMine && c.lastMessage.isNotEmpty
         ? c.lastMessageStatus
         : null;
-    var preview = c.lastMessage;
+    var preview = masked655(c.lastMessage);
     if (status != null) {
-      final youPrefix = '${'cs_you'.tr}: ';
+      final youPrefix = label671('cs_you'.tr);
       if (preview.startsWith(youPrefix)) {
         preview = preview.substring(youPrefix.length);
       }

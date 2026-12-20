@@ -167,8 +167,12 @@ class PawFocusCard extends StatelessWidget {
                             ),
                           ),
                           if (info.verified) ...[
-                            const SizedBox(width: 6),
-                            const PawVerifiedPill(key: ValueKey<String>('pawmap_focus_verified')),
+                            const SizedBox(width: 5),
+                            // 671 (ZOE) — la coche seule : le nom n'est plus coupé (« Olivia … ») ; le mot est lu par les lecteurs d'écran.
+                            Semantics(
+                              label: 'identity_badge_verified'.tr,
+                              child: const Icon(Icons.verified_rounded, key: ValueKey<String>('pawmap_focus_verified'), size: 17, color: Color(0xFF215DEB)),
+                            ),
                           ],
                           if (info.live) ...[
                             const SizedBox(width: 6),

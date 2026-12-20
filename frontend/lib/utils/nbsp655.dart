@@ -1,3 +1,4 @@
+import 'package:get/get.dart';
 import 'package:hopetsit/utils/name_dots655.dart';
 
 // ZOE 655 (06/12) — typographie : « merci ! » ne doit jamais se couper en
@@ -20,6 +21,9 @@ String labelColon655(String label, [String? languageCode]) {
   if (l == 'ja') return '$label：';
   return '$label: ';
 }
+
+/// 671 (ZOE) — même règle dans la langue de l'app ; la valeur suit, ou se trouve à côté.
+String label671(String label) => labelColon655(label, Get.locale?.languageCode);
 
 /// 667 (ZOE, vu par PAM : « … » dans l'app en anglais) — un texte cité entre
 /// les guillemets de la langue : « … » en français (espaces insécables),

@@ -1,3 +1,4 @@
+import 'package:hopetsit/utils/note671.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
@@ -716,7 +717,7 @@ class _GuestDiscoveryScreenState extends State<GuestDiscoveryScreen> {
                         size: 16.sp, color: const Color(0xFFFFB83F)),
                     InterText(
                       text:
-                          ' ${rating.toStringAsFixed(1)}${reviews > 0 ? ' ($reviews)' : ''}',
+                          ' ${note671(rating)}${reviews > 0 ? ' ($reviews)' : ''}',
                       fontSize: 12.5.sp,
                       fontWeight: FontWeight.w700,
                       color: ink,

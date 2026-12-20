@@ -189,7 +189,7 @@ class CustomSnackbar {
     String actionLabel = '',
     VoidCallback? onAction,
   }) {
-    if (_shouldSuppress(title, message)) return;
+    if (_shouldSuppress(title, message) && HpsBanner670.busy671) return; // 671 — un échec répété se redit s'il n'est plus à l'écran
     // 655 — journal de l'app : toute erreur MONTRÉE est enregistrée. Seules
     // les clés de traduction partent (jamais un texte libre, qui pourrait
     // contenir un prénom ou un message du serveur).
@@ -199,18 +199,18 @@ class CustomSnackbar {
   }
 
   static void showSuccess({required String title, required String message, String actionLabel = '', VoidCallback? onAction}) {
-    if (_shouldSuppress(title, message)) return;
+    if (_shouldSuppress(title, message) && HpsBanner670.busy671) return; // 671 — un échec répété se redit s'il n'est plus à l'écran
     _show(BannerKind670.success, title, message, actionLabel, onAction);
   }
 
   static void showWarning({required String title, required String message, String actionLabel = '', VoidCallback? onAction}) {
-    if (_shouldSuppress(title, message)) return;
+    if (_shouldSuppress(title, message) && HpsBanner670.busy671) return; // 671 — un échec répété se redit s'il n'est plus à l'écran
     _show(BannerKind670.warning, title, message, actionLabel, onAction);
   }
 
   /// 670 — bonne nouvelle (rose, cœur) : un gain, un cadeau, une personne qui répond.
   static void showNews({required String title, required String message, String actionLabel = '', VoidCallback? onAction}) {
-    if (_shouldSuppress(title, message)) return;
+    if (_shouldSuppress(title, message) && HpsBanner670.busy671) return; // 671 — un échec répété se redit s'il n'est plus à l'écran
     _show(BannerKind670.news, title, message, actionLabel, onAction);
   }
 
@@ -228,7 +228,7 @@ class CustomSnackbar {
 
   /// v22.5 — info toast (blue ⓘ). Used for hints like multi-role detected.
   static void showInfo({required String title, required String message, String actionLabel = '', VoidCallback? onAction}) {
-    if (_shouldSuppress(title, message)) return;
+    if (_shouldSuppress(title, message) && HpsBanner670.busy671) return; // 671 — un échec répété se redit s'il n'est plus à l'écran
     _show(BannerKind670.info, title, message, actionLabel, onAction);
   }
 }

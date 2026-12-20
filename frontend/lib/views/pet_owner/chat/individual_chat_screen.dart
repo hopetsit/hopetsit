@@ -331,6 +331,7 @@ class _IndividualChatScreenState extends State<IndividualChatScreen> {
         contactId: pawFollowContactId(chatController.conversations, widget.conversationId),
         conversationId: widget.conversationId,
         build: (liveNow, peerLiveNow) => PawfollowRequestCard(
+          peerFirst671: ChatOpen0812.firstNameOf(widget.contactName),
       peerLiveNow: peerLiveNow,
       // v604 (ZOE) — arrêter CE sens (suiveur) ou mon direct (partageur).
       onStop: () => openLiveSheetFromChat(context,
@@ -830,6 +831,8 @@ class _IndividualChatScreenState extends State<IndividualChatScreen> {
     }
     return PawFollowPill(
       inCard670: card,
+      // 671 — c'est MOI qui partage : l'arrêt reste à un geste.
+      onStop671: h.kind == PawFollowHeaderKind.myLive ? () => unawaited(_thread667.run(context, ChatAct667.gpsStop)) : null,
       key: ValueKey<String>('chat_pf_pill_${h.kind.name}'),
       icon: Icons.my_location_rounded,
       // v583 (lot A) — libellé court, jamais coupé (9 langues).
@@ -895,6 +898,7 @@ class _IndividualChatScreenState extends State<IndividualChatScreen> {
               contactImage: widget.contactImage,
               theme: t,
               onReport: () => unawaited(_thread667.report(context)),
+              onMore: () => unawaited(_thread667.moreAll671(context)),
               room: !follow667 || _thread667.ctx.value != null, // 670 — la pilule est dans la carte
             );
           }),
@@ -918,6 +922,7 @@ class _IndividualChatScreenState extends State<IndividualChatScreen> {
               // 667 — la ligne « Rencontre » suit l'état en direct.
               final String line667 = _meetLine667();
               final Widget? live = _live670(card: true);
+              final List<ChatCardAct671> acts671 = _thread667.cardActs671(context);
               return ChatContextBar0812(
               key: const ValueKey<String>('chat667_ctx'),
               conversationId: widget.conversationId,
@@ -928,6 +933,14 @@ class _IndividualChatScreenState extends State<IndividualChatScreen> {
               onSafeNotice: (on) => _thread667.safeNotice669.value = on,
               extraLine: () => line667,
               trailing670: () => live,
+              liveFor671: () => livePaidLabel671(
+                Get.isRegistered<BookingsController>() ? Get.find<BookingsController>().bookings.toList() : const <BookingModel>[],
+                contactId: pawFollowContactId(chatController.conversations, widget.conversationId),
+                contactName: widget.contactName,
+              ),
+              role671: t.role,
+              acts671: () => acts671,
+              onOpen671: (bool open) => _thread667.cardOpen671.value = open,
             );
             }),
             // 667 — UNE seule carte d'action : quand la carte de la rencontre

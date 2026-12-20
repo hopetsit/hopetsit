@@ -1,4 +1,5 @@
 
+import 'package:hopetsit/utils/nbsp655.dart';
 import 'package:hopetsit/utils/duration_label656.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -1180,7 +1181,7 @@ class _ServiceProviderCardState extends State<ServiceProviderCard> {
                     Icon(Icons.calculate_outlined, size: 16.sp, color: AppColors.primaryColor),
                     SizedBox(width: 6.w),
                     InterText(
-                      text: '${'estimated_cost_label'.tr}: ${CurrencyHelper.formatCompact(widget.currencyCode, widget.estimatedCost!)}',
+                      text: '${label671('estimated_cost_label'.tr)}${CurrencyHelper.formatCompact(widget.currencyCode, widget.estimatedCost!)}',
                       fontSize: 13.sp,
                       fontWeight: FontWeight.w700,
                       color: AppColors.ownerText,

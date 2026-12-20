@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:hopetsit/utils/nbsp655.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
@@ -146,6 +147,9 @@ class SitterChatController extends GetxController
 
   /// 670 — message non parti : (conversation, texte) à remettre dans le champ de CE fil.
   final Rxn<(String, String)> unsent670 = Rxn<(String, String)>();
+
+  /// 671 — la citation d'un message non parti, si la personne a quitté ce fil avant l'échec.
+  final Map<String, ChatMessageBase> _unsentReply671 = <String, ChatMessageBase>{};
   final ImagePicker _imagePicker = ImagePicker();
 
   // Observable state
@@ -867,7 +871,7 @@ class SitterChatController extends GetxController
       // Join conversation room for real-time updates
       _socketService.joinConversation(chatId);
       // v565 — point vert / vu il y a X + drapeaux admin du chat.
-      replyTarget.value = null;
+      replyTarget.value = _unsentReply671.remove(chatId);
       syncPeerPresence(chatId);
       loadFeatures();
 
@@ -1462,7 +1466,11 @@ class SitterChatController extends GetxController
       // Restore message text (and the quoted message) so the user can retry.
       // 670 — jusqu'ici le texte revenait dans le champ partagé seulement : l'écran restait vide et le message était perdu.
       // L'écran de CE fil le reprend (tout de suite, ou en y revenant) : jamais dans le champ d'une autre conversation.
-      if (currentChatId.value == chatId670) replyTarget.value ??= target670;
+      if (currentChatId.value == chatId670) {
+        replyTarget.value ??= target670;
+      } else if (target670 != null) {
+        _unsentReply671[chatId670] = target670; // rendue avec le texte, en revenant dans ce fil
+      }
       unsent670.value = (chatId670, messageText);
       if (ChatApi.isFeatureDisabled(e)) {
         // v565 — l'admin a désactivé les réponses : on renvoie sans citation.
@@ -1548,7 +1556,7 @@ class SitterChatController extends GetxController
     if (conversationIndex != -1) {
       conversations[conversationIndex] =
           conversations[conversationIndex].copyWith(
-        lastMessage: '${'cs_you'.tr}: $message',
+        lastMessage: '${label671('cs_you'.tr)}$message',
         lastMessageTime: DateTime.now(),
         lastMessageMine: true,
         lastMessageStatus: ChatReceiptStatus.sent,

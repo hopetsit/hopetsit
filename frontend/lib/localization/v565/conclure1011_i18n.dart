@@ -29,6 +29,13 @@ conclure1011I18n = <String, Map<String, String>>{
     'c1011_already_paid':
         'This request is already paid: you can no longer choose another candidate.',
     'publish_request_service_daycare': 'Daytime care',
+    // 671 — un seul nom partout (avant : « Garderie » dans le chat, « Garde en journée » dans le formulaire).
+    'service_day_care': 'Daytime care',
+    'service_daycare': 'Daytime care',
+    'send_request_service_day_care': 'Daytime care',
+    'choose_service_card_day_care_title': 'Daytime care',
+    'invoice_pdf_service_daycare': 'Daytime care',
+    'signup_service_daycare': 'Daytime care',
     'publish_request_service_daycare_desc':
         'By the day: your pet comes home in the evening. Price per day.',
   },
@@ -54,6 +61,12 @@ conclure1011I18n = <String, Map<String, String>>{
     'c1011_already_paid':
         'Cette demande est déjà payée : tu ne peux plus choisir un autre candidat.',
     'publish_request_service_daycare': 'Garde en journée',
+    'service_day_care': 'Garde en journée',
+    'service_daycare': 'Garde en journée',
+    'send_request_service_day_care': 'Garde en journée',
+    'choose_service_card_day_care_title': 'Garde en journée',
+    'invoice_pdf_service_daycare': 'Garde en journée',
+    'signup_service_daycare': 'Garde en journée',
     'publish_request_service_daycare_desc':
         'À la journée : l\'animal rentre le soir. Prix au jour.',
   },
@@ -79,6 +92,12 @@ conclure1011I18n = <String, Map<String, String>>{
     'c1011_already_paid':
         'Esta solicitud ya está pagada: ya no puedes elegir a otro candidato.',
     'publish_request_service_daycare': 'Cuidado de día',
+    'service_day_care': 'Cuidado de día',
+    'service_daycare': 'Cuidado de día',
+    'send_request_service_day_care': 'Cuidado de día',
+    'choose_service_card_day_care_title': 'Cuidado de día',
+    'invoice_pdf_service_daycare': 'Cuidado de día',
+    'signup_service_daycare': 'Cuidado de día',
     'publish_request_service_daycare_desc':
         'Por días: tu animal vuelve a casa por la tarde. Precio por día.',
   },
@@ -104,6 +123,12 @@ conclure1011I18n = <String, Map<String, String>>{
     'c1011_already_paid':
         'Diese Anfrage ist bereits bezahlt: Du kannst keinen anderen Bewerber mehr auswählen.',
     'publish_request_service_daycare': 'Tagesbetreuung',
+    'service_day_care': 'Tagesbetreuung',
+    'service_daycare': 'Tagesbetreuung',
+    'send_request_service_day_care': 'Tagesbetreuung',
+    'choose_service_card_day_care_title': 'Tagesbetreuung',
+    'invoice_pdf_service_daycare': 'Tagesbetreuung',
+    'signup_service_daycare': 'Tagesbetreuung',
     'publish_request_service_daycare_desc':
         'Tageweise: Dein Tier kommt abends nach Hause. Preis pro Tag.',
   },
@@ -129,6 +154,12 @@ conclure1011I18n = <String, Map<String, String>>{
     'c1011_already_paid':
         'Questa richiesta è già pagata: non puoi più scegliere un altro candidato.',
     'publish_request_service_daycare': 'Custodia diurna',
+    'service_day_care': 'Custodia diurna',
+    'service_daycare': 'Custodia diurna',
+    'send_request_service_day_care': 'Custodia diurna',
+    'choose_service_card_day_care_title': 'Custodia diurna',
+    'invoice_pdf_service_daycare': 'Custodia diurna',
+    'signup_service_daycare': 'Custodia diurna',
     'publish_request_service_daycare_desc':
         'A giornata: il tuo animale torna a casa la sera. Prezzo al giorno.',
   },
@@ -154,6 +185,12 @@ conclure1011I18n = <String, Map<String, String>>{
     'c1011_already_paid':
         'Este pedido já está pago: já não podes escolher outro candidato.',
     'publish_request_service_daycare': 'Guarda durante o dia',
+    'service_day_care': 'Guarda durante o dia',
+    'service_daycare': 'Guarda durante o dia',
+    'send_request_service_day_care': 'Guarda durante o dia',
+    'choose_service_card_day_care_title': 'Guarda durante o dia',
+    'invoice_pdf_service_daycare': 'Guarda durante o dia',
+    'signup_service_daycare': 'Guarda durante o dia',
     'publish_request_service_daycare_desc':
         'Ao dia: o teu animal volta para casa à noite. Preço por dia.',
   },
@@ -178,6 +215,12 @@ conclure1011I18n = <String, Map<String, String>>{
     'c1011_already_paid':
         '이 요청은 이미 결제되었습니다. 다른 지원자를 더 이상 선택할 수 없어요.',
     'publish_request_service_daycare': '주간 돌봄',
+    'service_day_care': '주간 돌봄',
+    'service_daycare': '주간 돌봄',
+    'send_request_service_day_care': '주간 돌봄',
+    'choose_service_card_day_care_title': '주간 돌봄',
+    'invoice_pdf_service_daycare': '주간 돌봄',
+    'signup_service_daycare': '주간 돌봄',
     'publish_request_service_daycare_desc': '하루 단위: 저녁에 반려동물이 집으로 돌아와요. 1일 요금.',
   },
   'ja': <String, String>{
@@ -201,6 +244,12 @@ conclure1011I18n = <String, Map<String, String>>{
     'c1011_already_paid':
         'この依頼はすでに支払い済みです。ほかの応募者はもう選べません。',
     'publish_request_service_daycare': '日中のお預かり',
+    'service_day_care': '日中のお預かり',
+    'service_daycare': '日中のお預かり',
+    'send_request_service_day_care': '日中のお預かり',
+    'choose_service_card_day_care_title': '日中のお預かり',
+    'invoice_pdf_service_daycare': '日中のお預かり',
+    'signup_service_daycare': '日中のお預かり',
     'publish_request_service_daycare_desc': '1日単位：夕方にペットは自宅へ戻ります。1日あたりの料金。',
   },
   'pl': <String, String>{
@@ -225,6 +274,12 @@ conclure1011I18n = <String, Map<String, String>>{
     'c1011_already_paid':
         'To zlecenie jest już opłacone: nie możesz już wybrać innego kandydata.',
     'publish_request_service_daycare': 'Opieka dzienna',
+    'service_day_care': 'Opieka dzienna',
+    'service_daycare': 'Opieka dzienna',
+    'send_request_service_day_care': 'Opieka dzienna',
+    'choose_service_card_day_care_title': 'Opieka dzienna',
+    'invoice_pdf_service_daycare': 'Opieka dzienna',
+    'signup_service_daycare': 'Opieka dzienna',
     'publish_request_service_daycare_desc':
         'Na dzień: zwierzak wraca wieczorem do domu. Cena za dzień.',
   },

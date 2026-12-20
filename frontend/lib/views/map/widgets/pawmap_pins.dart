@@ -51,6 +51,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:hopetsit/utils/note671.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show FontLoader, rootBundle;
@@ -875,7 +876,7 @@ class PawMapPinPainter {
     if (rating > 0) {
       rp = TextPainter(
         text: TextSpan(
-            text: rating.toStringAsFixed(1),
+            text: note671(rating),
             style: style.copyWith(
                 color: PawMapLegend.darken(PawMapLegend.gold, 0.35))),
         textDirection: TextDirection.ltr,
@@ -996,7 +997,7 @@ class PawMapPinPainter {
     double extra = 0;
     if (rating > 0) {
       final rp = TextPainter(
-        text: TextSpan(text: rating.toStringAsFixed(1), style: style),
+        text: TextSpan(text: note671(rating), style: style),
         textDirection: TextDirection.ltr,
         maxLines: 1,
       )..layout();
@@ -3984,7 +3985,7 @@ void paintBubble639(
 
   // Étiquette de note : à 10 pt du bord droit, dépasse de 10 pt en haut.
   if (rating > 0) {
-    final np = _tp639(ratingLabel ?? rating.toStringAsFixed(1), 10,
+    final np = _tp639(ratingLabel ?? note671(rating), 10,
         FontWeight.w800, PawPin639.noteInk);
     final double nw = 4 + 11 + 1 + np.width + 6;
     final nr = RRect.fromRectAndRadius(

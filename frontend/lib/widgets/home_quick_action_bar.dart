@@ -25,6 +25,7 @@
 
 import 'dart:async';
 
+import 'package:hopetsit/utils/note671.dart';
 import 'package:flutter/material.dart';
 import 'package:hopetsit/services/service_tracking_helper.dart';
 import 'package:hopetsit/views/booking/handover/return_status667.dart';
@@ -2371,7 +2372,7 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
               _sheetRow(
                 Icons.star_rounded,
                 rating > 0
-                    ? rating.toStringAsFixed(1)
+                    ? note671(rating)
                     : (localApp.sitter.verified
                               ? 'bob617_new_verified'
                               : 'bob617_new')

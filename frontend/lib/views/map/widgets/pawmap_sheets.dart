@@ -20,6 +20,7 @@
 //     seulement » (noir encre, chevron or) : un appui = redevenir visible.
 
 import 'dart:typed_data';
+import 'package:hopetsit/views/chat_shared/chat_card671.dart' show ChatTone671;
 import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/models/post_model.dart' show PostPet;
@@ -30,6 +31,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/utils/units657.dart';
+import 'package:hopetsit/utils/note671.dart';
 
 import '../../../utils/app_colors.dart';
 import '../../../utils/bottom_inset.dart';
@@ -667,10 +669,12 @@ class _MemberHeader extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            tone.withValues(alpha: dark ? 0.26 : 0.14),
-            AppColors.paleTint(tone).withValues(alpha: dark ? 0.10 : 0.035),
-          ],
+          // 671 (ZOE) — teintes PLEINES : le bleu transparent posé sur la crème de la feuille virait au gris.
+          colors: member.isFriend
+              ? (dark ? const <Color>[Color(0xFF4E1732), Color(0xFF3A1226)] : const <Color>[Color(0xFFFFE1EC), Color(0xFFFFF0F5)])
+              : (dark
+                  ? <Color>[ChatTone671.of(member.role).night, ChatTone671.of(member.role).night]
+                  : <Color>[ChatTone671.of(member.role).top, ChatTone671.of(member.role).low]),
         ),
         border: Border.all(color: tone.withValues(alpha: dark ? 0.40 : 0.24)),
       ),
@@ -837,7 +841,7 @@ class _StarLine extends StatelessWidget {
           ),
         SizedBox(width: 5.w),
         Text(
-          r.toStringAsFixed(1),
+          note671(r),
           style: PawMapTheme.fontOn(
             context,
             size: 12.5.sp,
@@ -893,7 +897,7 @@ class _TonePill extends StatelessWidget {
       fg = Colors.white;
       border = color;
     } else {
-      bg = color.withValues(alpha: dark ? 0.22 : 0.12);
+      bg = dark ? color.withValues(alpha: 0.22) : Color.lerp(Colors.white, color, 0.12)!; // 671 — plein : jamais gris sur un fond teinté
       fg = AppColors.accentOn(
         context,
         dark ? color : Color.lerp(color, Colors.black, 0.18)!,

@@ -358,12 +358,12 @@ void main() {
 
     test('5 · promenade d\'1 h : la durée, « Dans la journée » sans heure, l\'heure si fixée', () {
       final noHour = payWhen661(ApplicationModel.fromJson(_appJson()));
-      expect(noHour, '17 déc. · 1 h · Dans la journée');
+      expect(noHour, '17 déc. · 1 h · dans la journée'); // 671 — au milieu d'une ligne
       expect(noHour, isNot(contains('Toute la journée')));
       final slot = payWhen661(ApplicationModel.fromJson(_appJson(timeSlot: '09:30')));
       expect(slot, startsWith('17 déc. · 1 h · '));
       expect(slot, contains('9'));
-      expect(slot, isNot(contains('Dans la journée')));
+      expect(slot.toLowerCase(), isNot(contains('dans la journée')));
       // Garde : inchangé (dates + créneau).
       final sit = payWhen661(ApplicationModel.fromJson(_appJson(walker: false, hours: null)));
       expect(sit, startsWith('17 déc.'));

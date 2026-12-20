@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/views/chat_shared/chat_open0812.dart' show ChatOpen0812;
 import 'package:hopetsit/controllers/notifications_controller.dart';
 import 'package:hopetsit/data/network/api_client.dart';
 import 'package:hopetsit/models/friendship_model.dart';
@@ -462,6 +463,8 @@ class FriendController extends GetxController {
         return state == 'accepted' ? 'ALREADY_ACCEPTED' : 'ALREADY_PENDING';
       }
       if (raw.contains('Cannot befriend yourself')) return 'SELF';
+      // 671 — l'un a bloqué l'autre : phrase claire dans la langue de la personne, jamais le texte du serveur.
+      if (ChatOpen0812.isBlocked(e)) return 'c0812_blocked_user'.tr;
       // Sinon on renvoie le message brut (sans le préfixe ApiException:).
       return raw.replaceAll('ApiException:', '').trim();
     }

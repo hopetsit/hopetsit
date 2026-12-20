@@ -233,7 +233,7 @@ void main() {
       final line = chatSummaryLine0812(c, now: DateTime(2026, 12, 8));
       expect(line, startsWith('Hélios · '));
       expect(line, contains('20 déc.'));
-      expect(line, endsWith('18:00'));
+      expect(line.replaceAll('\u00A0', ' ').replaceAll('\u2060', ''), endsWith('18 h'));
       expect(chatStatusLine0812(c, 'Léo'), '');
       expect(chatActions0812(c), isEmpty);
       expect(c.myTurn, isTrue);

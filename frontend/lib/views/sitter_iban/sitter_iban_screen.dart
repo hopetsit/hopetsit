@@ -1,6 +1,7 @@
 /// Sitter IBAN screen — like Vinted payout setup
 /// Sitter enters their bank IBAN → admin verifies → platform pays via bank transfer
 library;
+import 'package:hopetsit/utils/nbsp655.dart';
 import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter/services.dart';
@@ -287,7 +288,7 @@ class _SitterIbanScreenState extends State<SitterIbanScreen> {
           Icon(icon, size: 16.sp, color: AppColors.textSecondary(context)),
           SizedBox(width: 8.w),
           OneLine657(child: InterText(
-            text: '$label: ',
+            text: label671(label),
             fontSize: 12.5.sp,
             color: AppColors.textSecondary(context),
             maxLines: 1,

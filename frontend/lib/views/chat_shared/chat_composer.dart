@@ -275,7 +275,9 @@ class _ChatComposerState extends State<ChatComposer> {
                         padding: EdgeInsets.only(left: 14.w),
                         // 667 — champ en pilule crème soutenu (jamais gris).
                         decoration: BoxDecoration(
-                          color: D667.quiet(context),
+                          // 671 — champ blanc à filet fin (maquette) ; en sombre, le brun des champs.
+                          color: D667.dark(context) ? D667.quiet(context) : Colors.white,
+                          border: Border.all(color: D667.dark(context) ? D667.lineDark : const Color(0xFFEBD3C6)),
                           borderRadius: BorderRadius.circular(24),
                         ),
                         child: Row(
@@ -285,13 +287,18 @@ class _ChatComposerState extends State<ChatComposer> {
                           controller: widget.textController,
                           focusNode: widget.focusNode,
                           decoration: InputDecoration(
-                            hintText: 'chat_input_hint'.tr,
                             // 667 — une ligne (320 px, texte agrandi) : le champ
                             // ne double pas de hauteur pour l'indication.
-                            hintMaxLines: 1,
-                            hintStyle: inter667(
-                              size: 15,
-                              color: D667.soft(context),
+                            // 671 — elle se réduit pour tenir en entier (« Schreibe eine Nach… »).
+                            hint: Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              widthFactor: 1,
+                              heightFactor: 1,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: AlignmentDirectional.centerStart,
+                                child: Text('chat_input_hint'.tr, maxLines: 1, style: inter667(size: 15, color: D667.soft(context))),
+                              ),
                             ),
                             // 666 — un seul cadre (le thème en dessinait un second).
                             filled: false,

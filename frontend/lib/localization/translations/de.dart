@@ -2216,7 +2216,7 @@ const Map<String, String> deDETranslations = <String, String>{
       'post_price_estimate_title': 'Dein Verdienst (Schätzung)',
       'post_price_brut_label': 'Gesamtbetrag',
       'post_price_net_label': 'Du erhältst',
-      'post_card_service_house_sitting': 'Haustierbetreuung zu Hause',
+      'post_card_service_house_sitting': 'Betreuung zu Hause',
       'post_card_service_dog_walking': 'Gassi gehen',
       'post_card_service_pet_sitting': 'Tierbetreuung',
       'post_card_service_pet_grooming': 'Tierpflege',
@@ -2603,7 +2603,7 @@ const Map<String, String> deDETranslations = <String, String>{
     // v20.0.19 — service type labels.
     'service_day_care': 'Tagesbetreuung',
     'service_pet_sitting': 'Betreuung zu Hause',
-    'service_house_sitting': 'Haustierbetreuung zu Hause',
+    'service_house_sitting': 'Betreuung zu Hause',
     'service_sit_home': 'Zu Hause beim Sitter',
     'service_sit_owner': 'Zu Hause beim Tierhalter',
     'service_daycare': 'Tagesbetreuung',

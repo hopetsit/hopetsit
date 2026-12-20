@@ -1,4 +1,5 @@
 
+import 'package:hopetsit/utils/time_phrase656.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/owner_price661.dart';
 import 'package:hopetsit/utils/duration_label656.dart';
@@ -201,10 +202,13 @@ class _PublishReservationRequestScreenState
         iconTheme: IconThemeData(color: _ink),
         centerTitle: true,
         toolbarHeight: 52,
-        title: Text(
-          // v441 — titre adapté au mode (création vs « Modifier »).
-          controller.isEditMode ? 'edit_post_title'.tr : 'publish_request_title'.tr,
-          style: P662.question(context).copyWith(fontSize: 17),
+        title: FittedBox( // 671 (ZOE, X32) — titre entier, jamais « … »
+          fit: BoxFit.scaleDown,
+          child: Text(
+            // v441 — titre adapté au mode (création vs « Modifier »).
+            controller.isEditMode ? 'edit_post_title'.tr : 'publish_request_title'.tr,
+            style: P662.question(context).copyWith(fontSize: 17),
+          ),
         ),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(13),
@@ -503,16 +507,13 @@ class _PublishReservationRequestScreenState
       final offered = controller.serviceOffered(value);
       return SizedBox(
         width: w,
-        child: Opacity(
-          opacity: offered ? 1 : 0.45,
-          child: ServiceTile662(
-            key: Key('dates620_service_$value'),
-            label: t['label']!,
-            color: P662.service(value),
-            selected: selected,
-            icon: (Color c) => PawIconWidget(_serviceIcon(value), size: 22, color: c),
-            onTap: offered ? () => controller.selectServiceType(value) : null,
-          ),
+        child: ServiceTile662(
+          key: Key('dates620_service_$value'),
+          label: t['label']!,
+          color: P662.service(value),
+          selected: selected,
+          icon: (Color c) => PawIconWidget(_serviceIcon(value), size: 22, color: c),
+          onTap: offered ? () => controller.selectServiceType(value) : null,
         ),
       );
     }
@@ -906,7 +907,7 @@ class _PublishReservationRequestScreenState
     if (d == null) return fallback;
     final lang = Get.locale?.languageCode ?? 'fr';
     try {
-      final t = DateFormat('EEEE d MMMM', lang).format(d);
+      final t = DateFormat.MMMMEEEEd(lang).format(d);
       return t.isEmpty ? fallback : t[0].toUpperCase() + t.substring(1);
     } catch (_) {
       return fallback;
@@ -918,7 +919,7 @@ class _PublishReservationRequestScreenState
     if (d == null) return '';
     final lang = Get.locale?.languageCode ?? 'fr';
     try {
-      return DateFormat('EEE d MMM', lang).format(d);
+      return DateFormat.MMMEd(lang).format(d);
     } catch (_) {
       return '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}';
     }
@@ -1898,7 +1899,7 @@ class _PublishReservationRequestScreenState
     final filled = value != null;
     final accent = P662.owner;
     final text = filled
-        ? '$label ${value.hour.toString().padLeft(2, '0')}:${value.minute.toString().padLeft(2, '0')}'
+        ? '$label ${TimePhrase656.clock(value.hour, value.minute)}' // 671 — « De 9 h »
         : label;
     return GestureDetector(
       key: key,

@@ -3,6 +3,7 @@ import 'dart:developer';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:get/get.dart';
+import 'package:hopetsit/controllers/ret655_controller.dart';
 import 'package:hopetsit/utils/pay_state667.dart';
 import 'package:hopetsit/services/deep_link_service.dart';
 import 'package:get_storage/get_storage.dart';
@@ -173,6 +174,7 @@ class AirwallexPaymentController extends GetxController {
   void _showResult654(PayOutcome654 outcome, {String? transactionId, bool checking667 = false}) {
     gatewaySucceeded654 = outcome != PayOutcome654.failed;
     resultShown654 = true;
+    if (outcome == PayOutcome654.paid) Ret655Controller.afterPayment671();
     track654(
       outcome == PayOutcome654.paid ? kEvPayOk654 : (outcome == PayOutcome654.failed ? kEvPayFail654 : 'app_pay_en_attente'),
       path: kFunnelPathPayment654,

@@ -13,6 +13,7 @@
 // Tous les candidats restent visibles (aucun « recommandé »). Le haut de la
 // carte (clé `cand655_row_<id>`) déplie toujours la fiche complète d'avant
 // (vidéo, proposer un prix, payer plus tard, refuser).
+import 'package:hopetsit/utils/note671.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -77,7 +78,7 @@ String candMeta661(ApplicationModel a, int? km) {
       ? Units657.text('cand2610_c1610_km_about'.tr.replaceAll('{km}', '$km'))
       : '';
   final String rating = a.sitter.rating > 0
-      ? '★ ${a.sitter.rating.toStringAsFixed(1)}'
+      ? '★ ${note671(a.sitter.rating)}'
             '${a.sitter.reviewsCount > 0 ? ' (${a.sitter.reviewsCount})' : ''}'
       : 'ret655_row_new'.tr;
   return dist.isEmpty ? rating : '$dist  ·  $rating';

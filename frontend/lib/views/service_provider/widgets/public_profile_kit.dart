@@ -30,6 +30,7 @@
 //     en polonais.
 //   · barre du bas : dégagement `appBottomInset(context)` OBLIGATOIRE (barre
 //     de navigation Samsung, cf. `lib/utils/bottom_inset.dart`).
+import 'package:hopetsit/utils/note671.dart';
 import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/views/reviews/widgets/verified_review667.dart';
 import 'package:hopetsit/utils/server_error_message.dart';
@@ -1231,7 +1232,7 @@ class _Stars extends StatelessWidget {
         }),
         SizedBox(width: 5.w),
         OneLine657(child: InterText(
-          text: rating.toStringAsFixed(1),
+          text: note671(rating),
           fontSize: 12,
           fontWeight: FontWeight.w800,
           color: _inkOn(context),

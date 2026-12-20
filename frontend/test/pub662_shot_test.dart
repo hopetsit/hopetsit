@@ -127,11 +127,13 @@ Future<void> _tap(WidgetTester t, Finder f) async {
   await lotdSettle(t, frames: 3);
 }
 
-/// Rex + promenade + jeudi 17 + 15 € (le jour posé directement).
+/// Rex + promenade + dans deux jours + 15 € (le jour posé directement).
 Future<void> _fill(WidgetTester t) async {
   await _tap(t, _k('dem661_pet_pet1'));
   await _tap(t, _k('dates620_service_dog_walking'));
-  _c.startDate.value = DateTime(2026, 12, 17);
+  // 671 — toujours dans deux jours : une date fixe finit par être passée.
+  final DateTime now = DateTime.now();
+  _c.startDate.value = DateTime(now.year, now.month, now.day + 2);
   _c.onDatesChanged();
   _c.setWalkTime663(const TimeOfDay(hour: 10, minute: 30)); // 663 — heure de départ demandée
   await lotdSettle(t, frames: 2);
@@ -186,11 +188,12 @@ void main() {
     await lotdSettle(t, frames: 4);
     expect(find.byType(DatePickerDialog), findsOneWidget);
     await _shot(t, '22_publier_jour');
-    await t.tap(find.text('17'));
+    final int today = DateTime.now().day; // 671 — aujourd'hui : toujours affiché et choisissable
+    await t.tap(find.descendant(of: find.byType(DatePickerDialog), matching: find.text('$today')).last);
     await lotdSettle(t, frames: 2);
     await t.tap(find.text('OK'));
     await lotdSettle(t, frames: 4);
-    expect(_c.startDate.value?.day, 17);
+    expect(_c.startDate.value?.day, today);
     await _shot(t, '22b_publier_jour_choisi');
   });
 

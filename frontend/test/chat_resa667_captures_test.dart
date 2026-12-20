@@ -467,8 +467,19 @@ List<Map<String, dynamic>> _messages(String role) {
 
 /// 670 — variante « pack V3 » : promenade payée aujourd'hui, règle de contact montrée.
 bool _v3 = false;
+bool _other671 = false; // carte = Rex à payer ; Mia déjà payée aujourd'hui
 
-Map<String, dynamic> _context(String role) => <String, dynamic>{
+/// 671 — scène « pas encore postulé » de la maquette (garde chez le gardien).
+bool _ask671 = false;
+
+Map<String, dynamic> _context(String role) => _ask671 && role != 'owner' ? <String, dynamic>{
+      'conversationId': 'c1', 'safeNotice669': true,
+      'context': <String, dynamic>{
+        'postId': 'p1', 'providerRole': role, 'serviceType': role == 'walker' ? 'dog_walking' : 'pet_sitting', 'serviceLocation': 'at_sitter', 'placeChosen': true,
+        'slot': <String, dynamic>{'startDay': _rel(14), 'endDay': _rel(role == 'walker' ? 14 : 17), 'timeFrom': '', 'timeTo': '', 'timeSlot': '', 'tbd': false},
+        'state': 'request_open', 'awaiting': role, 'nextAction': 'apply', 'viewerSide': 'provider', 'petNames': <String>['Rex'], 'petPhoto': ph('rex1'), 'others': 0,
+      },
+    } : <String, dynamic>{
       'conversationId': 'c1',
       if (_v3) 'safeNotice669': true,
       'context': <String, dynamic>{
@@ -519,11 +530,12 @@ void _serveChat(String role, {List<Map<String, dynamic>>? convs, bool error = fa
       return <String, dynamic>{'conversations': convs ?? _convs(role)};
     }
     if (p.endsWith('/context0812')) return _context(role);
-    if (_v3 && p.contains('/bookings')) {
+    if ((_v3 || _other671) && p.contains('/bookings')) {
       return <String, dynamic>{'bookings': <dynamic>[
           _rawResa(_bookingHex, day: _rel(0), service: 'dog_walking', role: role, provider: 'Léa Bernard')
             ..['sitter'] = <String, dynamic>{'id': role == 'owner' ? 'peer-c1' : 'u-test', 'name': 'Léa Bernard'}
-            ..['owner'] = <String, dynamic>{'id': role == 'owner' ? 'u-test' : 'peer-c1', 'name': 'Camille Durand'},
+            ..['owner'] = <String, dynamic>{'id': role == 'owner' ? 'u-test' : 'peer-c1', 'name': 'Camille Durand'}
+            ..addAll(_other671 ? <String, dynamic>{'petName': 'Mia', 'pets': <dynamic>[<String, dynamic>{'petName': 'Mia'}]} : <String, dynamic>{}),
         ]};
     }
     if (p.contains('/messages')) return <String, dynamic>{'messages': _messages(role)};
@@ -934,7 +946,8 @@ void main() {
           await _pump(t, _discussion(role), f, frames: 14);
           expect(find.byKey(const ValueKey<String>('safe669_notice')), findsOneWidget);
           await _shot(t, 'v3_${kRole[role]}_${f.name}', f: f);
-          expect(find.byType(PawFollowPill), findsOneWidget);
+          // 671 — très petit écran : la carte est repliée, le partage est un rond rose.
+          expect(f.name == kPl320Texte.name ? find.byKey(const ValueKey<String>('chat671_pink_round')) : find.byType(PawFollowPill), findsOneWidget);
           if (role != 'owner' || f.name != kClair.name) return;
           await t.tap(find.byKey(const ValueKey<String>('help669_button')));
           await _settle(t, frames: 6);
@@ -944,6 +957,46 @@ void main() {
           await _shot(t, 'v3_aide_formulaire', f: f);
         });
       }
+    }
+    for (final String role in <String>['owner', 'sitter', 'walker']) {
+      for (final Fmt f in <Fmt>[kClair, kSombre, kDe320]) {
+        for (final bool ask in <bool>[false, true]) {
+          if (ask && role == 'owner') continue;
+          testWidgets('671 carte ${kRole[role]} ${ask ? 'postuler' : 'payee'} ${f.name}', (t) async {
+            _ask671 = ask;
+            _v3 = !ask;
+            addTearDown(() => _v3 = _ask671 = false);
+            await t.runAsync(() => _setUp(role));
+            _serveChat(role);
+            await _pump(t, _discussion(role), f, frames: 16);
+            if (ask) expect(find.text('Postuler'), f.name == kDe320.name ? findsNothing : findsOneWidget);
+            await _shot(t, 'n_${kRole[role]}_${ask ? 'postuler' : 'payee'}_${f.name}', f: f);
+            if (f.name != kClair.name) return;
+            await t.tap(find.byKey(const Key('chat667_chevron')));
+            await _settle(t, frames: 6);
+            await _shot(t, 'n_${kRole[role]}_${ask ? 'postuler' : 'payee'}_repliee', f: f);
+          });
+        }
+      }
+    }
+    for (final Fmt f in <Fmt>[kClair, kSombre, kDe320]) {
+      testWidgets('671 carte Rex à payer, Mia déjà payée ${f.name}', (t) async {
+        _other671 = true;
+        addTearDown(() => _other671 = false);
+        await t.runAsync(() => _setUp('owner'));
+        _serveChat('owner');
+        await _pump(t, _discussion('owner'), f, frames: 16);
+        if (find.byKey(const Key('chat0812_pay')).evaluate().isEmpty) {
+          await t.tap(find.byKey(const Key('chat667_chevron')));
+          await _settle(t, frames: 6);
+        }
+        await _shot(t, 'n_deux_reservations_${f.name}', f: f);
+        final double pay = t.getTopLeft(find.byKey(const Key('chat0812_pay'))).dy;
+        final Finder name = find.byKey(const Key('chat671_live_for'));
+        expect(t.widget<Text>(name).data, startsWith('Mia · '));
+        expect(t.getTopLeft(name).dy, greaterThan(pay));
+        expect(find.byWidgetPredicate((Widget w) => w.runtimeType.toString() == 'PawFollowPill'), findsOneWidget);
+      });
     }
     for (final Fmt f in <Fmt>[kClair, kSombre, kPl320Texte]) {
       for (final String who in <String>['walker', 'sitter']) {

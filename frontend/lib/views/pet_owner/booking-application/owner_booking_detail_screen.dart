@@ -1,3 +1,5 @@
+import 'package:hopetsit/views/booking/widgets/rdv661.dart' show hubAllDayText664;
+import 'package:hopetsit/utils/nbsp655.dart';
 import 'package:hopetsit/views/booking/widgets/booking_actions0812.dart';
 import 'package:hopetsit/views/booking/widgets/booking_hub0812.dart' show Hub0812Situation, classifyHub0812;
 import 'package:hopetsit/views/booking/widgets/booking_tiles0812.dart' show HandoverCodeTile0812;
@@ -214,10 +216,15 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
   }
 
   String _formatBookingDate(String? dateIso, String? rawTimeSlot,
-      {String? day, bool? dayOnly}) {
+      {String? day, bool? dayOnly, String? allDay}) {
     final String slot = (rawTimeSlot ?? '').trim();
     // 607 (ZOE) — créneau traduit (« morning » → « Matin »…, heure locale).
-    final String named = slot.isEmpty ? '' : BookingDateFormat.localizedTime(slot);
+    // 671 (ZOE) — promenade sans heure : « dans la journée », jamais « Toute la journée ».
+    final String named = slot.isEmpty
+        ? ''
+        : allDay != null && BookingDateFormat.namedSlot(slot, 'en') == 'All day'
+        ? allDay
+        : BookingDateFormat.localizedTime(slot);
     final bool isClock = slot.isNotEmpty && TimePhrase656.parse(slot) != null;
     final String dateStr = BookingDateFormat.localizedDate(
       (dateIso ?? '').trim(),
@@ -503,10 +510,10 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
                             booking.date,
                             booking.timeSlot,
                             day: booking.serviceDay,
-                            dayOnly: booking.dayOnly,
+                            dayOnly: booking.dayOnly, allDay: hubAllDayText664(booking),
                           ).trim().isNotEmpty
                           ? _formatBookingDate(booking.date, booking.timeSlot,
-                              day: booking.serviceDay, dayOnly: booking.dayOnly)
+                              day: booking.serviceDay, dayOnly: booking.dayOnly, allDay: hubAllDayText664(booking))
                           : 'owner_no_date_available'.tr,
                     ),
                     if (booking.pricing != null ||
@@ -1066,7 +1073,7 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               InterText(
-                text: '$label:',
+                text: label671(label).trimRight(),
                 fontSize: 13.sp,
                 fontWeight: FontWeight.w500,
                 color: AppColors.textSecondary(context),

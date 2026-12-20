@@ -137,6 +137,27 @@ void main() {
     await _run(t);
   });
 
+  testWidgets('671 (U1) · le même échec juste après la fermeture du premier se montre encore ; encore visible : une seule fois', (WidgetTester t) async {
+    await _screen(t);
+    await t.pumpWidget(lotdApp(const Scaffold(body: SizedBox())));
+    await _run(t);
+    void fail() => CustomSnackbar.showError(title: 'Non envoyé', message: 'Réessaie');
+    fail();
+    await t.pump();
+    fail();
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.text('Non envoyé'), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey<String>('banner670_close')));
+    await t.pump(const Duration(milliseconds: 60)); // encore en train de partir
+    fail();
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.text('Non envoyé'), findsOneWidget);
+    HpsBanner670.clear();
+    await _run(t);
+  });
+
   for (final Locale l in _langs) {
     testWidgets('320 px, texte × 2 : bandeaux, aide, règle : ${l.languageCode}', (WidgetTester t) async {
       await _screen(t, w: 320, h: 640);

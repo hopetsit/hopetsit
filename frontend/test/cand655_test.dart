@@ -198,7 +198,7 @@ void main() {
       expect(kCandMapMaxZoom655, lessThanOrEqualTo(15));
     });
 
-    test('pastilles : en attente avec position seulement ; prix total, sinon la distance ; jamais la position du serveur', () {
+    test('pastilles : en attente ou choisi, avec position seulement ; prix total, sinon la distance ; jamais la position du serveur', () {
       final list = <ApplicationModel>[
         _m(_app('p1', dlat: 0.05, total: 96)),
         _m(_app('p2', dlat: 0.1, pricing: {'stale': true, 'unit': 'day', 'currency': 'EUR'})),
@@ -206,7 +206,7 @@ void main() {
         _m(_app('p4', dlat: 0.02, status: 'accepted', bookingId: _bookingId, later: _waiting)),
       ];
       final pins = candPins655(list, kmOf: _km);
-      expect(pins.map((p) => p.id), ['p1', 'p2']);
+      expect(pins.map((p) => p.id), ['p1', 'p2', 'p4']); // 671 — le candidat choisi garde son prix sur la carte
       expect(pins[0].label, contains('96'));
       expect(pins[1].label, contains('km'), reason: 'tarif à venir → la distance');
       expect(pins[0].lat == list[0].sitter.lat, isFalse, reason: 'position décalée');
@@ -441,7 +441,7 @@ void main() {
       expect(k('cand655_row_held', off: true), findsNothing);
       expect(k('cand655_row_c2', off: true), findsOneWidget);
       // la réservation n'a pas de pastille (pas « en attente »)
-      expect(lastCandMapSpec655!.pins.map((p) => p.id), isNot(contains('held')));
+      expect(lastCandMapSpec655!.pins.map((p) => p.id), contains('held'));
       await tester.pumpWidget(const SizedBox.shrink());
     });
 

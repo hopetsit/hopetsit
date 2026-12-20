@@ -147,7 +147,7 @@ Future<OwnerRequestApplyState> proposeMyServices(OwnerActiveRequest r, {required
     }
     CustomSnackbar.showSuccess(
       title: 'common_success'.tr,
-      message: dup ? 'pawmap_request_already'.tr : 'request_send_success'.tr,
+      message: dup ? 'pawmap_request_already'.tr : 'apply661_sent_title'.tr,
     );
     return dup ? OwnerRequestApplyState.already : OwnerRequestApplyState.sent;
   } on ApiException catch (e) {
@@ -166,12 +166,12 @@ Future<OwnerRequestApplyState> proposeMyServices(OwnerActiveRequest r, {required
     final bool dup = msg.contains('ALREADY') || msg.toLowerCase().contains('already') || msg.contains('duplicate');
     CustomSnackbar.showError(
       title: 'common_error'.tr,
-      message: dup ? 'pawmap_request_already'.tr : (msg.isNotEmpty ? msg : 'request_send_failed'.tr),
+      message: dup ? 'pawmap_request_already'.tr : (msg.isNotEmpty ? msg : 'apply671_send_failed'.tr),
     );
     return dup ? OwnerRequestApplyState.already : OwnerRequestApplyState.idle;
   } catch (e) {
     AppLogger.logError('[propose] candidature', error: e);
-    CustomSnackbar.showError(title: 'common_error'.tr, message: 'request_send_failed'.tr);
+    CustomSnackbar.showError(title: 'common_error'.tr, message: 'apply671_send_failed'.tr);
     return OwnerRequestApplyState.idle;
   }
 }

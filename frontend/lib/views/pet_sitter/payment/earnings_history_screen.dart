@@ -1,3 +1,4 @@
+import 'package:hopetsit/utils/nbsp655.dart';
 import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -476,12 +477,12 @@ class _EarningsHistoryScreenState extends State<EarningsHistoryScreen> {
             runSpacing: 4.h,
             children: [
               InterText(
-                text: '${'earnings_total_label'.tr}: ${CurrencyHelper.format(currency, totalPrice)}',
+                text: '${label671('earnings_total_label'.tr)}${CurrencyHelper.format(currency, totalPrice)}',
                 fontSize: 11.sp,
                 color: AppColors.textSecondary(context),
               ),
               InterText(
-                text: '${'earnings_fee_label'.tr}: -${CurrencyHelper.format(currency, commission)}',
+                text: '${label671('earnings_fee_label'.tr)}-${CurrencyHelper.format(currency, commission)}',
                 fontSize: 11.sp,
                 color: AppColors.textSecondary(context),
               ),

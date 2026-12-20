@@ -1069,8 +1069,8 @@ class SignUpController extends GetxController {
     final err = validateStep1();
     if (err != null) {
       CustomSnackbar.showError(
-        title: 'error_invalid_details_title'.tr,
-        message: err,
+        title: err, // 671
+        message: '',
       );
       currentStep.value = 0; // ramène à l'étape infos perso
       return;

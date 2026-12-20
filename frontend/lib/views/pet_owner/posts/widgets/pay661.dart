@@ -140,7 +140,7 @@ String payWhen661(ApplicationModel a, {PostModel? post}) {
   return <String>[
     dates,
     minutesLabel656(minutes),
-    hour.isNotEmpty ? hour : 'dem661_anytime'.tr,
+    hour.isNotEmpty ? hour : 'rdv661_in_the_day'.tr, // 671 — au milieu d'une ligne
   ].where((x) => x.trim().isNotEmpty).join(' · ');
 }
 
@@ -246,6 +246,17 @@ class _PayRecapScreen661State extends State<PayRecapScreen661> {
   String _errTitle = '';
   String _err = '';
   bool _laterOpen = false;
+  final GlobalKey _laterZone671 = GlobalKey();
+
+  /// 671 (ZOE, X26) — « payer plus tard » : le bouton « Confirmer » vient sous les yeux, il n'est plus caché par la barre du bas.
+  void _openLater671() {
+    setState(() => _laterOpen = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final BuildContext? at = _laterZone671.currentContext;
+      if (at != null) Scrollable.ensureVisible(at, alignment: 1, duration: const Duration(milliseconds: 260), curve: Curves.easeOutCubic);
+    });
+  }
+
   bool _laterBusy = false;
   String _laterErr = '';
 
@@ -514,7 +525,7 @@ class _PayRecapScreen661State extends State<PayRecapScreen661> {
         ],
         if (widget.onPayLater != null && _laterOpen) ...[
           const SizedBox(height: U661.s2),
-          Card662(
+          KeyedSubtree(key: _laterZone671, child: Card662(
             key: const Key('pay661_later_zone'),
             accent: owner,
             child: Column(
@@ -553,7 +564,7 @@ class _PayRecapScreen661State extends State<PayRecapScreen661> {
                 ),
               ],
             ),
-          ),
+          )),
         ],
       ],
     );
@@ -647,7 +658,7 @@ class _PayRecapScreen661State extends State<PayRecapScreen661> {
                         label: 'cand644_later_btn'.tr.replaceAll('{name}', _first),
                         color: owner,
                         soft: true,
-                        onTap: _busy ? () {} : () => setState(() => _laterOpen = true),
+                        onTap: _busy ? () {} : _openLater671,
                       ),
                     ],
                     Center(

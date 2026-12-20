@@ -24,6 +24,8 @@
 //     au milieu de la page ; partage et signalement restent en haut à droite,
 //     en boutons ronds translucides sur le bandeau.
 import 'dart:async';
+import 'package:hopetsit/utils/ask_provider671.dart';
+import 'package:hopetsit/utils/dates620.dart' show TargetProvider620;
 import 'package:hopetsit/views/service_provider/widgets/profile_kit670.dart';
 import 'package:hopetsit/views/profile/widgets/profile_about_fields.dart';
 import 'package:hopetsit/widgets/ret655_widgets.dart';
@@ -32,7 +34,6 @@ import 'package:hopetsit/widgets/video655_owner.dart';
 import 'package:hopetsit/utils/unique_labels656.dart';
 import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
-import 'package:hopetsit/widgets/bring_clients607.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/controllers/sitter_detail_controller.dart';
@@ -75,6 +76,14 @@ class ServiceProviderDetailScreen extends StatelessWidget {
   final String sitterId;
   final String status;
   final BookingModel? booking;
+
+  static const Set<String> _states671 = <String>{
+    'pending', 'accepted', 'agreed', 'rejected', 'paid', 'payment_pending', 'payment_failed', 'failed', 'in_progress', 'started',
+    'completed', 'cancelled', 'canceled', 'refunded', 'disputed',
+  };
+
+  /// Une réservation ou une candidature est-elle liée à cette fiche ? Pure, testée.
+  static bool hasBooking671(String status, BookingModel? booking) => booking != null || _states671.contains(status.trim().toLowerCase());
 
   const ServiceProviderDetailScreen({
     super.key,
@@ -119,8 +128,9 @@ class _ServiceProviderDetailContent extends StatelessWidget {
     // 655 — depuis un candidat, pas de carte « Détails de la réservation » :
     // la feuille porte déjà le prix et les dates, la barre « Choisir ».
     if (CandProfileCtx655.forProvider(sitterId) != null) return false;
-    final String s = status.toLowerCase();
-    return s != 'available' && s != 'offline' && s != 'online';
+    // 671 (ZOE) — l'accueil passe « Disponible », traduit : la carte s'affichait sans réservation. On ne reconnaît que les vrais
+    // états d'une candidature ou d'une réservation.
+    return ServiceProviderDetailScreen.hasBooking671(status, booking);
   }
 
   @override
@@ -142,7 +152,8 @@ class _ServiceProviderDetailContent extends StatelessWidget {
           location: sitter.displayCity,
           verified: sitter.identityVerified,
           // Une SEULE pastille de statut (voir _hasBooking) ; pas de « En attente » devant un candidat.
-          statusChip: _hasBooking || cand != null ? null : _availabilityPill(context),
+          available671: _hasBooking || cand != null || !_availableNow ? '' : 'status_available_label'.tr,
+          pioneerId671: sitter.id,
           rating: sitter.rating,
           reviewsCount: sitter.reviewsCount,
           done: sitter.completedServicesCount,
@@ -156,7 +167,6 @@ class _ServiceProviderDetailContent extends StatelessWidget {
             round670: true,
           ),
           top: <Widget>[
-            PioneerFicheBadge607(role: 'sitter', providerId: sitter.id),
             ProfileVideo655(video: sitter.presentationVideo655, name: first, role: 'sitter', providerId: sitter.id),
           ],
           booking: _hasBooking ? _buildBookingCard(context) : null,
@@ -186,6 +196,7 @@ class _ServiceProviderDetailContent extends StatelessWidget {
                 return ProviderActionBar(
                   role: 'sitter',
                   rates: _shownRates(sitter),
+                  onAsk671: () => askProvider671(context, target: TargetProvider620(id: sitter.id, role: 'sitter', name: sitter.name, currency: sitter.currency.isEmpty ? 'EUR' : sitter.currency, rateVisit: sitter.visitRate > 0 ? sitter.visitRate : null, visitDurationMinutes: sitter.visitDurationMinutes)),
                   noRate668: sitter.hourlyRate <= 0 && sitter.dailyRate <= 0 && sitter.weeklyRate <= 0 && sitter.monthlyRate <= 0,
                   messageName: sitter.name,
                   messageLoading: controller.isStartingChat.value,
@@ -281,14 +292,10 @@ class _ServiceProviderDetailContent extends StatelessWidget {
     );
   }
 
-  Widget _availabilityPill(BuildContext context) {
-    final String s = status.toLowerCase();
-    final bool online = s == 'available' || s == 'online';
-    return PublicProfileStatusPill(
-      icon: online ? Icons.check_circle_rounded : Icons.circle_outlined,
-      label: _localizedStatusLabel(status),
-      tone: online ? const Color(0xFF078A3C) : AppColors.greyColor,
-    );
+/// 671 (ZOE) — l'accueil passe « Disponible » dans la langue de la personne : même sens que « available ».
+  bool get _availableNow {
+    final String v = status.trim().toLowerCase();
+    return v == 'available' || v == 'online' || v == 'status_available'.tr.toLowerCase();
   }
 
   // ───────────────────────────── Sections ─────────────────────────────
@@ -547,27 +554,4 @@ class _ServiceProviderDetailContent extends StatelessWidget {
     }
   }
 
-  String _localizedStatusLabel(String status) {
-    final statusLower = status.toLowerCase();
-    switch (statusLower) {
-      case 'available':
-      case 'online':
-        return 'status_available_label'.tr;
-      case 'cancelled':
-        return 'status_cancelled_label'.tr;
-      case 'rejected':
-        return 'status_rejected_label'.tr;
-      case 'pending':
-        return 'status_pending_label'.tr;
-      case 'agreed':
-        return 'status_agreed_label'.tr;
-      case 'paid':
-        return 'status_paid_label'.tr;
-      case 'accepted':
-        return 'status_accepted_label'.tr;
-      default:
-        if (status.isEmpty) return status;
-        return status[0].toUpperCase() + status.substring(1);
-    }
-  }
 }

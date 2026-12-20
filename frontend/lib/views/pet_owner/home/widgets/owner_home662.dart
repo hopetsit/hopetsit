@@ -14,6 +14,7 @@
 //     tout effacer, vidéo de présentation.
 //
 // Zéro gris : surfaces crème du kit, filets et pastilles teintés du profil.
+import 'package:hopetsit/utils/note671.dart';
 import 'package:hopetsit/widgets/hps_banner670.dart';
 import 'dart:async';
 
@@ -472,7 +473,7 @@ class _Tile662 extends StatelessWidget {
     );
     final video = PresentationVideo655.tryParse(p.video);
     final String sub = p.rating > 0
-        ? '★ ${p.rating.toStringAsFixed(1)}'
+        ? '★ ${note671(p.rating)}'
         : p.city;
     final String first = p.displayFirst;
     final BorderRadius r = BorderRadius.circular(22);
@@ -490,6 +491,8 @@ class _Tile662 extends StatelessWidget {
               ],
       ),
       child: Stack(
+        // 671 (ZOE) — la carte remplit la hauteur de la rangée : plus d'ombre sans carte sous les plus courtes.
+        fit: StackFit.passthrough,
         children: <Widget>[
           Semantics(
             button: true,

@@ -4,6 +4,8 @@
 // Pionnier, réservation liée, barre du bas).
 import 'dart:math' as math;
 
+import 'package:hopetsit/widgets/bring_clients607.dart' show PioneerFicheBadge607;
+import 'package:hopetsit/utils/note671.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -97,7 +99,8 @@ class Profile670 extends StatefulWidget {
     required this.bottomBar,
     this.location = '',
     this.verified = false,
-    this.statusChip,
+    this.available671 = '',
+    this.pioneerId671 = '',
     this.rating = 0,
     this.reviewsCount = 0,
     this.done = 0,
@@ -125,7 +128,11 @@ class Profile670 extends StatefulWidget {
   final Widget bottomBar;
   final String location;
   final bool verified;
-  final Widget? statusChip;
+  /// 671 — « Disponible » : même forme que les autres pastilles, en vert ; '' = rien à dire.
+  final String available671;
+
+  /// 671 — identifiant du prestataire : pastille « Pionnier » rangée avec les autres ('' = jamais).
+  final String pioneerId671;
   final double rating;
   final int reviewsCount;
 
@@ -311,17 +318,18 @@ class _Profile670State extends State<Profile670> {
     );
   }
 
-  Widget _chip(BuildContext context, IconData icon, String label, {Key? key, bool gold = false, bool plain = false}) {
-    final Color fg = gold ? (D667.dark(context) ? const Color(0xFFFFDF9E) : const Color(0xFF5B3300)) : _t.ink(context);
+  Widget _chip(BuildContext context, IconData icon, String label, {Key? key, bool gold = false, bool plain = false, bool ok = false}) {
+    final bool night = D667.dark(context);
+    final Color fg = ok ? (night ? const Color(0xFF8DF0AE) : const Color(0xFF066B33)) : gold ? (D667.dark(context) ? const Color(0xFFFFDF9E) : const Color(0xFF5B3300)) : _t.ink(context);
     return Container(
       key: key,
       padding: EdgeInsets.symmetric(horizontal: plain ? 2 : 10, vertical: 5),
       decoration: plain
           ? null
           : BoxDecoration(
-              color: gold ? (D667.dark(context) ? const Color(0xFF4A3212) : const Color(0xFFFFF4DC)) : _t.fill(context),
+              color: ok ? (night ? const Color(0xFF0F3D22) : const Color(0xFFE3F9E9)) : gold ? (D667.dark(context) ? const Color(0xFF4A3212) : const Color(0xFFFFF4DC)) : _t.fill(context),
               borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: gold ? const Color(0xFFF2C365) : _t.line(context)),
+              border: Border.all(color: ok ? (night ? const Color(0xFF2C7A4B) : const Color(0xFF9CDDB2)) : gold ? const Color(0xFFF2C365) : _t.line(context)),
             ),
       child: Row(mainAxisSize: MainAxisSize.min, children: <Widget>[
         Icon(icon, size: 16, color: gold ? const Color(0xFFF5A300) : fg),
@@ -364,18 +372,21 @@ class _Profile670State extends State<Profile670> {
           else
             _chip(context, Icons.auto_awesome_rounded, 'p670_new'.tr, key: const ValueKey<String>('profile670_new')),
           if (widget.done > 0)
-            _chip(context, widget.role == 'walker' ? Icons.pets_rounded : Icons.task_alt_rounded, '${widget.done} · ${widget.doneLabel}',
+            _chip(context, widget.role == 'walker' ? Icons.pets_rounded : Icons.task_alt_rounded, '${widget.doneLabel}${Get.locale?.languageCode == 'fr' ? '\u00A0:' : ':'} ${widget.done}',
                 key: const ValueKey<String>('profile670_done')),
-          if (widget.statusChip != null) widget.statusChip!,
+          if (widget.available671.isNotEmpty) _chip(context, Icons.check_circle_rounded, widget.available671, key: const ValueKey<String>('profile671_available'), ok: true),
+          if (widget.pioneerId671.isNotEmpty)
+            PioneerFicheBadge607(
+              role: widget.role,
+              providerId: widget.pioneerId671,
+              chip: _chip(context, Icons.flag_rounded, 'neo607_pioneer_badge'.tr, key: const ValueKey<String>('neo607_pioneer_badge')),
+            ),
         ]),
       ]),
     );
   }
 
-  static String _note(double v) {
-    final String s = v.toStringAsFixed(1);
-    return const <String>{'en', 'ko', 'ja'}.contains(Get.locale?.languageCode) ? s : s.replaceAll('.', ',');
-  }
+  static String _note(double v) => note671(v);
 
   // ── Cartes ──
   Widget _box(BuildContext context, {required Widget child, bool tinted = false, EdgeInsets padding = const EdgeInsets.all(14), Key? key}) => Container(

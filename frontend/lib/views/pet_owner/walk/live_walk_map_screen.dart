@@ -206,10 +206,10 @@ class _LiveWalkMapScreenState extends State<LiveWalkMapScreen> {
           _state = 'none';
         });
       }
-    } catch (e) {
+    } catch (_) {
       if (!mounted) return;
       setState(() {
-        _status = '${'live_walk_error'.tr}: $e';
+        _status = 'fixes576_err_generic'.tr; // 671 — jamais le texte technique à l'écran
         _state = 'error';
       });
     }

@@ -362,6 +362,15 @@ String slotShort663({
   return '$label · ${_range663(f, t)}';
 }
 
+/// 671 (ZOE, X23) — « 10:00 », « 11:00 » du serveur → « 10 h–11 h » ; une seule heure → « 10 h ». Illisible : tel quel.
+String hoursText671(String from, String to, String lang) {
+  final (int, int)? a = hmOf663(from), b = hmOf663(to);
+  if (a == null) return to.isEmpty ? from : '$from–$to';
+  String say((int, int) x) => clockText663(DateTime(2000, 1, 1, x.$1, x.$2), lang);
+  if (b == null) return say(a);
+  return _range663(say(a), say(b));
+}
+
 // ── Choix d'une promenade (663) : règles PURES, partagées par le formulaire connecté
 //    (PublishReservationRequestController) et le parcours sans compte (QuickRequest649Controller) ──────────
 

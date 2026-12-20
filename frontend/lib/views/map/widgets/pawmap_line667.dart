@@ -103,6 +103,9 @@ class PawLine667 {
       'M12 8a2.83 2.83 0 0 0 4 4 4 4 0 1 1-4-4M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4';
   static const String stop =
       'M5 3H19A2 2 0 0 1 21 5V19A2 2 0 0 1 19 21H5A2 2 0 0 1 3 19V5A2 2 0 0 1 5 3Z';
+  /// 671 (ZOE) — carré DANS un rond : le carré seul ressemblait à une case à cocher vide.
+  static const String stopRound =
+      'M12 2a10 10 0 1 0 0 20a10 10 0 0 0 0-20M9.5 9.5h5v5h-5Z';
   static const String users =
       'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M16 3.128a4 4 0 0 1 0 7.744M22 21v-2a4 4 0 0 0-3-3.87M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0Z';
 

@@ -1,6 +1,7 @@
 // v569 — Daniel : « dans le chat, si on clique sur le profil ou la photo de la
 // personne, on peut la bloquer ou la demander en ami si elle ne l'est pas
 // déjà ». Fiche ouverte depuis l'en-tête d'une discussion (3 rôles).
+import 'package:hopetsit/views/map/pawmap_member_profile_route.dart';
 import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter/services.dart';
@@ -34,6 +35,7 @@ Future<void> showChatPeerSheet(
 
   /// 667 — « Signaler » (motif « Propose de payer en dehors de l'app »).
   VoidCallback? onReport,
+  VoidCallback? onMore,
 }) async {
   String peerId = '';
   String peerRole = '';
@@ -67,6 +69,8 @@ Future<void> showChatPeerSheet(
       image: contactImage,
       theme: theme,
       onReport: onReport,
+      online: session.peerOnline,
+      onMore: onMore,
     ),
   );
   // Bloqué → on quitte la discussion (elle n'a plus lieu d'être ouverte).
@@ -83,9 +87,13 @@ class _ChatPeerSheet extends StatefulWidget {
     required this.name,
     required this.image,
     required this.theme,
+    required this.online,
     this.onReport,
+    this.onMore,
   });
 
+  final RxBool online;
+  final VoidCallback? onMore;
   final VoidCallback? onReport;
   final FriendController friends;
   final String peerId;
@@ -190,13 +198,14 @@ class _ChatPeerSheetState extends State<_ChatPeerSheet> {
         children: [
           SheetHandle667(accent: accent),
           const SizedBox(height: 18),
-          ChatAvatar(
-            imageUrl: widget.image,
-            size: 80,
-            online: false,
-            borderColor: accent,
-            borderWidth: 3,
-          ),
+          // 671 (ZOE) — le même point qu'en haut du chat (il restait « hors ligne »).
+          Obx(() => ChatAvatar(
+                imageUrl: widget.image,
+                size: 80,
+                online: widget.online.value,
+                borderColor: accent,
+                borderWidth: 3,
+              )),
           const SizedBox(height: 12),
           Text(
             widget.name,
@@ -222,7 +231,7 @@ class _ChatPeerSheetState extends State<_ChatPeerSheet> {
                     ? Icons.verified_user_rounded
                     : Icons.hourglass_top_rounded,
                 label: isFriend
-                    ? 'pawmap_member_already'.tr
+                    ? 'c670_friends'.tr // 671 — même mot que l'en-tête
                     : 'pawmap_member_request_sent'.tr,
                 color: accentText,
               );
@@ -236,6 +245,35 @@ class _ChatPeerSheetState extends State<_ChatPeerSheet> {
               onTap: _addFriend,
             );
           }),
+          if (widget.onMore != null) ...[
+            SizedBox(height: 10.h),
+            Secondary661(
+              key: const ValueKey<String>('chat671_more'),
+              label: 'act667_more'.tr,
+              icon: Icons.more_horiz_rounded,
+              accent: widget.theme.accent,
+              height: D667.hSecondary,
+              onTap: () {
+                Navigator.of(context).pop();
+                widget.onMore!();
+              },
+            ),
+          ],
+          // 671 — la fiche du gardien ou du promeneur s'ouvre aussi depuis le chat.
+          if (widget.peerRole == 'sitter' || widget.peerRole == 'walker') ...[
+            SizedBox(height: 10.h),
+            Secondary661(
+              key: const ValueKey<String>('chat671_profile'),
+              label: 'ps0912_view_profile'.tr,
+              icon: Icons.person_outline_rounded,
+              accent: widget.theme.accent,
+              height: D667.hSecondary,
+              onTap: () {
+                Navigator.of(context).pop();
+                Get.to(() => pawMapMemberProfilePage(id: widget.peerId, role: widget.peerRole, name: widget.name, avatar: widget.image));
+              },
+            ),
+          ],
           if (widget.onReport != null) ...[
             SizedBox(height: 10.h),
             Secondary661(

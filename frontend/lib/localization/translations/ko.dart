@@ -2366,7 +2366,7 @@ const Map<String, String> koKRTranslations = <String, String>{
   'post_price_estimate_title': '예상 수익',
   'post_price_brut_label': '총 청구액',
   'post_price_net_label': '실수령액',
-  'post_card_service_house_sitting': '하우스시팅',
+  'post_card_service_house_sitting': '펫시팅',
   'post_card_service_dog_walking': '강아지 산책',
   'post_card_service_pet_sitting': '반려동물 돌봄',
   'post_card_service_pet_grooming': '반려동물 미용',
@@ -2723,7 +2723,7 @@ const Map<String, String> koKRTranslations = <String, String>{
   'service_day_care': '데이케어',
   // ZOE 01/12 — « 방문 » = visite : se confondait avec la visite à domicile (방문 돌봄).
   'service_pet_sitting': '펫시팅',
-  'service_house_sitting': '하우스시팅',
+  'service_house_sitting': '펫시팅',
   'service_sit_home': '펫시터의 집에서',
   'service_sit_owner': '반려인의 집에서',
   'service_daycare': '데이케어',

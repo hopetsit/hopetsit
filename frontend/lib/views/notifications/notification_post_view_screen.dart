@@ -1,4 +1,3 @@
-import 'package:hopetsit/utils/km655.dart';
 import 'package:hopetsit/utils/units657.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
@@ -344,7 +343,7 @@ class _NotificationPostViewScreenState
       AppLogger.logError('notif apply/cancel failed', error: error);
       CustomSnackbar.showError(
         title: 'common_error'.tr,
-        message: 'request_send_failed'.tr,
+        message: 'apply671_send_failed'.tr,
       );
     } finally {
       if (mounted) setState(() => _applyBusy646 = false);
@@ -377,7 +376,10 @@ class _NotificationPostViewScreenState
   String _where661(PostModel post) => <String>[
         (post.location?.city ?? '').trim(),
         // 667 — même écriture que partout (miles pour un compte US) : km655.
-        (post.distanceKm655 != null) ? pawKm655(post.distanceKm655!) : '',
+        // 671 (ZOE) — position floutée : « ~1 km » comme sur la carte de la demande, pas « 1,0 km ».
+        (post.distanceKm655 != null && post.distanceKm655! > 0)
+            ? Units657.text('cand2610_c1610_km_about'.tr.replaceAll('{km}', '${post.distanceKm655! < 1 ? 1 : post.distanceKm655!.round()}'))
+            : '',
       ].where((x) => x.isNotEmpty).join(' · ');
 
   /// 667 — « Tu gardes son chien chez Corinne ».

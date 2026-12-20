@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'package:hopetsit/utils/slot663.dart' show hoursText671;
 import 'package:hopetsit/localization/app_translations.dart';
 import 'package:hopetsit/models/pet_model.dart';
 import 'package:hopetsit/utils/app_colors.dart';
@@ -586,9 +587,7 @@ void main() {
             }
           }
           // Le créneau est visible en entier, quelle que soit la langue.
-          final String all = shown.join(' ');
-          expect(all, contains('10:00'));
-          expect(all, contains('18:30'));
+          expect(shown.join(' '), contains(hoursText671('10:00', '18:30', lang))); // 671 — heures dans la forme de la langue
           await t.pump(const Duration(seconds: 5));
         });
       }

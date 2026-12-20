@@ -1,3 +1,4 @@
+import 'package:hopetsit/utils/note671.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:hopetsit/widgets/net_image620.dart';
 import 'package:flutter/material.dart';
@@ -86,7 +87,7 @@ Widget sitterBottomSheet(
                         SizedBox(height: 4.h),
                         InterText(
                           text: 'sitter_rating_with_count'.trParams({
-                            'rating': sitter.rating.toStringAsFixed(1),
+                            'rating': note671(sitter.rating),
                             'count': sitter.reviewsCount.toString(),
                           }),
                           fontSize: 12.sp,
