@@ -63,7 +63,7 @@ const FAQ = [
   },
   {
     q: "How much do dog walkers make in NYC?",
-    a: "On HoPetSit, New York walks are usually priced between $20 and $35, and you set your own rate. What you earn depends on how many walks you are booked for. Our guide to pet sitting pay in New York walks through an example week.",
+    a: "The median first rate on public HoPetSit profiles in New York is $20 a walk (10 walkers, as of December 20, 2026), and you set your own. What you make depends on how many walks you are booked for.",
   },
   {
     q: "Can I take a client's dog on the subway?",
@@ -92,7 +92,7 @@ export default function ArticleDogWalkerJobsNyc() {
         description: DESCRIPTION,
         inLanguage: "en-US",
         datePublished: "2026-10-05",
-        dateModified: "2026-11-29",
+        dateModified: "2026-12-20",
         mainEntityOfPage: URL,
         image: { "@type": "ImageObject", url: COVER, width: 1200, height: 630 },
         author: { "@type": "Organization", name: "HoPetSit" },
@@ -113,7 +113,7 @@ export default function ArticleDogWalkerJobsNyc() {
     <div className="mx-auto max-w-3xl px-4 py-16 md:py-24">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <header className="hps-head hps-head--sitter">
-        <p>New York · Career guide · Updated November 2026</p>
+        <p>New York · Career guide · Updated December 2026</p>
         <h1>{HEADLINE.replace(/ ([:?!])/g, "\u00A0$1")}</h1>
       </header>
       <Image
@@ -131,15 +131,6 @@ export default function ArticleDogWalkerJobsNyc() {
         West Side to Astoria. If you like dogs, live in the city and have a few free hours on weekdays, here
         is how to start, what owners expect and how to land your first regular clients.
       </p>
-
-      <div className="mt-6 rounded-2xl border border-[#CBDCFF] bg-[#EDF3FF] p-4 text-sm leading-relaxed text-ink">
-        <strong>Right now:</strong> an owner in Queens has an open pet sitting request on
-        HoPetSit and few sitters or walkers live nearby.{" "}
-        <Link href="/become-a-pet-sitter/new-york" className="font-semibold text-sitter-dark underline">
-          See the New York sitter page
-        </Link>
-        .
-      </div>
 
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">What the job really is</h2>
       <p className="mt-4 leading-relaxed text-ink-muted">

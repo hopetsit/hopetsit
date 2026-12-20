@@ -21,16 +21,8 @@ export const NYC_META = {
     "Become a pet sitter or dog sitter in New York for free: dog sitting and walking gigs in Manhattan, Brooklyn, Queens and the Bronx. Set your own rates and hours.",
 };
 
-/** Bandeau « vraie demande » du premier écran. Daté, à retirer s'il n'est plus vrai. */
-export function NycDemandNotice() {
-  return (
-    <p className="mt-4 rounded-2xl border border-[#CBDCFF] bg-[#EDF3FF] px-4 py-3 text-sm leading-snug text-ink">
-      <strong className="font-bold">October 2026:</strong> a New York owner in Queens has an
-      open pet sitting request on HoPetSit right now, and very few sitters live nearby to answer
-      it.
-    </p>
-  );
-}
+// 20/12/2026 (GUS) — bandeau « October 2026: an owner in Queens has an open request » RETIRÉ (dépassé),
+// ici, dans la FAQ et dans les 2 articles New York. Ne jamais remettre « en ce moment » sans date de fin.
 
 /** Les 2 boutons d'inscription (gardien / promeneur), ville déjà remplie. */
 export function NycSignupButtons({ place }: { place: "top" | "bottom" }) {
@@ -57,14 +49,16 @@ export function NycSignupButtons({ place }: { place: "top" | "bottom" }) {
 const BOROUGHS: { name: string; note: string }[] = [
   { name: "Manhattan", note: "Apartment buildings and long office days: midday walks on weekdays are the core of the work. Central Park, Riverside Park and Hudson River Park are the classic routes." },
   { name: "Brooklyn", note: "Park Slope, Williamsburg, Greenpoint and Bay Ridge: families with dogs, and Prospect Park's Long Meadow for early-morning off-leash hours." },
-  { name: "Queens", note: "Astoria, Long Island City, Forest Hills and Flushing: more houses with small yards, owners who travel and need home sitting or drop-in visits. A request is open here now." },
+  { name: "Queens", note: "Astoria, Long Island City, Forest Hills and Flushing: more houses with small yards, owners who travel and need home sitting or drop-in visits." },
   { name: "The Bronx", note: "Riverdale, Pelham Bay and the neighborhoods around Van Cortlandt Park: big parks, longer walks, and few sitters offering their services." },
   { name: "Staten Island", note: "Quieter streets, more cars and yards: overnight stays and visits while owners travel, best for sitters who live on the island." },
 ];
 
 const PAY_ROWS: { s: string; r: string; n: string }[] = [
-  { s: "Dog walk", r: "$20 – $35", n: "per walk, usually 30 minutes" },
-  { s: "Day sitting / visits", r: "$40 – $70", n: "per day" },
+  // Médianes réelles des profils publics new-yorkais (20/12/2026, gus_medianes.py), frais non compris.
+  { s: "Dog walk", r: "$20", n: "per walk (10 walkers)" },
+  { s: "Drop-in visit", r: "$25", n: "per visit (7 sitters)" },
+  { s: "Day sitting", r: "$40", n: "per day (13 sitters)" },
   { s: "Overnight stay", r: "Your price", n: "you set your own day and week rates" },
 ];
 
@@ -91,7 +85,7 @@ export default function NycRecruitDetails() {
 
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">Rates in New York</h2>
       <p className="mt-3 text-sm leading-relaxed text-ink-muted">
-        You choose your own prices in your profile. These are the usual ranges we show New York owners:
+        You choose your own prices in your profile. These are the median first rates on public HoPetSit profiles in New York as of December 20, 2026, before the owner&apos;s fee:
       </p>
       <div className="mt-4 overflow-hidden rounded-3xl bg-white shadow-card">
         <table className="w-full text-left text-sm">
@@ -126,7 +120,7 @@ export default function NycRecruitDetails() {
           </li>
           <li>
             <Link href="/blog/pet-sitting-jobs-new-york" className="font-semibold text-sitter-dark underline">
-              Pet sitting jobs in New York: how much can you earn?
+              How much do pet sitters make in New York? Pay per day, visit and walk
             </Link>
           </li>
           <li>
@@ -144,15 +138,11 @@ export default function NycRecruitDetails() {
 export const NYC_FAQ: { q: string; a: string }[] = [
   {
     q: "How much do pet sitters and dog walkers charge in New York?",
-    a: "Typical New York ranges are $20–35 per walk and $40–70 per day of sitting or visits. You set your own rates in your profile, and overnight stays are priced by you.",
+    a: "The median first rate on public HoPetSit profiles in New York is $20 a walk (10 walkers), $25 a drop-in visit (7 sitters) and $40 a day (13 sitters), as of December 20, 2026. It is a small sample: you set your own rates, and overnight stays are priced by you.",
   },
   {
     q: "Is it free to join HoPetSit as a sitter or walker in New York?",
     a: "Yes. Creating your profile is free and you keep 100% of your rate. When an owner books through the app, they pay your rate plus a 20% HoPetSit fee (15% with the Top badge): an $18 rate means the owner pays $21.60 and you receive $18. The money is released to your wallet when the owner confirms the service, or 48 hours after its scheduled end, and you then withdraw it to your bank account.",
-  },
-  {
-    q: "Is there an owner looking for a sitter in New York right now?",
-    a: "Yes. In October 2026 an owner in Queens has an open pet sitting request on HoPetSit, and few sitters live close enough to answer. Sitters who join now are the first ones New York owners see.",
   },
   {
     q: "Can I be both a pet sitter and a dog walker?",

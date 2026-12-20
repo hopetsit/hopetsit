@@ -3,7 +3,7 @@ import { CityBreadcrumb, CityLinks } from "@/components/CityLinks";
 import ParisLocalPlaces, { parisEntry, parisFaq } from "@/components/ParisLocalPlaces";
 import type { RecruitCity, RecruitLang } from "@/lib/recruit-cities";
 import UsLocalGuide, { US_RECRUIT_META, usFaq } from "@/components/UsLocalGuide";
-import NycRecruitDetails, { NYC_FAQ, NYC_H1, NYC_META, NycDemandNotice, NycSignupButtons } from "@/components/NycRecruit";
+import NycRecruitDetails, { NYC_FAQ, NYC_H1, NYC_META, NycSignupButtons } from "@/components/NycRecruit";
 import RheinRecruitDetails, { isRheinCity, rheinFaq, rheinH1, rheinMeta, RheinDemandNotice, RheinSignupButtons } from "@/components/DeRheinRecruit";
 
 // v547 — page « devenir pet sitter à <ville> » (composant serveur statique,
@@ -360,7 +360,6 @@ export default function RecruitCityPage({ city }: { city: RecruitCity }) {
           <li key={b} className="rounded-2xl bg-bg-soft px-2 py-3 text-center text-[11px] font-semibold leading-tight text-ink md:text-xs">{b}</li>
         ))}
       </ul>
-      {nyc && <NycDemandNotice />}
       {rhein && <RheinDemandNotice />}
       {nyc ? <NycSignupButtons place="top" /> : rhein ? <RheinSignupButtons city={city} place="top" /> : (
       <TrackedLink href="/download" label="recruit_cta" className="mt-5 block w-full rounded-full bg-sitter px-6 py-3.5 text-center text-base font-bold text-white transition hover:bg-sitter-dark md:mx-auto md:w-auto md:min-w-[18rem]">{copy.ctaBtn}</TrackedLink>

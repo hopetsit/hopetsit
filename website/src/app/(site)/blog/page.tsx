@@ -376,9 +376,9 @@ const POSTS = [
   {
     slug: "pet-sitting-jobs-new-york",
     lang: "🇺🇸",
-    title: "Pet sitting jobs in New York: how much can you earn?",
+    title: "How much do pet sitters make in New York?",
     excerpt:
-      "Usual New York rates ($20-35 a walk, $40-70 a day), what changes the price and what you keep after the commission.",
+      "Real median rates of New York sitters per day, visit and walk, what changes the price and what you keep.",
   },
   {
     slug: "choisir-un-pet-sitter-de-confiance-a-paris",
@@ -392,7 +392,7 @@ const POSTS = [
     lang: "🇺🇸",
     title: "Pet Sitting Rates Per Day & Overnight in Dallas (2026)",
     excerpt:
-      "Realistic Dallas rates ($30-55/day, $15-25/walk), how sitting compares to boarding, and how to pay safely.",
+      "What Dallas sitters really charge per day, visit and walk, fees included, how sitting compares to boarding, and how to pay safely.",
   },
   {
     slug: "devenir-pet-sitter-paris-15e",

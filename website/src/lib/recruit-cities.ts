@@ -22,8 +22,10 @@ export type RecruitCity = {
  *  Recalcul : ~/hopetsit-social/gus_medianes.py. Clé = « langue:slug ». */
 export type CityMedian = { day?: string; dayN?: number; walk?: string; walkN?: number; asOf: string };
 export const HPS_MEDIANS: Record<string, CityMedian> = {
-  "fr:paris": { day: "19 €", dayN: 10, walk: "10 €", walkN: 7, asOf: "31/10/2026" },
-  "en:new-york": { day: "$60", dayN: 6, walk: "$15", walkN: 3, asOf: "10/31/2026" },
+  // 20/12/2026 (GUS) — recalculé sur les 593 profils publics, Dallas ajouté (5 gardiens, 4 promeneurs).
+  "fr:paris": { day: "20 €", dayN: 25, walk: "10 €", walkN: 21, asOf: "20/12/2026" },
+  "en:new-york": { day: "$40", dayN: 13, walk: "$20", walkN: 10, asOf: "12/20/2026" },
+  "en:dallas": { day: "$80", dayN: 5, walk: "$20", walkN: 4, asOf: "12/20/2026" },
 };
 export function cityMedian(c: { lang: string; slug: string }): CityMedian | undefined {
   return HPS_MEDIANS[`${c.lang}:${c.slug}`];

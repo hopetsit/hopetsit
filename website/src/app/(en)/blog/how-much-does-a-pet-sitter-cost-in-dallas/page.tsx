@@ -10,11 +10,14 @@ import Link from "@/components/SiteLink";
 // (14e-20e), « 24 hour pet sitting rates », « compare pet sitting and boarding prices » (7e).
 // Titre sur « dog sitter rates », sections ajoutées (ce que couvre chaque tarif, pension vs garde à
 // domicile, garde 24 h, ce qui fait varier le prix, comparer deux devis) et image propre.
-// AUCUN chiffre nouveau : seuls les tarifs déjà publiés dans l'article sont repris.
+// 20/12/2026 (GUS) — les fourchettes « $30-40 a day, $15-25 a walk, $40-55 overnight » n'avaient aucune
+// source et contredisaient nos vrais profils (médiane $80 / jour). REMPLACÉES par les médianes des profils
+// publics de Dallas (1er tarif de chacun, ≥ 3 profils), frais compris (× 1,2) : jour $80 → $96 (5 gardiens,
+// $20 à $200), visite $40 → $48 (5, $25 à $50), promenade $20 → $24 (4, $18 à $30). Recalcul : gus_medianes.py.
 const URL = "https://www.hopetsit.com/blog/how-much-does-a-pet-sitter-cost-in-dallas";
 const TITLE = "Dog Sitter Rates in Dallas (2026): Per Day, Overnight, Boarding";
 const DESCRIPTION =
-  "Dog sitter rates in Dallas in 2026: $15-25 a walk, $30-40 a day, $40-55 overnight. What each price covers, sitter vs boarding costs in DFW, and how to compare two quotes.";
+  "What Dallas sitters really charge on HoPetSit, fees included: median $96 a day, $48 a visit, $24 a walk. Overnight stays, sitter vs boarding, and how to compare two quotes.";
 const COVER = "https://www.hopetsit.com/blog/how-much-does-a-pet-sitter-cost-in-dallas.jpg";
 const COVER_ALT = "Dog at home, cover of the guide to dog sitter rates in Dallas";
 
@@ -36,19 +39,19 @@ export const metadata: Metadata = {
 const FAQ = [
   {
     q: "How much does a pet sitter cost in Dallas?",
-    a: "In-home pet sitting in Dallas typically runs $30 to $55 a day, depending on the neighborhood and whether it includes an overnight stay. A single walk runs $15 to $25.",
+    a: "On HoPetSit, the median price in Dallas is $96 a day, $48 for a drop-in visit and $24 for a walk, fees included (public profiles, December 20, 2026). It is a small sample with wide gaps: day prices go from $24 to $240, so compare several sitters.",
   },
   {
     q: "What's the difference between daytime sitting and overnight sitting?",
-    a: "Daytime sitting with no overnight tends to land toward the lower end of the $30-55 range, while a full overnight stay — someone actually sleeping at your place or keeping your dog overnight — lands toward the higher end.",
+    a: "Daytime sitting ends in the evening and your dog sleeps alone. Overnight sitting means someone sleeps at your place, or keeps your dog overnight, with the evening walk and the morning routine included. It takes more of the sitter's time, so it usually costs more.",
   },
   {
     q: "How much is overnight dog sitting in Dallas?",
-    a: "An overnight stay in Dallas typically runs $40 to $55 a night, compared with $30 to $40 for daytime sitting with no overnight. For several nights in a row, ask the sitter about a small discount after the first night.",
+    a: "Each sitter sets their own price, and we don't have enough overnight rates in Dallas to publish a median. As a reference point, a full day has a median of $96 on HoPetSit, fees included. Ask for one total covering the nights and the days, and about a weekly rate for longer stays.",
   },
   {
     q: "Is boarding cheaper than a pet sitter in Dallas?",
-    a: "Not usually. In-home pet sitting generally runs $25-45 a night nationally, while boarding facilities charge $40-85 a night once you add fees for walks, meds or a larger kennel. A sitter also means no new environment and no other animals your pet has to adjust to.",
+    a: "It depends on the kennel and on your pets. Add the kennel's extras first (walks, medication, a larger run, a second pet), then compare that total with the sitter's. With two or more animals, one sitter at home is often the simpler quote.",
   },
   {
     q: "What does a 24-hour pet sitter cost in Dallas?",
@@ -75,7 +78,7 @@ export default function ArticlePetSitterCostDallas() {
         inLanguage: "en-US",
         mainEntityOfPage: URL,
         datePublished: "2026-10-04",
-        dateModified: "2026-12-11",
+        dateModified: "2026-12-20",
         image: { "@type": "ImageObject", url: COVER, width: 1200, height: 630 },
         author: { "@type": "Organization", name: "HoPetSit" },
         publisher: {
@@ -134,34 +137,34 @@ export default function ArticlePetSitterCostDallas() {
           <thead>
             <tr className="border-b border-line text-ink">
               <th className="p-4 font-bold">Service</th>
-              <th className="p-4 font-bold">Typical rate</th>
+              <th className="p-4 font-bold">What owners pay</th>
             </tr>
           </thead>
           <tbody className="text-ink-muted">
             <tr className="border-b border-line">
               <td className="p-4 font-semibold text-ink">Single walk (30-45 min)</td>
-              <td className="p-4">$15 – $25</td>
+              <td className="p-4">$24 median ($21.60 to $36)</td>
             </tr>
             <tr className="border-b border-line">
               <td className="p-4 font-semibold text-ink">Daytime sitting, no overnight</td>
-              <td className="p-4">$30 – $40</td>
+              <td className="p-4">$96 median ($24 to $240)</td>
             </tr>
             <tr className="border-b border-line">
               <td className="p-4 font-semibold text-ink">Drop-in visit (cat or quick check)</td>
-              <td className="p-4">Priced per visit, usually close to a single walk</td>
+              <td className="p-4">$48 median ($30 to $60)</td>
             </tr>
             <tr>
               <td className="p-4 font-semibold text-ink">Overnight sitting</td>
-              <td className="p-4">$40 – $55</td>
+              <td className="p-4">Set by each sitter, ask for one total</td>
             </tr>
           </tbody>
         </table>
       </div>
       <p className="mt-4 text-sm text-ink-muted">
-        Rates run a little higher in Uptown and Lakewood, where there's more
-        competition for the sitter's time, and a little lower further out in
-        Plano or Frisco. Multi-day bookings are usually negotiated with a
-        small discount after the first day — always ask upfront.
+        Median first rates on public HoPetSit profiles in Dallas as of
+        December 20, 2026, HoPetSit fee included: 5 sitters for a day, 5 for
+        a visit, 4 walkers. It is a small sample, not a city average. Several
+        sitters also publish a weekly price, so ask for it on longer stays.
       </p>
 
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">
@@ -196,10 +199,10 @@ export default function ArticlePetSitterCostDallas() {
         Pet sitter vs boarding: which costs more?
       </h2>
       <p className="mt-4 leading-relaxed text-ink-muted">
-        Nationally, in-home pet sitting runs $25-45 a night, while a boarding
-        facility charges $40-85 a night once you add the fees for walks,
-        medication or a bigger kennel — and that's before counting the stress
-        of a new environment and other animals. We compared both options{" "}
+        A kennel&apos;s advertised nightly price is rarely the final one: walks,
+        medication or a bigger run are often added on top, and a second pet
+        can double it. A sitter&apos;s quote usually covers the whole home. Add
+        everything up before you decide. We compared both options{" "}
         <Link
           href="/blog/how-much-does-a-dog-walker-cost"
           className="font-semibold text-owner underline"
@@ -298,7 +301,8 @@ export default function ArticlePetSitterCostDallas() {
         </li>
         <li>
           <span className="font-semibold text-ink">Meet before you book.</span>{" "}
-          A short meet-and-greet tells you more than any profile.
+          A short meet-and-greet tells you more than any profile, and it is free to
+          arrange on HoPetSit.
         </li>
       </ol>
       <p className="mt-4 leading-relaxed text-ink-muted">
