@@ -450,7 +450,7 @@ router.post('/:id/read', requireAuth, markConversationRead);
 // 669 (Daniel, 19/12) — bouton « Aide » du chat : prévient l'équipe HoPetSit, qui répond dans la conversation.
 router.post('/:id/help669', requireAuth, async (req, res) => {
   try {
-    res.json(await require('../services/chatHelp669').ask({ conversationId: req.params.id, userId: req.user.id, note: (req.body || {}).note }));
+    res.json(await require('../services/chatHelp669').ask({ conversationId: req.params.id, userId: req.user.id, note: (req.body || {}).note, topic: (req.body || {}).topic }));
   } catch (e) {
     if (!e.status && !e.statusCode) logger.error('[chatHelp669]', e);
     res.status(e.status || e.statusCode || 500).json({ error: e.status || e.statusCode ? e.message : 'Unable to ask for help.', code: e.code });

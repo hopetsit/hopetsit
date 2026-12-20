@@ -14,6 +14,8 @@ const MAX_PER_DAY = 5;
 const Help = () => require('../models/ChatHelp669');
 
 const MODEL = { owner: 'Owner', sitter: 'Sitter', walker: 'Walker' };
+/** 670 — motifs de l'app, lus par l'équipe en français. */
+const TOPIC_FR = { booking: 'Réservation', payment: 'Paiement ou remboursement', code: 'Code de remise ou de retour', walk: 'Suivi de la promenade', other: 'Autre problème' };
 const ROLE_FR = { owner: 'propriétaire', sitter: 'gardien', walker: 'promeneur' };
 
 async function person(role, id) {
@@ -21,7 +23,7 @@ async function person(role, id) {
   return { doc, first: plain(doc && doc.name).trim().split(/\s+/)[0] || '' };
 }
 
-async function ask({ conversationId, userId, note }) {
+async function ask({ conversationId, userId, note, topic }) {
   const Conversation = require('../models/Conversation');
   if (!/^[a-f0-9]{24}$/i.test(String(conversationId))) throw new HttpError(400, 'Invalid conversation.');
   const conv = await Conversation.findById(conversationId);
@@ -38,7 +40,7 @@ async function ask({ conversationId, userId, note }) {
   const { doc, first } = await person(role, myId);
   let row;
   try {
-    row = await Help().create({ conversationId: conv._id, requesterId: String(userId), role, name: first, note: String(note || '').trim().slice(0, 500) });
+    row = await Help().create({ conversationId: conv._id, requesterId: String(userId), role, name: first, note: String(note || '').trim().slice(0, 500), topic: Object.hasOwn(TOPIC_FR, String(topic)) ? String(topic) : '' });
   } catch (e) { if (e && e.code === 11000) return { ok: true, already: true }; throw e; }
 
   // Tout ce qui suit est secondaire : la demande est enregistrée, l'équipe la verra dans l'admin.
@@ -70,6 +72,7 @@ async function mail(conv, row, name) {
   const esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const link = `https://hopetsit-backend.onrender.com/admin#chat-${conv._id}`;
   const lines = [`${name || 'Une personne'} (${ROLE_FR[row.role] || ''}) demande l'aide de HoPetSit dans un chat.`,
+    ...(TOPIC_FR[row.topic] ? [`Motif : ${TOPIC_FR[row.topic]}`] : []),
     row.note ? `Son message : « ${row.note} »` : 'Pas de message joint.'];
   await require('./emailService').sendEmail(String(process.env.PAYMENT_ALERT_EMAIL || 'contact@hopetsit.com').trim(),
     `🛟 Aide demandée dans un chat : ${name || 'sans nom'}`, [...lines, `Répondre dans le chat : ${link}`].join('\n\n'),
@@ -82,6 +85,6 @@ async function close(conversationId, by) {
   return r.modifiedCount || 0;
 }
 const listOpen = async () => (await Help().find({ state: 'open' }).sort({ createdAt: 1 }).limit(200).lean())
-  .map((h) => ({ id: String(h._id), conversationId: String(h.conversationId), role: h.role, name: h.name, note: h.note, createdAt: h.createdAt }));
+  .map((h) => ({ id: String(h._id), conversationId: String(h.conversationId), role: h.role, name: h.name, note: h.note, topic: TOPIC_FR[h.topic] || '', createdAt: h.createdAt }));
 
 module.exports = { ask, close, listOpen, MAX_PER_DAY };

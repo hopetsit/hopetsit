@@ -87,3 +87,10 @@ describe('667 — les vraies coordonnées restent masquées', () => {
     expect(Date.now() - t0).toBeLessThan(1500);
   });
 });
+
+describe('670 — chiffres pleine largeur, coréen et japonais', () => {
+  test.each(['０９０１２３４５６７８', '０９０ー１２３４ー５６７８', '０９０　１２３４　５６７８', '공일공 일이삼사 오육칠팔', '공일공-일이삼사-오육칠팔', '〇九〇一二三四五六七八', 'ゼロきゅうゼロ いちにさんよん ごろくななはち', '06 et 12 et 34 et 56 et 78'])(
+    'masqué : %s', (tel) => expect(maskPhonesInText(`→ ${tel}`)).toBe(`→ ${MASK}`));
+  test.each(['１２月２４日　１８時に', '２匹のトイプードルです', '오늘 일이 있어서 이사 갔어요', '영화 보고 공원에서 만나요', '二十四日と二十五日、三泊です', 'ゼロから始めます', 'れいの公園で会いましょう', '15 000 ₩ 하루, 12월 24일', 'les 21 et 22 et 23 décembre'])(
+    'intact : %s', (txt) => expect(maskContactInfoInText(txt)).toBe(txt));
+});

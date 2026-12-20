@@ -28,20 +28,20 @@ beforeAll(async () => {
 afterAll(async () => { await mongoose.disconnect(); if (mongo) await mongo.stop(); }, 60000);
 
 test('aide : une seule demande et une seule bulle, note jamais dans le chat, fermée par la réponse de l\'admin', async () => {
-  const p = { conversationId: String(C), userId: String(S), note: 'call me 5551234567' };
+  const p = { conversationId: String(C), userId: String(S), note: 'call me 5551234567', topic: 'payment' };
   const r = await Promise.all([help.ask(p), help.ask(p)]);
   expect(r.filter((x) => !x.already)).toHaveLength(1);
   const m = await Message.find({ conversationId: C }).lean();
   expect(m).toHaveLength(1);
   expect(m[0]).toMatchObject({ senderRole: 'system', body: '🛟 Alex asked HoPetSit for help. The team will reply here.', metadata: { kind: 'help_asked_669', name: 'Alex' } });
   expect(JSON.stringify(m)).not.toContain('5551234567');
-  expect(await help.listOpen()).toMatchObject([{ conversationId: String(C), role: 'sitter', name: 'Alex', note: 'call me 5551234567' }]);
+  expect(await help.listOpen()).toMatchObject([{ conversationId: String(C), role: 'sitter', name: 'Alex', note: 'call me 5551234567', topic: 'Paiement ou remboursement' }]);
   await postAdminMessage({ conversationId: String(C), text: 'Hi', key: 'cle-12345' });
   expect(await help.listOpen()).toHaveLength(0);
   expect((await help.ask(p)).already).toBe(false); // une nouvelle question est possible après la réponse
 });
 test('aide entre amis : l\'autre a un non lu, l\'admin répond aux deux', async () => {
-  expect(await help.ask({ conversationId: String(F), userId: String(O) })).toEqual({ ok: true, already: false });
+  expect(await help.ask({ conversationId: String(F), userId: String(O), topic: '__proto__' })).toEqual({ ok: true, already: false }); // motif inconnu : ignoré
   const unread = async () => (await mongoose.connection.db.collection('conversations').findOne({ _id: F })).participants.map((p) => p.unreadCount);
   expect(await unread()).toEqual([0, 1]);
   expect((await postAdminMessage({ conversationId: String(F), text: 'Hi', key: 'cle-amis-1' })).created).toBe(true);

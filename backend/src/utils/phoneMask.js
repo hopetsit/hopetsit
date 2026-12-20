@@ -43,11 +43,23 @@ const maskSpelledPhones = (input) => input.replace(WORD_RUN, (match) => {
   return MASK + tail;
 });
 
+// 670 (20/12/2026) — chiffres pleine largeur (« ０９０ー１２３４… ») relus comme des chiffres ordinaires, un signe pour un signe ;
+// et numéro écrit en lettres en coréen ou en japonais. Un numéro y commence toujours par zéro : on l'exige, pour ne
+// jamais toucher une phrase ordinaire.
+const toAscii = (s) => s.replace(/[\uFF10-\uFF19\uFF0B\uFF0D\uFF0E\uFF08\uFF09\u3000]/g, (c) => (c === '\u3000' ? ' ' : String.fromCharCode(c.charCodeAt(0) - 0xfee0)))
+  .replace(/(\d)[ー－―‐–](?=\d)/g, '$1-');
+const CJK_WORDS = [
+  /[공영](?:[\s.,·-]{0,2}[공영일이삼사오육륙칠팔구]){7,14}/g,
+  /(?:ゼロ|れい|零|〇)(?:[\s.,、・ー-]{0,2}(?:ゼロ|れい|零|〇|いち|に|さん|よん|し|ご|ろく|なな|しち|はち|きゅう|[一二三四五六七八九])){7,14}/g,
+];
+
 const maskPhonesInText = (input) => {
   if (!input || typeof input !== 'string') return input;
-  return maskSpelledPhones(input.replace(CANDIDATE, (match) =>
+  const ascii = toAscii(input);
+  const out = CJK_WORDS.reduce((t, re) => t.replace(re, MASK), maskSpelledPhones(ascii.replace(CANDIDATE, (match) =>
     countDigits(match.replace(DATES, ' ')) >= 8 ? MASK : match
-  ));
+  )));
+  return out === ascii ? input : out; // rien à masquer : le texte de la personne reste exactement le sien
 };
 
 // v19.1.3 — block email addresses in chat to prevent users bypassing the

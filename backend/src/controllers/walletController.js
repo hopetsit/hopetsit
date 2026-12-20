@@ -26,6 +26,14 @@ const {
   billingMandateView,
 } = require('../utils/billingMandate');
 
+/** 670 — identifiants des lignes d'historique doublées par le vrai crédit de la même réservation. Pure, testée. */
+const historyDoubles670 = (rows) => {
+  const key = (t) => `${t.bookingId}|${Math.round(Number(t.amount) * 100)}|${String(t.currency || 'EUR').toUpperCase()}`;
+  const real = new Set(rows.filter((t) => t.meta && t.meta.withdrawable === true && t.status === 'completed').map(key));
+  return rows.filter((t) => t.meta && t.meta.withdrawable === false && real.has(key(t))).map((t) => t._id);
+};
+exports.historyDoubles670 = historyDoubles670;
+
 const MIN_WITHDRAWAL = 5.0; // Vinted-style : évite les frais SEPA bas montant.
 
 const _requireProvider = (req, res) => {
@@ -130,14 +138,22 @@ exports.getTransactions = async (req, res) => {
     const limit = Math.min(50, Math.max(1, parseInt(req.query.limit) || 20));
     const skip = (page - 1) * limit;
 
+    // 670 (20/12, vu par ZOE) — une réservation payée laisse une ligne d'HISTORIQUE (meta.withdrawable: false, solde inchangé),
+    // puis le vrai crédit à la fin : « +18 € » s'affichait deux fois. La ligne d'historique n'est cachée que si le vrai
+    // crédit du MÊME montant existe ; seule (virement direct sur l'IBAN), elle reste. Lecture seule, aucun solde touché.
+    const mine = { userId: req.user.id, userRole: role };
+    const credits = await WalletTransaction.find({ ...mine, type: 'credit_booking', bookingId: { $ne: null } })
+      .select('bookingId amount currency status meta').sort({ createdAt: -1 }).limit(2000).lean();
+    const filter = { ...mine, _id: { $nin: historyDoubles670(credits) } };
+
     const [items, total] = await Promise.all([
-      WalletTransaction.find({ userId: req.user.id, userRole: role })
+      WalletTransaction.find(filter)
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)
         .populate('bookingId', 'serviceType startDate')
         .lean(),
-      WalletTransaction.countDocuments({ userId: req.user.id, userRole: role }),
+      WalletTransaction.countDocuments(filter),
     ]);
 
     res.json({

@@ -8,6 +8,7 @@ const schema = new mongoose.Schema({
   role: { type: String, enum: ['owner', 'sitter', 'walker'], required: true },
   name: { type: String, default: '' },
   note: { type: String, default: '', maxlength: 500 }, // lue par l'équipe seulement, jamais montrée dans le chat
+  topic: { type: String, enum: ['', 'booking', 'payment', 'code', 'walk', 'other'], default: '' }, // 670 — motif choisi (app ≥ 670)
   state: { type: String, enum: ['open', 'closed'], default: 'open' },
   closedBy: { type: String, enum: ['reply', 'admin', null], default: null },
   closedAt: { type: Date, default: null },

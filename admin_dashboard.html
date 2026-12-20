@@ -17,7 +17,7 @@
      → reload forcé (1 seule fois, garde-fou sessionStorage anti-boucle). -->
 <script>
 (function () {
-  var EMBEDDED = 'v669'; // ⚠️ garder synchro avec le badge "Build version" + ADMIN_BUILD backend
+  var EMBEDDED = 'v670'; // ⚠️ garder synchro avec le badge "Build version" + ADMIN_BUILD backend
   try {
     fetch('/__build?cb=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { return r.text(); })
@@ -2004,7 +2004,7 @@ input[type="file"] { font-size: 13px; color: var(--ink-2); }
       <button class="nav-toggle" type="button" onclick="adaToggleNav()" aria-label="Menu">☰ Menu</button>
       <span class="header-logo">🐾 HoPetSit</span>
       <span class="header-badge">ADMIN</span>
-      <span class="header-badge" style="background:#10B981" title="Build version">v669</span>
+      <span class="header-badge" style="background:#10B981" title="Build version">v670</span>
     </div>
     <div class="header-right">
       <span id="api-url-display" style="font-size:12px;color:var(--text-muted)"></span>
@@ -12916,7 +12916,7 @@ async function help669Load() {
     document.getElementById('help669-n').textContent = items.length;
     document.getElementById('help669-list').innerHTML = items.map(function (h) {
       return '<div class="h669"><div><b data-no-i18n>' + escapeHtml(h.name || '?') + '</b> · <span>' + (C18_ROLE[h.role] || '') + '</span> · <span data-no-i18n>' + escapeHtml(_ago(new Date(h.createdAt).getTime())) + '</span>'
-        + (h.note ? '<div data-no-i18n>« ' + escapeHtml(h.note) + ' »</div>' : '') + '</div><div class="h669-b">'
+        + (h.topic ? '<div><b>' + escapeHtml(h.topic) + '</b></div>' : '') + (h.note ? '<div data-no-i18n>« ' + escapeHtml(h.note) + ' »</div>' : '') + '</div><div class="h669-b">'
         + '<button type="button" class="action-btn btn-primary" onclick="chat669Open(\'' + escapeHtml(h.conversationId) + '\')"><span>Répondre</span></button>'
         + '<button type="button" class="action-btn" onclick="help669Close(\'' + escapeHtml(h.conversationId) + '\')"><span>Classer</span></button></div></div>';
     }).join('');
