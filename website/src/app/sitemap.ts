@@ -31,6 +31,9 @@ const PUBLIC_PATHS = [
   "/remboursement",
   // v531 — SEO : blog + pages villes (contenu statique indexable).
   "/blog",
+  // 2026-W51 (marketing hebdo) — recrutement Paris 19e + Los Angeles (rotation USA, semaine 51 mod 8 = 3).
+  "/blog/devenir-pet-sitter-paris-19e",
+  "/blog/dog-walker-jobs-los-angeles",
   // 2026-W50 (marketing hebdo) — Paris hiver (propriétaires) + New York (premier chiot, propriétaires).
   "/blog/promener-son-chien-en-hiver-a-paris",
   "/blog/first-puppy-nyc-apartment",

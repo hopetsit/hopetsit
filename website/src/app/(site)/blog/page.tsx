@@ -18,6 +18,23 @@ export const metadata: Metadata = {
 };
 
 const POSTS = [
+  // 2026-W51 (marketing hebdo, dimanche) — semaine impaire = recrutement : Paris 19e + Los Angeles
+  // (rotation USA du 29/11/2026, ordre Dallas/Seattle/New York/Los Angeles/San Francisco/Seattle/
+  // Canada/Amsterdam ; semaine 51 mod 8 = 3 = Los Angeles).
+  {
+    slug: "devenir-pet-sitter-paris-19e",
+    lang: "🇫🇷",
+    title: "Devenir pet sitter dans le 19e arrondissement de Paris : le guide",
+    excerpt:
+      "Buttes-Chaumont, La Villette, le bassin : un arrondissement aux parcs immenses où la promenade est demandée toute la semaine — comment y trouver ses premiers clients.",
+  },
+  {
+    slug: "dog-walker-jobs-los-angeles",
+    lang: "🇺🇸",
+    title: "Dog Walker Jobs in Los Angeles: How to Get Started",
+    excerpt:
+      "What you need to start, rules to check, which part of the city to focus on, and how to find your first clients walking dogs in Los Angeles.",
+  },
   // 2026-W50 (marketing hebdo, dimanche) — semaine paire = propriétaires : Paris (hiver) + New York
   // (rotation USA, semaine 50 mod 8 = 2 = New York).
   {
