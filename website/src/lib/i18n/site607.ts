@@ -111,7 +111,7 @@ export const SITE607: Record<Lang, D> = {
     s607_copied: "Lien copié",
     svc607_sit_home: "Garde chez moi",
     svc607_sit_owner: "Garde au domicile du propriétaire",
-    svc607_daycare: "Garderie journée (+10h)",
+    svc607_daycare: "Garde en journée (+10 h)",
     svc607_meds: "Administration de médicaments",
     svc607_vet_transport: "Transport vétérinaire",
     svc607_walk: "Promenade",

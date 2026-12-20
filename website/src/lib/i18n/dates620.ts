@@ -93,7 +93,7 @@ export const DATES620: Record<Lang, D> = {
     rates_sitting: "Garde à domicile",
     rates_sitting_hint: "Par jour · par nuit quand l'animal dort chez toi",
     rates_hour: "Garde courte",
-    rates_hour_hint: "Par heure · garderie de moins de 8 h",
+    rates_hour_hint: "Par heure · garde en journée de moins de 8 h",
     rates_visit: "Visite à domicile",
     rates_visit_hint: "Par visite · tu passes nourrir et câliner",
     rates_visit_duration: "Durée d'une visite",

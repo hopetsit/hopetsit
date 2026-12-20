@@ -15,7 +15,7 @@ export const BOOK585: Record<Lang, D> = {
     book_service_label: "Type de service",
     book_svc_house_sitting: "Garde à domicile", book_svc_house_sitting_sub: "Plusieurs jours, chez toi ou chez le gardien",
     book_svc_home_visit: "Visites", book_svc_home_visit_sub: "Le gardien passe chez toi (30 min ou 1 h)",
-    book_svc_day_care: "Garderie", book_svc_day_care_sub: "À la journée (8 h), sans dormir sur place",
+    book_svc_day_care: "Garde en journée", book_svc_day_care_sub: "À la journée (8 h), sans dormir sur place",
     book_svc_long_stay: "Long séjour", book_svc_long_stay_sub: "Une semaine ou plus",
     book_svc_dog_walking: "Promenade", book_svc_dog_walking_sub: "30 min, 1 h ou 2 h",
     book_venue_label: "Où se passe la garde ?", book_venue_owner: "Chez moi", book_venue_sitter: "Chez le gardien",
