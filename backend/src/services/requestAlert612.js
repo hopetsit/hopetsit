@@ -258,7 +258,7 @@ const selectRecipients = async ({ center, city, services, selfIds, ownerIsTest =
     if (own != null && c.km != null && !withinRadiusKm(c.km, own)) { excluded.ownRadius += 1; continue; }
     const key = personKeyOf(d);
     const cand = {
-      id, role: c.role, personKey: key, km: c.km == null ? null : Math.round(c.km * 10) / 10, via: c.via,
+      id, role: c.role, personKey: key, km: c.km == null ? null : Math.round(c.km * 10) / 10, via: c.via, ownRadius: own,
       emailOptOut: d.marketingOptOut === true, _email: d.email,
     };
     const prev = byPerson.get(key);
@@ -284,13 +284,34 @@ const selectRecipients = async ({ center, city, services, selfIds, ownerIsTest =
   } catch (e) {
     logger.warn(`[alert612] lecture des désabonnements : ${e && e.message ? e.message : e}`);
   }
+  // 20/12 — rayon choisi PAR PERSONNE : changé sur un profil (gardien), il vaut aussi pour l'autre (promeneur)
+  // tant que celui-ci n'a pas son propre choix.
+  if (excludeStaff !== true) {
+    try {
+      const emails = [...new Set(list.filter((r) => r.ownRadius == null && r.km != null).map((r) => r._email).filter(Boolean))];
+      if (emails.length) {
+        const all = await Promise.all(['Sitter', 'Walker'].map((m) => require(`../models/${m}`)
+          .find({ email: { $in: emails }, coverageRadiusSetAt: { $ne: null } }).select('email coverageRadiusKm coverageRadiusSetAt').lean()));
+        const chosen = new Map();
+        for (const d of all.flat()) { const km = chosenRadiusKm(d); if (km != null) chosen.set(String(d.email), km); }
+        list = list.filter((r) => {
+          const km = r.ownRadius == null && r.km != null ? chosen.get(String(r._email)) : null;
+          if (km == null || withinRadiusKm(r.km, km)) return true;
+          excluded.ownRadius += 1;
+          return false;
+        });
+      }
+    } catch (e) {
+      logger.warn(`[alert612] lecture des rayons choisis : ${e && e.message ? e.message : e}`);
+    }
+  }
   list.sort((a, b) => (a.km == null ? 1e9 : a.km) - (b.km == null ? 1e9 : b.km));
   const truncated = Math.max(0, list.length - MAX_RECIPIENTS);
   if (truncated) {
     logger.warn(`[alert612] ${list.length} destinataires, ${truncated} au-delà du plafond ${MAX_RECIPIENTS} (les plus proches d'abord)`);
     list = list.slice(0, MAX_RECIPIENTS);
   }
-  for (const r of list) delete r._email;
+  for (const r of list) { delete r._email; delete r.ownRadius; }
   return { roles, radiusKm, hasCenter, recipients: list, excluded, truncated };
 };
 

@@ -60,3 +60,16 @@ test.each([['sitter', 'house_sitting'], ['walker', 'dog_walking']])('%s : rayon 
   await call(save, far, role, { coverageRadiusKm: 100 });
   expect((await pick([service])).ids).toContain(far);
 });
+
+test('deux profils : le choix fait comme gardien vaut aussi pour les promenades, sauf choix propre du promeneur', async () => {
+  const email = 'deux@example.com';
+  const s = await ins(Sitter, { name: 'Deux', email, location: north(40), coverageRadiusKm: 15 });
+  const w = await ins(Walker, { name: 'Deux', email, location: north(40), coverageRadiusKm: 3 });
+  const other = await ins(Walker, { name: 'Autre', email: 'autre@example.com', location: north(40), coverageRadiusKm: 3 });
+  expect((await pick(['dog_walking'])).ids.sort()).toEqual([w, other].sort());
+  await call(sitterC.updateSitterProfile, s, 'sitter', { coverageRadiusKm: 20 });
+  expect(await pick(['dog_walking'])).toEqual({ ids: [other], out: 1 });
+  expect((await pick(['house_sitting'])).ids).toEqual([]);
+  await call(walkerC.updateMyWalkerProfile, w, 'walker', { coverageRadiusKm: 50 });
+  expect((await pick(['dog_walking'])).ids.sort()).toEqual([w, other].sort());
+});
