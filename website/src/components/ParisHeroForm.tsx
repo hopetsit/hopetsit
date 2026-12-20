@@ -901,7 +901,8 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
                 <button key={s.id} type="button" onClick={() => pick(s.id)} aria-pressed={on} data-svc={s.id}
                   className={`flex min-h-[56px] min-w-0 items-center gap-2 rounded-[16px] border-2 px-2.5 py-2 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B1712] sm:gap-2.5 sm:px-3 md:min-h-[60px] xl:justify-center ${on ? "border-[#E53715] bg-[#FFEADC] text-[#A82E06]" : "border-[#FFE0CC] bg-white text-[#2B1712] hover:border-[#FFB98F]"}`}>
                   <AppIcon name={SVC_LOOK[s.id].icon} size={24} color={on ? "#C33110" : SVC_LOOK[s.id].color} className="shrink-0" />
-                  <span className="min-w-0 break-words text-[14px] font-extrabold leading-tight [hyphens:auto] sm:text-[15.5px] lg:text-[16.5px]">{T.services[s.id]}</span>
+                  {/* Coupure de mots seulement là où un mot seul dépasse la tuile (de, it) : en portugais « durante » se coupait sans raison. */}
+                  <span className={`min-w-0 break-words text-[14px] font-extrabold leading-tight sm:text-[15.5px] lg:text-[16.5px] ${L === "de" || L === "it" ? "[hyphens:auto]" : ""}`}>{T.services[s.id]}</span>
                 </button>
               );
             })}
