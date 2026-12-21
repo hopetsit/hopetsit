@@ -8,6 +8,8 @@ import Link from "@/components/SiteLink";
 // pas vers eux. Ce bloc relie les 7 guides entre eux depuis chaque article.
 // Ne pas y ajouter de nouvelle page : uniquement des articles déjà en ligne.
 const GUIDES = [
+  // 2026-W52 (Bob) — pension canine ou pet sitter à domicile, comparatif Paris.
+  { href: "/blog/pension-canine-ou-pet-sitter-paris", t: "Pension canine ou pet sitter à domicile à Paris : comment choisir ?" },
   // 2026-W50 (marketing hebdo) — promener son chien en hiver à Paris.
   { href: "/blog/promener-son-chien-en-hiver-a-paris", t: "Promener son chien en hiver à Paris : nuit qui tombe tôt, froid et sel" },
   // 2026-W48 (marketing hebdo) — chien et transports à Paris.

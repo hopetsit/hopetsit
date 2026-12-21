@@ -18,6 +18,15 @@ export const metadata: Metadata = {
 };
 
 const POSTS = [
+  // 2026-W52 (Bob, décision hebdo) — comparatif pension canine vs pet sitter à domicile, Paris
+  // (consigne permanente de Daniel « comparatifs pet sitter vs pension Paris/Dallas », jamais fait).
+  {
+    slug: "pension-canine-ou-pet-sitter-paris",
+    lang: "🇫🇷",
+    title: "Pension canine ou pet sitter à domicile à Paris : comment choisir ?",
+    excerpt:
+      "Chenil, pension ou pet sitter à domicile : ce qui change vraiment pour votre chien, un tableau comparatif honnête et comment décider selon son caractère.",
+  },
   // 2026-W51 (marketing hebdo, dimanche) — semaine impaire = recrutement : Paris 19e + Los Angeles
   // (rotation USA du 29/11/2026, ordre Dallas/Seattle/New York/Los Angeles/San Francisco/Seattle/
   // Canada/Amsterdam ; semaine 51 mod 8 = 3 = Los Angeles).

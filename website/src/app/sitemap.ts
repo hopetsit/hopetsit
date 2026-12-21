@@ -31,6 +31,8 @@ const PUBLIC_PATHS = [
   "/remboursement",
   // v531 — SEO : blog + pages villes (contenu statique indexable).
   "/blog",
+  // 2026-W52 (Bob, décision hebdo) — comparatif pension canine vs pet sitter à domicile, Paris.
+  "/blog/pension-canine-ou-pet-sitter-paris",
   // 2026-W51 (marketing hebdo) — recrutement Paris 19e + Los Angeles (rotation USA, semaine 51 mod 8 = 3).
   "/blog/devenir-pet-sitter-paris-19e",
   "/blog/dog-walker-jobs-los-angeles",
