@@ -17,11 +17,17 @@
  *      de cette devise commence par interroger Airwallex par request_id. Un redémarrage entre l'appel et la réponse
  *      ne peut donc pas produire un second virement (et Airwallex refuse de toute façon un request_id rejoué).
  *   Chaque étape est journalisée (financeJournalV4), compte masqué.
+ *
+ * 21/12/2026 (FLO, décision de Daniel) — DESTINATION : si COMPANY_PROFIT_ACCOUNT_ID est posée, le retrait devient un
+ * virement INTERNE Airwallex Pay vers le 2e compte « HoPetSit Bénéfices » (services/companyProfitAccount.js) ; même
+ * verrou, même plafond, même réservation, même request_id persisté. Garde-fou : destination = compte des paiements →
+ * refus avant toute réservation. Sans la variable : virement vers COMPANY_AIRWALLEX_BENEFICIARY_ID, comme avant.
  */
 
 const { toMinor, fromMinor, isCurrency, normCurrency } = require('../utils/minorUnits2112');
 const { withFinanceLock } = require('./financeLock2112');
 const { journal, maskAccount } = require('./financeJournalV4');
+const profitAccount = require('./companyProfitAccount');
 
 const STALE_RESERVED_MS = 2 * 60 * 1000; // réservé mais jamais passé en 'sending' : processus mort AVANT l'appel
 const ASK_PROVIDER_AFTER_MS = 2 * 60 * 1000; // 'sending' sans réponse depuis plus longtemps : interroger Airwallex
@@ -114,15 +120,27 @@ async function requestCompanyWithdrawal({
 } = {}) {
   const CompanySweep = require('../models/CompanySweep');
   const cur = normCurrency(currency || 'EUR');
-  const configured = String(process.env.COMPANY_AIRWALLEX_BENEFICIARY_ID || '').trim();
+  const profit = profitAccount.profitAccountConfig();
+  const legacyBen = String(process.env.COMPANY_AIRWALLEX_BENEFICIARY_ID || '').trim();
+  // Identifiant de destination enregistré sur le retrait (jamais le numéro complet du compte Bénéfices).
+  const configured = profit ? profitAccount.sweepDestinationId(profit) : legacyBen;
+  const destination = profitAccount.destinationView();
   const fail = async (r) => { await journal({ scope: 'company', actor, action: 'refuse', decision: `refused:${r.body.code}`, currency: cur, idempotencyKey: idempotencyKey || '' }); return r; };
 
   if (!isCurrency(cur)) return fail(refuse(400, 'INVALID_CURRENCY', 'Devise invalide. Rien n\'a été envoyé.'));
-  if (!configured || configured.length < 6 || ['undefined', 'null'].includes(configured)) {
-    return fail(refuse(400, 'DESTINATION_NOT_CONFIGURED', 'Compte société non configuré sur le serveur (COMPANY_AIRWALLEX_BENEFICIARY_ID). Rien n\'a été envoyé.'));
-  }
-  if (beneficiaryId && String(beneficiaryId).trim() !== configured) {
-    return fail(refuse(400, 'DESTINATION_NOT_ALLOWED', 'Le retrait société ne part que vers le compte société configuré. Rien n\'a été envoyé.'));
+  if (profit) {
+    const bad = profitAccount.staticCheck(profit);
+    if (bad) return fail(refuse(400, bad.code, bad.error));
+    if (beneficiaryId && String(beneficiaryId).replace(/\s+/g, '') !== profit.accountNumber) {
+      return fail(refuse(400, 'DESTINATION_NOT_ALLOWED', `Le retrait société ne part que vers le compte ${profit.label}. Rien n'a été envoyé.`));
+    }
+  } else {
+    if (!configured || configured.length < 6 || ['undefined', 'null'].includes(configured)) {
+      return fail(refuse(400, 'DESTINATION_NOT_CONFIGURED', 'Compte société non configuré sur le serveur (COMPANY_AIRWALLEX_BENEFICIARY_ID). Rien n\'a été envoyé.'));
+    }
+    if (beneficiaryId && String(beneficiaryId).trim() !== configured) {
+      return fail(refuse(400, 'DESTINATION_NOT_ALLOWED', 'Le retrait société ne part que vers le compte société configuré. Rien n\'a été envoyé.'));
+    }
   }
   const all = amount === undefined || amount === null || amount === '';
   let amountMinor = null;
@@ -145,6 +163,12 @@ async function requestCompanyWithdrawal({
   };
   const first = await replay();
   if (first) return first;
+
+  // Garde-fou « jamais vers le compte des paiements » (lecture wallet_info, mise en cache) AVANT toute réservation.
+  if (profit) {
+    const bad = await profitAccount.checkNotPaymentsAccount(profit, { airwallex });
+    if (bad) return fail(refuse(bad.code === 'SOURCE_UNVERIFIED' ? 409 : 400, bad.code, bad.error));
+  }
 
   let reserved;
   try {
@@ -199,20 +223,31 @@ async function requestCompanyWithdrawal({
   if (!claimed) return replay();
   await journal({ scope: 'company', actor, action: 'send', decision: 'ok', currency: cur, amountMinor: claimed.amountMinor, ref: String(claimed._id), requestId: claimed.requestId, account: configured });
   try {
-    const payout = await airwallex.createPayout({
-      beneficiaryId: configured,
-      amount: Math.round(fromMinor(claimed.amountMinor, cur) * 100), // createPayout attend des « centimes » (÷100)
-      currency: cur,
-      reason: 'transfer_to_own_account',
-      reference: `HoPetSit sweep ${now().toISOString().slice(0, 10)}`.slice(0, 35),
-      metadata: { type: 'company_sweep', sweepId: String(claimed._id) },
-      requestId: claimed.requestId,
-    });
+    const payout = profit
+      ? await airwallex.createAirwallexPayTransfer({
+        accountNumber: profit.accountNumber,
+        accountName: profit.accountName,
+        amount: Math.round(fromMinor(claimed.amountMinor, cur) * 100), // « centimes » (÷100), comme createPayout
+        currency: cur,
+        reason: 'transfer_to_own_account',
+        reference: `HoPetSit benefices ${now().toISOString().slice(0, 10)}`.slice(0, 35),
+        metadata: { type: 'company_sweep', sweepId: String(claimed._id), destination: 'profit_account' },
+        requestId: claimed.requestId,
+      })
+      : await airwallex.createPayout({
+        beneficiaryId: configured,
+        amount: Math.round(fromMinor(claimed.amountMinor, cur) * 100), // createPayout attend des « centimes » (÷100)
+        currency: cur,
+        reason: 'transfer_to_own_account',
+        reference: `HoPetSit sweep ${now().toISOString().slice(0, 10)}`.slice(0, 35),
+        metadata: { type: 'company_sweep', sweepId: String(claimed._id) },
+        requestId: claimed.requestId,
+      });
     const done = await CompanySweep.findOneAndUpdate({ _id: claimed._id, status: 'sending' },
       { $set: { status: 'initiated', payoutId: (payout && payout.id) || '', lastProof: `Airwallex ${(payout && payout.id) || '?'} ${String((payout && payout.status) || '').toUpperCase()}`, lastProofAt: now() } }, { new: true });
     await journal({ scope: 'company', actor, action: 'sent', decision: 'ok', currency: cur, amountMinor: claimed.amountMinor, ref: String(claimed._id), requestId: claimed.requestId, proof: (payout && payout.id) || '', account: configured });
     const v = sweepView(done || claimed);
-    return { outcome: 'sent', httpStatus: 200, body: { swept: [{ currency: cur, amount: v.amount, payoutId: v.payoutId }], skipped: [], partial: !all, sweepId: v.id, sweep: v, accountMasked: maskAccount(configured) } };
+    return { outcome: 'sent', httpStatus: 200, body: { swept: [{ currency: cur, amount: v.amount, payoutId: v.payoutId }], skipped: [], partial: !all, sweepId: v.id, sweep: v, accountMasked: maskAccount(configured), destination } };
   } catch (e) {
     if (isDefinitiveRefusal(e)) {
       await CompanySweep.updateOne({ _id: claimed._id, status: 'sending' },

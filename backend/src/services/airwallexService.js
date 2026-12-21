@@ -1034,6 +1034,68 @@ async function findTransferByRequestId(requestId) {
 }
 
 /**
+ * 21/12/2026 (FLO, Daniel : « l'argent des prestataires reste, mes bénéfices sur un 2e compte Airwallex ») —
+ * virement INTERNE vers un autre compte Airwallex par « Airwallex Pay » : POST /api/v1/transfers/create avec un
+ * bénéficiaire en ligne { type: 'DIGITAL_WALLET', digital_wallet: { provider: 'AIRWALLEX', id_type: 'account_number',
+ * id_value, account_name } } (doc : docs/payouts/transfers/transfers-via-airwallex-pay). Le virement « entre comptes
+ * d'une organisation » de l'application web n'existe PAS par l'API (centre d'aide Airwallex, article 16744189279375) :
+ * Airwallex Pay est la voie API qu'il indique. Aucun bénéficiaire n'est enregistré chez Airwallex.
+ *
+ * @param {object} p
+ * @param {string} p.accountNumber  numéro Airwallex Pay du compte destinataire (GET /api/v1/account/wallet_info de CE compte)
+ * @param {string} p.accountName    nom du compte destinataire, tel que renvoyé par wallet_info
+ * @param {number} p.amount         en CENTIMES (comme createPayout)
+ * @param {string} p.currency
+ * @param {string} p.requestId      persisté AVANT l'appel par l'appelant (obligatoire ici : jamais d'identifiant aléatoire)
+ */
+async function createAirwallexPayTransfer({ accountNumber, accountName, amount, currency, reason, reference, metadata = {}, requestId }) {
+  if (!accountNumber || !accountName) throw new Error('accountNumber et accountName sont requis');
+  if (!requestId) throw new Error('requestId is required');
+  if (!Number.isFinite(amount) || amount <= 0) throw new Error('Amount must be a positive integer in cents');
+  const cur = String(currency || '').toUpperCase();
+  const awxMetadata = {};
+  for (const [k, v] of Object.entries(metadata || {})) if (v !== undefined && v !== null) awxMetadata[k] = String(v);
+  return awxFetch('/api/v1/transfers/create', {
+    method: 'POST',
+    headers: { 'x-api-version': '2024-09-27' },
+    body: {
+      request_id: String(requestId).slice(0, 64),
+      beneficiary: {
+        type: 'DIGITAL_WALLET',
+        entity_type: 'COMPANY',
+        digital_wallet: { provider: 'AIRWALLEX', id_type: 'account_number', id_value: String(accountNumber), account_name: String(accountName) },
+      },
+      transfer_method: 'LOCAL',
+      source_currency: cur,
+      transfer_currency: cur,
+      transfer_amount: centsToMajor(amount, cur),
+      reason: reason || 'transfer_to_own_account',
+      reference: (reference || 'HoPetSit benefices').slice(0, 35),
+      metadata: awxMetadata,
+    },
+  });
+}
+
+/**
+ * 21/12/2026 (FLO) — LECTURE SEULE : numéro Airwallex Pay et nom du compte de la clé API utilisée (le compte des
+ * paiements). Sert au garde-fou « jamais de retrait société vers le compte des paiements lui-même ». Permission de la
+ * clé : Business Accounts > Wallet Info > Read.
+ */
+let _ownWalletCache = null;
+async function getOwnWalletInfo({ maxAgeMs = 60 * 60 * 1000 } = {}) {
+  if (_ownWalletCache && Date.now() - _ownWalletCache.at < maxAgeMs) return _ownWalletCache.data;
+  const data = await awxFetch('/api/v1/account/wallet_info');
+  _ownWalletCache = { at: Date.now(), data };
+  return data;
+}
+function _resetOwnWalletCache() { _ownWalletCache = null; }
+
+/** 21/12/2026 (FLO) — LECTURE SEULE : comptes globaux (IBAN de réception) du compte de la clé API. */
+async function listGlobalAccounts() {
+  return awxFetch('/api/v1/global_accounts', { query: { page_size: 100 } });
+}
+
+/**
  * Retrieve a Payout by ID — used by the reconciliation cron to confirm
  * actual settlement before flagging the booking `paid_out=true`.
  */
@@ -1380,6 +1442,10 @@ async function getBeneficiaryApiSchema({
 
 module.exports = {
   findTransferByRequestId,
+  createAirwallexPayTransfer, // 21/12 — retrait société vers le 2e compte Airwallex (Airwallex Pay)
+  getOwnWalletInfo, // 21/12 — lecture seule
+  _resetOwnWalletCache,
+  listGlobalAccounts, // 21/12 — lecture seule
   getAvailableBalances,
   listPendingSettlements, // 21/12 — lecture seule
   _resetPendingSettlementsCache,

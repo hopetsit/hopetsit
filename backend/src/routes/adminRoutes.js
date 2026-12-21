@@ -4049,6 +4049,13 @@ async function loadLedgerV4() {
   });
 }
 router.loadLedgerV4 = loadLedgerV4;
+// 21/12/2026 (FLO) — plafond actuel (companyBalance2112, « Tu peux retirer maintenant ») au format attendu par
+// companyWithdrawalV4 ({ currencies: [{ currency, capMinor }] }). Les retraits 'reserved' / 'sending' y comptent déjà
+// comme retirés (companyBalance2112), donc deux demandes simultanées ne réservent pas deux fois le même argent.
+async function loadLedgerFromCompanyBalance2112() {
+  return require('../services/companyProfitAccount2112Cap').capFromCompanyBalance(await loadCompanyBalance2112());
+}
+router.loadLedgerFromCompanyBalance2112 = loadLedgerFromCompanyBalance2112;
 router.collectShopLinesV4 = async () => {
   const { shopRevenue, rates, catalog } = await loadShopRevenueContext();
   return (await collectShopPurchases()).map((p) => shopRevenue.enrichPurchase(p, { rates, catalog }));
@@ -4056,6 +4063,20 @@ router.collectShopLinesV4 = async () => {
 router.get('/company-balance', requireAdmin, async (req, res) => {
   try {
     const out = await loadCompanyBalance2112();
+    // 21/12 (FLO, Daniel) — où part le retrait société : 2e compte Airwallex « HoPetSit Bénéfices » ou ancien IBAN.
+    out.destination = require('../services/companyProfitAccount').destinationView();
+    // Solde du compte « HoPetSit Benefices » (lecture seule, 2e clé). Illisible → ok:false, l'admin écrit « Inconnu ».
+    try {
+      const pa = await require('../services/profitAccountReader').readProfitAccount();
+      const cfg = require('../services/companyProfitAccount').profitAccountConfig();
+      out.profitAccount = {
+        configured: pa.configured, ok: pa.ok, balances: pa.balances, error: pa.error, at: pa.at,
+        walletNumberMasked: pa.walletNumberMasked, walletName: pa.walletName,
+        // Tant que la destination n'est pas posée sur Render, le numéro complet est montré à l'admin pour la copier.
+        walletNumberToCopy: cfg ? null : pa.walletNumber,
+        matchesDestination: cfg && pa.walletNumber ? pa.walletNumber === cfg.accountNumber : null,
+      };
+    } catch (e) { out.profitAccount = { configured: false, ok: false, balances: null, error: e.message }; }
     // 21/12 (FLO, V4) — plafond V4 à côté de l'actuel, pour rapprocher AVANT d'allumer FINANCE_V4 (lecture seule).
     try {
       const v4 = await loadLedgerV4();
@@ -5335,7 +5356,10 @@ router.get('/sweep-history', requireAdmin, async (req, res) => {
       .sort({ createdAt: -1 })
       .limit(limit)
       .lean();
-    res.json({ items });
+    // 21/12/2026 (FLO, Daniel) — vers quel compte chaque retrait est parti (2e compte Bénéfices / aller-retour).
+    const PA = require('../services/companyProfitAccount');
+    let legacy = null; try { legacy = await PA.legacyBeneficiaryIsPaymentsAccount(); } catch (_) { legacy = null; }
+    res.json({ items: items.map((x) => ({ ...x, destination: PA.sweepDestination(x, { legacy }) })) });
   } catch (e) {
     logger.error('[admin/sweep-history]', e);
     res.status(500).json({ error: e.message });
@@ -5716,6 +5740,27 @@ router.post('/sweep-platform-balance', requireAdmin, async (req, res) => {
       return res.status(r.httpStatus).json(r.body);
     } catch (e) {
       logger.error('[admin/sweep-platform-balance V4]', e);
+      return res.status(500).json({ error: 'Erreur serveur : rien n\'a été envoyé.', detail: e.message });
+    }
+  }
+  // 21/12/2026 (FLO, Daniel) — 2e compte Airwallex « HoPetSit Bénéfices » configuré (COMPANY_PROFIT_ACCOUNT_ID) et
+  // FINANCE_V4 éteint : même plafond qu'aujourd'hui (« Tu peux retirer maintenant », companyBalance2112), mais envoi
+  // par le chemin SÛR de companyWithdrawalV4 (verrou, réservation atomique, idempotence, request_id persisté,
+  // garde-fou « jamais vers le compte des paiements »). Le chemin ci-dessous (payout vers le bénéficiaire) reste
+  // inchangé tant que la variable n'est pas posée.
+  if (require('../services/companyProfitAccount').profitAccountConfig()) {
+    try {
+      const r = await require('../services/companyWithdrawalV4').requestCompanyWithdrawal({
+        actor: `admin:${(req.user && (req.user.id || req.user._id)) || '?'}`,
+        amount: req.body && req.body.amount,
+        currency: (req.body && req.body.currency) || 'EUR',
+        idempotencyKey: req.get('Idempotency-Key') || (req.body && req.body.idempotencyKey),
+        beneficiaryId: req.body && req.body.beneficiaryId,
+        loadLedger: loadLedgerFromCompanyBalance2112,
+      });
+      return res.status(r.httpStatus).json(r.body);
+    } catch (e) {
+      logger.error('[admin/sweep-platform-balance profit-account]', e);
       return res.status(500).json({ error: 'Erreur serveur : rien n\'a été envoyé.', detail: e.message });
     }
   }
@@ -6395,8 +6440,12 @@ router.get('/company-sweeps', requireAdmin, async (req, res) => {
       .sort({ createdAt: -1 })
       .limit(500)
       .lean();
+    // 21/12/2026 (FLO, Daniel) — vers quel compte chaque retrait est parti (2e compte Bénéfices / aller-retour).
+    const PA = require('../services/companyProfitAccount');
+    let legacy = null; try { legacy = await PA.legacyBeneficiaryIsPaymentsAccount(); } catch (_) { legacy = null; }
     res.json({
       sweeps: sweeps.map((s) => ({
+        destination: PA.sweepDestination(s, { legacy }),
         id: String(s._id),
         date: s.createdAt,
         amount: s.amount,
