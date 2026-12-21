@@ -234,3 +234,32 @@ body.v4 #v4-index .v4-idx button { display: block; border: 0; background: none; 
 body.v4 #v4-index .v4-idx button:hover { color: #BF310B; }
 
 @media (min-width: 1181px) { body.v4 .v4-side .v4-x { display: none; } }
+
+/* ── Lot 2 (21/12) : confirmations avec motif, fiches Membres / Prestations ── */
+.v4-only-list { display: none; }
+body.v4 .page .v4-only-list { display: inline; }
+body.v4 .page .v4-not-list { display: none; }
+body.v4 #v4-drawer .v4-only-list { display: none; }
+body.v4 #v4-drawer .v4-not-list { display: inline-flex; }
+#v4-ask { position: fixed; inset: 0; z-index: 1200; background: rgba(49,23,15,.38); display: grid; place-items: center; padding: 16px; font-family: 'Poppins', Arial, sans-serif; }
+#v4-ask .v4-ask-card { background: #FFFFFF; color: #31170F; border-radius: 20px; width: min(520px, 100%); padding: 22px; box-shadow: 0 20px 50px rgba(49,23,15,.28); }
+#v4-ask h3 { margin: 0 0 12px; font-size: 21px; font-weight: 700; }
+#v4-ask label { display: block; font-weight: 700; font-size: 14px; margin: 14px 0 6px; color: #31170F; }
+#v4-ask label small { font-weight: 400; color: #714B39; }
+#v4-ask textarea { width: 100%; box-sizing: border-box; border: 1px solid #F1E2D7; border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 15px; color: #31170F; }
+#v4-ask .v4-ask-chk { display: flex; gap: 8px; align-items: flex-start; font-weight: 400; }
+#v4-ask .v4-ask-row { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+#v4-ask .v4-ask-ok { border: 0; border-radius: 12px; padding: 10px 18px; font: inherit; font-weight: 700; background: linear-gradient(100deg, #B62B0A 0%, #CF3C0D 100%); color: #FFFFFF; cursor: pointer; }
+#v4-ask .v4-ask-ok.danger { background: #A21950; }
+#v4-ask .v4-ask-ok:disabled { background: #FFE9D9; color: #9E2808; cursor: not-allowed; }
+#v4-ask .v4-link { border: 0; background: #FFEFE2; color: #963C19; border-radius: 12px; padding: 10px 18px; font: inherit; font-weight: 700; cursor: pointer; }
+#v4-ask .v4-dl > div { display: flex; justify-content: space-between; gap: 14px; padding: 8px 0; border-bottom: 1px solid #F8EDE4; font-size: 14px; color: #714B39; }
+#v4-ask .v4-dl > div > span:last-child { color: #31170F; font-weight: 700; text-align: right; }
+body.v4 .v4-h4 { font-size: 17px; font-weight: 700; color: #31170F; margin: 18px 0 6px; }
+body.v4 .v4-list { margin: 0; padding-left: 18px; font-size: 14px; color: #31170F; display: grid; gap: 4px; }
+body.v4 .v4-note { font-size: 13px; color: #714B39; line-height: 1.55; margin: 12px 0 0; }
+body.v4 #v4-drawer .v4-acts { gap: 8px; }
+body.v4 #v4-drawer .timeline { padding-left: 16px; }
+
+/* Identité : les mêmes chiffres sont dans les cartes V4 (montant des contrôles payés compris) */
+body.v4 #id-kpis { display: none; }

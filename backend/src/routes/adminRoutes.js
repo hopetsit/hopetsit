@@ -1372,6 +1372,7 @@ router.get('/identity-verifications', requireAdmin, async (req, res) => {
         // Persona-specific fields (utiles pour le diagnostic admin).
         kycApplicantId: u.kycApplicantId || null,
         kycVerifiedAt: u.kycVerifiedAt || null,
+        kycPaidAt: u.kycPaidAt || null, // 21/12 (ADA, V4) — paiement du contrôle, séparé de la décision
       };
     };
     const payload = [
@@ -1529,9 +1530,12 @@ router.post('/users/:id/unblock', requireAdmin, async (req, res) => {
   try {
     const { setBlocked } = require('../utils/userBlock590');
     const { role } = req.body || {};
+    // 21/12/2026 (ADA, refonte V4 — règle « pas de déblocage en un clic ») : motif obligatoire, journalisé.
+    const reason = String((req.body && req.body.reason) || '').trim();
+    if (reason.length < 5) return res.status(400).json({ error: 'Motif du déblocage obligatoire (5 caractères au moins).', code: 'REASON_REQUIRED' });
     const r = await setBlocked(role, req.params.id, false);
     if (!r.ok) return res.status(r.status).json({ error: r.error });
-    logger.info(`[admin] unblocked ${role} ${req.params.id} (${r.profiles.length} profil(s)) by ${req.user?.id}`);
+    logger.info(`[admin] unblocked ${role} ${req.params.id} (${r.profiles.length} profil(s)) by ${req.user?.id} — motif : ${reason.slice(0, 300)}`);
     res.json(r);
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
@@ -3379,6 +3383,7 @@ router.get('/posts', requireAdmin, async (req, res) => {
       bannedAt: p.bannedAt,
       bannedBy: p.bannedBy,
       bannedReason: p.bannedReason,
+      moderationNote: p.moderationNote || '', // 21/12 (ADA, V4) — historique des décisions de modération
       moderationNote: p.moderationNote,
       createdAt: p.createdAt,
     }));
@@ -3400,8 +3405,11 @@ router.post('/posts/:id/ban', requireAdmin, async (req, res) => {
   try {
     const Post = require('../models/Post');
     const { reason = '', note = '' } = req.body || {};
+    // 21/12/2026 (ADA, refonte V4) — raison obligatoire, ajoutée à l'historique de modération de l'annonce.
+    if (String(reason).trim().length < 3) return res.status(400).json({ error: 'Raison obligatoire.', code: 'REASON_REQUIRED' });
     const p = await Post.findById(req.params.id);
     if (!p) return res.status(404).json({ error: 'Post not found.' });
+    p.moderationNote = (String(p.moderationNote || '') + '\n' + new Date().toISOString().slice(0, 16) + ' masquée : ' + String(reason).trim().slice(0, 300)).trim().slice(-1000);
 
     p.hidden = true;
     p.bannedAt = new Date();
@@ -3420,8 +3428,12 @@ router.post('/posts/:id/ban', requireAdmin, async (req, res) => {
 router.post('/posts/:id/unban', requireAdmin, async (req, res) => {
   try {
     const Post = require('../models/Post');
+    // 21/12/2026 (ADA, refonte V4) — remise en ligne avec raison ; l'ancienne raison reste dans l'historique.
+    const reason = String((req.body && req.body.reason) || '').trim();
+    if (reason.length < 3) return res.status(400).json({ error: 'Raison obligatoire.', code: 'REASON_REQUIRED' });
     const p = await Post.findById(req.params.id);
     if (!p) return res.status(404).json({ error: 'Post not found.' });
+    p.moderationNote = (String(p.moderationNote || '') + '\n' + new Date().toISOString().slice(0, 16) + ' remise en ligne : ' + reason.slice(0, 300)).trim().slice(-1000);
     p.hidden = false;
     p.bannedAt = null;
     p.bannedBy = '';
@@ -3439,6 +3451,7 @@ router.delete('/posts/:id', requireAdmin, async (req, res) => {
     const Post = require('../models/Post');
     const p = await Post.findByIdAndDelete(req.params.id);
     if (!p) return res.status(404).json({ error: 'Post not found.' });
+    logger.info(`[admin/posts/delete] ${req.params.id} by ${req.user?.id} — raison : ${String((req.body && req.body.reason) || '').slice(0, 300)}`); // 21/12 (ADA, V4)
     res.json({ ok: true, deleted: p._id.toString() });
   } catch (e) {
     logger.error('[admin/posts/delete]', e);
@@ -6853,7 +6866,13 @@ router.get('/account-deletions', requireAdmin, async (req, res) => {
       }
     }
 
-    res.json({ total, last30d, byReason, items });
+    // 21/12/2026 (ADA, refonte V4) — désabonnement des e-mails ≠ suppression du compte : compté à part.
+    let optOut = null;
+    try {
+      const [o, s, w] = await Promise.all([Owner, Sitter, Walker].map((M) => M.countDocuments({ marketingOptOut: true })));
+      optOut = { owners: o, sitters: s, walkers: w, profiles: o + s + w };
+    } catch (_) { optOut = null; }
+    res.json({ total, last30d, byReason, items, optOut });
   } catch (e) {
     logger.error('[admin/account-deletions]', e);
     res.status(500).json({ error: e.message });

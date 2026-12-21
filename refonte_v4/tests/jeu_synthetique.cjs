@@ -13,12 +13,12 @@ module.exports = async function seed(mongoose) {
     P(4, { name: 'Paul Fictif', ago: 12 * D, verified: false }), P(5, { name: 'Compte Essai', email: 'fictif5+test@exemple.test', ago: 3 * H }),
     P(6, { name: 'Camille Fictive', ago: 40 * D })];
   const S = [P(11, { name: 'Alex Fictif', ago: 20 * D, kycPaidAt: at(3 * H), kycPaidAmount: 3, kycPaidCurrency: 'EUR', identityVerified: true }),
-    P(12, { name: 'Léa Fictive', ago: 9 * D }), P(13, { name: 'Emma Fictive', ago: 5 * H }), P(14, { name: 'Hugo Fictif', ago: 60 * D, status: 'banned' })];
-  const W = [P(21, { name: 'Tom Fictif', ago: 15 * D }), P(22, { name: 'Nora Fictive', ago: 26 * H }), P(23, { name: 'Sam Fictif', ago: 70 * D })];
+    P(12, { name: 'Léa Fictive', ago: 9 * D, identityVerification: { status: 'pending', submittedAt: at(5 * H), documentUrl: 'https://exemple.test/piece-fictive.jpg' } }), P(13, { name: 'Emma Fictive', ago: 5 * H, kycStatus: 'pending_verification', kycPaidAt: at(60 * H) }), P(14, { name: 'Hugo Fictif', ago: 60 * D, status: 'banned', banReason: 'Spam fictif', bannedAt: at(3 * D) })];
+  const W = [P(21, { name: 'Tom Fictif', ago: 15 * D }), P(22, { name: 'Nora Fictive', ago: 26 * H, marketingOptOut: true }), P(23, { name: 'Sam Fictif', ago: 70 * D, status: 'suspended', banReason: 'Paiement hors application (fictif)', bannedAt: at(10 * D) })];
   O[1].boostPurchases = [{ tier: 'pawpremium', amount: 60, currency: 'EUR', days: 30, purchasedAt: at(2 * H), paymentProvider: 'airwallex', paymentId: 'int_fictif_shop1', kind: 'profile', amountSource: 'psp', platform: 'web' }];
   await ins('owners', O); await ins('sitters', S); await ins('walkers', W);
   await ins('pets', [{ _id: oid(), ownerId: O[0]._id, petName: 'Yuki', category: 'Chien', breed: 'Shiba', createdAt: at(D) },
-    { _id: oid(), ownerId: O[1]._id, petName: 'Rex', category: 'Chien', createdAt: at(2 * D) }, { _id: oid(), ownerId: O[2]._id, petName: 'Mina', category: 'Chat', createdAt: at(3 * D) }]);
+    { _id: oid(), ownerId: O[1]._id, petName: 'Rex', category: 'Chien', createdAt: at(2 * D) }, { _id: oid(), ownerId: O[2]._id, petName: 'Mina', category: 'Chat', createdAt: at(3 * D), notes: 'NOTE PRIVEE FICTIVE' }]);
   const post = (o, startIn, extra = {}) => ({ _id: oid(), ownerId: o._id, postType: 'request', body: 'Demande fictive', serviceTypes: ['dog_walking'],
     location: { city: 'Zone fictive', lat: -35, lng: -30 }, hidden: false, status: 'open', startDate: new Date(now + startIn), endDate: new Date(now + startIn + 2 * H),
     createdAt: at(5 * H), updatedAt: at(4 * H), ...extra });
@@ -32,9 +32,9 @@ module.exports = async function seed(mongoose) {
     pricing: { basePrice: 160, totalPrice: 192, commission: 32, netPayout: 160, commissionRate: 0.2, currency: 'EUR' },
     startDate: new Date(now + D), endDate: new Date(now + 3 * D), createdAt: at(6 * H), updatedAt: at(H), ...extra });
   await ins('bookings', [
-    bk(O[1], S[0], 'sitter', { status: 'paid', paymentStatus: 'paid', paidAt: at(2 * H), paymentProvider: 'airwallex' }),
+    bk(O[1], S[0], 'sitter', { status: 'paid', paymentStatus: 'paid', paidAt: at(2 * H), agreedAt: at(3 * H), paymentProvider: 'airwallex', serviceLocation: 'at_owner', houseSittingVenue: 'owners_home', handoverCode: '4821', handover: { pickupProviderAt: at(H), pickupLat: -35, pickupLng: -30 }, timeSlot: '09:00' }),
     bk(O[2], S[1], 'sitter', { status: 'completed', paymentStatus: 'paid', paidAt: at(12 * D), paymentProvider: 'airwallex', pricing: { totalPrice: 36, commission: 6, netPayout: 30, currency: 'EUR' } }),
-    bk(O[0], W[0], 'walker', { pricing: { totalPrice: 24, commission: 4, netPayout: 20, currency: 'EUR' } }),
+    bk(O[0], W[0], 'walker', { serviceLocation: 'meeting_point', meetingPoint: 'Square fictif', pricing: { totalPrice: 24, commission: 4, netPayout: 20, currency: 'EUR' } }),
     bk(O[5], W[1], 'walker', { status: 'paid', paymentStatus: 'paid', paidAt: at(4 * H), paymentProvider: 'airwallex', pricing: { totalPrice: 30, commission: 5, netPayout: 25, currency: 'USD' } }),
   ]);
   const rv = (from, to, model, rating, extra = {}) => ({ _id: oid(), reviewerId: from._id, reviewerModel: 'Owner', revieweeId: to._id, revieweeModel: model, rating, comment: 'Avis fictif', hidden: false, reportedCount: 0, createdAt: at(2 * D), ...extra });
@@ -49,6 +49,10 @@ module.exports = async function seed(mongoose) {
     { ownerId: O[2]._id, providerId: S[1]._id, providerRole: 'sitter', proposedBy: 'owner', turn: 'provider', status: 'PENDING', conversationId: conv[2]._id, durationMin: 30, tz: 'Europe/Paris', placeLabel: 'Parc fictif', startAt: new Date(now + 2 * D), createdAt: at(3 * H), outcome: '', active: true },
     { ownerId: O[0]._id, providerId: W[0]._id, providerRole: 'walker', proposedBy: 'walker', turn: '', status: 'ACCEPTED', conversationId: conv[1]._id, durationMin: 30, tz: 'Europe/Paris', placeLabel: 'Square fictif', startAt: new Date(now + D), createdAt: at(D), outcome: '', active: true },
   ]);
+  await ins('posts', [{ _id: oid(), ownerId: O[3]._id, postType: 'request', body: 'Annonce fictive masquée', serviceTypes: ['dog_walking'], location: { city: 'Zone fictive', lat: -35, lng: -30 }, hidden: true, bannedAt: at(D), bannedBy: 'admin', bannedReason: 'Coordonnées dans le texte (fictif)', status: 'open', startDate: new Date(now + 5 * D), createdAt: at(2 * D), updatedAt: at(D) }]);
+  const ev = (u, role, h, extra = {}) => ({ userId: String(u._id), role, at: at(h), platform: 'ios', appVersion: '671', city: 'Zone fictive', country: 'FR', ...extra });
+  await ins('activityevents', [ev(O[0], 'owner', 1), ev(O[0], 'owner', 30), ev(O[1], 'owner', 3, { platform: 'android' }), ev(S[0], 'sitter', 2), ev(W[0], 'walker', 50, { platform: 'web', appVersion: 'web' }), ev(O[5], 'owner', 100)]);
+  await ins('accountdeletions', [{ role: 'sitter', reasons: ['not_enough_clients', 'other'], comment: 'Commentaire fictif', createdAt: at(5 * D), deletedAt: at(5 * D) }]);
   await ins('bugreports', [{ _id: oid(), kind: 'bug', status: 'open', title: 'Bug fictif : bouton payer', description: 'Description fictive', platform: 'ios', appVersion: '671', createdAt: at(60 * H) }]);
-  await ins('accountdeletions', [{ role: 'owner', reasons: ['other'], createdAt: at(D) }]);
+  await ins('accountdeletions', [{ role: 'owner', reasons: ['other'], createdAt: at(D), deletedAt: at(D) }]);
 };

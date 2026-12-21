@@ -74,6 +74,16 @@ PLAN = [  # (section, page V4, clé du prototype, page réelle)
     ('Pages hors menu', 'Gardiens (liste dédiée)', '', 'sitters'), ('Pages hors menu', 'Promeneurs (liste dédiée)', '', 'walkers'),
 ]
 PILOT = {'dashboard', 'requests1610', 'rdv667', 'owners', 'chat', 'payouts', 'reviews', 'ownerwhy', 'queue'}
+LOT2 = {
+    'activity': '3 indicateurs (personnes actives, actives sur 24 h, sessions) qui suivent la période choisie ; « dernière activité » à l\'heure de Paris, distincte de la dernière authentification (non enregistrée), aucun « en ligne » déduit ; fiche de la personne avec ses sessions (avant : fenêtre d\'alerte)',
+    'deletions': '3 indicateurs (suppressions, 30 jours, désabonnés des e-mails comptés à part via GET /admin/account-deletions → optOut) ; liste anonymisée inchangée',
+    'blocked': '3 indicateurs (bloqués, bannis, suspendus ; échéance : aucune) ; colonnes Échéance et Auteur ; déblocage = fenêtre de confirmation avec rappel du motif, motif obligatoire (5 car.) et case de vérification, motif exigé aussi par le serveur (400 sinon) ; recours indiqué',
+    'identity': '3 indicateurs (à valider, payées pas vérifiées, vérifiées + montant des contrôles) cliquables vers les onglets ; colonne « Paiement du contrôle » séparée de « Décision » (kycPaidAt renvoyé par le serveur) ; pièce d\'identité retirée de la liste, accessible dans la fiche seulement ; rejet = raison obligatoire',
+    'pets': '3 indicateurs (animaux, catégorie la plus fréquente, ajoutés sur 30 j) ; fiche sans note privée (le serveur ne renvoie pas les notes)',
+    'bookings': 'Toutes les réservations (limit=1000, avant 100) ; montants dans la vraie devise (avant « € » même en USD) ; colonne Lieu ; 3 indicateurs (à payer, payées à venir, montant payé par devise) ; fiche : dates validées ou proposées, prix final, commission, net, type et lieu, historique daté, remise/retour avec code masqué (« Afficher » sur demande), accès « Ouvrir le chat » et « Voir le paiement », « Détail complet et statut » (fenêtre existante)',
+    'handovers': '3 indicateurs (remises suivies, à confirmer ou en retard, animal chez le prestataire) ; clic → fiche de la réservation (avant : fenêtre muette si la réservation n\'était pas parmi les 100 chargées) ; code jamais dans la liste ; aucune écriture à la consultation ; pastilles sans gris',
+    'annonces': '3 indicateurs (en ligne, masquées : totaux globaux ; liste affichée selon filtres) ; masquer / remettre en ligne / supprimer = fenêtre avec raison obligatoire (serveur : 400 sans raison pour masquer et remettre en ligne), suppression avec case « sans retour possible » ; historique de modération gardé et affiché ; raison échappée (avant : injectée telle quelle)',
+}
 APRES_PILOT = {
     'dashboard': '3 sources colorées (commissions, identité, boutique : brut, frais, net ou « frais inconnus »), activité du jour (6 compteurs cliquables), priorités du jour (liste + fiche, filtre par état), parcours pub ; période, simulation des frais, resynchronisation et onglets Membres / Cette semaine / Tout le détail inchangés',
     'requests1610': '3 indicateurs (demandes, sans candidat dont < 48 h, payées via demande + ventes directes à part) cliquables vers les étapes ; liste V6 + fiche inchangées',
@@ -111,14 +121,18 @@ def ligne(section, titre, cle, page, extra=None):
     if exp: avant += ' · exports : ' + ', '.join(exp)
     if n_conf: avant += f' · confirmations : {n_conf}'
     if extra: avant += ' · ' + extra
-    if page in PILOT:
+    if page in LOT2:
+        apres = 'Toutes les actions d\'avant conservées. ' + LOT2[page] + '. ' + COMMUN
+        tests = 'refonte_v4/tests/recette_lot2.py (76 cas) + captures 1280/390' + (' /768' if page == 'bookings' else '') + ' ; jest adminLot2V4 + suites des routes touchées'
+        statut = 'Fait et vérifié (lot 2)'
+    elif page in PILOT:
         apres = 'Toutes les actions d\'avant conservées. ' + APRES_PILOT[page] + '. ' + COMMUN
         tests = 'refonte_v4/tests/recette_pilotage.py (82 cas) + captures 1280/390' + (' /768' if page == 'dashboard' else '') + ' ; jest des routes lues'
         statut = 'Fait et vérifié (lot 1)'
     else:
         apres = 'Toutes les actions d\'avant conservées. ' + COMMUN + ' ; contenu de page inchangé (palette V4 seulement)'
         tests = 'Menu, titre, lien direct et retour vérifiés (recette_pilotage.py) ; contenu : lot suivant'
-        statut = {'Membres': 'Lot 2', 'Prestations': 'Lot 2', 'Finances': 'Lot 3 (avec FLO)'}.get(section, 'Lot 4')
+        statut = {'Finances': 'Lot 3 (avec FLO)'}.get(section, 'Lot 4')
         if virt: statut = 'Accès direct fait (lot 1) ; contenu : lot 3 (avec FLO)'
     rows.append([section, titre, cle, route, 'Admin seul (requireAdmin côté serveur : 401 → reconnexion, 403 → « Accès refusé »)', avant, apres, tests, statut])
 for s_, t_, c_, p_ in PLAN:
@@ -133,6 +147,10 @@ EXTRA = [
     ['Découvert', 'Favoris #payouts / #payments / #wallets / #iban', '', 'location.hash', '', 'L\'adresse était réécrite en #dashboard à la connexion : le favori ouvrait toujours le tableau de bord', 'La page de l\'adresse s\'ouvre après le tableau de bord ; sans adresse : tableau de bord (règle du 10/10)', 'recette_pilotage.py (7 liens)', 'Fait (correction)'],
     ['Découvert', 'Retour navigateur', '', 'history', '', 'replaceState seulement : « retour » quittait l\'admin', 'Une entrée par page ; « retour » ferme d\'abord la fiche ouverte ; sélection retrouvée', 'recette_pilotage.py', 'Fait'],
     ['Découvert', 'Retour à l\'ancien rendu', '', '?v4=0 / ?v4=1 (localStorage adminV4)', '', '—', 'Bascule sans redéploiement', 'recette_pilotage.py', 'Fait'],
+    ['Découvert', 'Réservation : fenêtre « Détail » (statut et paiement modifiables)', '', 'booking-modal · openBookingModal / saveBookingStatus (PATCH /admin/bookings/:id)', '', 'Montants en « € » quelle que soit la devise ; code de remise en clair ; muette hors des 100 réservations chargées', 'Vraie devise ; code masqué, « Afficher » sur demande ; lecture directe de la réservation si absente de la liste', 'recette_lot2.py', 'Fait et vérifié (lot 2)'],
+    ['Découvert', 'Identité : 3 onglets', '', 'page-identity · idTab(pending|verified|paid)', '', 'À valider · Vérifiés · Payé mais pas vérifié', 'Conservés, ouverts aussi depuis les cartes', 'recette_lot2.py', 'Fait et vérifié (lot 2)'],
+    ['Découvert', 'Annonces : historique des demandes effacées', '', 'page-annonces · ph11Load (GET /admin/posts-history-1111/list)', '', 'Liste paginée, tests en option', 'Conservé', 'Capture', 'Fait (lot 2)'],
+    ['Découvert', 'Utilisateurs : actions bloquer / débloquer dans la liste', '', 'page-owners · unblockUser', '', 'Déblocage après un simple « OK »', 'Même fenêtre de confirmation avec motif que « Profils bloqués »', 'recette_lot2.py (même fonction)', 'Fait (lot 2)'],
     ['Découvert', 'Changement de langue FR / EN / ES', '', 'setAdminLang + couche ADA_I18N', '', 'Traduction à l\'affichage', 'Textes V4 ajoutés au dictionnaire (trad_2112_v4.json)', 'tester.py en es (banc fictif)', 'Voir rapport'],
 ]
 rows += EXTRA
