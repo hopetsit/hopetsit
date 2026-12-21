@@ -40,6 +40,7 @@ class PublishReservationRequestScreen extends StatefulWidget {
   const PublishReservationRequestScreen({
     super.key,
     this.editPost,
+    this.initialPetId,
     this.initialServiceType,
     this.targetProvider,
   });
@@ -48,6 +49,7 @@ class PublishReservationRequestScreen extends StatefulWidget {
   /// … ») : même formulaire, prestataire visé en bandeau, services
   /// limités à ceux qu'il propose, estimation avec SON tarif.
   final TargetProvider620? targetProvider;
+  final String? initialPetId;
 
   /// v571 — type de service pré-sélectionné (grandes cartes de l'accueil).
   /// Ignoré en mode « Modifier ».
@@ -120,6 +122,7 @@ class _PublishReservationRequestScreenState
     controller = Get.put(
       PublishReservationRequestController(
         editPost: widget.editPost,
+        initialPetId: widget.initialPetId,
         targetProvider: widget.targetProvider,
       ),
     );
@@ -1509,16 +1512,25 @@ class _PublishReservationRequestScreenState
               key: const Key('dem661_publish'),
               label: submitting
                   ? 'post_button_posting'.tr
+                  : !ready ? 'dem675_continue'.tr
                   : (controller.isEditMode
                       ? 'edit_post_save_button'.tr
                       : 'dem661_publish'.tr),
               accent: _accent,
               height: 56,
-              icon: controller.isEditMode ? Icons.check_rounded : Icons.send_rounded,
+              icon: !ready ? Icons.arrow_forward_rounded : controller.isEditMode ? Icons.check_rounded : Icons.send_rounded,
               loading: submitting,
               onTap: submitting
                   ? null
                   : () async {
+                      final field = controller.firstMissingField;
+                      if (field != null) {
+                        controller.markMissing675();
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          if (mounted) _goToMissing(field);
+                        });
+                        return;
+                      }
                       // 661 (B) — la demande part au premier appui ;
                       // téléphone et adresse sont proposés APRÈS
                       // (contactAfterPublishOwner661). Coupe-circuit

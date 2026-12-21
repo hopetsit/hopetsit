@@ -15,7 +15,9 @@
 //   · état vide accueillant, état d'erreur du kit Profil, tirer pour
 //     rafraîchir conservé ;
 //   · dialogue de suppression = `showAppConfirmDialog` (plus d'`AlertDialog`).
+import 'package:hopetsit/views/pet_owner/reservation_request/publish_reservation_request_screen.dart';
 import 'package:hopetsit/utils/units657.dart';
+import 'package:hopetsit/widgets/action_banner_kit.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
@@ -418,6 +420,21 @@ class _PetCardState extends State<_PetCard> {
                           ),
                       ],
                     ),
+                    if (pet.id.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: ActionPillButton(
+                          key: ValueKey<String>('publish_for_${pet.id}'),
+                          label: 'dem661_publish'.tr,
+                          tone: AppColors.primaryColor,
+                          kind: ActionPillKind.ghost,
+                          icon: Icons.add_circle_outline_rounded,
+                          compact: true,
+                          flat661: true,
+                          onPressed: () => Get.to(() =>
+                              PublishReservationRequestScreen(initialPetId: pet.id)),
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -446,7 +463,7 @@ class _PetCardState extends State<_PetCard> {
                 imageUrl: imageUrl,
                 fit: BoxFit.cover,
                 // 96 dp × densité : 320 px suffit et évite de décoder du 4K.
-                memCacheWidth: 320,
+                memCacheWidth: (96.w * MediaQuery.devicePixelRatioOf(context)).ceil().clamp(96, 768).toInt(),
                 // Aplat thémé pendant le chargement (jamais de carré blanc
                 // sur une carte sombre).
                 placeholder: (c, _) => Container(

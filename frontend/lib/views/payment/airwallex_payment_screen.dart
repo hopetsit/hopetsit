@@ -1,3 +1,4 @@
+import 'package:hopetsit/views/booking/widgets/rdv661.dart' show hubAllDayText664;
 import 'package:hopetsit/views/booking/widgets/booking_when655.dart' show bookingMultiDay655, bookingWhen655;
 import 'package:hopetsit/utils/slot_display663.dart';
 import 'package:hopetsit/utils/duration_label656.dart';
@@ -383,7 +384,10 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
     // écrite comme dans Réservations. Avant : le premier jour seul.
     if (bookingMultiDay655(widget.booking)) return bookingWhen655(widget.booking);
     final date = _formatDate(widget.booking.date.trim(), lang);
-    final time = _formatTime(widget.booking.timeSlot.trim(), lang);
+    final slot = widget.booking.timeSlot.trim();
+    final time = BookingDateFormat.namedSlot(slot, 'en') == 'All day'
+        ? hubAllDayText664(widget.booking)
+        : _formatTime(slot, lang);
     final duration = widget.booking.duration;
     final buf = StringBuffer();
     if (date.isNotEmpty) buf.write(date);

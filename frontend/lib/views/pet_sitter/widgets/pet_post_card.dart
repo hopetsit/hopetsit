@@ -1443,7 +1443,9 @@ class PetPostCard extends StatelessWidget {
       meta: metaParts.join(' • '),
       sexLabel: _sexLabel(p.sex),
       photo: p.avatar.isNotEmpty
-          ? CachedNetworkImageProvider(p.avatar, maxWidth: 300)
+          ? CachedNetworkImageProvider(p.avatar,
+              maxWidth: (76.w * MediaQuery.devicePixelRatioOf(context))
+                  .ceil().clamp(96, 512).toInt())
           : null,
     );
   }
@@ -1538,6 +1540,9 @@ class PetPostCard extends StatelessWidget {
               child: isNetworkImage
                   ? CachedNetworkImage(
                       imageUrl: first,
+                      memCacheWidth: (MediaQuery.sizeOf(context).width *
+                          MediaQuery.devicePixelRatioOf(context))
+                          .ceil().clamp(360, 1600).toInt(),
                       fit: BoxFit.cover,
                       // v569 — chargement : aplat neutre (pas de spinner qui
                       // clignote dans un feed qui défile).

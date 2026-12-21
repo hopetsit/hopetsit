@@ -146,7 +146,8 @@ Future<void> validateFromChat672({required String bookingId, required String ste
   } catch (_) {
     b = null;
   }
-  if (b == null) {
+  if (b == null || bookingId.isEmpty || b.id != bookingId ||
+      (step != 'pickup' && step != 'return')) {
     CustomSnackbar.showError(title: 'common_error'.tr, message: 'common_error_generic'.tr);
     return;
   }

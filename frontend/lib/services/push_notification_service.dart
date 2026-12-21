@@ -245,8 +245,24 @@ class PushNotificationService extends GetxService {
   /// Must be called once at app startup (after Firebase.initializeApp).
   Future<PushNotificationService> init() async {
     if (_initialized) return this;
-    _initialized = true;
     if (skipInitForIntegrationTests) return this;
+
+    // Écouter avant la première attente du système.
+    // Refresh the cached token whenever Firebase rotates it.
+    _messaging.onTokenRefresh.listen((String newToken) {
+      fcmToken.value = newToken;
+      debugPrint('FCM token refreshed');
+      _registeredOk654 = false;
+      if (_hasSession()) unawaited(_registerOrRetry(newToken));
+    });
+
+    // Foreground message handler.
+    FirebaseMessaging.onMessage.listen(_onForegroundMessage);
+
+    // Handler when the user taps a notification while the app is in
+    // background (but still alive).
+    FirebaseMessaging.onMessageOpenedApp.listen(_onMessageOpened);
+    _initialized = true;
 
     try {
       // v583 NEO — plus de demande d'autorisation au tout premier lancement,
@@ -268,7 +284,7 @@ class PushNotificationService extends GetxService {
       // AUCUN jeton au lancement (aucun appareil daté du lancement côté
       // serveur). Le jeton FCM ne dépend pas de l'autorisation : on le
       // demande tout de suite, en parallèle de la question.
-      if (_hasSession()) unawaited(_fetchAndRegisterToken());
+      if (_hasSession()) unawaited(_startRegistration());
       if (undecided && !_hasSession()) {
         _systemBannersAuthorized = false;
       } else {
@@ -293,6 +309,11 @@ class PushNotificationService extends GetxService {
         }
       }
 
+    } catch (e) {
+      debugPrint('Push permission unavailable: ${e.runtimeType}');
+    }
+
+    try {
       // Configure local notifications (used for foreground messages).
       // v566 — audit : petite icône MONOCHROME (patte blanche, drawable vectoriel).
       // `@mipmap/ic_launcher` (icône pleine, opaque) donnait un carré blanc dans
@@ -335,6 +356,11 @@ class PushNotificationService extends GetxService {
         }
       }
 
+    } catch (e) {
+      debugPrint('Push local unavailable: ${e.runtimeType}');
+    }
+
+    try {
       // 664 — iPhone, app OUVERTE : la bannière et le son viennent de l'app (bannière à patte, son choisi), pas du
       // système. Avant, iOS affichait SA bannière : un mode de concentration la coupait, avec son son, et l'essai
       // de Daniel du 13/12 ne montrait rien en haut de l'écran. Un seul affichage, un seul son par événement.
@@ -345,20 +371,11 @@ class PushNotificationService extends GetxService {
         _lifecycle664 ??= AppLifecycleListener(onStateChange: (s) => unawaited(_syncIosPresentation664(s)));
       }
 
-      // Refresh the cached token whenever Firebase rotates it.
-      _messaging.onTokenRefresh.listen((String newToken) {
-        fcmToken.value = newToken;
-        debugPrint('FCM token refreshed');
-        unawaited(_registerTokenOnBackend(newToken));
-      });
+    } catch (e) {
+      debugPrint('Push presentation unavailable: ${e.runtimeType}');
+    }
 
-      // Foreground message handler.
-      FirebaseMessaging.onMessage.listen(_onForegroundMessage);
-
-      // Handler when the user taps a notification while the app is in
-      // background (but still alive).
-      FirebaseMessaging.onMessageOpenedApp.listen(_onMessageOpened);
-
+    try {
       // Handle the very first notification that launched the app (cold start).
       final RemoteMessage? initialMessage =
           await _messaging.getInitialMessage();
@@ -380,6 +397,11 @@ class PushNotificationService extends GetxService {
           debugPrint('local launch details failed: $e');
         }
       }
+    } catch (e) {
+      debugPrint('Push cold start unavailable: ${e.runtimeType}');
+    }
+
+    try {
       // v566 — audit : l'obtention du jeton vient APRÈS l'installation des écouteurs et
       // dans son propre try/catch. Avant, sur iOS, un `getToken()` qui levait
       // `apns-token-not-set` (jeton APNs pas encore prêt : premier lancement, réseau
@@ -401,7 +423,7 @@ class PushNotificationService extends GetxService {
           debugPrint('setAutoInitEnabled failed: $e');
         }
       }
-      if (!_registeredOk654) unawaited(_fetchAndRegisterToken());
+      if (!_registeredOk654) unawaited(_startRegistration());
       if (!_hasSession()) unawaited(_revokeSignedOutIfNeeded663());
     } catch (e, st) {
       // Never crash the app because of notifications.
@@ -538,6 +560,12 @@ class PushNotificationService extends GetxService {
 
   /// v566 — jeton FCM : attend le jeton APNs sur iOS (jusqu'à 3 s), puis réessaie
   /// jusqu'à 3 fois (10 s, 30 s, 60 s) si le jeton n'est pas encore disponible.
+  Future<void>? _startingRegistration;
+
+  Future<void> _startRegistration() =>
+      _startingRegistration ??= _fetchAndRegisterToken()
+          .whenComplete(() => _startingRegistration = null);
+
   Future<void> _fetchAndRegisterToken({int attempt = 0}) async {
     try {
       if (!kIsWeb && Platform.isIOS) {
@@ -546,12 +574,12 @@ class PushNotificationService extends GetxService {
           await Future.delayed(const Duration(milliseconds: 500));
           apnsToken = await _messaging.getAPNSToken();
         }
-        debugPrint('APNs token ready: ${apnsToken != null}');
+        if (apnsToken == null || apnsToken.isEmpty) throw StateError('APNs pending');
       }
       final token = await _messaging.getToken();
       if (token != null && token.isNotEmpty) {
         fcmToken.value = token;
-        debugPrint('FCM token: $token');
+        if (!_hasSession()) return;
         final bool ok = await _registerTokenOnBackend(token);
         // 654 — avant : on s'arrêtait ici même si le serveur n'avait PAS
         // reçu le jeton (réseau coupé, serveur qui se réveille). Sans
@@ -559,12 +587,12 @@ class PushNotificationService extends GetxService {
         if (ok || !_hasSession()) return;
       }
     } catch (e) {
-      debugPrint('FCM getToken failed (attempt $attempt): $e');
+      debugPrint('FCM getToken failed (attempt $attempt): ${e.runtimeType}');
     }
     const delays = <int>[10, 30, 60];
     if (attempt < delays.length) {
       await Future.delayed(Duration(seconds: delays[attempt]));
-      if (!_registeredOk654) {
+      if (!_registeredOk654 && _hasSession()) {
         await _fetchAndRegisterToken(attempt: attempt + 1);
       }
     }
@@ -600,6 +628,7 @@ class PushNotificationService extends GetxService {
             await Future.delayed(const Duration(milliseconds: 500));
             apnsToken = await _messaging.getAPNSToken();
           }
+          if (apnsToken == null || apnsToken.isEmpty) return false;
         }
         token = await _messaging.getToken();
         fcmToken.value = token;
@@ -985,39 +1014,66 @@ class PushNotificationService extends GetxService {
     final title = (data['title'] ?? 'HoPetSit').toString();
     final body = (data['body'] ?? '').toString();
     final id = (data['notificationId'] ?? '').toString();
-    await plugin.show(
-      id.isNotEmpty ? localIdFor(id) : '$title$body'.hashCode & 0x7fffffff,
-      title,
-      body,
-      NotificationDetails(
-        android: AndroidNotificationDetails(
-          ch.id,
-          ch.name,
-          channelDescription: ch.description,
-          importance: silent ? Importance.low : Importance.max,
-          priority: silent ? Priority.low : Priority.high,
-          icon: _smallIcon,
-          color: _accent,
-          // 667 (15/12) — si le canal n'existe pas encore sur ce téléphone, c'est CET appel qui le crée, et Android le
-          // fige : il doit naître avec le bon son et la bonne vibration, sinon il garderait le bip du système à vie.
-          playSound: ch.playSound,
-          sound: ch.sound,
-          enableVibration: ch.enableVibration,
-          vibrationPattern: ch.vibrationPattern,
-          styleInformation: BigPictureStyleInformation(
-            const DrawableResourceAndroidBitmap('push_balade'),
-            contentTitle: title,
-            summaryText: body,
+    try {
+      await plugin.show(
+        id.isNotEmpty ? localIdFor(id) : '$title$body'.hashCode & 0x7fffffff,
+        title,
+        body,
+        NotificationDetails(
+          android: AndroidNotificationDetails(
+            ch.id,
+            ch.name,
+            channelDescription: ch.description,
+            importance: silent ? Importance.low : Importance.max,
+            priority: silent ? Priority.low : Priority.high,
+            icon: _smallIcon,
+            color: _accent,
+            // 667 (15/12) — si le canal n'existe pas encore sur ce téléphone, c'est CET appel qui le crée, et Android le
+            // fige : il doit naître avec le bon son et la bonne vibration, sinon il garderait le bip du système à vie.
+            playSound: ch.playSound,
+            sound: ch.sound,
+            enableVibration: ch.enableVibration,
+            vibrationPattern: ch.vibrationPattern,
+            styleInformation: BigPictureStyleInformation(
+              const DrawableResourceAndroidBitmap('push_balade'),
+              contentTitle: title,
+              summaryText: body,
+            ),
+            actions: <AndroidNotificationAction>[
+              for (final a in actions667(data))
+                AndroidNotificationAction(a.id, a.label,
+                    showsUserInterface: true, cancelNotification: true, titleColor: _accent),
+            ],
           ),
-          actions: <AndroidNotificationAction>[
-            for (final a in actions667(data))
-              AndroidNotificationAction(a.id, a.label,
-                  showsUserInterface: true, cancelNotification: true, titleColor: _accent),
-          ],
         ),
-      ),
-      payload: jsonEncode(data),
-    );
+        payload: jsonEncode(data),
+      );
+    } catch (e) {
+      debugPrint('Android rich fallback: ${e.runtimeType}');
+      await plugin.show(
+        id.isNotEmpty ? localIdFor(id) : '$title$body'.hashCode & 0x7fffffff,
+        title,
+        body,
+        NotificationDetails(
+          android: AndroidNotificationDetails(
+            ch.id,
+            ch.name,
+            channelDescription: ch.description,
+            importance: silent ? Importance.low : Importance.max,
+            priority: silent ? Priority.low : Priority.high,
+            icon: _smallIcon,
+            color: _accent,
+            // 667 (15/12) — si le canal n'existe pas encore sur ce téléphone, c'est CET appel qui le crée, et Android le
+            // fige : il doit naître avec le bon son et la bonne vibration, sinon il garderait le bip du système à vie.
+            playSound: ch.playSound,
+            sound: ch.sound,
+            enableVibration: ch.enableVibration,
+            vibrationPattern: ch.vibrationPattern,
+          ),
+        ),
+        payload: jsonEncode(data),
+      );
+    }
   }
 
   void _onMessageOpened(RemoteMessage message) {
@@ -1113,6 +1169,13 @@ class PushNotificationService extends GetxService {
     return 'other';
   }
 
+  Future<void> _registerOrRetry(String token) async {
+    if (await _registerTokenOnBackend(token)) return;
+    if (_hasSession() && fcmToken.value == token) {
+      unawaited(_fetchAndRegisterToken());
+    }
+  }
+
   Future<bool> _registerTokenOnBackend(String token) async {
     try {
       final ApiClient api = Get.isRegistered<ApiClient>()
@@ -1124,6 +1187,8 @@ class PushNotificationService extends GetxService {
         permission = permissionLabel654(
             (await _messaging.getNotificationSettings()).authorizationStatus);
       } catch (_) {/* facultatif */}
+      if (!_hasSession() || fcmToken.value != token) return false;
+      final session = api.authToken;
       await api.post(
         ApiEndpoints.fcmToken,
         body: {
@@ -1133,13 +1198,14 @@ class PushNotificationService extends GetxService {
         },
         requiresAuth: true,
       );
+      if (!_hasSession() || session != api.authToken || fcmToken.value != token) return false;
       _registeredOk654 = true;
       _writeBool663(signedOutKeptKey663, false); // 663 — le serveur retire l'appareil des déconnectés à la connexion
       debugPrint('FCM token registered with backend');
       return true;
     } catch (e) {
       _registeredOk654 = false;
-      debugPrint('FCM token registration failed: $e');
+      debugPrint('FCM token registration failed: ${e.runtimeType}');
       return false;
     }
   }
@@ -1159,25 +1225,12 @@ class PushNotificationService extends GetxService {
         await _localNotifications.cancelAll();
       } catch (_) {/* best-effort */}
 
-      String? token = fcmToken.value;
+      _registeredOk654 = false;
+      final token = fcmToken.value;
       if (token == null || token.isEmpty) {
-        // v23.1.396b — même fix iOS qu'à l'init : attendre le token APNs avant
-        // getToken() pour qu'un compte connecté après le boot enregistre bien
-        // son token (sinon push iOS jamais livré pour ce compte).
-        if (Platform.isIOS) {
-          String? apnsToken = await _messaging.getAPNSToken();
-          for (int i = 0; i < 6 && (apnsToken == null || apnsToken.isEmpty); i++) {
-            await Future.delayed(const Duration(milliseconds: 500));
-            apnsToken = await _messaging.getAPNSToken();
-          }
-        }
-        token = await _messaging.getToken();
-        fcmToken.value = token;
-      }
-      if (token != null && token.isNotEmpty) {
-        await _registerTokenOnBackend(token);
+        unawaited(_fetchAndRegisterToken());
       } else {
-        debugPrint('FCM token still null after login re-register attempt.');
+        await _registerOrRetry(token);
       }
     } catch (e) {
       debugPrint('FCM re-register after login failed: $e');
@@ -1205,9 +1258,9 @@ class PushNotificationService extends GetxService {
               st.authorizationStatus == AuthorizationStatus.provisional;
       final token = fcmToken.value;
       if (token != null && token.isNotEmpty) {
-        await _registerTokenOnBackend(token);
+        await _registerOrRetry(token);
       } else {
-        await _fetchAndRegisterToken();
+        await _startRegistration();
       }
     } catch (e) {
       debugPrint('FCM resume sync failed: $e');

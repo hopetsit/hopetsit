@@ -9853,7 +9853,10 @@ class _PawMapScreenState extends State<PawMapScreen>
 
   /// v605 — la caméra appartient désormais à l'utilisateur : aucun
   /// recentrage automatique sur « Moi » (voir pawmap_camera605.dart).
+  int _positionRequest675 = 0;
+
   void _holdCamera() {
+    _positionRequest675++;
     _userMovedMap = true;
     _lastGestureAt = DateTime.now();
     _meFollowCamera = false;
@@ -9863,6 +9866,7 @@ class _PawMapScreenState extends State<PawMapScreen>
   /// il compte comme geste pour le recentrage du démarrage, sans couper le
   /// suivi de la caméra (ami suivi ou ma Balade).
   void _markZoomGesture() {
+    _positionRequest675++;
     _userMovedMap = true;
     _lastGestureAt = DateTime.now();
     // 612 — pendant l'animation du zoom (+ / −), la caméra du suivi ne la
@@ -11557,6 +11561,9 @@ class _PawMapScreenState extends State<PawMapScreen>
 
   /// Recenters the GoogleMap camera on the user's current GPS location.
   Future<void> _recenterOnUser() async {
+    final ticket = ++_positionRequest675;
+    bool current() => mounted && ticket == _positionRequest675 && _followUserId == null;
+    if (!current()) return;
     try {
       // v556 — Daniel : « à l'endroit parfait ». LocationService rend la
       // DERNIÈRE position connue si elle existe (cache OS, parfois vieille de
@@ -11572,9 +11579,11 @@ class _PawMapScreenState extends State<PawMapScreen>
           ),
         );
       } catch (_) {/* GPS lent ou refusé → secours ci-dessous */}
+      if (!current()) return;
       loc ??= await LocationService()
           .getCurrentLocation()
           .timeout(const Duration(seconds: 4), onTimeout: () => null);
+      if (!current()) return;
       if (loc == null) {
         CustomSnackbar.showWarning(
           title: 'pawmap_snack_no_loc_title'.tr,
@@ -11583,13 +11592,13 @@ class _PawMapScreenState extends State<PawMapScreen>
         return;
       }
       final center = LatLng(loc.latitude, loc.longitude);
-      if (!mounted) return;
+      final ctl = await _activeMapCtl();
+      if (!current()) return;
       // v23.1.149 — synchronise _userPosition pour le halo bleu custom.
       setState(() {
         _currentCenter = center;
         _userPosition = center;
       });
-      final ctl = await _activeMapCtl();
       if (ctl != null) {
         // v550 — recentrage avec un zoom « quartier » si on est très dézoomé.
         // v556 — Daniel : « que ça zoome plus, à l'endroit parfait ». Le
@@ -11601,9 +11610,14 @@ class _PawMapScreenState extends State<PawMapScreen>
               : CameraUpdate.newLatLng(center),
         );
       }
-      await _reloadAtCenter();
+      if (current()) await _reloadAtCenter();
     } catch (e) {
-      debugPrint('[PawMap] recenter error: $e');
+      if (current()) {
+        CustomSnackbar.showWarning(
+          title: 'pawmap_snack_no_loc_title'.tr,
+          message: 'pawmap_snack_no_loc_msg'.tr,
+        );
+      }
     }
   }
 

@@ -1,3 +1,4 @@
+import 'package:hopetsit/utils/pending_actions675.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -300,6 +301,8 @@ class PawSpotController extends GetxController {
   /// niveau compris), `freeSpotsLeft` (null = illimité) et `dailyCapReached`.
   /// LAISSE REMONTER l'ApiException (402 PAWSPOT_REQUIRED = limite gratuite de
   /// 3 tags atteinte) pour que l'UI ouvre la boutique.
+  final _publishing675 = PendingActions675<Map<String, dynamic>>();
+
   Future<Map<String, dynamic>> create({
     required String type,
     required String name,
@@ -308,7 +311,8 @@ class PawSpotController extends GetxController {
     required double lat,
     required double lng,
     String city = '',
-  }) async {
+  }) => _publishing675.run(
+    (type, name, description, photoUrl, lat, lng, city), () async {
     final api = Get.find<ApiClient>();
     final r = await api.post(
       '/pawspots',
@@ -326,7 +330,7 @@ class PawSpotController extends GetxController {
     final out = r is Map ? Map<String, dynamic>.from(r) : <String, dynamic>{};
     addCreatedSpot610(out);
     return out;
-  }
+  });
 
   /// 610 (PAM, 04/10) — le spot renvoyé par POST /pawspots entre TOUT DE
   /// SUITE dans la couche : il se voit sur ma carte même si le rechargement

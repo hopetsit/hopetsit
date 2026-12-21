@@ -71,19 +71,21 @@ List<Access667> accesses667(Map<String, dynamic>? b, {DateTime? now}) {
       if (!kAccessOrder667.contains(key)) continue;
       final String o = (e['origin'] ?? '').toString();
       final dynamic d = e['daysLeft'];
+      final end = _date(e['endsAt']);
+      if (end != null && !end.isAfter(t)) continue;
       out.add(Access667(
         key: key,
         origin: const <String>['gift', 'trial', 'paid'].contains(o) ? o : '',
         daysLeft: d is num ? d.toInt() : null,
-        endsAt: _date(e['endsAt']),
+        endsAt: end,
       ));
     }
   } else {
     void add(String key, String field, {String? flag}) {
       final DateTime? end = _date(b[field]);
       if (end != null && end.isAfter(t)) {
-        out.add(Access667(key: key, daysLeft: (end.difference(t).inMinutes / 1440).ceil(), endsAt: end));
-      } else if (flag != null && b[flag] == true) {
+        out.add(Access667(key: key, daysLeft: (end.difference(t).inMilliseconds / Duration.millisecondsPerDay).ceil(), endsAt: end));
+      } else if (end == null && flag != null && b[flag] == true) {
         out.add(Access667(key: key)); // actif, sans date de fin côté serveur
       }
     }

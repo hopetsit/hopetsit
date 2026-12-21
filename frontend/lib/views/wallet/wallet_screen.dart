@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/app_dialog_kit.dart';
 import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -89,7 +90,13 @@ class _WalletScreenState extends State<WalletScreen> {
       _error = null;
     });
     try {
-      final w = await _api.get('/wallet', requiresAuth: true);
+      final results = await Future.wait<dynamic>([
+        _api.get('/wallet', requiresAuth: true),
+        _api.get('/wallet/transactions?limit=30', requiresAuth: true),
+        _loadIbanStatus().then((_) => true),
+      ]);
+      if (!mounted) return;
+      final w = results[0];
       if (w is Map) {
         _balance = (w['balance'] as num?)?.toDouble() ?? 0;
         _currency = (w['currency'] as String?) ?? 'EUR';
@@ -104,12 +111,10 @@ class _WalletScreenState extends State<WalletScreen> {
         _mandateCurrentVersion =
             (w['billingMandateCurrentVersion'] as String?) ?? '2.4';
       }
-      final t = await _api.get('/wallet/transactions?limit=30',
-          requiresAuth: true);
+      final t = results[1];
       if (t is Map && t['transactions'] is List) {
         _transactions = t['transactions'] as List;
       }
-      await _loadIbanStatus();
     } catch (e) {
       _error = paymentErrorMessage(e);
     } finally {
@@ -984,19 +989,25 @@ class _TransactionTile extends StatelessWidget {
     final status = tx['status'] as String? ?? '';
     final amount = (tx['amount'] as num?)?.toDouble() ?? 0;
     final currency = tx['currency'] as String? ?? 'EUR';
-    final createdAt = tx['createdAt'] as String?;
-    final date = createdAt != null
-        ? DateFormat('dd MMM yyyy', Get.locale?.languageCode ?? 'fr')
-            .format(DateTime.tryParse(createdAt) ?? DateTime.now())
-        : '-';
-
-    final isCredit = type == 'credit_booking' || type == 'refund' ||
+    final at = DateTime.tryParse((tx['createdAt'] ?? '').toString())?.toLocal();
+    final date = at == null ? '' : DateFormat.yMMMd(Get.locale?.languageCode ?? 'fr').add_Hm().format(at);
+    final rawId = tx['bookingId'];
+    final id = (rawId is Map ? rawId['_id'] ?? rawId['id'] ?? '' : rawId ?? '').toString();
+    final ref = id.length > 8 ? id.substring(id.length - 8) : id;
+    final meta = tx['meta'];
+    final released = meta is Map ? meta['withdrawable'] : tx['withdrawable'];
+    final isBooking = type == 'credit_booking';
+    final credited = isBooking && status == 'completed' && released == true;
+    final external = isBooking && status == 'completed' && meta is Map && meta['autoPayout'] == true;
+    final isCredit = credited || type == 'refund' ||
         (type == 'admin_adjustment' && amount > 0);
-    final sign = isCredit ? '+' : '-';
+    final sign = isBooking && !credited ? '' : isCredit ? '+' : '-';
     // Montants : le vert #059669 et le rouge #DC2626 passent sous le seuil de
     // lisibilité sur la carte sombre (#242424) → variantes éclaircies.
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final color = isCredit
+    final color = isBooking && !credited
+        ? (isDark ? const Color(0xFFFFBC81) : const Color(0xFFA13B0A))
+        : isCredit
         ? (isDark ? const Color(0xFF2AC469) : const Color(0xFF077A38))
         : (status == 'pending'
             ? (isDark ? const Color(0xFFFDA41C) : const Color(0xFFF09300))
@@ -1010,7 +1021,9 @@ class _TransactionTile extends StatelessWidget {
       'admin_adjustment': Icons.admin_panel_settings_outlined,
     }[type] ?? Icons.swap_horiz_rounded;
 
-    final label = 'wallet_type_$type'.tr;
+    final label = credited ? 'wallet675_credited'.tr
+        : external ? 'wallet675_external'.tr
+        : isBooking ? 'wallet675_record'.tr : 'wallet_type_$type'.tr;
     final subtitle = type == 'debit_withdrawal'
         ? 'wallet_to_${tx['withdrawalMethod'] ?? 'iban'}'.tr
         : (type == 'debit_shop'
@@ -1021,7 +1034,23 @@ class _TransactionTile extends StatelessWidget {
       icon: icon,
       color: color,
       title: label,
-      subtitle: subtitle.isNotEmpty ? '$subtitle · $date' : date,
+      subtitle: [if (ref.isNotEmpty) '#$ref', if (date.isNotEmpty) date,
+        if (subtitle.isNotEmpty) subtitle].join(' · '),
+      onTap: !isBooking || id.isEmpty ? null : () {
+        showDialog<void>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: Text(label),
+            content: SelectableText([
+              'wallet675_booking'.tr, '#$id', date, subtitle,
+              '$sign${CurrencyHelper.format(currency, amount)}',
+            ].where((s) => s.isNotEmpty).join('\n')),
+            actions: [AppDialogSecondaryButton(
+              label: MaterialLocalizations.of(ctx).closeButtonLabel,
+              onTap: () => Navigator.pop(ctx))],
+          ),
+        );
+      },
       showChevron: false,
       trailing: Column(
         crossAxisAlignment: CrossAxisAlignment.end,

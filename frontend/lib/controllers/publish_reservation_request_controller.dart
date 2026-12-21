@@ -60,6 +60,7 @@ class PublishReservationRequestController extends GetxController {
     PostModel? editPost,
     // 620 — demande lancée depuis la PawMap : prestataire visé (même
     // formulaire que « Publier ma demande »).
+    this.initialPetId,
     this.targetProvider,
   }) : _petRepository = petRepository ?? Get.find<PetRepository>(),
        _locationService = locationService ?? LocationService(),
@@ -950,6 +951,8 @@ class PublishReservationRequestController extends GetxController {
   Map<String, dynamic>? pendingDraft;
   bool _draftReady = false;
   Timer? _draftTimer;
+  final String? initialPetId;
+  bool _presetHandled = false;
   List<String> _draftPetIds = const <String>[];
   final List<Worker> _draftWorkers = <Worker>[];
 
@@ -1036,7 +1039,11 @@ class PublishReservationRequestController extends GetxController {
   void restoreDraft() {
     final d = pendingDraft;
     pendingDraft = null;
-    if (d != null) applyDraft(d);
+    if (d != null) {
+      _presetHandled = true;
+      if (initialPetId != null) selectedPetIds.clear();
+      applyDraft(d);
+    }
     _draftReady = true;
   }
 
@@ -1287,8 +1294,15 @@ class PublishReservationRequestController extends GetxController {
         final keep = _draftPetIds.where(existing.contains).toList();
         if (keep.isNotEmpty) selectedPetIds.assignAll(keep);
       }
+      if (!_presetHandled && !isEditMode && _draftPetIds.isEmpty &&
+          initialPetId != null && myPets.isNotEmpty) {
+        _presetHandled = true;
+        if (selectedPetIds.isEmpty && myPets.any((p) => p.id == initialPetId)) {
+          selectedPetIds.add(initialPetId!);
+        }
+      }
       // 661 (B) — un seul animal enregistré : déjà coché.
-      if (!isEditMode && myPets.length == 1 && selectedPetIds.isEmpty) {
+      if (!isEditMode && initialPetId == null && myPets.length == 1 && selectedPetIds.isEmpty) {
         selectedPetIds.add(myPets.first.id);
       }
     } catch (e) {
@@ -1769,6 +1783,24 @@ class PublishReservationRequestController extends GetxController {
     }
   }
 
+  void markMissing675() {
+    final missing = firstMissingField;
+    // v21 — flag the pet selector specifically if it's the missing field,
+    // so the user sees a red border instead of just a generic snackbar.
+    if (missing == 'pet' || missing == 'species') petSelectionError.value = true;
+    // 663 — départ passé : la correction s'affiche dans le bloc « Heure de départ ».
+    if (missingAll661.contains('walkPast')) pastError663.value = true;
+    // 661 (B) — TOUS les oublis d'un coup (comme le 652) : chaque bloc
+    // concerné se marque, les blocs repliés qui en cachent un s'ouvrent, et
+    // le message les nomme tous (« Encore 2 choses : le jour, le prix »).
+    triedSubmit661.value = true;
+    final all = missingAll661;
+    if (all.contains('meetingPoint')) placeOpen661.value = true;
+    if (all.any((f) => f == 'city' || f == 'cityPick' || f == 'postal')) {
+      cityOpen661.value = true;
+    }
+  }
+
   Future<void> submit() async {
     if (isSubmitting.value) return;
     // 663 — la position du moment est peut-être encore en route : on l'attend (8 s au plus) pour ne pas
@@ -1785,21 +1817,8 @@ class PublishReservationRequestController extends GetxController {
     if (isWalkSlot663) _applyRelative663();
     final isValid = formKey.currentState?.validate() ?? false;
     final missing = _firstMissingField();
-    // v21 — flag the pet selector specifically if it's the missing field,
-    // so the user sees a red border instead of just a generic snackbar.
-    if (missing == 'pet' || missing == 'species') petSelectionError.value = true;
-    // 663 — départ passé : la correction s'affiche dans le bloc « Heure de départ ».
-    if (missingAll661.contains('walkPast')) pastError663.value = true;
     if (!isValid || missing != null) {
-      // 661 (B) — TOUS les oublis d'un coup (comme le 652) : chaque bloc
-      // concerné se marque, les blocs repliés qui en cachent un s'ouvrent, et
-      // le message les nomme tous (« Encore 2 choses : le jour, le prix »).
-      triedSubmit661.value = true;
-      final all = missingAll661;
-      if (all.contains('meetingPoint')) placeOpen661.value = true;
-      if (all.any((f) => f == 'city' || f == 'cityPick' || f == 'postal')) {
-        cityOpen661.value = true;
-      }
+      markMissing675();
       // Pas de bandeau par-dessus l'écran (il cachait le bloc de l'animal) :
       // la barre du bas passe en rouge et nomme tous les oublis, chaque bloc
       // oublié est encadré en rouge, l'écran défile jusqu'au premier.

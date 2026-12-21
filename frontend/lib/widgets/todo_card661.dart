@@ -21,6 +21,7 @@
 // Où le poser : voir `TodoCard661.auto` (lit tout seul le bon contrôleur et ne
 // rend rien quand il n'y a rien à faire ou quand l'ouverture est
 // « Automatique »).
+import 'package:hopetsit/views/booking/handover/send_code672.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -563,6 +564,14 @@ class TodoCard661 extends StatelessWidget {
               await refreshTodo661(role);
             },
           ),
+          if (isOwner && s.situation == Hub0812Situation.handoverDue &&
+              canSendCode672(b)) ...<Widget>[
+            const SizedBox(height: 10),
+            SendCodeButton672(
+              key: ValueKey<String>('home_send_code_${b.id}'),
+              booking: b,
+            ),
+          ],
         ],
       ),
     );

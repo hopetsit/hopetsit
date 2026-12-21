@@ -1,3 +1,4 @@
+import 'package:hopetsit/utils/pending_actions675.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -11,6 +12,8 @@ import 'package:hopetsit/services/app_log655.dart';
 
 /// Friends + requests state + actions.
 class FriendController extends GetxController {
+  final _invites675 = PendingActions675<String>();
+  final _accepts675 = PendingActions675<bool>();
   final RxBool isLoading = false.obs;
   final RxList<Friendship> friends = <Friendship>[].obs;
   final RxList<Friendship> incomingRequests = <Friendship>[].obs;
@@ -414,7 +417,10 @@ class FriendController extends GetxController {
   /// Retourne :
   ///   - "" (string vide) si succès
   ///   - "ALREADY_PENDING" / "ALREADY_ACCEPTED" / "SELF" / message libre si échec
-  Future<String> sendRequest(String targetId, String targetRole) async {
+  Future<String> sendRequest(String targetId, String targetRole) =>
+      _invites675.run('friend:$targetRole:$targetId', () => _sendRequest675(targetId, targetRole));
+
+  Future<String> _sendRequest675(String targetId, String targetRole) async {
     try {
       final api = Get.find<ApiClient>();
       await api.post(
@@ -701,6 +707,13 @@ class FriendController extends GetxController {
     required String userId,
     required String userRole,
     String? email,
+  }) =>
+      _invites675.run('family:$userRole:$userId', () => _addFamilyMember675(userId: userId, userRole: userRole, email: email));
+
+  Future<String> _addFamilyMember675({
+    required String userId,
+    required String userRole,
+    String? email,
   }) async {
     try {
       final api = Get.find<ApiClient>();
@@ -731,7 +744,10 @@ class FriendController extends GetxController {
   ///   - 'existing_user' : email correspondait à un user, ajouté à family
   ///   - 'email_invite_sent' : email envoyé pour inscription parrainage
   ///   - code erreur sinon (FAMILY_PLAN_REQUIRED, FAMILY_FULL, etc.)
-  Future<String> addFamilyMemberByEmail(String email) async {
+  Future<String> addFamilyMemberByEmail(String email) =>
+      _invites675.run('family-mail:${email.trim().toLowerCase()}', () => _addFamilyMemberByEmail675(email));
+
+  Future<String> _addFamilyMemberByEmail675(String email) async {
     try {
       final api = Get.find<ApiClient>();
       final r = await api.post(
@@ -837,7 +853,10 @@ class FriendController extends GetxController {
     }
   }
 
-  Future<bool> acceptFamilyInvitation(String invitationId) async {
+  Future<bool> acceptFamilyInvitation(String invitationId) =>
+      _accepts675.run('family-accept:$invitationId', () => _acceptFamilyInvitation675(invitationId));
+
+  Future<bool> _acceptFamilyInvitation675(String invitationId) async {
     try {
       final api = Get.find<ApiClient>();
       await api.post(
@@ -913,7 +932,10 @@ class FriendController extends GetxController {
 
   /// [deferRefresh] (v566) : l'appelant joue d'abord l'animation de
   /// disparition de la ligne puis appelle `refresh()` lui-même.
-  Future<bool> accept(String friendshipId, {bool deferRefresh = false}) async {
+  Future<bool> accept(String friendshipId, {bool deferRefresh = false}) =>
+      _accepts675.run('friend-accept:$friendshipId', () => _accept675(friendshipId, deferRefresh: deferRefresh));
+
+  Future<bool> _accept675(String friendshipId, {bool deferRefresh = false}) async {
     try {
       final api = Get.find<ApiClient>();
       await api.post('/friends/$friendshipId/accept', requiresAuth: true);

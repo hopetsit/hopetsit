@@ -305,7 +305,7 @@ class AirwallexPaymentController extends GetxController {
     }
   }
 
-  /// 661 — vrai quand [_afterPaid654] vient de relire les listes.
+  /// 661 — vrai quand [_afterPaid654] a lancé la relecture des listes.
   bool _listsFresh661 = false;
 
   /// 661 — relecture des listes au retour de la page de paiement (abandon,
@@ -694,11 +694,8 @@ class AirwallexPaymentController extends GetxController {
     // passe de "à payer" à "payé"). Sinon le bandeau "X a accepté ! Payer"
     // restait visible jusqu'au prochain refresh périodique 30s.
     _listsFresh661 = true;
-    try {
-      await refreshOwnerLists661();
-    } catch (e) {
-      AppLogger.logDebug('Post-payment refresh skipped: $e');
-    }
+    // Le paiement est confirmé. Les listes ne bloquent pas le reçu.
+    unawaited(_refreshLists661());
   }
 
   /// 654 (A5) — la réservation est-elle payée côté serveur ? On retente
