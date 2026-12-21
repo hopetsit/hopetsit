@@ -45,6 +45,26 @@ const sameCurrency667 = (currency) => {
 const walletAccepts667 = (doc, currency) => !(Number(doc && doc.walletBalance) > 0)
   || String((doc && doc.walletCurrency) || 'EUR').toUpperCase() === String(currency || 'EUR').toUpperCase();
 
+/**
+ * 675 (21/12) — une garde n'est libérée qu'UNE fois, même si deux exécutions arrivent en même temps. La lecture
+ * « déjà crédité ? » ne suffit pas (les deux lisent « non ») : la ligne du journal est posée AVANT le solde, avec une
+ * clé unique (index userId + idempotencyKey). Celui qui perd attend la fin du gagnant.
+ * Panne entre la ligne et le solde : la ligne reste « pending », l'appel échoue et le versement reste en attente
+ * (WALLET_CREDIT_UNCERTAIN, à contrôler) — jamais un 2e crédit, jamais un succès annoncé à tort.
+ */
+async function settledCredit675(match) {
+  for (let i = 0; i < 20; i += 1) {
+    // eslint-disable-next-line no-await-in-loop
+    const row = await WalletTransaction.findOne(match).lean();
+    if (row && row.status === 'completed') return row;
+    // eslint-disable-next-line no-await-in-loop
+    await new Promise((r) => { setTimeout(r, 100); });
+  }
+  const err = new Error('Wallet credit started but not confirmed: check before retrying.');
+  err.code = 'WALLET_CREDIT_UNCERTAIN';
+  throw err;
+}
+
 async function creditWallet({
   userId,
   userRole,
@@ -98,6 +118,7 @@ async function creditWallet({
       'meta.withdrawable': true,
     }).lean();
     if (existing) {
+      if (existing.status !== 'completed') await settledCredit675({ _id: existing._id });
       logger.info(
         `💰 Wallet credit skipped (already credited) booking=${bookingId} ${userRole}:${userId} tx=${existing._id}`,
       );
@@ -125,6 +146,22 @@ async function creditWallet({
     }
   }
 
+  // 675 — réserver la libération de cette garde avant de toucher au solde (voir settledCredit675).
+  const row675 = {
+    userId, userRole, type, amount: rounded, currency, bookingId: bookingId || null, referenceId, meta: { ...meta, withdrawable },
+  };
+  let claim675 = null;
+  if (bookingId && type === 'credit_booking' && withdrawable) {
+    const idempotencyKey = `booking:${bookingId}:release`;
+    try {
+      claim675 = await WalletTransaction.create({ ...row675, idempotencyKey, status: 'pending', balanceAfter: 0 });
+    } catch (e) {
+      if (e?.code !== 11000) throw e;
+      const won = await settledCredit675({ userId, idempotencyKey });
+      return { success: true, balance: undefined, currency, transactionId: won._id.toString(), deduplicated: true };
+    }
+  }
+
   // Atomique : $inc + returnDocument=after pour lire le nouveau solde.
   // v23.1 part 81 — when withdrawable=false the IBAN payout already moved
   // the money so we don't increment balance. We still want walletCurrency
@@ -143,22 +180,15 @@ async function creditWallet({
       || (await Model.findById(userId).select('walletBalance walletCurrency email'));
 
   if (!updated) {
+    // Prestataire introuvable : le solde n'a certainement pas bougé, la réservation de la ligne est rendue.
+    if (claim675) await WalletTransaction.deleteOne({ _id: claim675._id, status: 'pending' });
     throw new Error(`walletService.creditWallet: user not found (${userRole}:${userId})`);
   }
 
-  const tx = await WalletTransaction.create({
-    userId,
-    userRole,
-    type,
-    amount: rounded,
-    currency,
-    bookingId: bookingId || null,
-    referenceId,
-    status: 'completed',
-    balanceAfter: updated.walletBalance,
-    completedAt: new Date(),
-    meta: { ...meta, withdrawable },
-  });
+  const done675 = { status: 'completed', balanceAfter: updated.walletBalance, completedAt: new Date() };
+  const tx = claim675
+    ? await WalletTransaction.findByIdAndUpdate(claim675._id, { $set: done675 }, { new: true })
+    : await WalletTransaction.create({ ...row675, ...done675 });
 
   logger.info(
     `💰 Wallet +${rounded} ${currency} → ${userRole}:${userId} (new balance: ${updated.walletBalance}) type=${type}`,

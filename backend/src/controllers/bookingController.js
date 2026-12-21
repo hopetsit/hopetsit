@@ -1337,6 +1337,16 @@ const processProviderPayoutForBooking = async (booking) => {
       }
     };
 
+    // 675 (21/12) — crédit refusé ou en panne : la réservation n'est PAS marquée « versée ». Elle attend (« held ») et
+    // processHeldPayouts retente toutes les 5 min (creditWallet est idempotent par réservation). Avant : « completed »
+    // sans que le portefeuille ait bougé.
+    const holdUncredited675 = async () => {
+      booking.payoutStatus = 'held';
+      booking.payoutError = 'WALLET_CREDIT_FAILED';
+      await booking.save();
+      logger.error(`⏸️ Payout en attente booking ${booking._id.toString()} : crédit du portefeuille non passé`);
+    };
+
     // v18.5 — #3 hold admin : si le provider n'a toujours rien configuré
     // (ni IBAN ni PayPal ni Stripe Connect actif) au moment du payout,
     // on ne marque PAS `failed` (ce qui coincerait définitivement les
@@ -1365,7 +1375,7 @@ const processProviderPayoutForBooking = async (booking) => {
       // v23.1.270 — modèle wallet : on crédite QUAND MÊME le wallet (l'argent
       // est dispo en in-app : boutique, + retrait dès qu'un IBAN est ajouté).
       // On ne bloque plus les fonds en "held" → fini le 0€.
-      await creditProviderWalletNow('wallet_credit_no_payout_method');
+      if (!(await creditProviderWalletNow('wallet_credit_no_payout_method'))) return holdUncredited675();
       booking.payoutMethod = 'wallet';
       booking.payoutStatus = 'completed';
       booking.payoutCompletedAt = new Date();
@@ -1491,7 +1501,7 @@ const processProviderPayoutForBooking = async (booking) => {
       // provider retire ensuite depuis son wallet → processPendingWithdrawals
       // déclenche le virement Airwallex (bénéficiaire créé au retrait). Sans
       // ça, un IBAN sans bénéficiaire Airwallex laissait le solde à 0€.
-      await creditProviderWalletNow('wallet_credit_iban');
+      if (!(await creditProviderWalletNow('wallet_credit_iban'))) return holdUncredited675();
       booking.payoutMethod = 'wallet';
       booking.payoutStatus = 'completed';
       booking.payoutCompletedAt = new Date();
@@ -1584,7 +1594,7 @@ const processProviderPayoutForBooking = async (booking) => {
       // branche marquait "completed" SANS rien verser → 0€. On crédite le
       // wallet (modèle part 83) : c'est le cas par défaut quand le provider
       // n'a pas changé son payoutMethod (défaut 'stripe').
-      await creditProviderWalletNow('wallet_credit_default');
+      if (!(await creditProviderWalletNow('wallet_credit_default'))) return holdUncredited675();
       booking.payoutMethod = 'wallet';
       booking.payoutStatus = 'completed';
       booking.payoutCompletedAt = new Date();
@@ -4277,6 +4287,10 @@ const confirmBookingPayment = async (req, res) => {
       });
     }
 
+    // Vérifier aussi l'intention déjà enregistrée. Conserver les anciens paiements sans métadonnées.
+    if (!require('../utils/paymentClaim661').matchesBooking675(pi, booking, paymentIntentId)) {
+      return res.status(400).json({ error: 'Payment does not match booking.', code: 'PAYMENT_INTENT_MISMATCH' });
+    }
     const piStatus = (pi?.status || '').toUpperCase();
     logger.info(`[confirmBookingPayment] booking=${booking._id} PI=${paymentIntentId} status=${piStatus}`);
 
@@ -5572,7 +5586,7 @@ const processHeldPayouts = async () => {
 
       const mismatch667 = !((doc.payoutMethod || 'paypal') === 'paypal' && hasPaypal)
         && !require('../services/walletService').walletAccepts667(doc, booking.pricing?.currency); // 667 — solde dans une autre devise
-      if (mismatch667 || (!hasIban && !hasPaypal && !hasStripeConnectActive && !/^WALLET_CURRENCY_MISMATCH/.test(booking.payoutError || ''))) {
+      if (mismatch667 || (!hasIban && !hasPaypal && !hasStripeConnectActive && !/^WALLET_(CURRENCY_MISMATCH|CREDIT_FAILED)/.test(booking.payoutError || ''))) {
         // Still nothing configured — leave held, next tick will retry.
         stillHeld += 1;
         continue;

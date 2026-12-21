@@ -154,7 +154,15 @@ const otherIntentAcceptable661 = (pi, booking, { discountMajor = 0 } = {}) => {
   return { ok: true };
 };
 
+function matchesBooking675(pi, booking, expectedId) {
+  if (!pi || !expectedId || !booking?._id || (pi.id && String(pi.id) !== String(expectedId))) return false;
+  const ids = [pi.metadata?.bookingId, pi.metadata?.booking_id].filter(v => v != null && String(v).trim());
+  return ids.length ? ids.every(id => String(id).trim() === String(booking._id))
+    : String(booking.airwallexPaymentIntentId || '') === String(expectedId);
+}
+
 module.exports = {
+  matchesBooking675,
   claimPaidSave661,
   payMethod666,
   acquireIntentLock661,
