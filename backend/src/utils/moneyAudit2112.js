@@ -12,6 +12,8 @@
  *   R8  réservation payée et libérée sans crédit au prestataire (ni virement direct)
  *   R9  crédit sans réservation payée
  *   R10 réservation remboursée dont le crédit n'a pas été repris
+ *   R11 (675) la protection « une garde = un seul crédit » est ACTIVE en base : l'index unique
+ *       (userId + idempotencyKey) du journal existe. Sans lui, deux libérations simultanées créditeraient deux fois.
  *
  * Rien n'est écrit, rien n'est déplacé. `auditMoney` est PURE (testée) ; `loadMoneyAudit` lit la base.
  */
@@ -206,6 +208,29 @@ function auditMoney({ bookings = [], txs = [], providers = [] } = {}) {
   };
 }
 
+/**
+ * 675 (21/12/2026) — R11, contrôle de STRUCTURE en lecture seule : l'index unique du journal existe-t-il en base ?
+ * `count` = 1 seulement quand la base répond et que l'index manque (alerte) ; base illisible = non vérifié, sans alerte.
+ */
+async function ledgerKeyIndexRule675(WalletTransaction) {
+  let has = null;
+  try {
+    const idx = await WalletTransaction.collection.indexes();
+    has = idx.some((i) => i.unique === true && i.key && i.key.userId === 1 && i.key.idempotencyKey === 1);
+  } catch (_) {
+    has = null;
+  }
+  return {
+    id: 'R11',
+    label: 'Protection contre le double crédit active (index unique du journal)',
+    count: has === false ? 1 : 0,
+    countTest: 0,
+    examples: has === false ? [{ what: 'index unique userId + idempotencyKey absent de la base', test: false }] : [],
+    checked: has !== null,
+    ok: has === true,
+  };
+}
+
 /** Lecture de la base (aucune écriture) puis audit. */
 async function loadMoneyAudit() {
   const Booking = require('../models/Booking');
@@ -263,7 +288,14 @@ async function loadMoneyAudit() {
     ...b,
     internal: isInternalDoc(b.ownerId) || !!provInternal.get(sid(b.sitterId || b.walkerId)),
   }));
-  return { generatedAt: new Date().toISOString(), ...auditMoney({ bookings, txs, providers: [...provMap.values()] }) };
+  const audit = auditMoney({ bookings, txs, providers: [...provMap.values()] });
+  const rules = [...audit.rules, await ledgerKeyIndexRule675(WalletTransaction)];
+  return {
+    generatedAt: new Date().toISOString(),
+    ...audit,
+    rules,
+    realAnomalies: rules.reduce((sum, o) => sum + o.count, 0),
+  };
 }
 
-module.exports = { auditMoney, loadMoneyAudit, balanceEffect, RULES };
+module.exports = { auditMoney, loadMoneyAudit, balanceEffect, RULES, ledgerKeyIndexRule675 };

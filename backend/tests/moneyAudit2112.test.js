@@ -165,4 +165,22 @@ describe('route GET /admin/money-audit (base en mémoire)', () => {
     expect(await WT.countDocuments()).toBe(before); // rien écrit
     expect((await Sitter.findById(s._id).lean()).walletBalance).toBe(320);
   });
+
+  test('R11 (675) : index unique du journal présent → rien ; absent → une alerte ; base illisible → non vérifié, sans alerte', async () => {
+    const WT = require('../src/models/WalletTransaction');
+    const { ledgerKeyIndexRule675 } = require('../src/utils/moneyAudit2112');
+    await WT.createIndexes();
+    const get = async () => (await request(app).get('/admin/money-audit').set({ 'x-test-user': 'a1', 'x-test-role': 'admin' })).body;
+    const ok = await get();
+    expect(ok.rules.find((x) => x.id === 'R11')).toMatchObject({ count: 0, ok: true, checked: true });
+    const before = ok.realAnomalies;
+    await WT.collection.dropIndex({ userId: 1, idempotencyKey: 1 });
+    const ko = await get();
+    expect(ko.rules.find((x) => x.id === 'R11')).toMatchObject({ count: 1, ok: false, checked: true });
+    expect(ko.realAnomalies).toBe(before + 1);
+    await WT.createIndexes();
+    expect((await get()).rules.find((x) => x.id === 'R11').count).toBe(0);
+    const blind = await ledgerKeyIndexRule675({ collection: { indexes: async () => { throw new Error('hors ligne'); } } });
+    expect(blind).toMatchObject({ count: 0, ok: false, checked: false });
+  });
 });
