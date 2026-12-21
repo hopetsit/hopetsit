@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -39,6 +40,12 @@ class _WalkTrackingScreenState extends State<WalkTrackingScreen> {
   bool _busy = false;
 
   Future<bool> _ensurePermission() async {
+    // 21/12/2026 (BOB) — Android : plus jamais « position tout le temps » (refus Google Play de la 672, pas
+    // d'explication préalable). La balade tourne dans un service au premier plan avec notification : la
+    // position « pendant l'utilisation » suffit. iPhone inchangé.
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      return (await Permission.locationWhenInUse.request()).isGranted;
+    }
     final status = await Permission.locationAlways.request();
     if (status.isGranted) return true;
     final wi = await Permission.locationWhenInUse.request();

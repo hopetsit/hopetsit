@@ -2,11 +2,12 @@
     xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <!-- Sprint 6 step 2 — background location for live walk tracking.
-         Play Store requires a written + video justification: the sitter
-         taps "Démarrer promenade", minimizes the app, and the owner sees
-         live GPS dots on the map (walk_tracking_screen.dart). -->
-    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+    <!-- 21/12/2026 (BOB, refus Google Play de la 672 : « Missing Prominent Disclosure », BACKGROUND_LOCATION).
+         La position « en arrière-plan » n'est plus demandée : le suivi en direct et la balade tournent dans un
+         SERVICE AU PREMIER PLAN (type location, notification permanente, FOREGROUND_SERVICE_LOCATION ci-dessous),
+         démarré app ouverte — Android n'exige alors que la position « pendant l'utilisation ». tools:node="remove"
+         empêche une bibliothèque de la remettre. -->
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" tools:node="remove" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.INTERNET" />
