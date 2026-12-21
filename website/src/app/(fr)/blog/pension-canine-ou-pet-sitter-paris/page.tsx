@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "@/components/SiteLink";
 import ParisGuidesLinks from "@/components/ParisGuidesLinks";
 
@@ -11,21 +12,35 @@ import ParisGuidesLinks from "@/components/ParisGuidesLinks";
 // entrée ajoutée à ParisGuidesLinks (maillage réciproque avec les guides déjà
 // indexés), à blog/page.tsx (POSTS) et à sitemap.ts. Prix : repris tels quels
 // des fourchettes déjà publiées (promenade 12–20 €, garde journée 20–30 €,
-// garde avec nuit 25–45 €) ; aucun chiffre pour la pension, dont HoPetSit n'a
+// garde avec nuit 25–45 €) — remplacées le 21/12 par GUS par la médiane réelle
+// des profils publics (gus_medianes.py) ; aucun chiffre pour la pension, dont HoPetSit n'a
 // aucune donnée vérifiée — honnêteté avant tout.
+const COVER = "https://www.hopetsit.com/blog/pension-canine-ou-pet-sitter-paris.jpg";
+const COVER_ALT = "Un chat tigré aux yeux clairs dans un salon, couverture du comparatif pension canine ou pet sitter à domicile à Paris";
+
 export const metadata: Metadata = {
   title: "Pension canine ou pet sitter à domicile à Paris : comment choisir ?",
   description:
     "Chenil, pension canine ou pet sitter à domicile à Paris : ce qui change vraiment pour votre chien, un tableau comparatif honnête et comment décider selon son caractère.",
   alternates: {
     canonical: "https://www.hopetsit.com/blog/pension-canine-ou-pet-sitter-paris",
+  },  openGraph: {
+    title: "Pension canine ou pet sitter à domicile à Paris : comment choisir ?",
+    description:
+      "Chenil, pension canine ou pet sitter à domicile à Paris : ce qui change vraiment pour votre chien, un tableau comparatif honnête et comment décider selon son caractère.",
+    url: "https://www.hopetsit.com/blog/pension-canine-ou-pet-sitter-paris",
+    type: "article",
+    locale: "fr_FR",
+    siteName: "HoPetSit",
+    images: [{ url: COVER, width: 1200, height: 630, alt: COVER_ALT }],
   },
+
 };
 
 const FAQ = [
   {
     q: "La pension est-elle toujours plus chère que le pet sitter à domicile ?",
-    a: "Souvent, mais pas toujours : les pensions facturent généralement au forfait nuitée, avec des suppléments fréquents selon la taille du chien, les vaccins à jour ou les options (toilettage, promenades supplémentaires). Les pet sitters HoPetSit à Paris affichent des tarifs libres, le plus souvent 20 à 30 € la journée et 25 à 45 € avec une nuit. Demandez toujours un devis détaillé à la pension avant de comparer.",
+    a: "Souvent, mais pas toujours : les pensions facturent généralement au forfait nuitée, avec des suppléments fréquents selon la taille du chien, les vaccins à jour ou les options (toilettage, promenades supplémentaires). Les pet sitters HoPetSit à Paris fixent librement leur tarif : la médiane est de 20 € la journée de garde (26 gardiens, relevé du 21 décembre 2026). Demandez toujours un devis détaillé à la pension avant de comparer.",
   },
   {
     q: "Mon chien est anxieux ou âgé : quelle option privilégier ?",
@@ -51,6 +66,7 @@ export default function ArticlePensionOuPetSitterParis() {
     "@graph": [
       {
         "@type": "Article",
+        image: { "@type": "ImageObject", url: COVER, width: 1200, height: 630 },
         headline: "Pension canine ou pet sitter à domicile à Paris : comment choisir ?",
         inLanguage: "fr",
         author: { "@type": "Organization", name: "HoPetSit" },
@@ -83,6 +99,15 @@ export default function ArticlePensionOuPetSitterParis() {
           Pension canine ou pet sitter à domicile à Paris&nbsp;: comment choisir&nbsp;?
         </h1>
       </header>
+      <Image
+        src="/blog/pension-canine-ou-pet-sitter-paris.jpg"
+        alt={COVER_ALT}
+        width={1200}
+        height={630}
+        priority
+        sizes="(max-width: 768px) 100vw, 768px"
+        className="mt-6 h-auto w-full rounded-2xl"
+      />
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">
         Avant un départ, la question revient toujours&nbsp;: chenil, pension canine ou
         pet sitter à domicile&nbsp;? Les deux solutions existent vraiment à Paris, pour des
@@ -100,8 +125,8 @@ export default function ArticlePensionOuPetSitterParis() {
             Votre chien reste chez vous (ou chez le pet sitter, selon la formule), garde sa
             gamelle, son panier et ses repères. Pas de collectivité imposée, pas de vaccin
             minimum exigé par HoPetSit — même si un carnet à jour reste recommandé pour sa
-            santé. Tarif fixé librement par chaque profil, le plus souvent 20 à 30 € la
-            journée et 25 à 45 € avec une nuit à Paris.
+            santé. Tarif fixé librement par chaque profil : médiane de 20 € la journée
+            de garde à Paris (26 gardiens, 21 décembre 2026).
           </p>
         </div>
         <div className="rounded-3xl bg-white p-6 shadow-card">

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "@/components/SiteLink";
 
 // 2026-W51 — SEO recruiting post for Los Angeles (weekly marketing routine,
@@ -16,6 +17,9 @@ const DESCRIPTION =
   "How to become a dog walker or pet sitter in Los Angeles, step by step: what you need to start, rules to check, which part of the city to focus on, and how to find your first clients.";
 const HEADLINE = "Dog walker jobs in Los Angeles: how to get started";
 
+const COVER = "https://www.hopetsit.com/blog/dog-walker-jobs-los-angeles.jpg";
+const COVER_ALT = "Close-up of a golden retriever, cover of the guide to dog walker jobs in Los Angeles";
+
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
@@ -27,6 +31,7 @@ export const metadata: Metadata = {
     type: "article",
     locale: "en_US",
     siteName: "HoPetSit",
+    images: [{ url: COVER, width: 1200, height: 630, alt: COVER_ALT }],
   },
 };
 
@@ -66,6 +71,7 @@ export default function ArticleDogWalkerJobsLosAngeles() {
     "@graph": [
       {
         "@type": "Article",
+        image: { "@type": "ImageObject", url: COVER, width: 1200, height: 630 },
         headline: HEADLINE,
         description: DESCRIPTION,
         inLanguage: "en-US",
@@ -95,6 +101,15 @@ export default function ArticleDogWalkerJobsLosAngeles() {
         <p>Los Angeles · Career guide · 2026</p>
         <h1>{HEADLINE}</h1>
       </header>
+      <Image
+        src="/blog/dog-walker-jobs-los-angeles.jpg"
+        alt={COVER_ALT}
+        width={1200}
+        height={630}
+        priority
+        sizes="(max-width: 768px) 100vw, 768px"
+        className="mt-6 h-auto w-full rounded-2xl"
+      />
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">
         Los Angeles is a driving city, and that's exactly why dog walking and
         pet sitting work here: an owner stuck in traffic across town can't

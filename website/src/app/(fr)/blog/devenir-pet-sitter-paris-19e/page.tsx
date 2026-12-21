@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "@/components/SiteLink";
 
 // 2026-W51 — SEO : article de recrutement ciblé sur le 19e arrondissement
@@ -9,13 +10,26 @@ import Link from "@/components/SiteLink";
 // « devenir-pet-sitter-combien-ca-rapporte », qui pointe vers la page ville
 // /devenir-petsitter/paris-19 — ce nouvel article lui donne enfin son propre
 // contenu, avec un lien entrant depuis un article déjà indexé.
+const COVER = "https://www.hopetsit.com/blog/devenir-pet-sitter-paris-19e.jpg";
+const COVER_ALT = "Un chat roux en gros plan, couverture du guide pour devenir pet sitter dans le 19e arrondissement de Paris";
+
 export const metadata: Metadata = {
   title: "Devenir pet sitter dans le 19e arrondissement de Paris : le guide",
   description:
     "Buttes-Chaumont, La Villette, le bassin : un arrondissement aux parcs immenses où la promenade est demandée toute la semaine. Comment y trouver ses premiers clients.",
   alternates: {
     canonical: "https://www.hopetsit.com/blog/devenir-pet-sitter-paris-19e",
+  },  openGraph: {
+    title: "Devenir pet sitter dans le 19e arrondissement de Paris : le guide",
+    description:
+      "Buttes-Chaumont, La Villette, le bassin : un arrondissement aux parcs immenses où la promenade est demandée toute la semaine. Comment y trouver ses premiers clients.",
+    url: "https://www.hopetsit.com/blog/devenir-pet-sitter-paris-19e",
+    type: "article",
+    locale: "fr_FR",
+    siteName: "HoPetSit",
+    images: [{ url: COVER, width: 1200, height: 630, alt: COVER_ALT }],
   },
+
 };
 
 const FAQ = [
@@ -29,7 +43,7 @@ const FAQ = [
   },
   {
     q: "Combien peut-on gagner en pet sitting dans le quartier ?",
-    a: "Les tarifs pratiqués à Paris tournent autour de 12 à 20 € la promenade et 20 à 30 € la garde à la journée, parfois 25 à 45 € avec une nuit. Rien n'est garanti à l'avance : ce qui compte, c'est le nombre de propriétaires qui vous réservent, puis vous réservent de nouveau.",
+    a: "Sur les profils publics HoPetSit à Paris, le tarif médian est de 20 € la journée de garde (26 gardiens) et de 10 € la promenade (22 promeneurs), relevé du 21 décembre 2026. Chacun fixe librement son prix. Rien n'est garanti à l'avance : ce qui compte, c'est le nombre de propriétaires qui vous réservent, puis vous réservent de nouveau.",
   },
   {
     q: "Les grands parcs changent-ils le travail de promeneur ?",
@@ -47,6 +61,7 @@ export default function ArticleParis19e() {
     "@graph": [
       {
         "@type": "Article",
+        image: { "@type": "ImageObject", url: COVER, width: 1200, height: 630 },
         headline: "Devenir pet sitter dans le 19e arrondissement de Paris : le guide",
         inLanguage: "fr",
         author: { "@type": "Organization", name: "HoPetSit" },
@@ -79,6 +94,15 @@ export default function ArticleParis19e() {
         Devenir pet sitter dans le 19e arrondissement de Paris
       </h1>
       </header>
+      <Image
+        src="/blog/devenir-pet-sitter-paris-19e.jpg"
+        alt={COVER_ALT}
+        width={1200}
+        height={630}
+        priority
+        sizes="(max-width: 768px) 100vw, 768px"
+        className="mt-6 h-auto w-full rounded-2xl"
+      />
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">
         Les Buttes-Chaumont, le bassin de la Villette, le parc de la Villette :
         le 19e arrondissement a l'un des plus grands espaces verts de Paris,
@@ -119,32 +143,29 @@ export default function ArticleParis19e() {
           <thead>
             <tr className="border-b border-line text-ink">
               <th className="p-4 font-bold">Prestation</th>
-              <th className="p-4 font-bold">Tarif courant</th>
+              <th className="p-4 font-bold">Tarif médian à Paris</th>
               <th className="p-4 font-bold">Temps passé</th>
             </tr>
           </thead>
           <tbody className="text-ink-muted">
             <tr className="border-b border-line">
               <td className="p-4 font-semibold text-ink">Promenade au parc</td>
-              <td className="p-4">12 – 20 €</td>
+              <td className="p-4">10 € (22 promeneurs)</td>
               <td className="p-4">30 min à 1 h</td>
             </tr>
-            <tr className="border-b border-line">
-              <td className="p-4 font-semibold text-ink">Garde à la journée</td>
-              <td className="p-4">20 – 30 €</td>
-              <td className="p-4">Journée, sans nuit</td>
-            </tr>
             <tr>
-              <td className="p-4 font-semibold text-ink">Garde avec nuit</td>
-              <td className="p-4">25 – 45 €</td>
-              <td className="p-4">24 h</td>
+              <td className="p-4 font-semibold text-ink">Garde à la journée</td>
+              <td className="p-4">20 € (26 gardiens)</td>
+              <td className="p-4">Journée, sans nuit</td>
             </tr>
           </tbody>
         </table>
       </div>
       <p className="mt-4 text-sm text-ink-muted">
-        Rien n'est garanti à l'avance : ces fourchettes dépendent de la
-        régularité des clients, pas du tarif affiché sur le profil.
+        Premier tarif de chaque profil public HoPetSit à Paris, relevé le 21
+        décembre 2026. Pour une garde avec nuit, chacun fixe son prix : pas
+        assez de profils pour une médiane. Rien n'est garanti à l'avance : ce
+        qui compte, c'est la régularité des clients.
       </p>
 
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">
