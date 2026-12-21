@@ -128,7 +128,14 @@ const createReview = async (req, res) => {
       const t = new Date(b.endDate || b.startDate || b.date || NaN).getTime();
       return !Number.isFinite(t) || t <= Date.now();
     };
-    const booking = candidates667.find(over667) || null;
+    // 21/12 (ZOE, plusieurs gardes avec la même personne) — sans réservation précisée, la plus récente garde finie
+    // PAS ENCORE notée (avant : la plus récente finie, même déjà notée → « déjà noté » alors qu'une autre attendait).
+    let booking = null;
+    if (!query._id && candidates667.filter(over667).length > 1) {
+      const done = new Set((await Review.find({ reviewerId, bookingId: { $in: candidates667.map((b) => b._id) } }).select('bookingId').lean()).map((r) => String(r.bookingId)));
+      booking = candidates667.find((b) => over667(b) && !done.has(String(b._id))) || null;
+    }
+    booking = booking || candidates667.find(over667) || null;
     if (!booking && candidates667.length) {
       return res.status(400).json({ error: 'You can leave a review once the service is over.', code: 'REVIEW_TOO_EARLY' });
     }

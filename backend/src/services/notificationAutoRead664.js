@@ -101,9 +101,21 @@ const APP_TARGET = { app_update_668: 668, app_update_664: 666, app_update_0912: 
 const FINAL_INFO = new Set(['handover_return_confirmed', 'handover_return_auto', 'service_confirmed', 'walk_finished', 'wallet_credited', 'booking_completed']);
 // Ne fait pas avancer le dossier : ne « remplace » donc rien.
 const NOT_A_STEP = new Set(['new_message', 'live_session_ended', 'live_still_active', 'live_tracking_request_received', 'live_tracking_accepted', 'live_tracking_refused']);
+// 21/12 (ZOE, Daniel : « vérifie que les notifications se mettent en lu quand les actions sont faites »).
+// Rappels à l'heure d'une même étape (« J-3 », « C'est aujourd'hui », « Remise dans 30 min », « Remise pas encore
+// validée », « Fin bientôt ») : un rappel plus récent du même dossier remplace le précédent, une seule reste à voir.
+// Les autres (paiement confirmé et son code, à confirmer, à payer) ne sont jamais remplacées par un rappel.
+const TIME_REMINDER = new Set(['service_start_t72h', 'service_start_due', 'handover_pickup_soon', 'handover_pickup_overdue',
+  'service_end_soon', 'handover_return_soon']);
+// Rencontre gratuite (667) : répondre, rencontre passée ou annulée, réservation payée, réponse « après ».
+const PRE_MEET_ASK = new Set(['pre_meet_proposed', 'pre_meet_rescheduled']);
+const PRE_MEET_SOON = new Set(['pre_meet_accepted', 'pre_meet_h24', 'pre_meet_h1']);
+const PRE_MEET_AFTER = new Set(['pre_meet_after_owner', 'pre_meet_after_owner_pet', 'pre_meet_after_sitter',
+  'pre_meet_after_sitter_pet', 'pre_meet_after_walker', 'pre_meet_after_walker_pet']);
+const PRE_MEET = new Set([...PRE_MEET_ASK, ...PRE_MEET_SOON, ...PRE_MEET_AFTER]);
 const known664 = (type) => {
   const t = String(type || '').toLowerCase();
-  return t in BOOKING_DONE_AT || NEW_REQUEST.has(t) || REVIEW.has(t) || OTHER.has(t) || FINAL_INFO.has(t);
+  return t in BOOKING_DONE_AT || NEW_REQUEST.has(t) || REVIEW.has(t) || OTHER.has(t) || FINAL_INFO.has(t) || PRE_MEET.has(t);
 };
 
 /** Réponse du prestataire à un prix proposé (envoyée sous le type `application_new`). */
@@ -157,7 +169,41 @@ function decide664(n, ctx) {
     const h = b.handover || {};
     if (t === 'handover_picked_up' && (h.pickupOwnerConfirmedAt || h.pickupAutoConfirmedAt)) return 'step_done';
     if ((t === 'handover_returned' || t === 'service_completion_request') && b.confirmationStatus === 'disputed') return 'answered';
+    // 21/12 — rappel à l'heure : remplacé par un avis plus récent de la même étape (ou d'une suivante) du même dossier.
+    if (TIME_REMINDER.has(t) && n._id) {
+      const self = String(n._id);
+      const later = ((ctx.steps && ctx.steps.get(bookingId)) || [])
+        .some((x) => x.id > self && x.type in BOOKING_DONE_AT && BOOKING_DONE_AT[x.type] >= BOOKING_DONE_AT[t]);
+      if (later) return 'next_step';
+    }
     return null;
+  }
+  // ── rencontre gratuite (667) ──
+  if (PRE_MEET.has(t)) {
+    const mid = oid(d.meetId);
+    if (!seen(ctx.meets, mid)) return null;
+    const m = ctx.meets.get(mid);
+    if (!m) return 'gone';
+    const side = ctx.mine.has(oid(m.ownerId)) ? 'owner' : (ctx.mine.has(oid(m.providerId)) ? 'provider' : '');
+    if (!side) return null;
+    const self = String(n._id || '');
+    const newer = !!self && ((ctx.meetSteps && ctx.meetSteps.get(mid)) || []).some((x) => x.id > self);
+    const start = toMs(m.startAt);
+    const end = start + (Number(m.durationMin) || 30) * 60 * 1000;
+    if (PRE_MEET_ASK.has(t)) { // « Accepte ou propose un autre créneau »
+      if (!m.active || !['PENDING', 'RESCHEDULE_PROPOSED'].includes(m.status) || m.turn !== side) return 'answered';
+      if (Number.isFinite(start) && start <= now) return 'meet_passed';
+      return newer ? 'next_step' : null;
+    }
+    if (PRE_MEET_SOON.has(t)) { // « Rencontre confirmée », « Demain », « Dans 1 h »
+      if (!['ACCEPTED', 'COMPLETED'].includes(m.status)) return 'meet_closed';
+      if (Number.isFinite(end) && end <= now) return 'meet_passed';
+      return newer ? 'next_step' : null;
+    }
+    // « Alors, le courant est bien passé ? » / « Confirme tes disponibilités »
+    if (m.outcomes && m.outcomes[side]) return 'answered';
+    if (ctx.meetBooked && ctx.meetBooked.has(mid)) return 'booked';
+    return newer ? 'next_step' : null;
   }
   // 667 — fin de service : remplacée par une information plus récente du même dossier ? « Réservation terminée »
   // demande un avis : seule la demande d'avis nommée (« Comment s'est passée la garde avec Inès ? ») la remplace.
@@ -323,6 +369,7 @@ async function loadContext664(notifs, profiles, now) {
   const ctx = {
     now, mine, bookings: new Map(), apps: new Map(), appsByPost: new Map(), posts: new Map(), friendships: new Map(),
     invites: new Map(), conversations: new Map(), messages: new Map(), reviewed: new Set(), steps: new Map(), me: {},
+    meets: new Map(), meetSteps: new Map(), meetBooked: new Set(),
   };
 
   const appIds = pick('applicationId');
@@ -355,7 +402,8 @@ async function loadContext664(notifs, profiles, now) {
       for (const r of await M('Review').find({ bookingId: { $in: ids }, reviewerId: { $in: mineIds } }).select('bookingId').lean()) ctx.reviewed.add(String(r.bookingId));
     })(),
     (async () => {
-      const ids = pick('bookingId', (n) => FINAL_INFO.has(String(n.type).toLowerCase()));
+      // 21/12 — aussi les rappels à l'heure : un avis plus récent du même dossier les remplace.
+      const ids = pick('bookingId', (n) => { const t = String(n.type).toLowerCase(); return FINAL_INFO.has(t) || TIME_REMINDER.has(t); });
       if (!ids.length) return;
       const { recipientFilter } = require('../utils/notifPerson610');
       for (const x of await M('Notification').find({ ...recipientFilter(profiles), 'data.bookingId': { $in: ids } }).select('type data.bookingId').lean()) {
@@ -376,6 +424,37 @@ async function loadContext664(notifs, profiles, now) {
           const at = toMs(dev.at) || 0;
           if (Number(dev.appBuild) > 0 && at >= last) { last = at; ctx.me.appBuild = Number(dev.appBuild); }
         }
+      }
+    })(),
+    // 21/12 — rencontre gratuite : la rencontre, les notifications plus récentes de la même rencontre, et une
+    // réservation payée entre les deux personnes depuis (« Finalise ta réservation » est alors faite).
+    (async () => {
+      const ids = pick('meetId', (n) => PRE_MEET.has(String(n.type).toLowerCase()));
+      if (!ids.length) return;
+      const { recipientFilter } = require('../utils/notifPerson610');
+      const [meets, steps] = await Promise.all([
+        loadMap(M('PreMeet667'), ids, 'createdAt ownerId providerId status active turn startAt durationMin outcomes outcome'),
+        M('Notification').find({ ...recipientFilter(profiles), 'data.meetId': { $in: ids } }).select('type data.meetId').lean(),
+      ]);
+      ctx.meets = meets;
+      for (const x of steps) {
+        const k = oid(x.data && x.data.meetId);
+        if (!ctx.meetSteps.has(k)) ctx.meetSteps.set(k, []);
+        ctx.meetSteps.get(k).push({ id: String(x._id), type: String(x.type).toLowerCase() });
+      }
+      const after = [...meets.values()].filter((m) => m && notifs.some((n) => PRE_MEET_AFTER.has(String(n.type).toLowerCase()) && oid((n.data || {}).meetId) === String(m._id)));
+      if (!after.length) return;
+      const since = Math.min(...after.map((m) => toMs(m.createdAt) - 30 * 24 * 3600 * 1000).filter(Number.isFinite));
+      const paid = await M('Booking').find({
+        ownerId: { $in: uniq(after.map((m) => m.ownerId)) },
+        $or: [{ sitterId: { $in: uniq(after.map((m) => m.providerId)) } }, { walkerId: { $in: uniq(after.map((m) => m.providerId)) } }],
+        paymentStatus: 'paid',
+        ...(Number.isFinite(since) ? { createdAt: { $gte: new Date(since) } } : {}),
+      }).select('ownerId sitterId walkerId createdAt').lean();
+      for (const m of after) {
+        const from = toMs(m.createdAt) - 30 * 24 * 3600 * 1000;
+        if (paid.some((b) => oid(b.ownerId) === oid(m.ownerId) && [oid(b.sitterId), oid(b.walkerId)].includes(oid(m.providerId))
+          && !(toMs(b.createdAt) < from))) ctx.meetBooked.add(String(m._id));
       }
     })(),
     (async () => {
@@ -490,7 +569,8 @@ function scheduleAutoRead664({ userId, role, delayMs = 800 } = {}) {
 }
 
 // Actions qui font avancer un dossier. Positions, présence, lectures et brouillons de paiement : exclus.
-const ACTION_RE = /^(?:\/api\/v1)?\/(?:bookings|applications|posts|reviews|friends|kyc|walks)(?:\/|\?|$)/i;
+// 21/12 — + pre-meet667 (répondre à une rencontre gratuite ne déclenchait aucun passage).
+const ACTION_RE = /^(?:\/api\/v1)?\/(?:bookings|applications|posts|reviews|friends|kyc|walks|pre-meet667)(?:\/|\?|$)/i;
 const NOT_ACTION_RE = /\/(?:position|live-position|live-takeover|follow-presence|follow-stop|presence|location|typing|like|dislike|comments|share|create-payment-intent|cancel-payment-intent|create-order|candidates-view|media)(?:\/|\?|$)/i;
 
 /** Monté avant les routes : après une action réussie (2xx), les notifications réglées passent en lues. */

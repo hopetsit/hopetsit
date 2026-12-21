@@ -99,6 +99,8 @@ router.post('/:token', async (req, res) => {
     const lang = await langFor(req, ctx.app);
     const r = await svc.respond({ applicationId: v.applicationId, providerId: v.providerId, index: v.index, answer: v.answer });
     if (!r.ok) return failPage(res, r.reason, lang);
+    // 21/12 (ZOE) — réponse par le lien de l'e-mail (sans session) : « X te propose un prix » passe en lue tout de suite.
+    try { require('../services/notificationAutoRead664').scheduleAutoRead664({ userId: String(v.providerId) }); } catch (_) { /* au mieux */ }
     const t = text().L(lang);
     const m = (n) => text().money(n, r.view.currency, lang);
     if (r.answer === 'declined') return page(res, 200, { lang, title: t.thanksNo });
