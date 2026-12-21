@@ -6791,6 +6791,8 @@ const startService = async (req, res) => {
       booking.handover.pickupLng = gps.lng;
     }
     await booking.save();
+    // 672 — la carte « code de remise » de la récupération est validée (meilleur effort, sans attendre).
+    require('../services/handoverCodeSend672').markUsed(booking._id, 'pickup').catch(() => {});
     try {
       const { sendNotification } = require('../services/notificationSender');
       const buildEmailLink = require('../utils/emailLinkBuilder').buildEmailLink;
@@ -6891,6 +6893,8 @@ const completeService = async (req, res) => {
       booking.payoutStatus = 'scheduled';
     }
     await booking.save();
+    // 672 — la carte « code de remise » du retour est validée (meilleur effort, sans attendre).
+    require('../services/handoverCodeSend672').markUsed(booking._id, 'return').catch(() => {});
     // v23.1.343 — Daniel : "le follow se termine une fois le service terminé".
     // On clôt toute session de balade encore active sur ce booking → le relais
     // walk.position refuse les positions suivantes (status !== 'active') même

@@ -696,5 +696,9 @@
     "body": "HoPetSitからPaw Premiumのプレゼントです（{{days}}日間）。お支払いは不要です。",
     "emailSubject": "HoPetSitからのプレゼント：Paw Premium（{{days}}日間）",
     "emailBody": "<p>うれしいお知らせです。HoPetSitから<strong>Paw Premium</strong>（{{days}}日間）をプレゼントします。すべてのプロフィールですでに有効です。お支払いは不要です。</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Premiumを見る</a></p><p style=\"color:#666;font-size:12px;\">ボタンが動作しない場合は、このリンクをコピーしてください: {{emailLink}}</p>"
+  },
+  "handover_code_sent_672": {
+    "title": "お預けコードが届きました",
+    "body": "{{otherName}}さんがトークでコードを送りました。ワンタップで確認できます。"
   }
 }

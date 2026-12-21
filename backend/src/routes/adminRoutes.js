@@ -3861,6 +3861,9 @@ router.get('/wallet/withdrawals', requireAdmin, async (req, res) => {
         status: tx.status,
         referenceId: tx.referenceId || '',
         failureReason: tx.failureReason || '',
+        // 21/12 (FLO) — attend le règlement Airwallex (pas un échec) + date prévue du virement.
+        awaitingSettlement: tx.status === 'pending' && tx.awaitingSettlement === true,
+        expectedSettlementAt: tx.expectedSettlementAt || null,
         requestedAt: tx.createdAt,
         completedAt: tx.completedAt || null,
         balanceAfter: tx.balanceAfter,
@@ -6214,6 +6217,10 @@ router.get('/provider-payouts', requireAdmin, async (req, res) => {
     const nameCache = new Map();
     const bankCache = new Map();
     const withdrawals = [];
+    // 21/12 (FLO, Daniel : « que chaque paiement va à la bonne personne ») — rapprochement de chaque retrait avec les
+    // réservations qui l'ont financé (lecture seule), pour les 100 plus récents.
+    const { withdrawalFunding } = require('../services/walletService');
+    let fundedRows = 0;
     for (const t of txs) {
       const key = String(t.userId);
       if (!nameCache.has(key)) {
@@ -6242,8 +6249,27 @@ router.get('/provider-payouts', requireAdmin, async (req, res) => {
         method: t.withdrawalMethod || 'iban',
         airwallexId: t.referenceId || '',
         failureReason: t.failureReason || '',
+        // 21/12 (FLO) — attend le règlement Airwallex (pas un échec) + date prévue du virement.
+        awaitingSettlement: t.status === 'pending' && t.awaitingSettlement === true,
+        expectedSettlementAt: t.expectedSettlementAt || null,
         createdAt: t.createdAt,
         completedAt: t.completedAt || null,
+        sources: await (async () => {
+          if (fundedRows >= 100) return null;
+          fundedRows += 1;
+          try {
+            const f = await withdrawalFunding(t, { withOwners: true });
+            return {
+              settled: f.settled,
+              uncovered: f.uncovered,
+              items: f.sources.map((x) => ({
+                bookingId: x.bookingId, ownerName: x.ownerName || '—', part: x.part, currency: x.currency,
+                total: x.total, commission: x.commission, net: x.net, paidAt: x.paidAt, settleAt: x.settleAt,
+                ownBooking: x.ownBooking,
+              })),
+            };
+          } catch (_) { return null; }
+        })(),
       });
     }
 

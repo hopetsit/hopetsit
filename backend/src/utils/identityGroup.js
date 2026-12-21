@@ -100,12 +100,19 @@ async function _identityGroupUncached(userId) {
         Sitter.find({ $or: or }).select('_id').lean(),
         Walker.find({ $or: or }).select('_id').lean(),
       ]);
+      // 21/12 (ZOE, parcours croisés) — un même _id peut exister dans DEUX collections (ancien profil propriétaire et
+      // gardien au même id). Avant, le 2e document était oublié quand on partait d'un AUTRE profil (le promeneur) :
+      // compteur des 3 profils faux, notifications et fils de ce profil invisibles depuis le promeneur.
+      const seenDoc = new Set(docs.map((x) => `${x.model}:${x.id}`));
       const push = (arr, model) => {
         for (const d of arr) {
           const did = String(d._id);
           if (!set.has(did)) {
             set.add(did);
             ids.push(did);
+          }
+          if (!seenDoc.has(`${model}:${did}`)) {
+            seenDoc.add(`${model}:${did}`);
             docs.push({ id: did, model });
           }
         }

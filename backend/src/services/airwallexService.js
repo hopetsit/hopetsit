@@ -1302,6 +1302,37 @@ async function getAvailableBalances() {
 }
 
 /**
+ * 21/12/2026 (FLO) — règlements EN ATTENTE chez Airwallex (paiements carte / Apple Pay pas encore arrivés dans le
+ * solde disponible), avec leur date prévue `estimated_settled_at`. LECTURE SEULE (GET
+ * /api/v1/financial_transactions?status=PENDING). La clé peut ne pas avoir le droit de lire ce rapport (401
+ * « Admin permissions required ») : renvoie alors null, et la date du virement est estimée (paiement + délai).
+ * Résultat gardé 30 min en mémoire : un seul appel par demi-heure, même si le scheduler passe toutes les 5 min.
+ */
+let _pendingSettlementsCache = { at: 0, items: undefined };
+async function listPendingSettlements({ days = 45, maxAgeMs = 30 * 60 * 1000 } = {}) {
+  const now = Date.now();
+  if (_pendingSettlementsCache.items !== undefined && now - _pendingSettlementsCache.at < maxAgeMs) {
+    return _pendingSettlementsCache.items;
+  }
+  let items = null;
+  try {
+    const r = await awxFetch('/api/v1/financial_transactions', {
+      query: {
+        status: 'PENDING',
+        page_size: 1000,
+        from_created_at: new Date(now - days * 86400000).toISOString().slice(0, 19),
+      },
+    });
+    items = Array.isArray(r) ? r : (r && Array.isArray(r.items) ? r.items : null);
+  } catch (_) {
+    items = null;
+  }
+  _pendingSettlementsCache = { at: now, items };
+  return items;
+}
+function _resetPendingSettlementsCache() { _pendingSettlementsCache = { at: 0, items: undefined }; }
+
+/**
  * 09/12 — schéma OFFICIEL des champs d'un bénéficiaire pour un pays / une
  * devise (POST /api/v1/beneficiary_api_schemas/generate). LECTURE SEULE :
  * rien n'est créé chez Airwallex. Utilisé par la route admin
@@ -1329,6 +1360,8 @@ async function getBeneficiaryApiSchema({
 
 module.exports = {
   getAvailableBalances,
+  listPendingSettlements, // 21/12 — lecture seule
+  _resetPendingSettlementsCache,
   getBeneficiaryApiSchema,
   // Auth (exposed for debugging)
   getAccessToken,

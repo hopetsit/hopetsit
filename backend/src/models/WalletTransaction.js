@@ -89,6 +89,13 @@ const walletTransactionSchema = new mongoose.Schema(
     completedAt: { type: Date, default: null },
     failureReason: { type: String, default: '' },
 
+    // 21/12/2026 (FLO, Daniel) — retrait qui ATTEND LE RÈGLEMENT Airwallex : les paiements carte / Apple Pay du
+    // propriétaire ne sont pas encore dans le solde disponible. Le statut reste 'pending' (retenté à chaque passage
+    // du scheduler) ; ce n'est pas un échec. Règle : services/settlementWait2112.js.
+    awaitingSettlement: { type: Boolean, default: false },
+    expectedSettlementAt: { type: Date, default: null }, // virement prévu vers cette date (au moins demain)
+    settlementWaitSince: { type: Date, default: null },
+
     // Méta libre (IBAN holder, dernière partie, admin notes).
     meta: {
       type: mongoose.Schema.Types.Mixed,

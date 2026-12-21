@@ -4683,6 +4683,28 @@ const PP0812_WD = {
   completed: ['✅ Viré sur l\'IBAN', 'badge-green'], processing: ['🚚 Virement en cours', 'badge-blue'],
   pending: ['⏳ Pas encore envoyé', 'badge-orange'], failed: ['❌ Échec', 'badge-red'], cancelled: ['Annulé', 'badge-neutral'],
 };
+// 21/12 (FLO) — retrait qui attend le règlement Airwallex (paiements carte / Apple Pay du propriétaire pas encore
+// réglés) : ce n'est pas un échec, il part tout seul vers la date prévue. Texte de la cause en ambre, pas en rouge.
+function wd2112Day(d) { if (!d) return '?'; var x = new Date(d); return isNaN(x.getTime()) ? '?' : x.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', timeZone: 'Europe/Paris' }); }
+function wd2112Badge(w) { return '<span class="badge badge-orange">⏳ Attend le règlement Airwallex · prévu ~' + escapeHtml(wd2112Day(w.expectedSettlementAt)) + '</span>'; }
+// 21/12 (FLO) — rapprochement : réservations qui financent ce retrait + compte bénéficiaire masqué.
+function wd2112Sources(w) {
+  var src = w.sources;
+  var bank = (w.bankCountry || w.bankAccountMasked)
+    ? 'Vers : ' + escapeHtml(w.bankCountry || '') + ' · ' + escapeHtml(w.bankAccountTypeLabel || '') + ' ' + escapeHtml(w.bankAccountMasked || '') + (w.bankAccountCurrency ? ' · ' + escapeHtml(w.bankAccountCurrency) : '')
+    : 'Vers : compte bancaire non renseigné';
+  if (!src) return '<div style="font-size:11px;color:var(--text-muted);margin-top:4px">' + bank + '</div>';
+  var lines = (src.items || []).map(function (x) {
+    return '<li>' + (x.ownBooking ? '' : '⚠️ réservation d\'un AUTRE prestataire · ') + 'Résa …' + escapeHtml(String(x.bookingId || '').slice(-5))
+      + ' · ' + escapeHtml(x.ownerName || '—') + ' a payé ' + (x.total != null ? pp0812Money(x.total, x.currency) : '—')
+      + ' (commission ' + (x.commission != null ? pp0812Money(x.commission, x.currency) : '—') + ', net ' + (x.net != null ? pp0812Money(x.net, x.currency) : '—') + ')'
+      + ' · part de ce retrait ' + pp0812Money(x.part, x.currency)
+      + ' · payée ' + pp0812Date(x.paidAt) + ' · réglée ~' + escapeHtml(wd2112Day(x.settleAt)) + '</li>';
+  }).join('');
+  if (src.uncovered > 0) lines += '<li>' + pp0812Money(src.uncovered, w.currency) + ' venant d\'un solde plus ancien (hors réservation)</li>';
+  return '<details style="font-size:11px;margin-top:4px"><summary style="cursor:pointer">' + bank + ' · ' + ((src.items || []).length) + ' réservation(s) source'
+    + (src.settled ? ' · argent réglé' : ' · argent pas encore réglé') + '</summary><ul style="margin:4px 0 0 16px;padding:0">' + lines + '</ul></details>';
+}
 function pp0812Money(v, cur) { return (Number(v) || 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ' + (cur === 'EUR' || !cur ? '€' : escapeHtml(cur)); }
 function pp0812Date(d, withTime) {
   if (!d) return '—';
@@ -4730,11 +4752,11 @@ async function loadProviderPayouts() {
         <td style="white-space:nowrap">${pp0812Date(w.createdAt, true)}</td>
         <td><strong>${escapeHtml(w.userName)}</strong><div style="font-size:12px;color:var(--text-muted)">${w.role === 'walker' ? 'promeneur' : 'gardien'}</div></td>
         <td style="font-weight:800;white-space:nowrap">${pp0812Money(Math.abs(Number(w.amount) || 0), w.currency)}</td>
-        <td>${payoutMethodLabel(w.method)}${w.bankCountry ? `<div style="font-size:12px;color:var(--text-muted);white-space:nowrap">${escapeHtml(w.bankCountry)} · ${escapeHtml(w.bankAccountTypeLabel || '')} ${escapeHtml(w.bankAccountMasked || '')}${w.bankAccountCurrency ? ' · ' + escapeHtml(w.bankAccountCurrency) : ''}</div>` : ''}</td>
-        <td><span class="badge ${st[1]}">${st[0]}</span></td>
+        <td>${payoutMethodLabel(w.method)}${wd2112Sources(w)}</td>
+        <td>${w.awaitingSettlement ? wd2112Badge(w) : `<span class="badge ${st[1]}">${st[0]}</span>`}</td>
         <td style="white-space:nowrap">${w.completedAt ? pp0812Date(w.completedAt, true) : '—'}</td>
         <td style="font-size:11px">${escapeHtml(w.airwallexId || '—')}</td>
-        <td style="max-width:240px;color:#E53935;font-size:12px">${escapeHtml(w.failureReason || '')}</td>
+        <td style="max-width:240px;color:${w.awaitingSettlement ? '#9A5B00' : '#E53935'};font-size:12px">${escapeHtml(w.failureReason || '')}</td>
       </tr>`;
     }).join('');
     document.getElementById('provider-withdrawals-wrap').innerHTML =
@@ -13235,13 +13257,13 @@ function wl0812RenderWd() {
   var rows = list.map(function (w) {
     var st = WL0812_ST[w.status] || [escapeHtml(w.status || '?'), 'badge-neutral', ''];
     var cur = w.currency || 'EUR';
-    var why = w.failureReason ? '<div class="wl0812-sub" style="color:#991B1B;max-width:320px">' + escapeHtml(w.failureReason) + '</div>' : '<div class="wl0812-sub">' + st[2] + '</div>';
+    var why = w.failureReason ? '<div class="wl0812-sub" style="color:' + (w.awaitingSettlement ? '#9A5B00' : '#991B1B') + ';max-width:320px">' + escapeHtml(w.failureReason) + '</div>' : '<div class="wl0812-sub">' + st[2] + '</div>';
     var steps = '<div class="wl0812-steps">Demandé : ' + wl0812Date(w.requestedAt) + '<br>' + (w.completedAt ? 'Viré : <b style="color:#15803D">' + wl0812Date(w.completedAt) + '</b>' : 'Viré : —') + '</div>';
     return '<tr>'
       + '<td><strong>' + escapeHtml(w.userName || '—') + '</strong>' + (w.internal ? ' <span class="badge badge-orange">test</span>' : '')
         + '<div class="wl0812-sub">' + wl0812Role(w.userRole) + ' · ' + escapeHtml(w.userEmail || '—') + '</div></td>'
       + '<td><span class="wl0812-amt">' + wl0812Money(w.amount, cur) + '</span><div class="wl0812-sub">vers ' + (w.method === 'paypal' ? 'PayPal' : 'IBAN') + '</div></td>'
-      + '<td><span class="badge ' + st[1] + '">' + st[0] + '</span>' + why + '</td>'
+      + '<td>' + (w.awaitingSettlement ? wd2112Badge(w) : '<span class="badge ' + st[1] + '">' + st[0] + '</span>') + why + '</td>'
       + '<td>' + steps + '</td>'
       + '<td>' + wl0812Money(w.currentBalance, cur) + '<div class="wl0812-sub">dans son portefeuille</div></td>'
       + '<td class="wl0812-sub" style="max-width:150px;word-break:break-all">' + escapeHtml(w.referenceId || '—') + '</td>'

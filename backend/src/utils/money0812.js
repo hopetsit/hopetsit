@@ -119,8 +119,23 @@ function walletTransactionView0812(t) {
     // 08/12 — référence du virement (identifiant du prestataire de paiement) et
     // cause lisible d'un retrait bloqué. La raison interne n'est jamais exposée.
     reference: t.type === 'debit_withdrawal' ? String(t.referenceId || '') : '',
-    issue: t.type === 'debit_withdrawal' && t.status !== 'completed' ? withdrawalIssue0812(t.failureReason) : null,
+    issue: withdrawalIssueView2112(t),
+    // 21/12 (FLO) — retrait qui attend le règlement Airwallex : « Virement prévu vers le … » (ISO, sinon null).
+    expectedAt: withdrawalIssueView2112(t) === 'awaiting_settlement' && t.expectedSettlementAt
+      ? new Date(t.expectedSettlementAt).toISOString() : null,
   };
 }
 
-module.exports = { buildPriceSummary0812, withdrawalIssue0812, walletTransactionView0812 };
+/**
+ * 21/12 — cause affichée d'un retrait non terminé : une cause « à corriger » (IBAN, banque) reste prioritaire ;
+ * sinon 'awaiting_settlement' quand le retrait attend le règlement Airwallex (rien à faire, virement prévu).
+ */
+function withdrawalIssueView2112(t) {
+  if (!t || t.type !== 'debit_withdrawal' || t.status === 'completed') return null;
+  const known = withdrawalIssue0812(t.failureReason);
+  if (known) return known;
+  if (t.status === 'pending' && t.awaitingSettlement === true) return 'awaiting_settlement';
+  return null;
+}
+
+module.exports = { buildPriceSummary0812, withdrawalIssue0812, walletTransactionView0812, withdrawalIssueView2112 };

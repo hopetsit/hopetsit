@@ -19,7 +19,7 @@ const { emitToUser, isUserOnline } = require('../sockets/emitter');
 const PRESENCE_GATED_EMAIL_TYPES = new Set(['new_message']);
 // 610 (ZOE, 04/10) — types JAMAIS envoyés par e-mail (in-app + push seulement).
 // Règle de Daniel du 28/09 : aucun e-mail en plus aux inscrits.
-const NO_EMAIL_TYPES = new Set(['good_samaritan_premium', ...require('../utils/preMeetText667').TYPES]); // 667 — rencontre gratuite : jamais d'e-mail
+const NO_EMAIL_TYPES = new Set(['good_samaritan_premium', 'handover_code_sent_672', ...require('../utils/preMeetText667').TYPES]); // 672 — code envoyé : jamais d'e-mail // 667 — rencontre gratuite : jamais d'e-mail
 const logger = require('../utils/logger');
 
 const SUPPORTED_LOCALES = ['fr', 'en', 'es', 'de', 'it', 'pt', 'ko', 'ja', 'pl']; // v546 — polonais

@@ -696,5 +696,9 @@
     "body": "HoPetSit ti regala Paw Premium: {{days}} giorni. È un regalo, non devi pagare nulla.",
     "emailSubject": "HoPetSit ti regala Paw Premium: {{days}} giorni",
     "emailBody": "<p>Buone notizie: HoPetSit ti regala <strong>Paw Premium</strong> ({{days}} giorni). È già attivo su tutti i tuoi profili. È un regalo, non devi pagare nulla.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Vedi il mio Premium</a></p><p style=\"color:#666;font-size:12px;\">Se il pulsante non funziona, copia e incolla questo link: {{emailLink}}</p>"
+  },
+  "handover_code_sent_672": {
+    "title": "Codice di consegna ricevuto",
+    "body": "{{otherName}} ti ha inviato il codice nella vostra chat. Un tocco per confermare."
   }
 }

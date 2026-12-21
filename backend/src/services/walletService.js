@@ -316,6 +316,123 @@ let _wdDebug = {
   trace: [],
 };
 
+/**
+ * 21/12/2026 (FLO, Daniel : « c'est l'argent du proprio », « que chaque paiement va à la bonne personne ») —
+ * RAPPROCHEMENT d'un retrait avec les réservations qui ont crédité CE portefeuille (premier crédit arrivé, premier
+ * consommé) : pour chaque réservation source, la part de ce retrait, le propriétaire, le montant payé, la commission,
+ * le net, la date de paiement et la date de règlement prévue. Lecture seule.
+ * @returns {Promise<{ sources: object[], uncovered: number, settled: boolean, settleAt: Date|null, latestPaidAt: Date|null }>}
+ */
+async function withdrawalFunding(tx, { now = new Date(), withOwners = false } = {}) {
+  const wait = require('./settlementWait2112');
+  const delayDays = wait.settlementDelayDays();
+  const mine = { userId: tx.userId, userRole: tx.userRole };
+  const credits = await WalletTransaction.find({
+    ...mine,
+    type: 'credit_booking',
+    status: 'completed',
+    'meta.withdrawable': { $ne: false },
+    createdAt: { $lte: tx.createdAt || now },
+  }).sort({ createdAt: 1 }).select('amount currency bookingId createdAt').limit(2000).lean();
+  const ids = credits.map((c) => c.bookingId).filter(Boolean);
+  const byId = new Map();
+  if (ids.length) {
+    const Booking = require('../models/Booking');
+    let q = Booking.find({ _id: { $in: ids } }).select('paidAt pricing ownerId sitterId walkerId');
+    if (withOwners) q = q.populate('ownerId', 'name');
+    for (const b of await q.lean()) byId.set(String(b._id), b);
+  }
+  const prior = await WalletTransaction.aggregate([
+    {
+      $match: {
+        ...mine,
+        _id: { $ne: tx._id },
+        type: { $in: ['debit_withdrawal', 'debit_shop', 'debit_purchase'] },
+        status: { $in: ['pending', 'processing', 'completed'] },
+        createdAt: { $lt: tx.createdAt || now },
+      },
+    },
+    { $group: { _id: null, total: { $sum: { $abs: '$amount' } } } },
+  ]);
+  const { slices, uncovered } = wait.fundingSlices({
+    credits: credits.map((c) => {
+      const b = c.bookingId ? byId.get(String(c.bookingId)) : null;
+      return { amount: c.amount, paidAt: b ? b.paidAt : null, at: c.createdAt, ref: { credit: c, booking: b } };
+    }),
+    consumedBefore: (prior[0] && prior[0].total) || 0,
+    amount: Math.abs(Number(tx.amount) || 0),
+  });
+  const own = wait.ownFundsSettled({ slices, now, delayDays });
+  // Profils de la MÊME personne (ses 3 profils, anciens ids) : une réservation passée sur l'un d'eux reste la sienne.
+  let selfIds = null;
+  const isSelf = async (pid) => {
+    if (pid === String(tx.userId)) return true;
+    if (!selfIds) {
+      try { selfIds = (await require('../utils/identityGroup').identityGroup(tx.userId)).set; } catch (_) { selfIds = new Set(); }
+    }
+    return selfIds.has(pid);
+  };
+  let latestPaidAt = null;
+  const sources = [];
+  for (const sl of slices) {
+    const b = sl.ref && sl.ref.booking;
+    const p = (b && b.pricing) || {};
+    const paidAt = sl.paidAt || null;
+    if (paidAt && (!latestPaidAt || paidAt > latestPaidAt)) latestPaidAt = paidAt;
+    // La réservation appartient-elle bien à CE prestataire ? (jamais l'argent d'un autre)
+    const providerId = b ? String(b.sitterId || b.walkerId || '') : '';
+    sources.push({
+      bookingId: b ? String(b._id) : null,
+      part: sl.part,
+      currency: (p.currency || (sl.ref && sl.ref.credit && sl.ref.credit.currency) || 'EUR'),
+      ownerName: b && b.ownerId && typeof b.ownerId === 'object' ? (b.ownerId.name || '—') : undefined,
+      total: p.totalPrice != null ? p.totalPrice : null,
+      commission: p.commission != null ? p.commission : null,
+      net: p.netPayout != null ? p.netPayout : null,
+      paidAt,
+      settleAt: paidAt ? new Date(new Date(paidAt).getTime() + delayDays * 86400000) : null,
+      ownBooking: !b || !providerId || await isSelf(providerId),
+    });
+  }
+  return { sources, uncovered, settled: own.settled, settleAt: own.settleAt, latestPaidAt };
+}
+
+/** Écrit l'attente du règlement (statut 'pending' conservé : pas un échec, aucun message au prestataire). */
+async function _writeSettlementWait(tx, { reason, expectedAt }) {
+  await WalletTransaction.updateOne(
+    { _id: tx._id, status: 'pending' },
+    {
+      $set: {
+        awaitingSettlement: true,
+        expectedSettlementAt: expectedAt,
+        settlementWaitSince: tx.settlementWaitSince || new Date(),
+        failureReason: reason,
+      },
+    },
+  );
+}
+
+/**
+ * Le bénéficiaire Airwallex de ce prestataire est-il aussi enregistré sur le profil d'une AUTRE personne ?
+ * Même personne = même e-mail (ou même ancien id) : ses 3 profils partagent normalement son compte bancaire.
+ * Renvoie la liste des profils d'autres personnes (vide = OK).
+ */
+async function _beneficiaryHeldByOthers(user, beneficiaryId) {
+  if (!beneficiaryId) return [];
+  const mail = String(user.email || '').trim().toLowerCase();
+  const others = [];
+  for (const [role, M] of [['sitter', Sitter], ['walker', Walker]]) {
+    const docs = await M.find({ airwallexBeneficiaryId: beneficiaryId, _id: { $ne: user._id } })
+      .select('_id email oldId').lean();
+    for (const d of docs) {
+      const sameMail = mail && String(d.email || '').trim().toLowerCase() === mail;
+      const sameOld = user.oldId != null && d.oldId != null && String(user.oldId) === String(d.oldId);
+      if (!sameMail && !sameOld) others.push(`${role}:${String(d._id)}`);
+    }
+  }
+  return others;
+}
+
 async function processPendingWithdrawals(source = 'scheduler') {
   let released = 0;
   let found = 0;
@@ -332,6 +449,38 @@ async function processPendingWithdrawals(source = 'scheduler') {
     // 09/12 — comptes bancaires internationaux (US, KR, JP, CH, PL…).
     const bank = require('../utils/bankAccount0912');
     const { planTransfer, isInsufficientFunds, reasonText } = require('./payoutPlan0912');
+    // 21/12 — attente du règlement Airwallex (FLO) : montants (unités majeures) des retraits PLUS ANCIENS dont
+    // l'argent est réglé mais qui attendent le solde, par devise prélevée → premier arrivé, premier payé ENTRE
+    // retraits réglés (un retrait récent ne passe pas devant). Un retrait dont l'argent n'est pas encore réglé ne
+    // bloque personne : il n'utilise jamais l'argent d'un autre propriétaire.
+    const settlementWait = require('./settlementWait2112');
+    const queuedAhead = {};
+    const waitForBalance = async (tx, sourceCurrency, cause, funding) => {
+      const cur = String(sourceCurrency || tx.currency || 'EUR').toUpperCase();
+      const amt = Math.abs(Number(tx.amount) || 0);
+      let airwallexDate = null;
+      try {
+        if (balances && typeof airwallex.listPendingSettlements === 'function') {
+          airwallexDate = settlementWait.dateFromPendingSettlements({
+            available: balances[cur],
+            pending: await airwallex.listPendingSettlements(),
+            needed: (queuedAhead[cur] || 0) + amt,
+            currency: cur,
+          });
+        }
+      } catch (_) { airwallexDate = null; }
+      const expected = settlementWait.expectedSettlement({
+        paidDates: funding && funding.latestPaidAt ? [funding.latestPaidAt] : [],
+        fallbackDate: new Date(0), // argent déjà réglé : au plus tôt demain, sauf date donnée par Airwallex
+        airwallexDate,
+      });
+      await _writeSettlementWait(tx, {
+        reason: settlementWait.waitReasonText({ stamp: stamp(), expected, cause }),
+        expectedAt: expected.at,
+      });
+      queuedAhead[cur] = Math.round(((queuedAhead[cur] || 0) + amt) * 100) / 100;
+      return expected;
+    };
     // Solde Airwallex disponible par devise : lu UNE fois par passage (lecture
     // seule), seulement s'il y a un retrait à envoyer ; décrémenté localement
     // après chaque virement pour ne pas promettre deux fois les mêmes fonds.
@@ -363,7 +512,7 @@ async function processPendingWithdrawals(source = 'scheduler') {
           continue;
         }
         const user = await Model.findById(tx.userId).select(
-          'airwallexBeneficiaryId airwallexBeneficiaryCurrency ibanVerified ibanHolder ibanNumber ibanBic '
+          'airwallexBeneficiaryId airwallexBeneficiaryCurrency ibanVerified ibanHolder ibanNumber ibanBic email oldId '
           + 'bankAccount name email address postalCode location country',
         );
         if (!user) {
@@ -545,6 +694,51 @@ async function processPendingWithdrawals(source = 'scheduler') {
           continue;
         }
 
+        // 21/12 (FLO, Daniel : « que chaque paiement va à la bonne personne ») ───────────────────────────────
+        // (1) Bon compte : le bénéficiaire est celui du profil de CE prestataire (relu à l'instant, donc le compte
+        //     en vigueur au moment du virement) ; s'il est aussi enregistré chez une AUTRE personne → bloqué.
+        const heldBy = await _beneficiaryHeldByOthers(user, user.airwallexBeneficiaryId);
+        if (heldBy.length) {
+          const why = `Bénéficiaire Airwallex ${user.airwallexBeneficiaryId} aussi enregistré sur le profil d'une autre `
+            + `personne (${heldBy.join(', ')}) — virement BLOQUÉ, rien n'est envoyé ; à vérifier par l'admin.`;
+          await WalletTransaction.updateOne({ _id: tx._id }, { $set: { failureReason: `[${stamp()}] ${why}` } });
+          trace.push(`${txRef} → ${why}`);
+          logger.warn(`[wallet.processPendingWithdrawals] tx ${tx._id} : ${why}`);
+          continue;
+        }
+        // (2) Bon argent : ce retrait est financé par SES réservations ; il ne part que quand leur paiement est réglé
+        //     (date de paiement + délai de règlement), jamais avec l'argent d'un autre propriétaire en attendant.
+        const funding = await withdrawalFunding(tx);
+        if (funding.sources.some((src) => !src.ownBooking)) {
+          const why = 'Une réservation source de ce retrait appartient à un autre prestataire — virement BLOQUÉ, à vérifier par l\'admin.';
+          await WalletTransaction.updateOne({ _id: tx._id }, { $set: { failureReason: `[${stamp()}] ${why}` } });
+          trace.push(`${txRef} → ${why}`);
+          continue;
+        }
+        if (!funding.settled) {
+          const expected = settlementWait.expectedSettlement({ paidDates: funding.latestPaidAt ? [funding.latestPaidAt] : [], fallbackDate: tx.createdAt });
+          const cause = `paiement de ses réservations du ${settlementWait.shortDayFr(funding.latestPaidAt)} pas encore réglé `
+            + '(on n\'avance jamais l\'argent d\'un autre propriétaire)';
+          await _writeSettlementWait(tx, {
+            reason: settlementWait.waitReasonText({ stamp: stamp(), expected, cause }),
+            expectedAt: expected.at,
+          });
+          trace.push(`${txRef} → argent de ses réservations pas encore réglé, virement prévu vers le ${settlementWait.shortDayFr(expected.at)} — pending`);
+          continue;
+        }
+        // (3) Jamais plus que le solde disponible connu, et premier arrivé, premier payé entre retraits réglés.
+        const srcCur = String(plan.sourceCurrency || walletCur).toUpperCase();
+        const known = await getBalances();
+        const ahead = queuedAhead[srcCur] || 0;
+        if (ahead > 0 || settlementWait.fundsShort({ plan, balances: known, amount: amountMajor })) {
+          const cause = ahead > 0
+            ? `un retrait plus ancien de ${ahead} ${srcCur} attend déjà les fonds (premier arrivé, premier payé)`
+            : `solde ${srcCur} disponible ${known && known[srcCur] != null ? known[srcCur] : 0} < ${amountMajor} demandés`;
+          const exp = await waitForBalance(tx, srcCur, cause, funding);
+          trace.push(`${txRef} → attend le solde Airwallex, prévu vers le ${settlementWait.shortDayFr(exp.at)} (${exp.source}) — pending`);
+          continue;
+        }
+
         // Mark as processing BEFORE the API call so concurrent ticks
         // can't double-pay.
         const claimed = await WalletTransaction.findOneAndUpdate(
@@ -604,6 +798,9 @@ async function processPendingWithdrawals(source = 'scheduler') {
           // l'admin continue d'afficher la vieille erreur à côté d'un
           // statut completed — confusion Daniel).
           claimed.failureReason = '';
+          // 21/12 — l'attente du règlement est levée (settlementWaitSince gardé pour l'historique).
+          claimed.awaitingSettlement = false;
+          claimed.expectedSettlementAt = null;
           // Airwallex returns status PENDING → flip to processing
           // confirmed. Webhook later confirms COMPLETED.
           await claimed.save();
@@ -631,6 +828,19 @@ async function processPendingWithdrawals(source = 'scheduler') {
           released += 1;
           trace.push(`${txRef} → virement Airwallex ${payout?.id || '?'} créé ✅`);
         } catch (apiErr) {
+          // 21/12 (FLO, Daniel) — « insufficient Wallet balance » = les paiements du propriétaire ne sont pas encore
+          // réglés par Airwallex. Ce n'est PAS un échec : retour en 'pending' + attente du règlement, date prévue,
+          // aucun message d'échec au prestataire, aucune erreur au journal. Retenté à chaque passage.
+          if (isInsufficientFunds(apiErr)) {
+            claimed.status = 'pending';
+            await claimed.save();
+            const exp = await waitForBalance(tx, plan.sourceCurrency, `${(apiErr?.message || String(apiErr)).slice(0, 240)}`, funding);
+            trace.push(`${txRef} → Airwallex : solde insuffisant → attend le règlement, prévu vers le ${settlementWait.shortDayFr(exp.at)} — pending`);
+            logger.info(
+              `[wallet.processPendingWithdrawals] tx ${tx._id} attend le règlement Airwallex (prévu ${exp.at.toISOString()}).`,
+            );
+            continue;
+          }
           // Roll back to pending so a later tick can retry.
           claimed.status = 'pending';
           claimed.processingStartedAt = null;
@@ -859,5 +1069,6 @@ module.exports = {
   debitWallet,
   getBalance,
   processPendingWithdrawals,
+  withdrawalFunding, // 21/12 — rapprochement retrait ↔ réservations (lecture seule, admin)
   payFromWallet,
 };

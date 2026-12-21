@@ -1052,6 +1052,16 @@ router.post('/:id/ask-code669', requireAuth, requireRole('sitter', 'walker'), as
     res.status(e.status || 500).json({ error: e.status ? e.message : 'Unable to ask for the code.', code: e.code });
   }
 });
+// 672 — « Envoyer mon code à <prénom> » : le PROPRIÉTAIRE envoie son code de remise dans le chat de la réservation
+// (carte validée en un appui par le prestataire). Jamais le code dans la réponse, l'aperçu, la notification ou un e-mail.
+router.post('/:id/send-code672', requireAuth, requireRole('owner'), async (req, res) => {
+  try {
+    res.json(await require('../services/handoverCodeSend672').sendCode({ bookingId: req.params.id, userId: req.user.id, userRole: req.user.role }));
+  } catch (e) {
+    if (!e.status) require('../utils/logger').error('[code672]', e);
+    res.status(e.status || 500).json({ error: e.status ? e.message : 'Unable to send the code.', code: e.code });
+  }
+});
 router.post(
   '/:id/service/complete',
   requireAuth,

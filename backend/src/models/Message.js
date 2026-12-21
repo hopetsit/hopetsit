@@ -84,7 +84,8 @@ const messageSchema = new mongoose.Schema(
     type: {
       type: String,
       // v565 §5 — 'voice' : message vocal (attachments[0].resourceType = 'audio').
-      enum: ['text', 'attachment', 'phone_share', 'pawfollow_request', 'address_share', 'voice'],
+      // 672 — 'handover_code' : carte « code de remise » envoyée par le propriétaire (metadata.code, jamais dans body).
+      enum: ['text', 'attachment', 'phone_share', 'pawfollow_request', 'address_share', 'voice', 'handover_code'],
       default: 'text',
     },
     // v565 §5 — réponse à un message précis (null = message simple).

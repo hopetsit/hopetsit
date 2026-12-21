@@ -111,10 +111,22 @@ exports.getWallet = async (req, res) => {
     const mandateDoc = await MandateModel.findById(req.user.id)
       .select('billingMandateAcceptedAt billingMandateVersion').lean().catch(() => null);
 
+    // 21/12 (FLO) — retrait qui attend le règlement Airwallex (paiements du propriétaire pas encore réglés) :
+    // date du PROCHAIN virement prévu, pour « Virement prévu vers le 26 déc. » (site et app). null sinon.
+    const nextWait = await WalletTransaction.findOne({
+      userId: req.user.id,
+      type: 'debit_withdrawal',
+      status: 'pending',
+      awaitingSettlement: true,
+      expectedSettlementAt: { $ne: null },
+    }).sort({ expectedSettlementAt: 1 }).select('expectedSettlementAt').lean().catch(() => null);
+
     res.json({
       balance: data.balance,
       currency: data.currency,
       pendingWithdrawals,
+      nextTransferAt: nextWait && nextWait.expectedSettlementAt
+        ? new Date(nextWait.expectedSettlementAt).toISOString() : null,
       ...billingMandateView(mandateDoc),
       pendingAmount: pendingAmount[0]?.total || 0,
       // v23.1.349 — montant bloqué (séquestre) affiché dans le bandeau cadenas.

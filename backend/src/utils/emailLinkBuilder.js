@@ -62,6 +62,8 @@ const buildAppRoute = (notifType, data = {}) => {
     return conversationId ? chatPath : (t === 'booking_paid_chat_unlocked' ? bookingPath : '/chat');
   }
   if (t === 'chat_addon_activated') return '/chat';
+  // 672 — code de remise envoyé par le propriétaire : la conversation, où la carte se valide en un appui.
+  if (t === 'handover_code_sent_672') return conversationId ? chatPath : bookingPath;
   // Balade suivie
   if (t === 'walk_started' || t === 'walk_finished') {
     return bookingId ? `/walk/${bookingId}` : bookingPath;

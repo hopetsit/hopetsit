@@ -79,7 +79,7 @@ const resolveSender = (req) => {
 
 const replyKindOf = (msg) => {
   if (!msg) return 'text';
-  if (msg.type === 'phone_share' || msg.type === 'address_share') return msg.type;
+  if (msg.type === 'phone_share' || msg.type === 'address_share' || msg.type === 'handover_code') return msg.type;
   if (msg.type === 'voice') return 'audio';
   const a = Array.isArray(msg.attachments) && msg.attachments[0];
   if (a) {
@@ -136,7 +136,7 @@ const previewKindOf = ({ body, attachments, type }) => {
   if (hasText) return '';
   const t = String(type || '').toLowerCase();
   if (t === 'voice' || t === 'audio') return 'audio';
-  if (t === 'phone_share' || t === 'address_share') return t;
+  if (t === 'phone_share' || t === 'address_share' || t === 'handover_code') return t; // 672
   const list = Array.isArray(attachments) ? attachments : [];
   if (list.length === 0) return '';
   if (list.length === 1) {

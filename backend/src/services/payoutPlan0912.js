@@ -108,7 +108,10 @@ function planTransfer({ walletCurrency, beneficiaryCurrency, amount, balances })
 function isInsufficientFunds(err) {
   const code = String((err && err.code) || '').toLowerCase();
   const msg = String((err && err.message) || '').toLowerCase();
-  return /insufficient|balance/.test(code) || /insufficient (fund|balance)|not enough (fund|balance)/.test(msg);
+  // 21/12 (FLO) — vrai message Airwallex du 21/12 : « There is insufficient Wallet balance to fund this transfer »
+  // (code validation_error) : le mot « Wallet » entre les deux n'était pas reconnu.
+  return /insufficient|balance/.test(code)
+    || /insufficient\s+(\w+\s+)?(fund|balance)|not enough\s+(\w+\s+)?(fund|balance)/.test(msg);
 }
 
 /** Phrase lisible (admin) pour une raison de blocage. */

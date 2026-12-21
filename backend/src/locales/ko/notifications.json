@@ -696,5 +696,9 @@
     "body": "HoPetSit이 Paw Premium을 선물해요: {{days}}일. 선물이라 결제할 금액이 없어요.",
     "emailSubject": "HoPetSit의 선물: Paw Premium {{days}}일",
     "emailBody": "<p>좋은 소식이에요. HoPetSit이 <strong>Paw Premium</strong>({{days}}일)을 선물해요. 모든 프로필에 이미 적용됐어요. 선물이라 결제할 금액이 없어요.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">내 Premium 보기</a></p><p style=\"color:#666;font-size:12px;\">버튼이 작동하지 않으면 이 링크를 복사해 주세요: {{emailLink}}</p>"
+  },
+  "handover_code_sent_672": {
+    "title": "인계 코드 도착",
+    "body": "{{otherName}}님이 대화방으로 코드를 보냈어요. 한 번 눌러 확인하세요."
   }
 }
