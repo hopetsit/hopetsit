@@ -23,92 +23,92 @@
   {
    "nom": "dashboard : page, titre, question, fil « Admin / Pilotage », lien #dashboard",
    "ok": true,
-   "info": "{\"act\": \"page-dashboard\", \"h1\": \"Tableau de bord\", \"q\": \"Que dois-je surveiller aujourd'hui ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#dashboard\", \"fresh\": \"Données lues · 09:24 heure de Paris\", \"kpi\": [\"32,00 €+ 5,00 $US\", \"3,00 €\", \"60,00 €\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-dashboard\", \"h1\": \"Tableau de bord\", \"q\": \"Que dois-je surveiller aujourd'hui ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#dashboard\", \"fresh\": \"Données lues · 10:22 heure de Paris\", \"kpi\": [\"32,00 €+ 5,00 $US\", \"3,00 €\", \"60,00 €\"], \"alerts\": \"\"}"
   },
   {
    "nom": "dashboard : 3 indicateurs chargés, aucun « Chargement » ni erreur",
    "ok": true,
-   "info": "{\"act\": \"page-dashboard\", \"h1\": \"Tableau de bord\", \"q\": \"Que dois-je surveiller aujourd'hui ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#dashboard\", \"fresh\": \"Données lues · 09:24 heure de Paris\", \"kpi\": [\"32,00 €+ 5,00 $US\", \"3,00 €\", \"60,00 €\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-dashboard\", \"h1\": \"Tableau de bord\", \"q\": \"Que dois-je surveiller aujourd'hui ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#dashboard\", \"fresh\": \"Données lues · 10:22 heure de Paris\", \"kpi\": [\"32,00 €+ 5,00 $US\", \"3,00 €\", \"60,00 €\"], \"alerts\": \"\"}"
   },
   {
    "nom": "requests1610 : page, titre, question, fil « Admin / Pilotage », lien #requests1610",
    "ok": true,
-   "info": "{\"act\": \"page-requests1610\", \"h1\": \"Demandes publiées\", \"q\": \"À quelle étape chaque demande s'arrête-t-elle ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#requests1610\", \"fresh\": \"Données lues · 09:24 heure de Paris\", \"kpi\": [\"7\", \"1\", \"0\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-requests1610\", \"h1\": \"Demandes publiées\", \"q\": \"À quelle étape chaque demande s'arrête-t-elle ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#requests1610\", \"fresh\": \"Données lues · 10:22 heure de Paris\", \"kpi\": [\"7\", \"1\", \"0\"], \"alerts\": \"\"}"
   },
   {
    "nom": "requests1610 : 3 indicateurs chargés, aucun « Chargement » ni erreur",
    "ok": true,
-   "info": "{\"act\": \"page-requests1610\", \"h1\": \"Demandes publiées\", \"q\": \"À quelle étape chaque demande s'arrête-t-elle ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#requests1610\", \"fresh\": \"Données lues · 09:24 heure de Paris\", \"kpi\": [\"7\", \"1\", \"0\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-requests1610\", \"h1\": \"Demandes publiées\", \"q\": \"À quelle étape chaque demande s'arrête-t-elle ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#requests1610\", \"fresh\": \"Données lues · 10:22 heure de Paris\", \"kpi\": [\"7\", \"1\", \"0\"], \"alerts\": \"\"}"
   },
   {
    "nom": "rdv667 : page, titre, question, fil « Admin / Pilotage », lien #rdv667",
    "ok": true,
-   "info": "{\"act\": \"page-rdv667\", \"h1\": \"Rendez-vous\", \"q\": \"Qui doit confirmer la rencontre gratuite ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#rdv667\", \"fresh\": \"Données lues · 09:24 heure de Paris\", \"kpi\": [\"0\", \"0\", \"0\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-rdv667\", \"h1\": \"Rendez-vous\", \"q\": \"Qui doit confirmer la rencontre gratuite ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#rdv667\", \"fresh\": \"Données lues · 10:22 heure de Paris\", \"kpi\": [\"0\", \"0\", \"0\"], \"alerts\": \"\"}"
   },
   {
    "nom": "rdv667 : 3 indicateurs chargés, aucun « Chargement » ni erreur",
    "ok": true,
-   "info": "{\"act\": \"page-rdv667\", \"h1\": \"Rendez-vous\", \"q\": \"Qui doit confirmer la rencontre gratuite ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#rdv667\", \"fresh\": \"Données lues · 09:24 heure de Paris\", \"kpi\": [\"0\", \"0\", \"0\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-rdv667\", \"h1\": \"Rendez-vous\", \"q\": \"Qui doit confirmer la rencontre gratuite ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#rdv667\", \"fresh\": \"Données lues · 10:22 heure de Paris\", \"kpi\": [\"0\", \"0\", \"0\"], \"alerts\": \"\"}"
   },
   {
    "nom": "owners : page, titre, question, fil « Admin / Pilotage », lien #owners",
    "ok": true,
-   "info": "{\"act\": \"page-owners\", \"h1\": \"Utilisateurs et inscriptions\", \"q\": \"Qui vient de rejoindre HoPetSit ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#owners\", \"fresh\": \"Données lues · 09:24 heure de Paris\", \"kpi\": [\"5\", \"4\", \"3\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-owners\", \"h1\": \"Utilisateurs et inscriptions\", \"q\": \"Qui vient de rejoindre HoPetSit ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#owners\", \"fresh\": \"Données lues · 10:22 heure de Paris\", \"kpi\": [\"5\", \"4\", \"3\"], \"alerts\": \"\"}"
   },
   {
    "nom": "owners : 3 indicateurs chargés, aucun « Chargement » ni erreur",
    "ok": true,
-   "info": "{\"act\": \"page-owners\", \"h1\": \"Utilisateurs et inscriptions\", \"q\": \"Qui vient de rejoindre HoPetSit ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#owners\", \"fresh\": \"Données lues · 09:24 heure de Paris\", \"kpi\": [\"5\", \"4\", \"3\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-owners\", \"h1\": \"Utilisateurs et inscriptions\", \"q\": \"Qui vient de rejoindre HoPetSit ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#owners\", \"fresh\": \"Données lues · 10:22 heure de Paris\", \"kpi\": [\"5\", \"4\", \"3\"], \"alerts\": \"\"}"
   },
   {
    "nom": "chat : page, titre, question, fil « Admin / Pilotage », lien #chat",
    "ok": true,
-   "info": "{\"act\": \"page-chat\", \"h1\": \"Chat et messages\", \"q\": \"Quelles conversations demandent une intervention ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#chat\", \"fresh\": \"Données lues · 09:24 heure de Paris\", \"kpi\": [\"3\", \"1\", \"2\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-chat\", \"h1\": \"Chat et messages\", \"q\": \"Quelles conversations demandent une intervention ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#chat\", \"fresh\": \"Données lues · 10:22 heure de Paris\", \"kpi\": [\"3\", \"1\", \"2\"], \"alerts\": \"\"}"
   },
   {
    "nom": "chat : 3 indicateurs chargés, aucun « Chargement » ni erreur",
    "ok": true,
-   "info": "{\"act\": \"page-chat\", \"h1\": \"Chat et messages\", \"q\": \"Quelles conversations demandent une intervention ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#chat\", \"fresh\": \"Données lues · 09:24 heure de Paris\", \"kpi\": [\"3\", \"1\", \"2\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-chat\", \"h1\": \"Chat et messages\", \"q\": \"Quelles conversations demandent une intervention ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#chat\", \"fresh\": \"Données lues · 10:22 heure de Paris\", \"kpi\": [\"3\", \"1\", \"2\"], \"alerts\": \"\"}"
   },
   {
    "nom": "payouts : page, titre, question, fil « Admin / Pilotage », lien #payouts",
    "ok": true,
-   "info": "{\"act\": \"page-payouts\", \"h1\": \"Revenus et commission\", \"q\": \"Quelle somme revient à HoPetSit après les frais connus ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#payouts\", \"fresh\": \"Données lues · 09:24 heure de Paris\", \"kpi\": [\"À vérifier\", \"190,00 €\", \"98,00 €\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-payouts\", \"h1\": \"Revenus et commission\", \"q\": \"Quelle somme revient à HoPetSit après les frais connus ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#payouts\", \"fresh\": \"Données lues · 10:22 heure de Paris\", \"kpi\": [\"À vérifier\", \"290,00 €\", \"118,00 €\"], \"alerts\": \"\"}"
   },
   {
    "nom": "payouts : 3 indicateurs chargés, aucun « Chargement » ni erreur",
    "ok": true,
-   "info": "{\"act\": \"page-payouts\", \"h1\": \"Revenus et commission\", \"q\": \"Quelle somme revient à HoPetSit après les frais connus ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#payouts\", \"fresh\": \"Données lues · 09:24 heure de Paris\", \"kpi\": [\"À vérifier\", \"190,00 €\", \"98,00 €\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-payouts\", \"h1\": \"Revenus et commission\", \"q\": \"Quelle somme revient à HoPetSit après les frais connus ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#payouts\", \"fresh\": \"Données lues · 10:22 heure de Paris\", \"kpi\": [\"À vérifier\", \"290,00 €\", \"118,00 €\"], \"alerts\": \"\"}"
   },
   {
    "nom": "reviews : page, titre, question, fil « Admin / Pilotage », lien #reviews",
    "ok": true,
-   "info": "{\"act\": \"page-reviews\", \"h1\": \"Avis et classement\", \"q\": \"Quels avis influencent le classement ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#reviews\", \"fresh\": \"Données lues · 09:24 heure de Paris\", \"kpi\": [\"4\", \"3,67 / 5\", \"1\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-reviews\", \"h1\": \"Avis et classement\", \"q\": \"Quels avis influencent le classement ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#reviews\", \"fresh\": \"Données lues · 10:22 heure de Paris\", \"kpi\": [\"4\", \"3,67 / 5\", \"1\"], \"alerts\": \"\"}"
   },
   {
    "nom": "reviews : 3 indicateurs chargés, aucun « Chargement » ni erreur",
    "ok": true,
-   "info": "{\"act\": \"page-reviews\", \"h1\": \"Avis et classement\", \"q\": \"Quels avis influencent le classement ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#reviews\", \"fresh\": \"Données lues · 09:24 heure de Paris\", \"kpi\": [\"4\", \"3,67 / 5\", \"1\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-reviews\", \"h1\": \"Avis et classement\", \"q\": \"Quels avis influencent le classement ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#reviews\", \"fresh\": \"Données lues · 10:22 heure de Paris\", \"kpi\": [\"4\", \"3,67 / 5\", \"1\"], \"alerts\": \"\"}"
   },
   {
    "nom": "ownerwhy : page, titre, question, fil « Admin / Pilotage », lien #ownerwhy",
    "ok": true,
-   "info": "{\"act\": \"page-ownerwhy\", \"h1\": \"Pourquoi pas ?\", \"q\": \"Pourquoi la réservation n'a-t-elle pas abouti ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#ownerwhy\", \"fresh\": \"Données lues · 09:24 heure de Paris\", \"kpi\": [\"0\", \"Aucune réponse\", \"0\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-ownerwhy\", \"h1\": \"Pourquoi pas ?\", \"q\": \"Pourquoi la réservation n'a-t-elle pas abouti ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#ownerwhy\", \"fresh\": \"Données lues · 10:23 heure de Paris\", \"kpi\": [\"0\", \"Aucune réponse\", \"0\"], \"alerts\": \"\"}"
   },
   {
    "nom": "ownerwhy : 3 indicateurs chargés, aucun « Chargement » ni erreur",
    "ok": true,
-   "info": "{\"act\": \"page-ownerwhy\", \"h1\": \"Pourquoi pas ?\", \"q\": \"Pourquoi la réservation n'a-t-elle pas abouti ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#ownerwhy\", \"fresh\": \"Données lues · 09:24 heure de Paris\", \"kpi\": [\"0\", \"Aucune réponse\", \"0\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-ownerwhy\", \"h1\": \"Pourquoi pas ?\", \"q\": \"Pourquoi la réservation n'a-t-elle pas abouti ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#ownerwhy\", \"fresh\": \"Données lues · 10:23 heure de Paris\", \"kpi\": [\"0\", \"Aucune réponse\", \"0\"], \"alerts\": \"\"}"
   },
   {
    "nom": "queue : page, titre, question, fil « Admin / Pilotage », lien #queue",
    "ok": true,
-   "info": "{\"act\": \"page-queue\", \"h1\": \"À traiter\", \"q\": \"Quels problèmes ont besoin de mon intervention ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#queue\", \"fresh\": \"Données lues · 09:24 heure de Paris\", \"kpi\": [\"5\", \"3\", \"13/ 13\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-queue\", \"h1\": \"À traiter\", \"q\": \"Quels problèmes ont besoin de mon intervention ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#queue\", \"fresh\": \"Données lues · 10:23 heure de Paris\", \"kpi\": [\"9\", \"4\", \"13/ 13\"], \"alerts\": \"\"}"
   },
   {
    "nom": "queue : 3 indicateurs chargés, aucun « Chargement » ni erreur",
    "ok": true,
-   "info": "{\"act\": \"page-queue\", \"h1\": \"À traiter\", \"q\": \"Quels problèmes ont besoin de mon intervention ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#queue\", \"fresh\": \"Données lues · 09:24 heure de Paris\", \"kpi\": [\"5\", \"3\", \"13/ 13\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-queue\", \"h1\": \"À traiter\", \"q\": \"Quels problèmes ont besoin de mon intervention ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#queue\", \"fresh\": \"Données lues · 10:23 heure de Paris\", \"kpi\": [\"9\", \"4\", \"13/ 13\"], \"alerts\": \"\"}"
   },
   {
    "nom": "retour navigateur → page précédente (ownerwhy)",
@@ -123,12 +123,12 @@
   {
    "nom": "tableau de bord : priorités du jour listées",
    "ok": true,
-   "info": "['Paiement attendu', 'Réponses non lues', 'Demandes sans candidat', 'Bugs signalés', 'Identités à vérifier', 'Payé mais pas vérifié (identité)']"
+   "info": "['Paiement attendu', 'Réponses non lues', 'Demandes sans candidat', 'Bugs signalés', 'Idées des utilisateurs', 'Signalements', \"Nouvelles erreurs de l'app\", 'Litiges', 'Identités à vérifier', 'Payé mais pas vérifié (identité)']"
   },
   {
    "nom": "filtre « Urgent » : seules les lignes urgentes",
    "ok": true,
-   "info": "['Urgent', 'Urgent', 'Urgent']"
+   "info": "['Urgent', 'Urgent', 'Urgent', 'Urgent']"
   },
   {
    "nom": "filtre actif effaçable",
@@ -256,9 +256,9 @@
    "info": ""
   },
   {
-   "nom": "revenus : dû aux prestataires 190 € (synthétique)",
+   "nom": "revenus : « dû aux prestataires » = montant calculé par le serveur",
    "ok": true,
-   "info": ""
+   "info": "290"
   },
   {
    "nom": "revenus : clic « Boutique » → fiche Boutique",

@@ -10,7 +10,7 @@
   var off = false; try { off = localStorage.getItem('adminV4') === '0'; } catch (_) { off = false; }
   if (off) { window.V4 = { off: true }; return; }
   document.body.classList.add('v4');
-  var V4 = window.V4 = { off: false, page: '', at: {}, err: {}, denied: {}, ready: false, popping: false, groups: [], sel: {}, timers: {} };
+  var V4 = window.V4 = { off: false, page: '', at: {}, err: {}, denied: {}, ready: false, popping: false, groups: [], sel: {}, timers: {}, cache: {} };
   var TZ = 'Europe/Paris';
   function E(s) { return escapeHtml(String(s == null ? '' : s)); }
   function D(v) { return '<span data-no-i18n>' + E(v) + '</span>'; }
@@ -275,7 +275,7 @@
       var act = document.querySelector('.page.active'); var pg = act ? act.id.replace(/^page-/, '') : V4.page; var m = String(method || 'GET').toUpperCase();
       try {
         var r = await _api.apply(this, arguments);
-        if (m === 'GET') { V4.at[pg] = Date.now(); if (pg === V4.page) fresh(); }
+        if (m === 'GET') { V4.at[pg] = Date.now(); V4.cache[String(path || '').split('?')[0]] = { d: r, at: Date.now(), q: String(path || '') }; if (pg === V4.page) fresh(); }
         return r;
       } catch (e) {
         if (m === 'GET' && !window.__sessionExpired) {
@@ -585,6 +585,8 @@
     var page = document.getElementById('page-' + p); if (!page || !f) return;
     var box = page.querySelector(':scope > .v4-kpis');
     var html; try { html = f(); } catch (e) { html = null; }
+    var after = '';
+    if (html && typeof html === 'object') { after = html.after || ''; html = html.cards; }
     if (html == null) {
       if (!box) { box = document.createElement('div'); box.className = 'v4-kpis'; page.insertBefore(box, page.firstChild); }
       if (!box.innerHTML) box.innerHTML = '<div class="v4-kpi o"><span class="v4-load"><span>Chargement…</span></span></div>';
@@ -592,6 +594,11 @@
     }
     if (!box) { box = document.createElement('div'); box.className = 'v4-kpis'; page.insertBefore(box, page.firstChild); }
     if (box.getAttribute('data-h') !== html) { box.innerHTML = html; box.setAttribute('data-h', html); }
+    var ab = page.querySelector(':scope > .v4-after');
+    if (after) {
+      if (!ab) { ab = document.createElement('div'); ab.className = 'v4-after'; box.insertAdjacentElement('afterend', ab); }
+      if (ab.getAttribute('data-h') !== after) { ab.innerHTML = after; ab.setAttribute('data-h', after); }
+    } else if (ab) ab.remove();
   }
   V4.kpis = kpis;
 
@@ -620,21 +627,22 @@
       var ov = document.createElement('div'); ov.id = 'v4-ask'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-labelledby', 'v4-ask-t');
       ov.innerHTML = '<div class="v4-ask-card"><h3 id="v4-ask-t"><span>' + E(o.title || 'Confirmer') + '</span></h3>'
         + (o.lines && o.lines.length ? dl(o.lines.map(function (l) { return [l[0], '<span data-no-i18n>' + E(l[1]) + '</span>']; })) : '')
-        + '<label for="v4-ask-r"><span>' + E(o.label || 'Motif') + '</span> <small>(' + D(min) + ' <span>caractères au moins</span>)</small></label>'
-        + '<textarea id="v4-ask-r" rows="3" maxlength="300"></textarea>'
+        + (o.noReason ? '' : '<label for="v4-ask-r"><span>' + E(o.label || 'Motif') + '</span> <small>(' + D(min) + ' <span>caractères au moins</span>)</small></label>'
+        + '<textarea id="v4-ask-r" rows="3" maxlength="300"></textarea>')
         + (o.check ? '<label class="v4-ask-chk"><input type="checkbox" id="v4-ask-c"> <span>' + E(o.check) + '</span></label>' : '')
         + '<div class="v4-ask-row"><button type="button" class="v4-link" id="v4-ask-no"><span>Annuler</span></button><button type="button" class="v4-ask-ok' + (o.danger ? ' danger' : '') + '" id="v4-ask-ok" disabled><span>' + E(o.ok || 'Confirmer') + '</span></button></div></div>';
       document.body.appendChild(ov);
       var ta = ov.querySelector('#v4-ask-r'), ck = ov.querySelector('#v4-ask-c'), ok = ov.querySelector('#v4-ask-ok');
-      var valid = function () { ok.disabled = !(ta.value.trim().length >= min && (!ck || ck.checked)); };
-      ta.addEventListener('input', valid); if (ck) ck.addEventListener('change', valid);
+      var valid = function () { ok.disabled = !((!ta || ta.value.trim().length >= min) && (!ck || ck.checked)); };
+      if (ta) ta.addEventListener('input', valid); if (ck) ck.addEventListener('change', valid);
+      valid();
       var done = function (v) { document.removeEventListener('keydown', key, true); ov.remove(); try { if (prev && prev.focus) prev.focus(); } catch (_) {} resolve(v); };
       var key = function (ev) { if (ev.key === 'Escape') { ev.stopPropagation(); done(null); } };
       document.addEventListener('keydown', key, true);
       ov.querySelector('#v4-ask-no').addEventListener('click', function () { done(null); });
-      ok.addEventListener('click', function () { if (!ok.disabled) done(ta.value.trim()); });
+      ok.addEventListener('click', function () { if (!ok.disabled) done(ta ? ta.value.trim() : 'ok'); });
       ov.addEventListener('click', function (ev) { if (ev.target === ov) done(null); });
-      setTimeout(function () { ta.focus(); }, 0);
+      setTimeout(function () { (ta || ck || ok).focus(); }, 0);
     });
   };
   // Dernière connexion : fiche de la personne (sessions datées), sans « en ligne » déduit.
@@ -778,6 +786,176 @@
       + card('p', 'Masquées', c.banned == null ? null : D(num(c.banned)), '<span>Toujours avec une raison et un historique</span>', sc)
       + card('b', 'Liste affichée', typeof d.total === 'number' ? D(num(d.total)) : null, '<span>Selon les filtres choisis</span>', '<span>Aucun retrait automatique : chaque décision est confirmée</span>');
   };
+
+
+  // ════════════════════════════════════════════════════════════════════════
+  // LOT 4 (ADA, 21/12/2026) — Carte et communauté, Croissance, Modération et support, Réglages.
+  // Indicateurs lus sur les réponses déjà chargées par chaque page (V4.cache) : aucune lecture en plus.
+  // ════════════════════════════════════════════════════════════════════════
+  function C(path) { var c = V4.cache[path]; return c ? c.d : null; }
+  function sum(a, f) { return (a || []).reduce(function (x, y) { var v = Number(f(y)); return x + (isFinite(v) ? v : 0); }, 0); }
+  function ageH(x) { var t = new Date(x || 0).getTime(); return t ? (Date.now() - t) / 36e5 : null; }
+  KPI.pawmap = function () {
+    var d = C('/admin/pawmap/stats'); if (!d) return null;
+    var r = d.reports || {}, pois = d.pois || {};
+    var sc = '<span>Toute la PawMap, positions jamais affichées ici</span>' + readAt();
+    var cities = (d.topReportCities || []);
+    var zones = '<div class="v4-card" style="margin-bottom:18px"><div class="v4-card-h"><h3><span>Vue par zone</span></h3><small style="color:#714B39"><span>Signalements par ville, sans coordonnées</span></small></div>'
+      + (cities.length ? '<table class="v4-tbl"><thead><tr><th scope="col"><span>Zone</span></th><th scope="col"><span>Signalements</span></th><th scope="col"><span>Part</span></th></tr></thead><tbody>'
+        + cities.map(function (z) { var t = sum(cities, function (x) { return x.count; }) || 1; return '<tr><td>' + (z.city ? '<span data-no-i18n>' + E(z.city) + '</span>' : '<span>Ville inconnue</span>') + '</td><td>' + D(z.count) + '</td><td>' + D(Math.round(z.count * 100 / t) + ' %') + '</td></tr>'; }).join('')
+        + '</tbody></table>' : '<div class="v4-empty"><span>Aucun signalement par zone pour l\'instant.</span></div>') + '</div>';
+    return { cards: card('o', 'Signalements en ligne', D(num(r.live)), D(r.last7d || 0) + ' <span>sur 7 jours</span> · ' + D(r.total || 0) + ' <span>au total</span>', sc, null, true)
+      + card('b', 'Lieux sur la carte', D(num(pois.total)), '<span>Vétérinaires, parcs, PawSpot…</span>', sc)
+      + card('p', 'Signalements masqués', D(num(r.hidden)), D(r.expired || 0) + ' <span>expirés</span>', sc), after: zones };
+  };
+  KPI.reportstats = function () {
+    var d = C('/admin/reports/stats'); if (!d) return null;
+    var ty = d.types || [];
+    var sc = '<span>Tous les signalements PawMap, par type</span>' + readAt();
+    var top = ty.slice().sort(function (a, b) { return (b.count || 0) - (a.count || 0); })[0];
+    return card('o', 'Signalements', D(num(sum(ty, function (x) { return x.count; }))), D(ty.filter(function (x) { return x.count > 0; }).length) + ' <span>types utilisés</span>', sc, null, true)
+      + card('b', 'Type le plus signalé', top && top.count ? '<span data-no-i18n>' + E((typeof REPORT_TYPE_EMOJI !== 'undefined' && REPORT_TYPE_EMOJI[top.type] || '') + ' ' + top.type) + '</span>' : { unk: 'Aucun' }, top && top.count ? D(top.count) + ' <span>signalement(s)</span>' : '', sc)
+      + card('p', 'Masqués', D(num(sum(ty, function (x) { return x.hidden; }))), '<span>Retirés de la carte après examen</span>', sc);
+  };
+  KPI.pawspot = function () {
+    var d = C('/admin/pawspot-subscriptions'); if (!d) return null;
+    var c = d.counts || {}; var paid = 0, trial = 0;
+    Object.keys(c).forEach(function (k) { paid += (c[k].monthly || 0) + (c[k].yearly || 0); trial += c[k].trial || 0; });
+    var sc = '<span>Abonnements PawSpot en cours, 3 rôles</span>' + readAt();
+    return card('o', 'Abonnés PawSpot', D(num(paid)), '<span>Mensuels et annuels</span>', sc, null, true)
+      + card('b', 'Essais en cours', D(num(trial)), '<span>Accès offert, pas une vente</span>', sc)
+      + card('g', 'Créateurs classés', D(num((d.leaderboard || []).length)), '<span>Lieux ajoutés par la communauté</span>', sc);
+  };
+  KPI.pawpoints = function () {
+    var r = C('/admin/pawpoints/redemptions'), l = C('/admin/pawpoints/leaderboard'); if (!r && !l) return null;
+    var rr = (r && r.redemptions) || [];
+    var pend = rr.filter(function (x) { return x.status === 'pending'; });
+    var old = pend.reduce(function (a, x) { var h = ageH(x.createdAt); return h != null && (a == null || h > a) ? h : a; }, null);
+    var sc = '<span>Échanges de points et cadeaux à expédier</span>' + readAt();
+    return card('o', 'Cadeaux à préparer', r ? D(num(pend.length)) : null, old != null ? '<span>Le plus ancien attend depuis</span> ' + D(Math.round(old) + ' h') : '<span>Rien en attente</span>', sc, null, true)
+      + card('b', 'Échanges enregistrés', r ? D(num(r.total != null ? r.total : rr.length)) : null, '<span>Adresses jamais montrées dans la liste</span>', sc)
+      + card('g', 'Membres classés', l ? D(num(l.total != null ? l.total : (l.leaderboard || []).length)) : null, '<span>Historique des points à part de la logistique</span>', sc);
+  };
+  KPI.loyalty = function () {
+    var d = C('/admin/loyalty'); if (!d || !d.summary) return null;
+    var s2 = d.summary;
+    var sc = '<span>Bénéficiaires actuels (aperçu, lecture seule)</span>' + readAt();
+    return card('o', 'Propriétaires Premium', D(num(s2.ownersPremiumCount)), '<span>sur</span> ' + D(s2.ownerTotal) + ' <span>propriétaires</span>', sc, null, true)
+      + card('b', 'Gardiens « Top »', D(num(s2.sittersTopCount)), '<span>sur</span> ' + D(s2.sitterTotal) + ' <span>gardiens</span>', sc)
+      + card('g', 'Promeneurs « Top »', D(num(s2.walkersTopCount)), '<span>sur</span> ' + D(s2.walkerTotal) + ' <span>promeneurs</span>', sc);
+  };
+  KPI.announcements = function () {
+    var d = C('/api/v1/app-config/admin/announcements'); if (!d) return null;
+    var l = d.announcements || [];
+    var drafts = l.filter(function (a) { return a.draft; }).length, live = l.filter(function (a) { return !a.draft && a.active !== false; }).length;
+    var sc = '<span>Messages dans l\'app (100 derniers)</span>' + readAt();
+    return card('o', 'En ligne', D(num(live)), '<span>Montrés une fois par téléphone concerné</span>', sc, null, true)
+      + card('b', 'Brouillons', D(num(drafts)), '<span>Rien n\'est envoyé avant « Publier »</span>', sc)
+      + card('p', 'Coupés', D(num(l.length - drafts - live)), '<span>Plus montrés</span>', '<span>Chaque publication : aperçu par langue, audience et volume confirmés</span>');
+  };
+  KPI.traffic = function () {
+    var d = C('/admin/site-analytics'); if (!d || !d.totals) return null;
+    var t = d.totals;
+    var sc = '<span>Période :</span> ' + D((d.days || '?') + ' j') + ' (' + D(d.from || '') + ' → ' + D(d.to || '') + ') · <span>source = paramètre de la visite, sans cookie</span>' + readAt();
+    return card('o', 'Visiteurs', D(num(t.visitors)), D(num(t.pageviews)) + ' <span>pages vues</span>', sc, null, true)
+      + card('b', 'Clics vers les stores', D(num(t.storeClicks)), '<span>Taux :</span> ' + D(t.storeClickRate != null ? t.storeClickRate + ' %' : '—'), sc)
+      + card('g', 'Clics « Publier / s\'inscrire »', D(num(t.ctaClicks)), '<span>Demandes et paiements : page Demandes publiées</span>', sc);
+  };
+  KPI.promotions = function () {
+    var d = C('/admin/promo/list'); if (!d) return null;
+    var l = d.codes || [];
+    var sc = '<span>Codes créés dans l\'admin</span>' + readAt();
+    return card('o', 'Codes actifs', D(num(l.filter(function (c) { return c.isActive !== false; }).length)), '<span>Codes privés masqués dans la liste</span>', sc, null, true)
+      + card('b', 'Utilisations', D(num(sum(l, function (c) { return c.usedCount; }))), '<span>Tous codes confondus</span>', sc)
+      + card('p', 'Codes coupés', D(num(l.filter(function (c) { return c.isActive === false; }).length)), '<span>Chaque envoi d\'e-mail est confirmé</span>', sc);
+  };
+  KPI.pricing = function () {
+    var v = C('/admin/app-version'); if (!v) return null;
+    var vv = function (p) { var x = v[p] || {}; return x.latest ? D(x.latest) + '<small>min. ' + D(x.minimum || 0) + '</small>' : { unk: 'Non réglée' }; };
+    var sc = '<span>Versions annoncées aux téléphones</span>' + readAt();
+    return card('o', 'iPhone', vv('ios'), '<span>Dernière version · minimale</span>', sc, null, true)
+      + card('g', 'Android', vv('android'), '<span>Dernière version · minimale</span>', sc)
+      + card('b', 'Tarifs', '<span>Non rétroactifs</span>', '<span>Les réservations et achats existants gardent leur prix</span>', sc);
+  };
+  KPI.reports = function () {
+    var d = C('/admin/reports'); if (!d) return null;
+    var l = d.reports || [];
+    var late = l.filter(function (r) { return (r.status === 'open' || r.status === 'reviewing') && ageH(r.createdAt) > 48; }).length;
+    var sc = '<span>Signalements des utilisateurs (liste chargée)</span>' + readAt();
+    return card('o', 'À examiner', D(num(d.openCount != null ? d.openCount : l.filter(function (r) { return r.status === 'open'; }).length)), '<span>Ouverts</span>', sc, null, true)
+      + card('p', 'Plus de 48 h', D(num(late)), '<span>Ouverts depuis plus de 2 jours</span>', sc)
+      + card('b', 'Total', D(num(d.total != null ? d.total : l.length)), '<span>Données sensibles réservées à la fiche</span>', sc);
+  };
+  KPI.disputes = function () {
+    var d = C('/admin/disputes'); if (!d) return null;
+    var l = d.disputes || []; var paid = {}, held = {}, heldOk = true;
+    l.forEach(function (x) {
+      var c = String(x.currency || 'EUR').toUpperCase(); paid[c] = Math.round(((paid[c] || 0) + (Number(x.amount) || 0)) * 100) / 100;
+      var b = (typeof allBookings !== 'undefined' ? allBookings : []).find(function (y) { return String(y._id) === String(x.id); });
+      if (!b || !b.pricing || b.pricing.netPayout == null) { heldOk = false; return; }
+      held[c] = Math.round(((held[c] || 0) + Number(b.pricing.netPayout)) * 100) / 100;
+    });
+    var sc = '<span>Litiges ouverts, devises séparées</span>' + readAt();
+    return card('o', 'Litiges ouverts', D(num(l.length)), '<span>Aucun versement ni remboursement en un clic</span>', sc, null, true)
+      + card('p', 'Contesté', l.length ? money1(paid) : D(money(0, 'EUR')), '<span>Payé par les clients concernés</span>', sc)
+      + card('b', 'Retenu pour les prestataires', !l.length ? D(money(0, 'EUR')) : (heldOk ? money1(held) : null), '<span>Bloqué tant que le litige est ouvert</span>', sc);
+  };
+  KPI.bugs = function () {
+    var d = C('/admin/bug-reports'); if (!d) return null;
+    var l = (d.reports || []).filter(function (r) { return (r.status || 'open') === 'open'; });
+    var bugs = l.filter(function (r) { return r.kind !== 'idea'; }), ideas = l.filter(function (r) { return r.kind === 'idea'; });
+    var old = bugs.reduce(function (a, r) { var h = ageH(r.createdAt); return h != null && (a == null || h > a) ? h : a; }, null);
+    var sc = '<span>Selon le filtre de la liste</span>' + readAt();
+    return card('p', 'Incidents ouverts', D(num(bugs.length)), old != null ? '<span>Le plus ancien :</span> ' + D(Math.round(old) + ' h') : '<span>Aucun incident ouvert</span>', sc, null, true)
+      + card('b', 'Suggestions', D(num(ideas.length)), '<span>Séparées des incidents</span>', sc)
+      + card('o', 'Plus de 48 h', D(num(bugs.filter(function (r) { return ageH(r.createdAt) > 48; }).length)), '<span>Incidents à reprendre en priorité</span>', sc);
+  };
+  KPI.applog = function () {
+    var d = C('/admin/app-log-655'); if (!d) return null;
+    var sc = '<span>Période :</span> ' + D((d.days || '?') + ' j') + ' · <span>secrets, codes et coordonnées masqués dans les aperçus</span>' + readAt();
+    return card('o', 'À traiter', D(num(d.toTreat)), D(d.newToday || 0) + ' <span>nouvelles aujourd\'hui</span>', sc, null, true)
+      + card('b', 'Erreurs différentes', D(num(d.fingerprints)), '<span>Une empreinte = une trace</span>' + (d.networkAccounts24h != null ? ' · ' + D(d.networkAccounts24h) + ' <span>comptes sans connexion (24 h)</span>' : ''), sc)
+      + card('p', 'Occurrences', D(num(d.total)), (d.enabled === false ? '<span>Journal coupé</span>' : '<span>Journal actif</span>') + (d.saturatedAt ? ' · <span>journal plein le</span> ' + D(parisDT(d.saturatedAt)) : ''), sc);
+  };
+  KPI.moderation = function () {
+    var d = C('/admin/platform-stats'); if (!d || !d.users) return null;
+    var u = d.users;
+    var sc = '<span>Comptes réels (tests exclus)</span>' + readAt();
+    return card('o', 'Personnes', D(num(u.people != null ? u.people : u.total)), D(u.total) + ' <span>profils</span>', sc, null, true)
+      + card('b', 'Comptes à plusieurs rôles', D(num(u.multiRole)), '<span>Un compte, plusieurs profils</span>', sc)
+      + card('p', 'Sanctions', '<span>Dans la fiche</span>', '<span>Motif et confirmation obligatoires</span>', '<span>Recherche et consultation par défaut</span>');
+  };
+  KPI.filtre = function () {
+    var d = C('/admin/moderation/words'); if (!d) return null;
+    var l = d.words || []; var langs = {};
+    l.forEach(function (w) { langs[w.lang || '?'] = 1; });
+    var last = l.reduce(function (a, w) { return !a || new Date(w.createdAt) > new Date(a) ? w.createdAt : a; }, null);
+    var sc = '<span>Liste des mots interdits</span>' + readAt();
+    return card('o', 'Mots interdits', D(num(l.length)), D(Object.keys(langs).length) + ' <span>langue(s)</span>', sc, null, true)
+      + card('b', 'Dernier ajout', last ? D(parisDT(last)) : { unk: 'Aucun' }, '<span>Chaque ajout est confirmé</span>', sc)
+      + card('g', 'Moteur', '<span>Inchangé</span>', '<span>Exceptions et filtre automatique conservés</span>', sc);
+  };
+  KPI.services = function () {
+    var d = C('/admin/services'); if (!d || !d.catalog) return null;
+    var cat = d.catalog; var k = Object.keys(cat);
+    var on = k.filter(function (x) { return cat[x].active !== false; }).length;
+    var ov = k.filter(function (x) { var o = cat[x].labelOverride || {}; return Object.keys(o).some(function (l) { return o[l]; }); }).length;
+    var sc = '<span>Catalogue des services</span>' + readAt();
+    return card('o', 'Services ouverts', D(num(on)), '<span>sur</span> ' + D(k.length), sc, null, true)
+      + card('p', 'Services fermés', D(num(k.length - on)), '<span>Les réservations existantes ne changent pas</span>', sc)
+      + card('b', 'Libellés personnalisés', D(num(ov)), '<span>Traductions propres à HoPetSit</span>', sc);
+  };
+  function legal(path, label) {
+    var hit = Object.keys(V4.cache).filter(function (k) { return k.indexOf(path) === 0; }).sort(function (a, b) { return V4.cache[b].at - V4.cache[a].at; })[0];
+    var d = hit ? V4.cache[hit].d : null; if (!d) return null;
+    var ver = d.version || ((String(d.content || '').match(/Version\s*:\s*\**\s*([0-9.]+)/i) || [])[1]) || null;
+    var sc = '<span>Texte juridique affiché, langue</span> ' + D(String(d.language || hit.split('/').pop()).toUpperCase()) + readAt();
+    return card('o', label, ver ? D(ver) : null, '<span>Version publiée</span>', sc, null, true)
+      + card('b', 'Dernière publication', d.updatedAt ? D(parisDT(d.updatedAt)) : { unk: 'Texte par défaut' }, '<span>Jamais de publication automatique</span>', sc)
+      + card('g', 'Longueur', D(num(String(d.content || '').length)) + '<small><span>caractères</span></small>', '<span>Contenu juridique intact</span>', sc);
+  }
+  KPI.terms = function () { return legal('/admin/terms/', 'CGU'); };
+  KPI.privacy = function () { return legal('/admin/privacy-policy/', 'Confidentialité'); };
 
   // ── Pilotage / Revenus et commission : 3 montants par devise (GET /admin/company-balance, calcul serveur de FLO
   //    du 21/12, inchangé) + ventes du jour par source (GET /admin/pilotage1712?period=today). Lecture seule.

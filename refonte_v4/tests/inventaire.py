@@ -73,6 +73,26 @@ PLAN = [  # (section, page V4, clé du prototype, page réelle)
     ('Réglages', 'Services', 'services', 'services'), ('Réglages', 'CGU', 'terms', 'terms'), ('Réglages', 'Confidentialité', 'privacy', 'privacy'),
     ('Pages hors menu', 'Gardiens (liste dédiée)', '', 'sitters'), ('Pages hors menu', 'Promeneurs (liste dédiée)', '', 'walkers'),
 ]
+LOT4 = {
+    'pawmap': 'Pas de carte Google dans cette page de l\'admin (page d\'analyse) : rien retiré ; ajout de la vue par zone (signalements par ville, sans coordonnées) ; 3 indicateurs ; import des lieux et modération des signalements inchangés',
+    'reportstats': '3 indicateurs (signalements, type le plus signalé, masqués)',
+    'pawspot': '3 indicateurs (abonnés, essais à part, créateurs classés)',
+    'pawpoints': '3 indicateurs (cadeaux à préparer avec ancienneté, échanges, membres classés) ; adresses jamais en liste ; aucun ajustement manuel de points dans l\'admin (rien à protéger de plus)',
+    'loyalty': '3 indicateurs = aperçu des bénéficiaires ; page en lecture seule (aucune modification possible ici)',
+    'announcements': 'Brouillon séparé des envois (champ draft côté serveur, jamais servi aux téléphones) ; publication = aperçu FR/EN/ES, audience (rôles, plates-formes, build) et volume estimé confirmés ; publier un brouillon depuis la liste ; pop-up Android / Apple et « Qui a mis à jour l\'app » conservés',
+    'traffic': '3 indicateurs avec période et modèle d\'attribution écrits',
+    'promotions': 'Codes privés masqués (« Afficher » sur demande, texte échappé) ; campagne ET e-mail de test confirmés (destinataires, sujet, aperçu)',
+    'pricing': 'Enregistrer tarifs / versions = confirmation ; « réservations et achats existants inchangés » écrit (prix figé à la création)',
+    'reports': '3 indicateurs (à examiner, plus de 48 h, total)',
+    'disputes': 'Colonnes contesté / retenu pour le prestataire / restitué ; verser ou rembourser = montants rappelés, justification ≥ 10 caractères et case « argent réel » (règle d\'argent inchangée)',
+    'bugs': 'Incidents et suggestions comptés à part',
+    'applog': 'Recherche par trace (empreinte), code, écran, route ou message ; e-mails, téléphones, IBAN, cartes, jetons, clés et codes masqués dans tous les aperçus ; résumé repris dans les cartes',
+    'moderation': 'Consultation par défaut : sanctions cachées dans la liste, dans la fiche seulement ; suspendre / bannir / réactiver = motif obligatoire, bannir = identité confirmée',
+    'filtre': 'Ajout d\'un mot = confirmation ; suppression déjà confirmée',
+    'services': 'Enregistrer = confirmation (réservations existantes inchangées)',
+    'terms': 'Publication confirmée (langue, version, longueur) ; texte juridique inchangé',
+    'privacy': 'Publication confirmée (langue, version, longueur) ; texte juridique inchangé',
+}
 PILOT = {'dashboard', 'requests1610', 'rdv667', 'owners', 'chat', 'payouts', 'reviews', 'ownerwhy', 'queue'}
 LOT2 = {
     'activity': '3 indicateurs (personnes actives, actives sur 24 h, sessions) qui suivent la période choisie ; « dernière activité » à l\'heure de Paris, distincte de la dernière authentification (non enregistrée), aucun « en ligne » déduit ; fiche de la personne avec ses sessions (avant : fenêtre d\'alerte)',
@@ -121,7 +141,11 @@ def ligne(section, titre, cle, page, extra=None):
     if exp: avant += ' · exports : ' + ', '.join(exp)
     if n_conf: avant += f' · confirmations : {n_conf}'
     if extra: avant += ' · ' + extra
-    if page in LOT2:
+    if page in LOT4:
+        apres = 'Toutes les actions d\'avant conservées. ' + LOT4[page] + '. ' + COMMUN
+        tests = 'refonte_v4/tests/recette_lot4.py (84 cas, aucun envoi réel) + captures 1280/390 ; jest adminLot4V4 + suites des messages dans l\'app'
+        statut = 'Fait et vérifié (lot 4)'
+    elif page in LOT2:
         apres = 'Toutes les actions d\'avant conservées. ' + LOT2[page] + '. ' + COMMUN
         tests = 'refonte_v4/tests/recette_lot2.py (76 cas) + captures 1280/390' + (' /768' if page == 'bookings' else '') + ' ; jest adminLot2V4 + suites des routes touchées'
         statut = 'Fait et vérifié (lot 2)'
@@ -132,7 +156,7 @@ def ligne(section, titre, cle, page, extra=None):
     else:
         apres = 'Toutes les actions d\'avant conservées. ' + COMMUN + ' ; contenu de page inchangé (palette V4 seulement)'
         tests = 'Menu, titre, lien direct et retour vérifiés (recette_pilotage.py) ; contenu : lot suivant'
-        statut = {'Finances': 'Lot 3 (avec FLO)'}.get(section, 'Lot 4')
+        statut = {'Finances': 'Lot 3 (avec FLO)', 'Pages hors menu': 'Habillage commun (pages hors menu, ouvertes depuis Utilisateurs)'}.get(section, 'À faire')
         if virt: statut = 'Accès direct fait (lot 1) ; contenu : lot 3 (avec FLO)'
     rows.append([section, titre, cle, route, 'Admin seul (requireAdmin côté serveur : 401 → reconnexion, 403 → « Accès refusé »)', avant, apres, tests, statut])
 for s_, t_, c_, p_ in PLAN:
@@ -151,6 +175,8 @@ EXTRA = [
     ['Découvert', 'Identité : 3 onglets', '', 'page-identity · idTab(pending|verified|paid)', '', 'À valider · Vérifiés · Payé mais pas vérifié', 'Conservés, ouverts aussi depuis les cartes', 'recette_lot2.py', 'Fait et vérifié (lot 2)'],
     ['Découvert', 'Annonces : historique des demandes effacées', '', 'page-annonces · ph11Load (GET /admin/posts-history-1111/list)', '', 'Liste paginée, tests en option', 'Conservé', 'Capture', 'Fait (lot 2)'],
     ['Découvert', 'Utilisateurs : actions bloquer / débloquer dans la liste', '', 'page-owners · unblockUser', '', 'Déblocage après un simple « OK »', 'Même fenêtre de confirmation avec motif que « Profils bloqués »', 'recette_lot2.py (même fonction)', 'Fait (lot 2)'],
+    ['Découvert', 'Chat › Messages suspects et pause automatique', '', 'page-chat · sm1711Load, sm1711Dismiss, sm1711Suspend, sm1912Release', '', 'Suspension par prompt ; levée de pause par confirm', 'Suspension et levée de pause : motif obligatoire (fenêtre V4) ; classer sans suite déjà confirmé', 'recette_lot4.py', 'Fait et vérifié (lot 4)'],
+    ['Découvert', 'Messages dans l\'app : pop-up Android / Apple', '', 'page-announcements · pop669Open / pop669Send', '', 'Destinataires visibles, confirmation', 'Conservé tel quel', 'recette_lot4.py', 'Fait (lot 4)'],
     ['Découvert', 'Changement de langue FR / EN / ES', '', 'setAdminLang + couche ADA_I18N', '', 'Traduction à l\'affichage', 'Textes V4 ajoutés au dictionnaire (trad_2112_v4.json)', 'tester.py en es (banc fictif)', 'Voir rapport'],
 ]
 rows += EXTRA

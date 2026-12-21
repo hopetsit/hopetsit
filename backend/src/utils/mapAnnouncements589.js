@@ -22,6 +22,7 @@ function pickLang(map, lang) {
 /** L'annonce s'adresse-t-elle à cet appareil, maintenant ? */
 function isVisibleTo(a, { role, platform, build, email, now = new Date() } = {}) {
   if (!a || a.active === false) return false;
+  if (a.draft === true) return false; // 21/12 (ADA, admin V4) — un brouillon n'est jamais montré, même actif
   const only = Array.isArray(a.onlyEmails) ? a.onlyEmails : [];
   if (only.length && !only.includes(String(email || '').toLowerCase().trim())) return false;
   if (a.startsAt && new Date(a.startsAt) > now) return false;
@@ -103,6 +104,7 @@ function validate(body, { partial = false } = {}) {
     v.maxBuild = n;
   }
   if ('active' in b) v.active = b.active === true || b.active === 'true';
+  if ('draft' in b) v.draft = b.draft === true || b.draft === 'true'; // 21/12 (ADA, admin V4) — brouillon séparé des envois
   for (const k of ['startsAt', 'endsAt']) {
     if (k in b) {
       if (b[k] === null || b[k] === '') v[k] = null;

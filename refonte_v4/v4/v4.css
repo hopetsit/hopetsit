@@ -263,3 +263,8 @@ body.v4 #v4-drawer .timeline { padding-left: 16px; }
 
 /* Identité : les mêmes chiffres sont dans les cartes V4 (montant des contrôles payés compris) */
 body.v4 #id-kpis { display: none; }
+
+/* ── Lot 4 (21/12) ── */
+body.v4 .v4-after .v4-card { margin-top: 0; }
+#v4-ask .v4-ask-ok:not(:disabled):focus-visible, #v4-ask button:focus-visible, #v4-ask input:focus-visible { outline: 3px solid #BF310B; outline-offset: 2px; }
+body.v4 #applog-summary { display: none; }

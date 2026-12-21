@@ -37,6 +37,7 @@ const MapAnnouncementSchema = new mongoose.Schema(
     onlyEmails: { type: [String], default: [] },
     maxBuild: { type: Number, default: null },
     active: { type: Boolean, default: true },
+    draft: { type: Boolean, default: false }, // 21/12 (ADA, admin V4) — brouillon : enregistré, jamais montré
     startsAt: { type: Date, default: null },
     endsAt: { type: Date, default: null },
     createdBy: { type: String, default: '' },

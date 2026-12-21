@@ -53,6 +53,20 @@ module.exports = async function seed(mongoose) {
   const ev = (u, role, h, extra = {}) => ({ userId: String(u._id), role, at: at(h), platform: 'ios', appVersion: '671', city: 'Zone fictive', country: 'FR', ...extra });
   await ins('activityevents', [ev(O[0], 'owner', 1), ev(O[0], 'owner', 30), ev(O[1], 'owner', 3, { platform: 'android' }), ev(S[0], 'sitter', 2), ev(W[0], 'walker', 50, { platform: 'web', appVersion: 'web' }), ev(O[5], 'owner', 100)]);
   await ins('accountdeletions', [{ role: 'sitter', reasons: ['not_enough_clients', 'other'], comment: 'Commentaire fictif', createdAt: at(5 * D), deletedAt: at(5 * D) }]);
+  // ── Lot 4 : carte, croissance, modération, réglages (tout fictif)
+  await db.collection('owners').updateOne({ _id: O[0]._id }, { $set: { fcmDevices: [{ token: 'jeton-fictif-1', platform: 'ios', appBuild: 671, at: at(H) }] } });
+  await db.collection('sitters').updateOne({ _id: S[0]._id }, { $set: { fcmDevices: [{ token: 'jeton-fictif-2', platform: 'android', appBuild: 668, at: at(2 * H) }] } });
+  await db.collection('walkers').updateOne({ _id: W[0]._id }, { $set: { fcmDevices: [{ token: 'jeton-fictif-3', platform: 'android', appBuild: 671, at: at(3 * H) }] } });
+  await ins('bookings', [bk(O[2], S[1], 'sitter', { status: 'completed', paymentStatus: 'paid', paidAt: at(6 * D), confirmationStatus: 'disputed', disputedAt: at(20 * H), disputeReason: 'Animal rendu en retard (fictif)', pricing: { totalPrice: 120, commission: 20, netPayout: 100, currency: 'EUR' } })]);
+  await ins('reports', [{ reporterRole: 'owner', reporterId: O[1]._id, targetType: 'profile', targetId: S[2]._id, targetRole: 'sitter', reason: 'spam', description: 'Signalement fictif', status: 'open', createdAt: at(70 * H) }]);
+  await ins('mapreports', [{ type: 'hazard', note: 'Verre cassé (fictif)', location: { type: 'Point', coordinates: [-30, -35] }, city: 'Zone fictive', country: 'FR', reporterId: O[0]._id, reporterModel: 'Owner', createdAt: at(5 * H), expiresAt: new Date(now + D), flagCount: 2, hidden: false }]);
+  await ins('bannedwords', [{ word: 'motfictif', lang: 'fr', createdAt: at(D) }]);
+  await ins('promocodes', [{ code: 'FICTIF2026', campaign: 'Essai fictif', rewardType: 'free_subscription', plan: 'premium_monthly', intervalDays: 30, maxUses: 10, usedCount: 1, isActive: true, createdAt: at(D) }]);
+  await ins('pawrewards', [{ title: 'Peluche fictive', cost: 500, active: true, createdAt: at(10 * D) }]);
+  await ins('pawrewardredemptions', [{ userId: O[0]._id, userModel: 'Owner', userName: 'Julie Fictive', userEmail: 'fictif1@exemple.test', title: 'Peluche fictive', cost: 500, status: 'pending', address: '1 rue Fictive, Zone fictive', createdAt: at(30 * H) }]);
+  await ins('bugreports', [{ _id: oid(), kind: 'idea', status: 'open', title: 'Idée fictive : mode sombre', description: 'Suggestion fictive', platform: 'android', appVersion: '671', createdAt: at(10 * H) }]);
+  const lg = { level: 'error', code: 'PAY_FAIL', screen: 'payment', message: 'Échec paiement pour fictif9@exemple.test tel +33 6 12 34 56 78 IBAN FR76 3000 6000 0112 3456 7890 189 code: 482193', detail: 'Bearer eyJhbGciOiJIUzI1NiJ9.eyJpZCI6IjEifQ.sig', route: '/airwallex/pay', status: 500, build: 671, version: '23.1.671', platform: 'ios', fp: 'fp-fictif-1', at: at(2 * H), createdAt: at(2 * H) };
+  await ins('applogs655', [lg, { ...lg, at: at(H), createdAt: at(H) }]);
   await ins('bugreports', [{ _id: oid(), kind: 'bug', status: 'open', title: 'Bug fictif : bouton payer', description: 'Description fictive', platform: 'ios', appVersion: '671', createdAt: at(60 * H) }]);
   await ins('accountdeletions', [{ role: 'owner', reasons: ['other'], createdAt: at(D), deletedAt: at(D) }]);
 };
