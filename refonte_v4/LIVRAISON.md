@@ -12,7 +12,7 @@ aucun virement ni envoi réel**. Affichage : ADA. Règles d'argent côté serveu
 | `8d2a8cb6` | Lot 2 — Membres + Prestations |
 | `db24a2fe` | Finances serveur (FLO) — routes `/api/v1/admin/finance-v4/…`, plafond 02-FINANCES, retraits sûrs derrière `FINANCE_V4` |
 | `d1491bb7` | Lot 4 — Carte et communauté, Croissance, Modération et support, Réglages |
-| (ce commit) | Lot 3 — affichage Finances + Revenus relié au plafond V4, inventaire final, cette note |
+| `59a174f0` | Lot 3 — affichage Finances + Revenus relié au plafond V4, inventaire final, cette note |
 
 ## 2. Diff résumé (hors captures et dossier de conception)
 
@@ -88,7 +88,7 @@ opération d'argent. Revenir en arrière ne touche donc ni aux portefeuilles, ni
 1. **Sans redéploiement, pour un navigateur** : ouvrir l'admin avec `?v4=0` (mémorisé) ; `?v4=1` rallume.
    Les crochets du code existant retombent sur le comportement d'avant.
 2. **Retirer la couche** : supprimer le bloc `<!--V4_2112_START-->…<!--V4_2112_END-->` de `admin_dashboard.html`
-   (ou `git revert` des commits ADA `d1491bb7`, `8d2a8cb6`, `573f18f1` et du commit du lot 3). Le commit serveur de
+   (ou `git revert` des commits ADA `59a174f0`, `d1491bb7`, `8d2a8cb6`, `573f18f1`). Le commit serveur de
    FLO (`db24a2fe`) est indépendant : `FINANCE_V4` éteint = chemins d'argent d'avant, inchangés.
 3. **Ce qui reste volontairement** après un retour arrière : le champ `draft` des messages dans l'app (un brouillon
    n'est jamais montré : sans lui tous les messages redeviennent publiés si `active`) — avant un `revert` serveur,
