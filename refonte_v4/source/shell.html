@@ -1,0 +1,28 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>HoPetSit • Administration</title>
+<style>@font-face{font-family:Poppins;src:url(data:font/ttf;base64,REGULARFONT)}@font-face{font-family:Poppins;font-weight:700;src:url(data:font/ttf;base64,BOLDFONT)}
+*{box-sizing:border-box}body{margin:0;background:#fffaf4;color:#31170f;font:15px Poppins}header{position:sticky;top:0;background:#fff1e2;padding:9px 2%;display:flex;flex-wrap:wrap;gap:12px;align-items:center}input,button,select{background:white;border:1px solid #efcdb4;border-radius:12px;padding:9px 15px;font:inherit;color:inherit;max-width:100%}button,[data-k]{cursor:pointer}button:hover,[data-k]:hover{filter:brightness(.95)}main{overflow:auto}svg{display:block;width:100%;min-width:1100px}dialog{border:none;border-radius:24px;width:min(890px,96%);color:inherit;padding:26px}dialog::backdrop{background:#30130888}#grid{columns:3 225px}section{break-inside:avoid}section button{width:100%;text-align:left;margin-bottom:4px}h3,b{color:#b72f09}#close{float:right}p{line-height:1.75}button:focus-visible,[data-k]:focus-visible{outline:3px solid #1456cb}</style>
+<header><b>HoPetSit · Prototype</b><select aria-label="Page"></select><input placeholder="Rechercher dans la liste" type="search" aria-label="Rechercher dans la liste"><button id="all">44 vues</button><button id="money">Calcul du retrait</button></header><main></main><dialog><button id="close">Fermer ×</button><article></article></dialog>
+<script>
+/*CREATE*/
+const args=/*ARGS*/,data=args[0],{draw,get,groups}=create(...args)
+const $=s=>document.querySelector(s),box=$('dialog'),body=$('article'),q=$('input'),pick=$('select')
+let id,sel,filter,openGroup
+for(let g of groups){let a=document.createElement('optgroup');a.label=g;pick.append(a);for(let p of data.filter(p=>p.group===g))a.append(new Option(p.title,p.id))}
+function render(){$('main').innerHTML=draw(id,sel,filter,q.value,openGroup)}
+function init(){id=get(location.hash.slice(1))?.id||'dashboard';pick.value=id;sel=0;filter=q.value='';openGroup=-2;render()}
+function modal(h){body.innerHTML=h;box.showModal()}
+function act(k){
+box.close()
+if(k==='index')return modal('<h2>Toutes les pages</h2><div id="grid">'+groups.map(g=>'<section><h3>'+g+'</h3>'+data.filter(p=>p.group===g).map(p=>'<button data-k="'+p.id+'">'+p.title+'</button>').join('')+'</section>').join('')+'</div>')
+if(k==='calc')return modal('<h2>Pourquoi 73 € sont disponibles</h2><p>Exemple en euros • solde initial des gains à zéro.</p><h3>1. Part de HoPetSit</h3><p>Commissions 30 € nettes + identités 8 € nettes + boutique 55 € nets = 93 €. Après le retrait de 20 €, il reste 73 €.</p><h3>2. Trésorerie libre</h3><p>720 € réglés − 290 € dus aux pros (dont 160 € en cours de virement) − 216 € de réservations bloquées − 130 € d’autres engagements = 84 €.</p><h3>3. Le plus petit des deux montants</h3><p>Le retrait est limité à 73 €. Les 11 € de marge ne sont pas un revenu supplémentaire. En cas de rapprochement incomplet, le retrait reste bloqué.</p><button data-k="income">Voir les revenus</button>')
+if(k==='filters')return modal('<h2>'+get(id).head[3]+'</h2><button data-k="filter:">Tout afficher</button> '+[...new Set(get(id).rows.map(r=>r[3]))].map(v=>'<button data-k="filter:'+v+'">'+v+'</button>').join(' '))
+if(k.startsWith('row:'))sel=+k.slice(4)
+else if(k.startsWith('group:')){let n=+k.slice(6);openGroup=(openGroup===-2?groups.indexOf(get(id).group):openGroup)===n?-1:n}
+else if(k.startsWith('filter:')){filter=k.slice(7);sel=0}
+else if(get(k)){if(k===id)init();else location.hash=k;return}
+render()
+}
+document.onclick=e=>{let k=e.target.closest('[data-k]');if(k)act(k.dataset.k)}
+document.onkeydown=e=>{if(e.target.matches('g[data-k]')&&['Enter',' '].includes(e.key)){e.preventDefault();act(e.target.dataset.k)}}
+$('#close').onclick=()=>box.close();$('#all').onclick=()=>act('index');$('#money').onclick=()=>act('calc');pick.onchange=()=>act(pick.value);q.oninput=render;window.onhashchange=init;init()
+</script></html>
