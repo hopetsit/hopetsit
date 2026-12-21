@@ -1,3 +1,4 @@
+import 'package:hopetsit/widgets/feed_radius672.dart' show rememberFeedRadius672;
 import 'package:hopetsit/utils/service_day650.dart';
 import 'dart:io';
 
@@ -102,6 +103,7 @@ class PostRepository {
     if (response is Map<String, dynamic>) {
       // 663 (PAM) — limite de candidature en vigueur (250 km par défaut), donnée par le serveur avec la liste.
       rememberApplyMaxKm663(response['applyMaxKm']);
+      rememberFeedRadius672(response['feedRadiusKm']); // 672 — distance choisie (absente → ligne masquée)
       if (response.containsKey('posts') && response['posts'] is List) {
         return (response['posts'] as List)
             .map((e) => PostModel.fromJson(e as Map<String, dynamic>))

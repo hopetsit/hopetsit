@@ -3,6 +3,8 @@
 
 const Map<String, Map<String, String>> money0812I18n = {
   'fr': {
+    'm2112_w_planned': "Virement prévu vers le {date}",
+    'm2112_w_planned_why': "l'argent du propriétaire est en cours de règlement, le virement part tout seul",
     'wallet662_earnings_link': "Voir mes gains par réservation",
     'm0812_add_iban': 'Ajouter mon IBAN',
     'm0812_agreed': 'Prix convenu',
@@ -86,6 +88,8 @@ const Map<String, Map<String, String>> money0812I18n = {
     'm0812_withdrawals': 'Mes retraits',
   },
   'en': {
+    'm2112_w_planned': "Transfer planned around {date}",
+    'm2112_w_planned_why': "the owner's payment is still settling, the transfer will go out on its own",
     'wallet662_earnings_link': "See my earnings per booking",
     'm0812_add_iban': 'Add my IBAN',
     'm0812_agreed': 'Agreed price',
@@ -169,6 +173,8 @@ const Map<String, Map<String, String>> money0812I18n = {
     'm0812_withdrawals': 'My withdrawals',
   },
   'es': {
+    'm2112_w_planned': "Transferencia prevista hacia el {date}",
+    'm2112_w_planned_why': "el pago del propietario aún se está liquidando, la transferencia saldrá sola",
     'wallet662_earnings_link': "Ver mis ganancias por reserva",
     'm0812_add_iban': 'Añadir mi IBAN',
     'm0812_agreed': 'Precio acordado',
@@ -252,6 +258,8 @@ const Map<String, Map<String, String>> money0812I18n = {
     'm0812_withdrawals': 'Mis retiros',
   },
   'de': {
+    'm2112_w_planned': "Überweisung geplant um den {date}",
+    'm2112_w_planned_why': "die Zahlung des Halters wird noch abgewickelt, die Überweisung geht automatisch raus",
     'wallet662_earnings_link': "Meine Einnahmen pro Buchung ansehen",
     'm0812_add_iban': 'Meine IBAN hinzufügen',
     'm0812_agreed': 'Vereinbarter Preis',
@@ -335,6 +343,8 @@ const Map<String, Map<String, String>> money0812I18n = {
     'm0812_withdrawals': 'Meine Auszahlungen',
   },
   'it': {
+    'm2112_w_planned': "Bonifico previsto verso il {date}",
+    'm2112_w_planned_why': "il pagamento del proprietario è ancora in regolamento, il bonifico partirà da solo",
     'wallet662_earnings_link': "Vedi i miei guadagni per prenotazione",
     'm0812_add_iban': 'Aggiungi il mio IBAN',
     'm0812_agreed': 'Prezzo concordato',
@@ -418,6 +428,8 @@ const Map<String, Map<String, String>> money0812I18n = {
     'm0812_withdrawals': 'I miei prelievi',
   },
   'pt': {
+    'm2112_w_planned': "Transferência prevista por volta de {date}",
+    'm2112_w_planned_why': "o pagamento do dono ainda está a ser liquidado, a transferência sai sozinha",
     'wallet662_earnings_link': "Ver os meus ganhos por reserva",
     'm0812_add_iban': 'Adicionar o meu IBAN',
     'm0812_agreed': 'Preço acordado',
@@ -501,6 +513,8 @@ const Map<String, Map<String, String>> money0812I18n = {
     'm0812_withdrawals': 'Os meus levantamentos',
   },
   'ko': {
+    'm2112_w_planned': "{date}경 송금 예정",
+    'm2112_w_planned_why': "보호자의 결제가 아직 정산 중이에요. 송금은 자동으로 진행돼요",
     'wallet662_earnings_link': "예약별 수익 보기",
     'm0812_add_iban': 'IBAN 추가',
     'm0812_agreed': '합의된 가격',
@@ -584,6 +598,8 @@ const Map<String, Map<String, String>> money0812I18n = {
     'm0812_withdrawals': '내 출금 내역',
   },
   'ja': {
+    'm2112_w_planned': "{date}頃に振込予定",
+    'm2112_w_planned_why': "飼い主のお支払いはまだ精算中です。振込は自動で行われます",
     'wallet662_earnings_link': "予約ごとの収益を見る",
     'm0812_add_iban': 'IBANを追加',
     'm0812_agreed': '合意した料金',
@@ -667,6 +683,8 @@ const Map<String, Map<String, String>> money0812I18n = {
     'm0812_withdrawals': '出金履歴',
   },
   'pl': {
+    'm2112_w_planned': "Przelew planowany około {date}",
+    'm2112_w_planned_why': "płatność właściciela jest jeszcze rozliczana, przelew wyjdzie automatycznie",
     'wallet662_earnings_link': "Zobacz moje zarobki z każdej rezerwacji",
     'm0812_add_iban': 'Dodaj mój IBAN',
     'm0812_agreed': 'Uzgodniona cena',

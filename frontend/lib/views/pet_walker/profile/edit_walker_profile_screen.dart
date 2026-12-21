@@ -346,7 +346,10 @@ class _EditWalkerProfileScreenState extends State<EditWalkerProfileScreen> {
                                 selected: controller.experienceTags.toList(),
                                 onToggle: (v) => _toggle(controller.experienceTags, v),
                               )),
-                          ProfileFieldLabel('signup_field_radius'.tr),
+                          KeyedSubtree(
+                            key: _anchors.anchor(ProfileFocusField.radius), // 672
+                            child: ProfileFieldLabel('signup_field_radius'.tr),
+                          ),
                           Obx(() => ProfileRadiusDropdown(
                                 accent: accent,
                                 value: controller.coverageRadius.value,

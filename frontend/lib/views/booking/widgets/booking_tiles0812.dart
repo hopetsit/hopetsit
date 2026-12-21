@@ -3,6 +3,7 @@
 // Mêmes textes, mêmes appels qu'avant (anciennes classes privées de
 // `owner_bookings_screen.dart`), rendues publiques pour la fiche.
 import 'package:flutter/material.dart';
+import 'package:hopetsit/views/booking/handover/send_code672.dart' show SendCodeButton672;
 import 'package:hopetsit/views/booking/handover/handover_kit667.dart' show CodeBoxes667;
 import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/views/booking/widgets/booking667_kit.dart' show resaCardDecoration667;
@@ -161,7 +162,10 @@ class HandoverCodeTile0812 extends StatelessWidget {
 
   /// 667 — pendant la garde : le MÊME code, pour le retour.
   final bool isReturn;
-  const HandoverCodeTile0812({super.key, required this.code, this.isReturn = false});
+
+  /// 672 — la réservation : « Envoyer mon code à Paul » sous les chiffres (propriétaire). null = pas de bouton.
+  final BookingModel? booking;
+  const HandoverCodeTile0812({super.key, required this.code, this.isReturn = false, this.booking});
 
   @override
   Widget build(BuildContext context) {
@@ -196,13 +200,17 @@ class HandoverCodeTile0812 extends StatelessWidget {
             ],
           ),
           SizedBox(height: 14.h),
-          // 667 — les 4 cases des maquettes. Plus de copie : le code se donne
-          // sur place, jamais dans le chat.
+          // 667 — les 4 cases des maquettes. 672 — le propriétaire peut aussi CHOISIR de l'envoyer dans le
+          // chat (carte validée en un appui par le prestataire).
           Semantics(
             label: code.split('').join(' '),
             excludeSemantics: true,
             child: CodeBoxes667(digits: code, accent: accent),
           ),
+          if (booking != null) ...<Widget>[
+            SizedBox(height: 14.h),
+            SendCodeButton672(booking: booking!, accent: accent),
+          ],
         ],
       ),
     );

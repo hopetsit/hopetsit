@@ -64,6 +64,8 @@ import 'package:hopetsit/views/booking/handover/handover_action_sheet.dart';
 import 'package:hopetsit/views/profile/widgets/contact_info_gate.dart';
 import 'package:hopetsit/views/friends/friends_screen.dart';
 import 'package:hopetsit/views/invoices/invoices_screen.dart';
+import 'package:hopetsit/views/chat_shared/chat_open0812.dart';
+import 'package:hopetsit/widgets/code_soon672.dart';
 // v23.1.327 — écrans de chat pour le bouton "Discuter" du sheet Paiement.
 import 'package:hopetsit/views/pet_owner/chat/chat_screen.dart';
 import 'package:hopetsit/views/pet_owner/chat/individual_chat_screen.dart';
@@ -2120,11 +2122,34 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
               SizedBox(height: 12.h),
               if (petLbl.isNotEmpty) _sheetRow(Icons.pets, petLbl),
               if (dateLbl.isNotEmpty) _sheetRow(Icons.event_outlined, dateLbl),
+              // 21/12 (Daniel : « ton code disponible demain : plus joli et au-dessus ») — bandeau 672 de PAM.
+              CodeSoon672(
+                text: rdvCodeOpensText661(b),
+                accent: AppColors.activeRoleAccent(),
+                compact: true,
+                margin: EdgeInsets.only(top: 12.h),
+              ),
               SizedBox(height: 18.h),
+              // 21/12 (Daniel : « au lieu de Accueil puis Réservation, ça ouvre le chat ») — la carte « Paiement
+              // confirmé » mène d'abord à la RÉSERVATION (règle Accueil + Réservations) ; le chat et les factures
+              // restent en dessous.
+              ActionPillButton(
+                key: const Key('home2112_see_booking'),
+                label: 'c0812_see_booking'.tr,
+                icon: Icons.event_available_rounded,
+                tone: tone,
+                expand: true,
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  openBookingDetail0812(b.id);
+                },
+              ),
+              SizedBox(height: 10.h),
               ActionPillButton(
                 label: 'view_my_invoices_button'.tr,
                 icon: Icons.receipt_long_rounded,
                 tone: tone,
+                kind: ActionPillKind.outlined,
                 expand: true,
                 onPressed: () {
                   Navigator.pop(ctx);

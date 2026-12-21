@@ -1,3 +1,6 @@
+import 'package:hopetsit/widgets/feed_radius672.dart';
+import 'package:hopetsit/utils/profile_completion.dart' show ProfileFocusField;
+import 'package:hopetsit/widgets/review_received672.dart';
 import 'package:hopetsit/widgets/provider_todo661.dart';
 import 'package:hopetsit/utils/place667.dart';
 import 'package:hopetsit/utils/units657.dart';
@@ -1591,6 +1594,12 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
                     accent: _accent,
                     padding: const EdgeInsets.only(top: D667.gap),
                   ),
+                  // 672 (Daniel, 21/12) — « Avis reçu » : prénom, étoiles, début du commentaire ; partie une fois vue.
+                  ReviewReceived672(
+                    key: ValueKey<String>('rev672_home_${_isWalkerViewer ? 'walker' : 'sitter'}'),
+                    role: _isWalkerViewer ? 'walker' : 'sitter',
+                    padding: const EdgeInsets.only(top: D667.gap),
+                  ),
                   // 663 — « N propriétaires t'ont écrit » : la carte quand c'est la première chose à faire.
                   if (messagesMain663)
                     Padding(
@@ -1645,6 +1654,14 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
                   // avec les cartes courtes, les annonces viennent JUSTE sous
                   // l'en-tête ; candidatures, rappel et partage passent après.
                   if (!ShortPosts655.on) ..._secondaryBlocks655(),
+                  // 672 — « Demandes à 20 km autour de toi · Changer » (seulement si une distance est choisie).
+                  FeedRadiusLine672(
+                    accent: _accent,
+                    padding: const EdgeInsets.only(bottom: 12),
+                    onChange: () => _isWalkerViewer
+                        ? Get.to(() => const EditWalkerProfileScreen(focusField: ProfileFocusField.radius))
+                        : Get.to(() => const EditSitterProfileScreen(focusField: ProfileFocusField.radius)),
+                  ),
                   KeyedSubtree(
                     key: _feedKey0812,
                     child: Obx(() {

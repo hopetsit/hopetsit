@@ -23,6 +23,7 @@ import 'package:hopetsit/views/booking/widgets/booking_actions0812.dart' show hu
 import 'package:hopetsit/views/booking/widgets/booking_hub_view0812.dart' show hubWhenLabel0812;
 import 'package:hopetsit/views/booking/widgets/rdv661.dart' show rdvCodeOpensText661;
 import 'package:hopetsit/views/shared/widgets/home667_kit.dart';
+import 'package:hopetsit/widgets/code_soon672.dart';
 import 'package:hopetsit/widgets/ui661.dart';
 
 /// Bouton du moyen du téléphone. [wallet] : 'apple' | 'google'.
@@ -258,15 +259,21 @@ class PaidSheet667 extends StatelessWidget {
                       textAlign: TextAlign.center,
                       style: T661.title(context, 28, weight: FontWeight.w800),
                     ),
-                    if (code.isNotEmpty) ...<Widget>[
-                      const SizedBox(height: 8),
-                      Text(code, textAlign: TextAlign.center, style: T661.secondary(context).copyWith(fontSize: 16)),
-                    ],
                     const SizedBox(height: 6),
                     Text(message, textAlign: TextAlign.center, style: T661.secondary(context)),
                   ],
                 ),
               ),
+              // 672 (Daniel, 21/12) — le moment du code : un vrai bloc, au-dessus du récapitulatif.
+              if (code.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 18, 18, 0),
+                  child: CodeSoon672(
+                    key: const ValueKey<String>('pay672_code_soon'),
+                    text: code,
+                    accent: AppColors.ownerAccent,
+                  ),
+                ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(18, 20, 18, 0),
                 child: Card661u(

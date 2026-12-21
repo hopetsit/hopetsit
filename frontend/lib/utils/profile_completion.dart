@@ -39,6 +39,7 @@ class ProfileFocusField {
   static const phone = 'phone';
   static const address = 'address';
   static const city = 'city';
+  static const radius = 'radius'; // 672 — « Changer » de la ligne « Demandes à 20 km »
 }
 
 /// Longueur minimale d'une présentation pour qu'elle « compte ».

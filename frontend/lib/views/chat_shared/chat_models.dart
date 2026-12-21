@@ -465,6 +465,8 @@ String chatPreviewForKind(String kind, String body) {
       return 'cs_kind_address'.tr;
     case 'pre_meet_667':
       return 'meet667_eyebrow'.tr;
+    case 'handover_code': // 672 — jamais le code dans l'aperçu
+      return 'send672_preview'.tr;
     default:
       return body.trim().isNotEmpty ? body.trim() : 'cs_kind_attachment'.tr;
   }

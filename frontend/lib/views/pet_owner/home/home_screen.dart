@@ -5,6 +5,7 @@ import 'package:hopetsit/views/pet_owner/pet_profile/open_pet_gallery655.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/review_received672.dart';
 import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/views/shared/widgets/home667_kit.dart';
@@ -2275,6 +2276,11 @@ class _HomeScreenState extends State<HomeScreen> {
                       role: 'owner',
                       hideNeutral: true,
                       socialOnly: true,
+                    ),
+                    // 672 (Daniel, 21/12) — « Avis reçu » : sous la carte principale, partie une fois vue.
+                    const ReviewReceived672(
+                      role: 'owner',
+                      padding: EdgeInsets.fromLTRB(D667.gutter, 14, D667.gutter, 0),
                     ),
                     // 667 — la rencontre gratuite prévue (ou à répondre).
                     const MeetHome667(

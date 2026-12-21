@@ -575,11 +575,15 @@ class _MyEarningsScreenState extends State<MyEarningsScreen> {
     late final String label;
     late final Color color;
     late final IconData icon;
+    // 21/12 (FLO) — attend le règlement Airwallex : « Virement prévu vers le 26 déc. », couleur du rôle.
+    final planned = plannedTransferAt2112(tx);
     switch (s) {
       case Withdrawal0812.inProgress:
-        label = 'm0912_w_in_progress'.tr;
-        color = AppColors.sitterAccent;
-        icon = Icons.sync_rounded;
+        label = planned != null
+            ? 'm2112_w_planned'.tr.replaceAll('{date}', plannedDay2112(planned))
+            : 'm0912_w_in_progress'.tr;
+        color = planned != null ? _accent : AppColors.sitterAccent;
+        icon = planned != null ? Icons.event_available_rounded : Icons.sync_rounded;
         break;
       case Withdrawal0812.done:
         label = 'm0912_w_done'.tr;
@@ -600,6 +604,7 @@ class _MyEarningsScreenState extends State<MyEarningsScreen> {
       if (issue == 'iban_missing') 'm0812_w_iban_missing'.tr,
       if (issue == 'iban_unverified') 'm0812_w_iban_unverified'.tr,
       if (issue == 'bank_rejected') 'm0812_w_bank_rejected'.tr,
+      if (planned != null) 'm2112_w_planned_why'.tr,
     ];
     return ProfileRow(
       key: Key('m0812_withdrawal_${tx['id']}'),

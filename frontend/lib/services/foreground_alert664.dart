@@ -8,6 +8,7 @@ library;
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
+import 'package:get_storage/get_storage.dart';
 import 'package:hopetsit/services/deep_link_service.dart';
 import 'package:hopetsit/services/notif_sound664.dart';
 import 'package:hopetsit/services/socket_service.dart';
@@ -72,6 +73,38 @@ class ForegroundAlert664 {
   static bool isChat(String type) {
     final t = type.toLowerCase();
     return t == 'new_message' || t == 'message' || t == 'message_new';
+  }
+
+  static String _roleOf(String raw) {
+    final r = raw.toLowerCase();
+    if (r.contains('sitter')) return 'sitter';
+    if (r.contains('walker')) return 'walker';
+    if (r.contains('owner')) return 'owner';
+    return '';
+  }
+
+  /// 21/12 (ZOE) — l'événement est-il pour un AUTRE profil de la même personne que le profil actif ? Depuis le 21/12
+  /// le serveur l'envoie aussi en direct à ce téléphone (sinon, app ouverte sur le profil propriétaire, l'avis reçu
+  /// par le profil gardien n'avait pas de bannière). Bannière, cloche et Chat (qui réunissent les 3 profils) : oui.
+  /// Compteurs Accueil et Réservations du profil actif : non. Destinataire inconnu = ce profil. Pure.
+  static bool forOtherProfile(Map<dynamic, dynamic> payload, String activeRole) {
+    final to = _roleOf(_s(_flat(payload)['recipientRole']));
+    final me = _roleOf(activeRole);
+    return to.isNotEmpty && me.isNotEmpty && to != me;
+  }
+
+  /// [forOtherProfile] avec le profil actif lu sur l'appareil (même source que les couleurs de l'app).
+  static bool forOtherProfileNow(Map<dynamic, dynamic> payload) {
+    String active = '';
+    try {
+      final box = GetStorage();
+      active = _roleOf((box.read<String>('user_role') ?? '').toString());
+      if (active.isEmpty) {
+        final p = box.read<Map>('user_profile');
+        active = _roleOf((p?['role'] ?? '').toString());
+      }
+    } catch (_) {/* pas de stockage : traité comme ce profil */}
+    return forOtherProfile(payload, active);
   }
 
   static bool _firstTime(String key) {

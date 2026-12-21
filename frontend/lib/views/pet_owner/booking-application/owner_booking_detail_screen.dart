@@ -833,7 +833,7 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
     final bool back = s == Hub0812Situation.inProgress;
     if (!due && !back) return const <Widget>[];
     return <Widget>[
-      HandoverCodeTile0812(key: const ValueKey<String>('owner669_code'), code: code, isReturn: !due),
+      HandoverCodeTile0812(key: const ValueKey<String>('owner669_code'), code: code, isReturn: !due, booking: live),
       SizedBox(height: 16.h),
     ];
   }

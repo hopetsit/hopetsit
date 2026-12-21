@@ -396,7 +396,11 @@ void main() {
       // Le code n'est pas montré avant l'heure ; pas de bouton grisé non plus.
       expect(find.byKey(const ValueKey<String>('bh0812_code_tile')), findsNothing);
       expect(find.byKey(const ValueKey<String>('bh0812_fiche_primary')), findsNothing);
-      expect(t.getTopLeft(find.byKey(const ValueKey<String>('rdv661_block'))).dy, lessThan(200));
+      // 672 (Daniel, 21/12 : « au-dessus ») — le bandeau du code passe EN TÊTE de la fiche, le bloc juste dessous.
+      final double codeY = t.getTopLeft(find.byKey(const ValueKey<String>('rdv661_code_opens'))).dy;
+      expect(codeY, lessThan(t.getTopLeft(find.byKey(const ValueKey<String>('rdv661_block'))).dy));
+      expect(codeY, lessThan(120));
+      expect(t.getTopLeft(find.byKey(const ValueKey<String>('rdv661_block'))).dy, lessThan(300));
       await _shot(t, 'rdv_proprio_payee_clair');
       // Appeler : le téléphone avec le numéro du promeneur.
       Uri? opened;

@@ -282,6 +282,8 @@ class BookingActions0812 {
     BookingModel booking, {
     required String role,
     required Color accent,
+    // 672 — code reçu dans le chat (« Valider » en un appui) : la feuille l'a déjà saisi.
+    String presetCode = '',
   }) async {
     // 667 — déjà récupéré : rien n'est renvoyé, la fiche se relit.
     if (once667.wasSent(booking.id, 'pickup')) {
@@ -293,6 +295,7 @@ class BookingActions0812 {
         accent: accent,
         booking: booking,
         role: role,
+        presetCode: presetCode,
         // 661 — code faux : « appelle Camille » + « Appeler » (si le numéro existe).
         callName: rdvOtherFirstName661(booking, isOwner: false),
         callPhone: rdvOtherPhone661(booking, isOwner: false),
@@ -340,6 +343,8 @@ class BookingActions0812 {
     BookingModel booking, {
     required String role,
     required Color accent,
+    // 672 — code reçu dans le chat (« Valider » en un appui) : la feuille l'a déjà saisi.
+    String presetCode = '',
   }) async {
     // 667 — déjà rendu : la page « Attente », jamais un second envoi.
     if (once667.wasSent(booking.id, 'return')) {
@@ -352,6 +357,7 @@ class BookingActions0812 {
         accent: accent,
         booking: booking,
         role: role,
+        presetCode: presetCode,
         callName: rdvOtherFirstName661(booking, isOwner: false),
         callPhone: rdvOtherPhone661(booking, isOwner: false),
         onSubmit: (proof) async {

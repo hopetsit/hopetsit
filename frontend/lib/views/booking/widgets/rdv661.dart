@@ -431,7 +431,6 @@ class RdvBlock661 extends StatelessWidget {
     final phone = rdvOtherPhone661(b, isOwner: isOwner);
     final place = rdvPlaceTitle661(m, isOwner: isOwner, otherName: other);
     final when = rdvWhenLine661(b, fallback: _cardWhen);
-    final code = rdvCodeOpensText661(b, now: now);
     final avatarUrl = isOwner ? b.sitter.avatar.url : b.owner.avatar.url;
     final otherFull = (isOwner ? b.sitter.name : b.owner.name).trim();
     final hasOther = (isOwner ? b.sitter.id : b.owner.id).trim().isNotEmpty;
@@ -480,25 +479,7 @@ class RdvBlock661 extends StatelessWidget {
                 : 'rdv661_duration'.tr.replaceAll('{d}', durationLabel!.trim()),
           ),
           _who(context, other.isNotEmpty ? other : otherFull, avatarUrl),
-          if (code.isNotEmpty)
-            Container(
-              key: const ValueKey<String>('rdv661_code_opens'),
-              width: double.infinity,
-              margin: const EdgeInsets.only(top: 4, bottom: 4),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              decoration: BoxDecoration(
-                color: D667.tint(context, accent),
-                borderRadius: BorderRadius.circular(U661.rButton),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Icon(Icons.key_rounded, size: 19, color: D667.onTint(context, accent)),
-                  const SizedBox(width: 10),
-                  Expanded(child: Text(code, style: T661.bodyStrong(context))),
-                ],
-              ),
-            ),
+          // 672 — « Code disponible … » : bandeau `CodeSoon672` EN TÊTE de la fiche (plus ici, au milieu).
           if (acts.isNotEmpty) ...<Widget>[
             const SizedBox(height: 12),
             _buttons(context, acts),

@@ -273,6 +273,7 @@ class ChatController extends GetxController
   String _previewFromRaw(Map<String, dynamic> raw) {
     final type = (raw['type'] ?? '').toString();
     if (type == 'voice') return chatPreviewForKind('audio', '');
+    if (type == 'handover_code') return chatPreviewForKind(type, ''); // 672
     if (type == 'phone_share' || type == 'address_share') {
       return chatPreviewForKind(type, '');
     }

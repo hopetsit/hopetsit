@@ -12,6 +12,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import 'package:hopetsit/views/booking/handover/send_code672.dart' show SendCodeButton672;
 import 'package:hopetsit/data/network/api_exception.dart';
 import 'package:hopetsit/models/booking_model.dart';
 import 'package:hopetsit/utils/app_colors.dart';
@@ -85,6 +86,9 @@ Future<void> showHandoverCode667(
           excludeSemantics: true,
           child: CodeBoxes667(digits: code, accent: accent),
         ),
+        // 672 — « Envoyer mon code à Paul » : la carte du chat, validée en un appui.
+        const SizedBox(height: 14),
+        SendCodeButton672(booking: b, accent: accent),
         const SizedBox(height: 10),
         Text(
           (isReturn ? 'ho667_same' : 'ho667_same_back').tr,

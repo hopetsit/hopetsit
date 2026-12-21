@@ -6,6 +6,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/views/booking/handover/send_code672.dart' show HandoverCodeCard672, isHandoverCode672;
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/views/chat_shared/chat667_kit.dart';
@@ -255,6 +256,9 @@ class _ChatConversationBodyState extends State<ChatConversationBody>
     final special = widget.specialCardBuilder(m);
     if (special != null) {
       content = special;
+    } else if (isHandoverCode672(m)) {
+      // 672 — « Code de remise » envoyé par le propriétaire : « Valider » en un appui chez le prestataire.
+      content = HandoverCodeCard672(message: m, accent: widget.theme.accent);
     } else if (m.isAddressShare) {
       content = AddressShareCard(
         address: m.addressShareAddress,

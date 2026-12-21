@@ -37,6 +37,7 @@
 //    BookingsController / PostsController).
 import 'package:hopetsit/utils/extra_pets667.dart';
 import 'package:hopetsit/utils/server_error_message.dart' show displayError667;
+import 'package:hopetsit/widgets/code_soon672.dart';
 import 'package:hopetsit/widgets/owner_contact_todo661.dart';
 import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/widgets/status0912.dart';
@@ -788,6 +789,15 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: EdgeInsets.fromLTRB(D667.gutter, 8.h, D667.gutter, 32.h),
                     children: [
+                      // 672 (Daniel, 21/12 : « un design plus joli et qui soit au-dessus ») — QUAND le code de
+                      // remise s'ouvre, en tête de la fiche, au dégradé du rôle. Même phrase qu'avant.
+                      if (_codeOpens672.isNotEmpty)
+                        CodeSoon672(
+                          key: const ValueKey<String>('rdv661_code_opens'),
+                          text: _codeOpens672,
+                          accent: accent,
+                          margin: EdgeInsets.only(bottom: 12.h),
+                        ),
                       // Lot 10 — l'animal d'abord : vignette + nom en tête de l'accord.
                       BookingPetHeader655(
                         pets: _booking.pets,
@@ -960,12 +970,17 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
       _booking.meeting661 != null && rdvPaidLive661(_booking) &&
       _hub0812.section != Hub0812Section.history;
 
+  /// 672 — « Code disponible demain dès 9 h » pour le bandeau du haut ; '' hors fenêtre (règles de 661,
+  /// inchangées) et sur une réservation passée.
+  String get _codeOpens672 =>
+      _hub0812.section == Hub0812Section.history ? '' : rdvCodeOpensText661(_booking);
+
   /// Phrase sous l'état. Le moment du code (« Code disponible jeudi dès
   /// 7 h ») est déjà dans le bloc du rendez-vous quand il s'affiche.
   String _nextText661(Hub0812State hub) {
     final String full = hubNextText0812(_booking, hub, isOwner: _isOwnerView);
-    if (!_showRdv661) return full;
-    final String opens = rdvCodeOpensText661(_booking);
+    // 672 — la phrase vit maintenant dans le bandeau en tête de la fiche (avec ou sans le bloc 661).
+    final String opens = _codeOpens672;
     if (opens.isEmpty) return full;
     return full.replaceAll(' $opens.', '').trim();
   }
@@ -1001,12 +1016,12 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
         (b.confirmationStatus == 'none' ||
             b.confirmationStatus == 'awaiting_start')) {
       out.add(SizedBox(height: 12.h));
-      out.add(HandoverCodeTile0812(code: b.handoverCode!));
+      out.add(HandoverCodeTile0812(code: b.handoverCode!, booking: b)); // 672 — « Envoyer mon code »
     }
     // 667 — pendant la garde : le même code, à donner au RETOUR seulement.
     if (_isOwnerView && (b.handoverCode ?? '').isNotEmpty && paid && !dead && hub.situation == Hub0812Situation.inProgress) {
       out.add(SizedBox(height: 12.h));
-      out.add(HandoverCodeTile0812(code: b.handoverCode!, isReturn: true));
+      out.add(HandoverCodeTile0812(code: b.handoverCode!, isReturn: true, booking: b));
     }
     if (paid && !dead) {
       final role = _role0812;

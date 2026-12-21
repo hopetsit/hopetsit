@@ -437,7 +437,12 @@ class NotificationsController extends GetxController with WidgetsBindingObserver
           // BOOKING_MUTUALLY_ACCEPTED, BOOKING_PAID_CHAT_UNLOCKED,
           // NEW_REVIEW, BOOKING_COMPLETED : pas de badge dédié
           // (visibles dans unreadCount + écran Notifications).
-          if (lower == 'new_message') {
+          // 21/12 (ZOE) — envoyé aussi aux AUTRES profils de la personne (bannière app ouverte) : l'Accueil et les
+          // Réservations du profil actif ne bougent pas, ce n'est pas son dossier.
+          final otherProfile2112 = ForegroundAlert664.forOtherProfileNow(map);
+          if (otherProfile2112) {
+            // ni Accueil ni Réservations
+          } else if (lower == 'new_message') {
             // v23.1.317 — Daniel : "notifs en double / badges qui reviennent".
             // Le badge chat est DÉJÀ incrémenté par l'event socket `message:new`
             // (handler dédié plus haut). On re-bumpait ICI aussi sur le

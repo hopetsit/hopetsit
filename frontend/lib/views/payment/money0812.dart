@@ -266,6 +266,14 @@ Withdrawal0812? withdrawalOf0812(Map<String, dynamic> tx) {
 
 /// Action requise d'un retrait : seulement quand l'IBAN manque ou doit être
 /// ressaisi (`issue == 'iban_missing'`, posé par le serveur).
+/// 21/12 (FLO) — retrait qui ATTEND LE RÈGLEMENT Airwallex (les paiements du propriétaire ne sont pas encore réglés) :
+/// date prévue du virement (`expectedAt` du serveur), sinon null. Ce n'est pas un échec : le virement part tout seul.
+DateTime? plannedTransferAt2112(Map<String, dynamic> tx) {
+  if (withdrawalOf0812(tx) != Withdrawal0812.inProgress) return null;
+  if (_s(tx['issue']) != 'awaiting_settlement') return null;
+  return DateTime.tryParse(_s(tx['expectedAt']))?.toLocal();
+}
+
 bool withdrawalNeedsIban0812(Map<String, dynamic> tx) =>
     _s(tx['issue']) == 'iban_missing' && withdrawalOf0812(tx) != Withdrawal0812.done;
 

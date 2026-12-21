@@ -1327,6 +1327,8 @@ class DeepLinkService {
       if (isOwner && bookingId.isNotEmpty) return '/pay?bookingId=$bookingId';
       return bookingPath;
     }
+    // 672 — code de remise envoyé par le propriétaire : la conversation (carte « Valider » en un appui).
+    if (t == 'handover_code_sent_672') return conv.isNotEmpty ? chatPath : bookingPath;
     if (t == 'new_message' || t == 'message' || t == 'message_new' ||
         t == 'chat_auto_welcome' || t == 'booking_paid_chat_unlocked') {
       return conv.isNotEmpty

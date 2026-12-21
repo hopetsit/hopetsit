@@ -23,6 +23,7 @@ import 'package:hopetsit/views/booking/widgets/booking_hub0812.dart';
 import 'package:hopetsit/views/booking/widgets/booking_hub_view0812.dart';
 import 'package:hopetsit/views/booking/widgets/rdv661.dart';
 import 'package:hopetsit/views/payment/money_open0812.dart';
+import 'package:hopetsit/widgets/code_soon672.dart';
 import 'package:hopetsit/widgets/status0912.dart';
 import 'package:hopetsit/widgets/todo_card661.dart';
 import 'package:hopetsit/utils/ux651.dart' show MyApplication651;
@@ -160,6 +161,15 @@ class FollowCard661 extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
+          // 672 (Daniel, 21/12 : « plus joli et au-dessus ») — le moment du code, en tête de la carte.
+          if (code.isNotEmpty)
+            CodeSoon672(
+              key: const ValueKey<String>('home672_code_soon'),
+              text: code,
+              accent: accent,
+              compact: true,
+              margin: const EdgeInsets.only(bottom: 14),
+            ),
           Row(
             children: <Widget>[
               Expanded(
@@ -190,10 +200,6 @@ class FollowCard661 extends StatelessWidget {
               style: T661.body(context, color: U661.softFor(context, accent))
                   .copyWith(fontSize: 14.5, fontWeight: FontWeight.w400),
             ),
-          ],
-          if (code.isNotEmpty) ...<Widget>[
-            const SizedBox(height: 4),
-            Text(code, style: T661.bodyStrong(context).copyWith(fontSize: 14)),
           ],
           const SizedBox(height: 16),
           Button661(

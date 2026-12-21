@@ -50,6 +50,7 @@ import 'package:hopetsit/views/pet_owner/posts/widgets/post_candidates_sheet.dar
 import 'package:hopetsit/views/pet_sitter/applications/my_applications651_screen.dart'
     show MyApplications651Screen;
 import 'package:hopetsit/views/shared/pet_sheet655.dart';
+import 'package:hopetsit/widgets/code_soon672.dart';
 import 'package:hopetsit/widgets/action_banner_kit.dart';
 import 'package:hopetsit/widgets/cand_banner655.dart'
     show
@@ -514,6 +515,15 @@ class BookingHubCard0812 extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
+          // 672 (Daniel, 21/12) — « Code disponible demain dès 9 h » AU-DESSUS de la carte, au dégradé du rôle.
+          if (code.isNotEmpty)
+            CodeSoon672(
+              key: ValueKey<String>('rdv661_card_code_${b.id}'),
+              text: code,
+              accent: accent,
+              compact: true,
+              margin: const EdgeInsets.only(bottom: 6),
+            ),
           // 667 — maquettes : panneau teinté du profil, Rex à droite (une pose
           // par carte). La date et le statut ne changent ni de mots ni de clé.
           if (ask) askPanel else Container(
@@ -611,8 +621,7 @@ class BookingHubCard0812 extends StatelessWidget {
             ],
           ),
           // 4. Le code et l'argent.
-          if (code.isNotEmpty)
-            line(Icons.key_rounded, code, key: ValueKey<String>('rdv661_card_code_${b.id}')),
+          // 672 — le code : bandeau en tête de la carte (plus ici).
           // (Le total à régler est déjà le titre de la carte.)
           if (money.isNotEmpty && !(ask && due > 0))
             line(Icons.payments_rounded, money, key: ValueKey<String>('resa664_money_${b.id}')),

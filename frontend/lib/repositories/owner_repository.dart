@@ -1676,6 +1676,19 @@ class OwnerRepository {
   /// `POST /bookings/:id/handover/confirm-return` (identique à
   /// `/service/confirm` : libère le séquestre vers le wallet). Si le backend
   /// n'expose pas encore la route (404), on retombe sur `/service/confirm`.
+  /// 672 — « Envoyer mon code à Paul » : le serveur pose la carte du code dans le chat de la réservation et
+  /// prévient le prestataire. La réponse ne contient JAMAIS le code (`step`, `messageId`, `conversationId`).
+  Future<Map<String, dynamic>> sendHandoverCode672({required String bookingId}) async {
+    final r = await _apiClient.post(
+      '/bookings/$bookingId/send-code672',
+      body: const <String, dynamic>{},
+      requiresAuth: true,
+    );
+    if (r is Map<String, dynamic>) return r;
+    if (r is Map) return Map<String, dynamic>.from(r);
+    return const <String, dynamic>{};
+  }
+
   Future<Map<String, dynamic>> confirmReturn({required String bookingId}) async {
     try {
       final r = await _apiClient.post(

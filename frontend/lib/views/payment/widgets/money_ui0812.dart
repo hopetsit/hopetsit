@@ -38,6 +38,9 @@ String shortDate0812(dynamic iso) {
   return DateFormat.yMMMd(_lang()).format(t.toLocal());
 }
 
+/// 21/12 (FLO) — date courte sans année (« 26 déc. ») d'un virement prévu.
+String plannedDay2112(DateTime t) => DateFormat.MMMd(_lang()).format(t.toLocal());
+
 /// Pastille de statut (couleur + libellé, jamais la couleur seule).
 class MoneyStatusChip0812 extends StatelessWidget {
   const MoneyStatusChip0812({super.key, required this.label, required this.color, required this.icon});

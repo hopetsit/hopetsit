@@ -723,7 +723,12 @@ class PushNotificationService extends GetxService {
             'payment_success',
             'application_accepted',
           };
-          if (homeTypes.contains(rawType)) {
+          // 21/12 (ZOE) — pour un AUTRE profil de la personne : cloche et Chat oui (ils réunissent les 3 profils),
+          // Accueil et Réservations du profil actif non (ce n'est pas son dossier).
+          final otherProfile2112 = ForegroundAlert664.forOtherProfileNow(data);
+          if (otherProfile2112 && !chatTypes.contains(rawType)) {
+            // rien sur l'Accueil ni les Réservations du profil actif
+          } else if (homeTypes.contains(rawType)) {
             nc.bumpUnreadHomeImmediate();
           } else if (chatTypes.contains(rawType)) {
             // v444 — passe l'id du message (si présent dans le payload FCM) pour

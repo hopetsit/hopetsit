@@ -169,6 +169,9 @@ class HandoverActionSheet extends StatefulWidget {
 
   /// 'sitter' | 'walker' : la pose de Rex. La couleur vient de [accent].
   final String role;
+
+  /// 672 — code envoyé par le propriétaire dans le chat : déjà saisi (modifiable), rien à taper.
+  final String presetCode;
   const HandoverActionSheet({
     super.key,
     required this.isPickup,
@@ -179,6 +182,7 @@ class HandoverActionSheet extends StatefulWidget {
     this.callPhone = '',
     this.booking,
     this.role = '',
+    this.presetCode = '',
   });
 
   static Future<HandoverActionResult?> show({
@@ -193,6 +197,7 @@ class HandoverActionSheet extends StatefulWidget {
     String callPhone = '',
     BookingModel? booking,
     String role = '',
+    String presetCode = '',
   }) async {
     final r = await Get.bottomSheet<HandoverActionResult>(
       HandoverActionSheet(
@@ -204,6 +209,7 @@ class HandoverActionSheet extends StatefulWidget {
         callPhone: callPhone.trim().isNotEmpty || booking == null ? callPhone : rdvOtherPhone661(booking, isOwner: false),
         booking: booking,
         role: role,
+        presetCode: RegExp(r'^\d{4}$').hasMatch(presetCode.trim()) ? presetCode.trim() : '',
       ),
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -243,6 +249,7 @@ class _HandoverActionSheetState extends State<HandoverActionSheet> {
   @override
   void initState() {
     super.initState();
+    if (widget.presetCode.isNotEmpty) _codeCtrl.text = widget.presetCode; // 672
     captureHandoverPosition().then((p) {
       if (!mounted) return;
       setState(() {
