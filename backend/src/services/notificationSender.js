@@ -177,7 +177,8 @@ const loadCatalog = (locale) => {
     catalogCache[locale] = json;
     return json;
   } catch (e) {
-    catalogCache[locale] = {};
+    logger.error('[notif.catalog] notifications.json unavailable locale=' + locale);
+    catalogCache[locale] = require('../utils/preMeetText667').catalogFor(locale);
     return catalogCache[locale];
   }
 };
@@ -473,6 +474,13 @@ const makeBadgeForToken = (buildByToken, roleCount, personCount) => (token) => {
   return Number.isInteger(roleCount) ? roleCount : null;
 };
 
+const { guardedBatch, expiredToken } = require('./pushBatch675');
+const dispatchBatch = async (...args) => {
+  const result = await guardedBatch(sendPushBatch, ...args);
+  if (result.failureCount) logger.warn('[notif.batch] failed=' + result.failureCount);
+  return result;
+};
+
 const sendPush = async (tokens, title, body, data, opts = {}) => {
   const all = (tokens || []).filter(Boolean);
   // 663 (D) — appareils déconnectés : un lot à part, texte générique (opts.generic).
@@ -522,7 +530,7 @@ const sendPush = async (tokens, title, body, data, opts = {}) => {
       groups.get(cap).push(t);
     }
     for (const [cap, sub] of groups) {
-      const r = await sendPushBatch(sub, title, body, data, { ...opts, badge: b, cap });
+      const r = await dispatchBatch(sub, title, body, data, { ...opts, badge: b, cap });
       out.successCount += r?.successCount || 0;
       out.failureCount += r?.failureCount || 0;
       out.responses.push(...(r?.responses || []));
@@ -531,7 +539,7 @@ const sendPush = async (tokens, title, body, data, opts = {}) => {
   }
   if (genericList.length) {
     const g = opts.generic;
-    const r = await sendPushBatch(genericList, g.title, g.body, g.data || {}, { ...opts, badge: null, collapseId: null, rich: null });
+    const r = await dispatchBatch(genericList, g.title, g.body, g.data || {}, { ...opts, badge: null, collapseId: null, rich: null });
     out.successCount += r?.successCount || 0;
     out.failureCount += r?.failureCount || 0;
     out.responses.push(...(r?.responses || []));
@@ -619,19 +627,12 @@ const sendPushBatch = async (list, title, body, data, { userId, role, sound, bad
     // pull them from the user's doc in a single $pullAll, leaving only
     // the valid ones. Idempotent — running this twice is a no-op.
     const deadTokens = [];
-    // 663 — `invalid-argument` peut venir de la CHARGE UTILE (pas du jeton) : on ne purge sur ce code que si un
-    // autre appareil du même envoi a accepté la même charge utile (sinon tous les jetons partiraient d'un coup).
-    const payloadOk663 = (result.successCount || 0) > 0;
     (result.responses || []).forEach((r, i) => {
       if (r && !r.success && r.error) {
         const code = r.error.code || r.error.errorInfo?.code || 'unknown';
         logger.warn(`[notif.push] token #${i} rejected : ${code}`);
-        // These error codes mean the token will NEVER work again ; safe to drop.
-        if (
-          code === 'messaging/registration-token-not-registered' ||
-          code === 'messaging/invalid-registration-token' ||
-          (code === 'messaging/invalid-argument' && (payloadOk663 || !purgeAll663()))
-        ) {
+        // Une erreur de contenu ne prouve pas l'expiration du jeton.
+        if (expiredToken(code)) {
           if (list[i]) deadTokens.push(list[i]);
         }
       }
@@ -1405,14 +1406,14 @@ const sendBadgeSync = async ({ role, userId, unreadCount, personUnreadCount = nu
     const out = { successCount: 0, failureCount: 0, badges: [] };
     for (const [v, toks] of lots) {
       // eslint-disable-next-line no-await-in-loop
-      const r = await firebaseAdmin.messaging().sendEachForMulticast({
-        tokens: toks,
+      const r = await guardedBatch(batch => firebaseAdmin.messaging().sendEachForMulticast({
+        tokens: batch,
         data: { type: 'badge_sync', unreadCount: String(v) },
         apns: {
           headers: { 'apns-priority': '5', 'apns-push-type': 'alert' },
           payload: { aps: { badge: v } },
         },
-      });
+      }), toks);
       out.successCount += (r && r.successCount) || 0;
       out.failureCount += (r && r.failureCount) || 0;
       out.badges.push({ badge: v, tokens: toks.length });
@@ -1522,6 +1523,7 @@ const pushAndTrace663 = async ({ user, userId, role, type, title, body, data = {
 };
 
 module.exports = {
+  ...(process.env.NODE_ENV === 'test' ? { sendPushForTest675: sendPush } : {}),
   pushAndTrace663,
   unverifiedEmailBlocked,
   sendNotification,
