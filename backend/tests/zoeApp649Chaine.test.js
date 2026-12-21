@@ -481,7 +481,7 @@ describe('ZOE 649 — corps exact de l\'app', () => {
       global.fetch = jest.fn(async () => ({ ok: false, status: 503, json: async () => ({}) }));
       const r = await site(APP(email, proof, { postalCode: '75012' }));
       expect(r.status).toBe(200);
-      expect(global.fetch).toHaveBeenCalledTimes(2);
+      expect(global.fetch.mock.calls.length).toBeGreaterThanOrEqual(3); // 2 essais, puis la source de secours (22/12)
       expect((await AdLead.findOne({ email }).lean()).positionSource).toBe('anchor');
       // service revenu : une AUTRE personne, même code postal → trouvé (avant : « introuvable » jusqu'au redémarrage)
       const email2 = 'app649.panne503b@example.test';
@@ -497,7 +497,31 @@ describe('ZOE 649 — corps exact de l\'app', () => {
       process.env.POSTAL_GEOCODE = 'on';
       global.fetch = jest.fn(async () => { throw new Error('aborted'); });
       await site(APP(email, proof, { postalCode: '75013' })).expect(200);
-      expect(global.fetch).toHaveBeenCalledTimes(2);
+      expect(global.fetch.mock.calls.length).toBeGreaterThanOrEqual(3); // 2 essais, puis la source de secours (22/12)
+    });
+    // 22/12 (SAM) — cas réel : 76051 (près de Dallas) placé à New York pendant une panne.
+    test('2 essais en panne puis la source de secours répond : placée au bon endroit, pas à New York', async () => {
+      const email = 'app649.secours76051@example.test';
+      const proof = await proofFor(email, { allowExisting: true });
+      process.env.POSTAL_GEOCODE = 'on';
+      let n = 0;
+      global.fetch = jest.fn(async () => { n += 1; if (n <= 2) throw new Error('aborted'); return { ok: true, json: async () => [{ lat: '-35.40', lon: '-30.40', address: { city: 'Ville secours', country_code: 'us' } }] }; });
+      await site(APP(email, proof, { postalCode: '76051', country: 'US', lang: 'en' })).expect(200);
+      expect((await AdLead.findOne({ email }).lean()).positionSource).toBe('postal');
+      const o = await Owner.findOne({ email }).lean();
+      expect(o.city || o.location.city).toBe('Ville secours');
+      expect(o.location.coordinates[1]).toBeCloseTo(-35.40, 2);
+    });
+    test('POSTAL_RESCUE_2212=off : comme avant (2 essais, ancrage)', async () => {
+      const email = 'app649.secoursoff@example.test';
+      const proof = await proofFor(email, { allowExisting: true });
+      process.env.POSTAL_GEOCODE = 'on'; process.env.POSTAL_RESCUE_2212 = 'off';
+      try {
+        global.fetch = jest.fn(async () => { throw new Error('aborted'); });
+        await site(APP(email, proof, { postalCode: '75017' })).expect(200);
+        expect(global.fetch).toHaveBeenCalledTimes(2);
+        expect((await AdLead.findOne({ email }).lean()).positionSource).toBe('anchor');
+      } finally { delete process.env.POSTAL_RESCUE_2212; }
     });
     test('panne au 1er essai, réponse « rien » au 2e : refusé (c\'est bien un code inconnu)', async () => {
       const email = 'app649.pannepuisrien@example.test';

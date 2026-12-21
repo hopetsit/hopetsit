@@ -406,6 +406,18 @@ router.post('/site', async (req, res) => {
       // un 2e essai, puis on laisse passer comme avant (ville d'ancrage) : une panne d'OpenStreetMap ne doit jamais
       // empêcher toute l'app de publier.
       if (!geo && geoInfo649.failed) { geoInfo649.failed = false; geo = await geocodePostal(postalCode, country, geoInfo649); }
+      // 22/12/2026 (SAM) — cas réel du 16/12 : 76051 (Grapevine, près de Dallas), 2 essais en panne → demande et compte
+      // placés à New York, gardiens de Dallas jamais prévenus. Avant de se rabattre sur la ville d'ancrage, une dernière
+      // recherche par la source de GET /geo/postal (France : geo.api.gouv.fr ; ailleurs : 5 s au lieu de 2,5 s, et sa
+      // mémoire de 12 h, souvent déjà remplie quand l'app a affiché la ville sous le champ). Rien trouvé → comme avant.
+      // Coupe-circuit : POSTAL_RESCUE_2212=off.
+      if (!geo && geoInfo649.failed && String(process.env.POSTAL_RESCUE_2212 || '').trim().toLowerCase() !== 'off') {
+        try {
+          const { places } = await require('../utils/geocodePostal2310').postalPlaces(postalCode, country);
+          const m = places.find((x) => x.country === country && Number.isFinite(x.lat) && Number.isFinite(x.lng));
+          if (m) { geo = { city: m.city, lat: m.lat, lng: m.lng }; geoInfo649.failed = false; }
+        } catch (_) { /* jamais bloquant : la demande passe comme avant */ }
+      }
       if (!geo && !geoInfo649.failed) {
         // Inconnu dans le pays du téléphone : cherché dans les autres pays (un appel). Trouvé → placé là, pays corrigé.
         const abroadInfo = {};
