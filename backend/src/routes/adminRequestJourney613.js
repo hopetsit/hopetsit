@@ -557,6 +557,13 @@ router.get('/board', requireAdmin, async (req, res) => {
     } catch (e) {
       logger.warn(`[admin/requests613/board] ownerSignals ${e?.message || e}`);
     }
+    // 21/12 (LEO, contrat BOB) — réponse à « Qu'est-ce qui vous retient ? » : { reason, at } ou null. Jamais bloquant.
+    try {
+      const hz = await require('./hesitation2112').hesitationByPost(shown.map((it) => it.postId));
+      for (const it of shown) it.hesitation = hz.get(String(it.postId)) || null;
+    } catch (e) {
+      logger.warn(`[admin/requests613/board] hesitation ${e?.message || e}`);
+    }
     res.json({
       generatedAt: now, timeZone: tz,
       counters: boardCounters(real, now, tz),

@@ -30,6 +30,7 @@ import 'package:hopetsit/views/pet_owner/posts/widgets/cand645.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/cand655.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/cand661.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/pay661.dart';
+import 'package:hopetsit/views/pet_owner/posts/widgets/hesitation2112.dart';
 import 'package:hopetsit/controllers/bookings_controller.dart';
 import 'package:hopetsit/views/chat_shared/chat_open0812.dart'; // 08/12 lot C
 import 'package:hopetsit/views/pet_owner/posts/widgets/dates620_candidates.dart';
@@ -478,6 +479,10 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
   /// (site 2810, c1f7ae29). Vide = pas de candidat retenu.
   String? _fastId;
   bool _datesAutoOpened = false;
+
+  /// 21/12 — même carte « Qu'est-ce qui te retient ? » d'une reconstruction
+  /// à l'autre (la liste d'en-tête change de longueur : carte, bandeaux).
+  final GlobalKey _hes2112Key = GlobalKey(debugLabel: 'hes2112');
 
   /// 655 — lignes dépliées / repliées par le propriétaire (sinon : règle
   /// [autoOpen655]) ; lignes dont une zone est ouverte ou en erreur (elles
@@ -1241,6 +1246,9 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
                 Expanded(child: Text(place, style: T661.caption(context))),
               ],
             ),
+          // 21/12 (PAM) — « Qu'est-ce qui te retient ? » juste avant les
+          // candidats : rien tant que le serveur ne répond pas `ask: true`.
+          HesitationCard2112(key: _hes2112Key, postId: widget.postId),
         ];
         return Column(
           mainAxisSize: MainAxisSize.min,

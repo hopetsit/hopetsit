@@ -79,3 +79,5 @@ router.post('/candidates-view', requireAuth, async (req, res) => {
 });
 
 module.exports = router;
+// 21/12 (LEO) — partagé avec routes/hesitation2112.js (même règle « propriétaire ou un de ses profils »).
+module.exports.isOwnerOf = isOwnerOf;

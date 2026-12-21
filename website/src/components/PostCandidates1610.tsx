@@ -36,6 +36,8 @@ import { c2610 } from "@/lib/i18n/cand2610";
 import { g1011 } from "@/lib/i18n/langues1011";
 // 26/10 (ADA, proposition C de SAM) — repère « le propriétaire a ouvert ses candidats » (jamais bloquant).
 import { markCandidatesViewed } from "@/lib/candidatesView2610";
+// 21/12 (LEO, contrat BOB « Qu'est-ce qui vous retient ? ») — carte en tête des candidats, montrée si le serveur le demande.
+import { HesitationCard2112 } from "@/components/HesitationCard2112";
 import { dateModeOf620 } from "@/lib/services620";
 // 2810 (SAM) — repères de l'entonnoir « candidats vus → choisir → payer » (aucune donnée perso).
 import { trackSiteEvent } from "@/components/SiteAnalytics";
@@ -414,6 +416,8 @@ export function PostCandidates1610({
         </span>
       </h3>
       <p className="mt-1 text-[15px] leading-snug" style={{ color: "#6A3825" }}>{c2610(lang, "sub")}</p>
+      {/* 21/12 (contrat BOB) — « Qu'est-ce qui vous retient ? » : rien tant que le serveur ne dit pas { ask: true }. */}
+      {pending > 0 && !!viewPostId && <HesitationCard2112 postId={viewPostId} lang={lang} />}
       {!tbd && !fast && pending > 0 && guarantees}
 
       {/* 2710 (SAM, ordre de Daniel « que les propriétaires valident et paient ») — arrivée par le bouton

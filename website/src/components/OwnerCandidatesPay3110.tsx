@@ -81,6 +81,8 @@ import { billedLabel667, d620, qtyLabel620, unitShort620 } from "@/lib/i18n/date
 import { exactTimes667, dateModeOf620 } from "@/lib/services620";
 import { c3110 } from "@/lib/i18n/cand3110";
 import { markCandidatesViewed } from "@/lib/candidatesView2610";
+// 21/12 (LEO, contrat BOB « Qu'est-ce qui vous retient ? ») — carte en tête des candidats, montrée si le serveur le demande.
+import { HesitationCard2112 } from "@/components/HesitationCard2112";
 import { MagicLinkBox0611 } from "@/components/MagicLinkBox0611";
 import { trackSiteEvent } from "@/components/SiteAnalytics";
 import {
@@ -1130,6 +1132,8 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
         </div>
       ) : (
         <>
+          {/* 21/12 (contrat BOB) — « Qu'est-ce qui vous retient ? » en tête de la liste : rien tant que le serveur ne dit pas { ask: true }. */}
+          {!!viewPostId && !paying && visible.some((x) => x.status === "pending") && <HesitationCard2112 postId={viewPostId} lang={lang} className="!mt-5" />}
           <p className="mt-6 flex flex-wrap items-baseline gap-x-1.5 font-display text-[20px] font-bold" style={{ color: "#210702" }}>
             {visible.length === 1 ? c3110(lang, "count_one") : c3110(lang, "count_many", { n: visible.length })}
             {!tbd && <span className="ml-auto text-[13.5px] font-semibold" style={{ color: "#6A3825", fontFamily: "inherit" }}>{ds667(lang, "totals_note")}</span>}

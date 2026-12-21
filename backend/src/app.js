@@ -343,6 +343,8 @@ const versionedRoutes = [
   { path: '/site-events', mw: [], router: siteEventRoutes },
   // 26/10 (ADA, décision de Daniel) — repère « le propriétaire a ouvert ses candidats » (site + app).
   { path: '/owner-signals', mw: [], router: require('./routes/candidatesView2610') },
+  // 21/12 (LEO, contrat BOB, ordre de Daniel) — « Qu'est-ce qui vous retient ? » (GET/POST /owner-signals/hesitation ; HESITATION_2112=off pour couper).
+  { path: '/owner-signals', mw: [], router: require('./routes/hesitation2112') },
   // 09/12 (PAM, lot G) — PawMap : nouvelles annonces près de moi + candidats de mon annonce (floutés).
   { path: '/pawsignals0912', mw: [], router: require('./routes/pawSignals0912') },
   // 663 (PAM, lot ACCUEIL) — accueil : « N gardiens t'ont écrit » (personnes non lues ; HOME_UNREAD_663=off pour couper).
@@ -435,6 +437,8 @@ const versionedRoutes = [
   // 613 (ADA, 04/10) — parcours d'une demande (prévenus → ouverts → contacts → candidatures →
   // validée → payée → fin), lecture seule, comptes +test / staff signalés.
   { path: '/admin/requests613', mw: [], router: require('./routes/adminRequestJourney613') },
+  // 21/12 (LEO) — réponses à « Qu'est-ce qui vous retient ? » (lecture seule, comptes test/équipe exclus).
+  { path: '/admin/hesitation2112', mw: [], router: require('./routes/hesitation2112').adminRouter },
   // 0511 (BOB, plan validé par Daniel) — « qu'est-ce qui vous retient ? » en 1 clic (public, lien signé)
   // + lien/réponses côté admin (requireAdmin dans le routeur).
   { path: '/owner-why', mw: [sensitiveLimiter], router: require('./routes/ownerWhy0511') },
