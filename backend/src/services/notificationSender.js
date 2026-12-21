@@ -1040,6 +1040,11 @@ const sendNotification = async ({
       socketPayload.readAt = null;
     }
     emitToUser(role, userId, 'notification.new', socketPayload);
+    // 21/12 (ZOE) — app ouverte sur un AUTRE profil de la même personne : la prise temps réel n'arrivait jamais
+    // (un téléphone n'est que dans la salle de son profil actif), seule la bannière du push restait. Jamais attendu.
+    require('../utils/notifSibling2112')
+      .emitToSiblings2112(role, userId, 'notification.new', socketPayload)
+      .catch(() => {});
   } catch (_) { /* noop */ }
   // 664 — une étape du dossier vient d'être annoncée (paiement par webhook compris) : les notifications des
   // étapes déjà faites passent en lues chez cette personne. Regroupé, jamais attendu, jamais bloquant.
