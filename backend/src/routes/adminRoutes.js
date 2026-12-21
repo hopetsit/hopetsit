@@ -3997,6 +3997,26 @@ router.post('/chat-help-669/:conversationId/close', requireAdmin, async (req, re
 // v19.1.3 — Admin Wallet overview. Lists provider wallet balances joined
 // with Stripe Connect account status so admin can audit who has money
 // waiting vs. who has auto-managed payouts enabled.
+// 21/12/2026 (FLO, Daniel) — « Retirer mes bénéfices société » : 3 montants justes par devise (retirable maintenant,
+// ce qui attend pour les prestataires, ce qui attend pour toi), sources séparées. Lecture seule.
+async function loadCompanyBalance2112() {
+  const { loadCompanyBalance } = require('../services/companyBalance2112');
+  return loadCompanyBalance({
+    collectShopLines: async () => {
+      const { shopRevenue, rates, catalog } = await loadShopRevenueContext();
+      return (await collectShopPurchases()).map((p) => shopRevenue.enrichPurchase(p, { rates, catalog }));
+    },
+  });
+}
+router.get('/company-balance', requireAdmin, async (req, res) => {
+  try {
+    res.json(await loadCompanyBalance2112());
+  } catch (e) {
+    logger.error('[admin/company-balance]', e);
+    res.status(500).json({ error: e.message });
+  }
+});
+
 // 21/12/2026 (FLO) — AUDIT DE L'ARGENT en lecture seule (règles R1…R10, utils/moneyAudit2112.js) : lu chaque jour par
 // ~/hopetsit-social/argent_invariants.py (vigie 11 h 20) ; toute anomalie = « ALERTE ARGENT ». Rien n'est écrit.
 router.get('/money-audit', requireAdmin, async (req, res) => {
@@ -5610,95 +5630,20 @@ router.post('/sweep-platform-balance', requireAdmin, async (req, res) => {
       });
     }
 
-    // v23.1 part 99 — Daniel : "166 EUR sur Airwallex c les sous d emon
-    // compte perso". On cap maintenant le retrait au solde HoPetSit net
-    // (commissions + boutique − déjà retiré) pour qu'il ne pioche jamais
-    // dans son argent perso ni dans la part des providers.
-    let hopetsitCap = null;
+    // 21/12/2026 (FLO, Daniel) — plafond = « ce que tu peux retirer maintenant » (companyBalance2112) : ton bénéfice
+    // RÉGLÉ chez Airwallex, jamais l'argent des prestataires, par devise. Remplace l'ancien calcul « commissions +
+    // boutique − déjà retiré » qui ignorait le règlement Airwallex (~10 jours) et l'argent dû aux prestataires.
+    let company2112 = null;
     try {
-      const Subscription = require('../models/UserSubscription');
-      let UserChatAddon = null; try { UserChatAddon = require('../models/UserChatAddon'); } catch (_) {}
-      const Owner = require('../models/Owner');
-      const Sitter = require('../models/Sitter');
-      const Walker = require('../models/Walker');
-      const [bAgg, sAgg, swAgg] = await Promise.all([
-        Booking.aggregate([
-          { $match: { paymentStatus: 'paid' } },
-          { $group: { _id: null, c: { $sum: { $ifNull: ['$pricing.commission', 0] } } } },
-        ]),
-        Subscription.aggregate([
-          { $unwind: { path: '$payments', preserveNullAndEmptyArrays: false } },
-          // v508 - les ventes Apple ne sont PAS sur Airwallex -> hors cap.
-          { $match: { 'payments.paymentProvider': { $ne: 'apple_iap' } } },
-          { $group: { _id: null, t: { $sum: { $ifNull: ['$payments.amount', 0] } } } },
-        ]),
-        CompanySweep.aggregate([
-          { $match: { status: { $in: ['initiated', 'completed'] } } },
-          { $group: { _id: null, t: { $sum: { $ifNull: ['$amount', 0] } } } },
-        ]),
-      ]);
-      const aggBoostKind = async (Model, kind) => {
-        const r = await Model.aggregate([
-          { $match: { 'boostPurchases.0': { $exists: true } } },
-          { $unwind: '$boostPurchases' },
-          // v508 - hors achats Apple (pas sur Airwallex).
-          { $match: { 'boostPurchases.kind': kind, 'boostPurchases.paymentProvider': { $ne: 'apple_iap' } } },
-          { $group: { _id: null, t: { $sum: { $ifNull: ['$boostPurchases.amount', 0] } } } },
-        ]);
-        return r[0]?.t || 0;
-      };
-      const [pO, pS, pW, mO, mS, mW] = await Promise.all([
-        aggBoostKind(Owner, 'profile'), aggBoostKind(Sitter, 'profile'), aggBoostKind(Walker, 'profile'),
-        aggBoostKind(Owner, 'map'),     aggBoostKind(Sitter, 'map'),     aggBoostKind(Walker, 'map'),
-      ]);
-      let chatAddonT = 0;
-      if (UserChatAddon) {
-        try {
-          const cA = await UserChatAddon.aggregate([
-            { $unwind: { path: '$payments', preserveNullAndEmptyArrays: false } },
-            { $group: { _id: null, t: { $sum: { $ifNull: ['$payments.amount', 0] } } } },
-          ]);
-          chatAddonT = cA[0]?.t || 0;
-        } catch (_) {}
-      }
-      // v506 — Daniel : « pourquoi ça me dit ça alors que les 3 € (vérif ID)
-      // sont payés et apparaissent dans le solde ? ». CAUSE : ce cap
-      // recalculait la boutique avec l'ANCIENNE formule (sans KYC ni dons)
-      // alors que la carte « Solde retirable » (/admin/payouts) les compte
-      // depuis v500 → écart d'exactement 3 € par vérification. On aligne :
-      // KYC (3 EUR × payées) + dons = argent réellement encaissé sur Airwallex.
-      let kycT = 0;
-      try {
-        kycT = (await require('../utils/kycAmount667').totalsFromDb()).eur; // 667 — comme la carte « Solde retirable »
-      } catch (_) {}
-      let donT = 0;
-      try {
-        const DonationM = require('../models/Donation');
-        const dA = await DonationM.aggregate([
-          { $match: { status: 'succeeded' } },
-          { $group: { _id: null, t: { $sum: { $ifNull: ['$amount', 0] } } } },
-        ]);
-        donT = dA[0]?.t || 0;
-      } catch (_) {}
-      const commissions = bAgg[0]?.c || 0;
-      const boutique = pO + pS + pW + mO + mS + mW + (sAgg[0]?.t || 0) + chatAddonT + kycT + donT;
-      const swept = swAgg[0]?.t || 0;
-      // v522 — le cap doit inclure les ajustements comptables, sinon la
-      // carte « Solde retirable » affiche un montant que le bouton de
-      // retrait refuse ensuite (désalignement des deux formules).
-      let adjT = 0;
-      try {
-        const AccountingAdjustment = require('../models/AccountingAdjustment');
-        const aA = await AccountingAdjustment.aggregate([
-          { $group: { _id: null, t: { $sum: { $ifNull: ['$amount', 0] } } } },
-        ]);
-        adjT = aA[0]?.t || 0;
-      } catch (_) { /* best-effort */ }
-      hopetsitCap = Math.max(0, commissions + boutique + adjT - swept);
-      logger.info(`[admin/sweep] hopetsitCap calc: commissions=${commissions} boutique=${boutique} (kyc=${kycT} dons=${donT}) adj=${adjT} swept=${swept} → cap=${hopetsitCap}`);
+      company2112 = await loadCompanyBalance2112();
     } catch (e) {
-      logger.warn('[admin/sweep] hopetsitCap calc failed (non-fatal):', e.message);
+      logger.warn('[admin/sweep] calcul du retirable impossible :', e.message);
     }
+    const capOf = (c) => {
+      const row = company2112 && company2112.currencies.find((x) => x.currency === String(c || '').toUpperCase());
+      return row ? row : null;
+    };
+    const hopetsitCap = capOf('EUR') ? capOf('EUR').withdrawable : null; // compat : journal + ancien chemin
     // v23.1 part 86 — Daniel : "controle des retrait pour ma societer".
     // Optional partial sweep — body { amount: 100, currency: 'EUR' }
     // pour ne retirer qu'une partie. Si absent, on sweep tout (minSweepAmount).
@@ -5707,18 +5652,25 @@ router.post('/sweep-platform-balance', requireAdmin, async (req, res) => {
     if (Number.isFinite(partialAmount) && partialAmount > 0 && partialCurrency) {
       // v23.1 part 99 — cap au solde HoPetSit net (anti-pioche dans le
       // compte perso de Daniel ou dans la part des providers).
-      if (hopetsitCap != null && partialAmount > hopetsitCap) {
+      const row2112 = capOf(partialCurrency);
+      if (!company2112) {
+        return res.status(503).json({
+          error: 'Impossible de calculer ce que tu peux retirer pour le moment. Rien n\'a été envoyé.',
+          hint: 'Réessaie dans un instant.',
+        });
+      }
+      const cap2112 = row2112 ? row2112.withdrawable : 0;
+      if (partialAmount > cap2112 + 1e-9) {
+        const waitLine = row2112 && row2112.pendingForYou.byDate.length
+          ? ' Ensuite : ' + row2112.pendingForYou.byDate.slice(0, 3).map((x) => `${x.amount.toFixed(2)} ${partialCurrency} vers le ${x.date.slice(8, 10)}/${x.date.slice(5, 7)}`).join(', ') + '.'
+          : '';
         return res.status(400).json({
-          error: `Montant demandé (${partialAmount.toFixed(2)} ${partialCurrency}) supérieur au solde HoPetSit retirable (${hopetsitCap.toFixed(2)} EUR).`,
-          breakdown: {
-            currency: partialCurrency,
-            requested: partialAmount,
-            hopetsitNetAvailable: hopetsitCap,
-          },
-          hint: hopetsitCap > 0
-            ? 'Tu peux retirer au maximum ' + hopetsitCap.toFixed(2) + ' EUR de bénéfices HoPetSit. ' +
-              'Le reste de ton solde Airwallex provient d\'autres activités ou est dû aux providers.'
-            : 'Aucun bénéfice HoPetSit retirable pour le moment (commissions + boutique − déjà retiré = 0).',
+          error: `Tu peux retirer au maximum ${cap2112.toFixed(2)} ${partialCurrency} maintenant (${partialAmount.toFixed(2)} demandés). Rien n'a été envoyé.`,
+          code: 'OVER_WITHDRAWABLE',
+          withdrawable: cap2112,
+          currency: partialCurrency,
+          hint: 'Ce montant est ton bénéfice déjà réglé par Airwallex, sans l\'argent des prestataires. '
+            + 'Les paiements par carte ou Apple Pay mettent environ ' + (company2112.delayDays || 10) + ' jours à être réglés.' + waitLine,
         });
       }
       const balance = await _airwallex.getPlatformBalance();
@@ -5744,8 +5696,7 @@ router.post('/sweep-platform-balance', requireAdmin, async (req, res) => {
             requested: partialAmount,
           },
           hint: pending > 0
-            ? 'Une partie du solde est encore en cours de settlement Airwallex (T+1 à T+7 jours). ' +
-              'Réessaie dans 1-2 jours, ou retire au maximum ' + available.toFixed(2) + ' ' + partialCurrency + ' tout de suite.'
+            ? 'Une partie de l\'argent est encore en cours de règlement chez Airwallex (environ 10 jours après le paiement).'
             : 'Aucun fonds disponible pour le moment.',
         });
       }
@@ -5802,15 +5753,17 @@ router.post('/sweep-platform-balance', requireAdmin, async (req, res) => {
     }
     if (hopetsitCap <= 0) {
       return res.status(400).json({
-        error: 'Aucun bénéfice HoPetSit retirable pour le moment (commissions + boutique − déjà retiré = 0).',
+        error: 'Rien à retirer maintenant : ton bénéfice déjà réglé par Airwallex est à 0 (ou entièrement dû aux prestataires).',
         breakdown: { hopetsitNetAvailable: 0 },
         hint: 'Le solde Airwallex restant appartient aux prestataires (réservations en cours et portefeuilles) : il ne doit pas être retiré.',
       });
     }
+    // 21/12 — « tout retirer » = l'EUR retirable seulement (le plafond est calculé par devise ; une autre devise se
+    // retire en indiquant son montant et sa devise).
     const result = await _airwallex.sweepPlatformBalance({
       beneficiaryId,
       minSweepAmount,
-      currencies,
+      currencies: ['EUR'],
       maxTotalAmount: hopetsitCap,
     });
     // Persist each swept currency to history.
