@@ -116,7 +116,7 @@ void main() {
     await lotdSettle(t, frames: 12);
     // Crédit réel, ou ancien crédit sans marque (le serveur le compte aussi) : « Solde crédité ».
     expect(find.text('Solde crédité', skipOffstage: false), findsNWidgets(2));
-    expect(find.text('Réservation · historique', skipOffstage: false), findsOneWidget);
+    expect(find.text('Réservation payée', skipOffstage: false), findsOneWidget);
     expect(t.takeException(), isNull);
   });
   });
