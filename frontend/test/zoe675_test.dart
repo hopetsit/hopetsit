@@ -110,6 +110,7 @@ void main() {
     await lotdSettle(t, frames: 12);
     expect(find.textContaining('124,50'), findsOneWidget);
     await t.scrollUntilVisible(find.text('common_retry'.tr).hitTestable(), 200, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Chargement impossible'), findsOneWidget);
     down = false;
     await t.tap(find.text('common_retry'.tr));
     await lotdSettle(t, frames: 12);

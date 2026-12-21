@@ -983,11 +983,14 @@ class BookingErrorState extends StatelessWidget {
   final String message;
   final VoidCallback onRetry;
   final bool embedded;
+  /// 675 — titre d'un autre écran que Réservations (le portefeuille disait « … tes réservations »).
+  final String? title;
   const BookingErrorState({
     super.key,
     required this.message,
     required this.onRetry,
     this.embedded = false,
+    this.title,
   });
 
   @override
@@ -1015,7 +1018,7 @@ class BookingErrorState extends StatelessWidget {
         ),
         SizedBox(height: 18.h),
         PoppinsText(
-          text: 'v565_bk_error_title'.tr,
+          text: title ?? 'v565_bk_error_title'.tr,
           fontSize: 16.sp,
           fontWeight: FontWeight.w700,
           color: AppColors.textPrimary(context),

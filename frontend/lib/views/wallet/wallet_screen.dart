@@ -168,7 +168,7 @@ class _WalletScreenState extends State<WalletScreen> {
         child: _loading
             ? BookingLoadingList(accent: accent)
             : _error != null
-                ? BookingErrorState(message: _error!, onRetry: _load)
+                ? BookingErrorState(message: _error!, onRetry: _load, title: 'v565_pay_load_error_title'.tr)
                 : ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
                     // v569 — dernière carte au-dessus de la barre système.
@@ -194,7 +194,7 @@ class _WalletScreenState extends State<WalletScreen> {
                       ProfileSectionTitle('wallet_history_title'.tr,
                           icon: Icons.history_rounded),
                       if (_historyError675 != null)
-                        BookingErrorState(message: _historyError675!, onRetry: _load, embedded: true)
+                        BookingErrorState(message: _historyError675!, onRetry: _load, embedded: true, title: 'v565_pay_load_error_title'.tr)
                       else if (_transactions.isEmpty)
                         _emptyState()
                       else
