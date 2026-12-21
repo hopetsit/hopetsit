@@ -32,6 +32,20 @@ const up = (c) => normCurrency(c) || 'EUR';
 const toDate = (v) => { if (!v) return null; const d = new Date(v); return Number.isFinite(d.getTime()) ? d : null; };
 const num = (v) => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
 
+/**
+ * Frais carte d'un paiement, en unités mineures de SA devise, ou null si inconnus. Barème = taux + fixe ; le fixe est
+ * exprimé en unités mineures de `fees.fixedCurrency` (EUR : 28 = 0,28 €) et converti, arrondi au-dessus (prudent),
+ * par `fees.fixedMinorByCurrency` (calculé par feeConfig). Devise sans conversion connue → null (frais inconnus).
+ */
+function cardFeeMinor(grossMinor, currency, fees) {
+  if (!fees || !Number.isSafeInteger(grossMinor)) return null;
+  const cur = up(currency);
+  const fixed = cur === up(fees.fixedCurrency || 'EUR') ? (fees.fixedMinor || 0)
+    : (fees.fixedMinorByCurrency && Number.isSafeInteger(fees.fixedMinorByCurrency[cur]) ? fees.fixedMinorByCurrency[cur] : (fees.fixedMinor ? null : 0));
+  if (fixed === null) return null;
+  return Math.ceil(grossMinor * fees.rate) + fixed;
+}
+
 function blank(cur) {
   return {
     currency: cur,
@@ -80,7 +94,13 @@ function computeLedger({
   const rows = new Map();
   const row = (c) => { const k = up(c); if (!rows.has(k)) rows.set(k, blank(k)); return rows.get(k); };
   const settled = (paidAt) => { const d = toDate(paidAt); return !!d && d.getTime() + delayDays * DAY <= nowD.getTime(); };
-  const feeOf = (grossMinor) => (fees ? Math.round(grossMinor * fees.rate) + (fees.fixedMinor || 0) : 0);
+  const feesUnknownIn = new Set(); // devises dont un frais n'a pas pu être calculé
+  const feeOf = (grossMinor, cur) => {
+    if (!fees) return 0;
+    const f = cardFeeMinor(grossMinor, cur, fees);
+    if (f === null) { feesUnknownIn.add(up(cur)); return 0; }
+    return f;
+  };
 
   if (available && typeof available === 'object') {
     for (const [c, v] of Object.entries(available)) {
@@ -111,7 +131,7 @@ function computeLedger({
     if (b.isTest) { addUnattributed(r, 'test_commission', comM); continue; }
     if (settled(b.paidAt)) {
       r.commissions += comM;
-      const f = feeOf(totalM); r.corrections += f; r.detail.fees += f;
+      const f = feeOf(totalM, c); r.corrections += f; r.detail.fees += f;
     } else r.detail.pendingCommissions += comM;
   }
 
@@ -130,7 +150,7 @@ function computeLedger({
     const kyc = l.product === 'kyc';
     if (!settled(l.purchasedAt)) { if (kyc) r.detail.pendingIdentity += m; else r.detail.pendingShop += m; continue; }
     if (kyc) r.identites += m; else r.boutique += m;
-    if (l.channel === 'airwallex') { const f = feeOf(m); r.corrections += f; r.detail.fees += f; }
+    if (l.channel === 'airwallex') { const f = feeOf(m, c); r.corrections += f; r.detail.fees += f; }
   }
 
   // ── Ajustements comptables (EUR) ─────────────────────────────────────────────────────────────────────────────
@@ -187,7 +207,7 @@ function computeLedger({
       commissions: r.commissions, identites: r.identites, boutique: r.boutique, corrections: r.corrections,
       retire: r.retire, engage: r.engage, banque: r.banque, pros: r.pros, bloque: r.bloque, reserves: r.reserves,
       rapproche: r.unattributable === 0,
-      fraisConnus: !!fees,
+      fraisConnus: !!fees && !feesUnknownIn.has(r.currency),
       recent,
       devise: r.currency,
       deviseBanque: available ? r.currency : null,
@@ -219,12 +239,34 @@ function computeLedger({
   };
 }
 
-/** Taux de frais carte configuré (FINANCE_V4_CARD_FEE_RATE = 0.029, FINANCE_V4_CARD_FEE_FIXED_MINOR = 25) ou null. */
-function feeConfig() {
-  const rate = Number(process.env.FINANCE_V4_CARD_FEE_RATE);
-  if (!Number.isFinite(rate) || rate < 0 || rate > 0.2 || String(process.env.FINANCE_V4_CARD_FEE_RATE || '').trim() === '') return null;
-  const fixed = Number(process.env.FINANCE_V4_CARD_FEE_FIXED_MINOR || 0);
-  return { rate, fixedMinor: Number.isSafeInteger(fixed) && fixed >= 0 ? fixed : 0, source: 'configured_rate' };
+/**
+ * Barème de frais carte configuré (relevé dans Airwallex, refonte_v4/FRAIS_AIRWALLEX.md) ou null :
+ *   FINANCE_V4_CARD_FEE_RATE=0.046 · FINANCE_V4_CARD_FEE_FIXED_MINOR=28 (unités mineures de
+ *   FINANCE_V4_CARD_FEE_FIXED_CURRENCY, EUR par défaut : 0,28 €). Le fixe est converti pour les autres devises gérées
+ *   (utils/eurRates667), arrondi au-dessus.
+ */
+function feeConfig(env = process.env) {
+  const raw = String(env.FINANCE_V4_CARD_FEE_RATE || '').trim();
+  const rate = Number(raw);
+  if (raw === '' || !Number.isFinite(rate) || rate < 0 || rate > 0.2) return null;
+  const fixed = Number(env.FINANCE_V4_CARD_FEE_FIXED_MINOR || 0);
+  const fixedMinor = Number.isSafeInteger(fixed) && fixed >= 0 ? fixed : 0;
+  const fixedCurrency = up(env.FINANCE_V4_CARD_FEE_FIXED_CURRENCY || 'EUR');
+  const fixedMinorByCurrency = { [fixedCurrency]: fixedMinor };
+  try {
+    const { TABLE, rateOf } = require('../utils/eurRates667');
+    const { factorOf } = require('../utils/minorUnits2112');
+    const base = rateOf(fixedCurrency); // unités de fixedCurrency pour 1 €
+    if (base) {
+      for (const c of Object.keys(TABLE)) {
+        const r = rateOf(c);
+        if (!r || c === fixedCurrency) continue;
+        const major = (fixedMinor / factorOf(fixedCurrency)) * (r / base);
+        fixedMinorByCurrency[c] = Math.ceil(major * factorOf(c) - 1e-9);
+      }
+    }
+  } catch (_) { /* seule la devise du fixe est connue */ }
+  return { rate, fixedMinor, fixedCurrency, fixedMinorByCurrency, source: 'configured_rate' };
 }
 
 /** Lecture seule : base + solde Airwallex. `collectShopLines` = lignes boutique enrichies (adminRoutes). */
@@ -281,4 +323,4 @@ async function loadLedger(opts = {}) {
   return computeLedger({ ...input, delayDays });
 }
 
-module.exports = { computeLedger, loadLedgerInput, loadLedger, feeConfig };
+module.exports = { computeLedger, loadLedgerInput, loadLedger, feeConfig, cardFeeMinor };

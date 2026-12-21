@@ -7,7 +7,9 @@
  * Jamais 0 à la place d'un inconnu : `null` + un état « inconnu » / « à rapprocher ».
  */
 
+const crypto = require('crypto');
 const { storedToMinor, fromMinor, normCurrency } = require('../utils/minorUnits2112');
+const { cardFeeMinor } = require('./financeLedgerV4');
 
 const DAY = 86400000;
 const up = (c) => normCurrency(c) || 'EUR';
@@ -163,7 +165,7 @@ function paymentRow(b, ctx = {}) {
   const comM = com === null ? null : storedToMinor(com, cur);
   const netM = net === null ? null : storedToMinor(net, cur);
   const paypal = String(b.paymentProvider || '') === 'paypal';
-  const fees = ctx.fees && !paypal && totalM !== null ? Math.round(totalM * ctx.fees.rate) + (ctx.fees.fixedMinor || 0) : null;
+  const fees = ctx.fees && !paypal && totalM !== null ? cardFeeMinor(totalM, cur, ctx.fees) : null;
   const providerId = b.walkerId || b.sitterId;
   const providerRole = b.walkerId ? 'walker' : 'sitter';
   const names = ctx.names || new Map();
@@ -280,17 +282,25 @@ function shopCategory(l) {
  */
 function shopRows(lines, { fees = null } = {}) {
   const seen = new Map();
+  const usedIds = new Map();
   const rows = [];
   for (const l of lines) {
     const cur = up(l.currency);
     const pid = String(l.paymentId || '').trim();
     const key = pid && pid !== '-' ? `${l.channel}|${pid}` : null;
     const dupOf = key && seen.has(key) ? seen.get(key) : null;
-    const id = `B-${(pid && pid !== '-' ? pid : sid(l.userId) + String(l.purchasedAt || '')).slice(-8)}`;
+    // Identifiant STABLE et UNIQUE, dérivé de l'_id du document (profil, abonnement, don…) + produit + date + paiement :
+    // avant, « B- » + 8 derniers caractères de « id + date en texte » donnait « B-rd Time) » pour toutes les
+    // vérifications d'identité sans paiement (21/12, relevé par ADA). Doublon exact restant → suffixe -2, -3…
+    const base = crypto.createHash('sha1')
+      .update([sid(l.docId || l._id || l.userId), l.product || '', l.channel || '', iso(l.purchasedAt) || '', pid, String(l.plan || l.tier || '')].join('|'))
+      .digest('hex').slice(0, 10);
+    const n = (usedIds.get(base) || 0) + 1; usedIds.set(base, n);
+    const id = n === 1 ? `B-${base}` : `B-${base}-${n}`;
     const amountMinor = storedToMinor(l.amount, cur);
     const category = dupOf ? 'duplicate' : shopCategory(l);
     const storeFeeMinor = storedToMinor(l.storeFee, cur);
-    const cardFee = l.channel === 'airwallex' && category === 'paid' ? (fees ? Math.round(amountMinor * fees.rate) + (fees.fixedMinor || 0) : null) : 0;
+    const cardFee = l.channel === 'airwallex' && category === 'paid' ? (fees ? cardFeeMinor(amountMinor, cur, fees) : null) : 0;
     const row = {
       id,
       paymentId: pid && pid !== '-' ? pid : null,

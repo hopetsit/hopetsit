@@ -220,6 +220,30 @@ describe('vues Finances (pures)', () => {
     expect(r.rows.map((x) => x.category)).toEqual(['paid', 'duplicate', 'gift', 'trial', 'refunded']);
     expect(r.feesByChannel).toEqual([{ channel: 'airwallex', currency: 'EUR', count: 1, grossMinor: 999, feeMinor: null }]);
   });
+  test('boutique : identifiant stable et UNIQUE, même pour les vérifications d\'identité sans paiement', () => {
+    const d = new Date('2026-12-20T10:00:00Z');
+    const kyc = (uid) => ({ channel: 'autre', product: 'kyc', amount: 0, currency: 'EUR', paymentId: '-', userId: uid, purchasedAt: d });
+    const a = oid(); const b = oid();
+    const lines = [kyc(a), kyc(b), kyc(oid()), { ...kyc(a), product: 'profile_boost' }, kyc(a)];
+    const ids = V.shopRows(lines).rows.map((r) => r.id);
+    expect(new Set(ids).size).toBe(ids.length); // avant : « B-rd Time) » pour toutes
+    for (const id of ids) expect(id).toMatch(/^B-[0-9a-f]{10}(-\d+)?$/);
+    expect(V.shopRows([kyc(a), kyc(b)]).rows.map((r) => r.id)).toEqual(ids.slice(0, 2)); // stable d'une lecture à l'autre
+  });
+  test('frais carte relevés (4,6 % + 0,28 €) : 30 € → 1,66 €, 3 € → 0,42 € ; fixe converti dans la devise du paiement', () => {
+    const { feeConfig, cardFeeMinor } = require('../src/services/financeLedgerV4');
+    const f = feeConfig({ FINANCE_V4_CARD_FEE_RATE: '0.046', FINANCE_V4_CARD_FEE_FIXED_MINOR: '28' });
+    expect(cardFeeMinor(3000, 'EUR', f)).toBe(166);
+    expect(cardFeeMinor(300, 'EUR', f)).toBe(42);
+    expect(f.fixedMinorByCurrency.USD).toBeGreaterThanOrEqual(30); // 0,28 € en cents de dollar, arrondi au-dessus
+    expect(f.fixedMinorByCurrency.JPY).toBeGreaterThanOrEqual(48); // en yens, pas « 28 »
+    expect(cardFeeMinor(1000, 'XYZ', f)).toBeNull(); // devise sans conversion : frais inconnus
+    const i = baseInput(); i.fees = f;
+    i.bookings.push({ id: 'X', paymentStatus: 'paid', paymentProvider: 'airwallex', paidAt: ago(30), payoutStatus: 'completed', pricing: { totalPrice: 12, commission: 2, netPayout: 10, currency: 'XYZ' } });
+    const l = computeLedger(i);
+    expect(l.currencies.find((c) => c.currency === 'XYZ').capMinor).toBeNull();
+    expect(eurOf(l).inputsMinor.corrections).toBe(cardFeeMinor(18000, 'EUR', f) + cardFeeMinor(800, 'EUR', f) + cardFeeMinor(5500, 'EUR', f));
+  });
   test('états d\'un retrait : un accusé de réception n\'est pas une arrivée', () => {
     expect(V.withdrawalState({ status: 'processing', referenceId: 'tr_1' })).toBe('sent');
     expect(V.withdrawalState({ status: 'processing', referenceId: '' })).toBe('uncertain');
