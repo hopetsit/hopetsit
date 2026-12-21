@@ -7,6 +7,7 @@
 // (#feedback, FeedbackBox). ⚠️ Tous les hooks en tête du composant, avant tout retour.
 import { useState } from "react";
 import Link from "@/components/SiteLink";
+import { RadiusLine672 } from "@/components/RadiusLine672";
 import { AppIcon } from "@/components/AppIcon";
 import { FeedbackBox } from "@/components/FeedbackBox";
 import { MyProfiles0512 } from "@/components/MyProfiles0512";
@@ -34,7 +35,7 @@ const INK2 = "#704136";
 const SHADOW = "0 10px 28px -18px rgba(124,47,12,.32)";
 
 /** Gardien / promeneur : les 3 premières demandes près de chez moi (l'animal d'abord), puis « Voir les demandes ». */
-export function Nearby668({ role, lang, count, list }: { role: AuthRole; lang: Lang; count: number | null; list: RequestPost[] }) {
+export function Nearby668({ role, lang, count, list, feedKm = null }: { role: AuthRole; lang: Lang; count: number | null; list: RequestPost[]; feedKm?: number | null }) {
   const speciesLabel = useSpeciesLabel0612();
   const R = ROLE668[role];
   const fmtDay = (d?: string | null) => srvDay667(d, lang, { year: false });
@@ -44,6 +45,8 @@ export function Nearby668({ role, lang, count, list }: { role: AuthRole; lang: L
       <p className="mt-1 text-[15px] font-semibold leading-snug" style={{ color: INK }}>
         {count ? dz(lang, count === 1 ? "nearby_sub_1" : "nearby_sub_n", { n: count }) : dz(lang, "nearby_sub_0")}
       </p>
+      {/* 672 — distance choisie dans le profil : « Demandes à 20 km autour de toi · Changer ». */}
+      <RadiusLine672 km={feedKm} role={role} lang={lang} className="mt-3" onTint />
       {list.length > 0 && (
         <ul className="mt-3 grid grid-cols-1 gap-2 lg:grid-cols-3">
           {list.map((p) => {

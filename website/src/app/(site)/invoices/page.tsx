@@ -29,6 +29,7 @@ import {
   type WalletView664,
 } from "@/lib/api";
 import { date667 } from "@/lib/fmt667";
+import { virement2112 } from "@/lib/i18n/virement2112";
 import { Skeleton667 } from "@/components/Kit667";
 
 export default function InvoicesPage() {
@@ -127,9 +128,18 @@ export default function InvoicesPage() {
           <p className="mt-2 font-display text-[34px] font-extrabold leading-none text-[#210702]">{money664(wallet.balance, wallet.currency, lang)}</p>
           <p className="mt-1 text-[14px] font-semibold text-[#5F2D1B]">{h664(lang, "w_free")}</p>
           {rows.filter(([, v]) => v > 0).map(([k, v]) => (
-            <p key={k} className="mt-2.5 flex items-baseline justify-between gap-3 rounded-[14px] px-3.5 py-2.5 text-[15px] font-bold text-[#210702]" style={{ background: T.light }}>
-              <span className="min-w-0">{h664(lang, k)}</span><span className="whitespace-nowrap font-extrabold">{money664(v, wallet.currency, lang)}</span>
-            </p>
+            <div key={k} className="mt-2.5 rounded-[14px] px-3.5 py-2.5 text-[15px] font-bold text-[#210702]" style={{ background: T.light }}>
+              <p className="flex items-baseline justify-between gap-3">
+                <span className="min-w-0">{h664(lang, k)}</span><span className="whitespace-nowrap font-extrabold">{money664(v, wallet.currency, lang)}</span>
+              </p>
+              {/* 21/12 (FLO) — l'argent du propriétaire n'est pas encore réglé : virement prévu, pas un échec. */}
+              {k === "w_out" && wallet.nextTransferAt && (
+                <p className="mt-1 text-[13px] font-semibold" style={{ color: T.dark }} data-virement-2112="">
+                  {virement2112(lang, "planned", date667(wallet.nextTransferAt, lang, { year: false }))}
+                  <span className="block font-medium text-[#5F2D1B]">{virement2112(lang, "why")}</span>
+                </p>
+              )}
+            </div>
           ))}
           <Link href="/sitter-setup" className="mt-3 inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-bold underline underline-offset-4" style={{ color: T.dark }}>{h664(lang, "w_bank")}</Link>
         </section>

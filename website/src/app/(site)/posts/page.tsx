@@ -3,6 +3,7 @@
 import Link from "@/components/SiteLink";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { RadiusLine672 } from "@/components/RadiusLine672";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import BackLink from "@/components/BackLink";
 import { locationDisplay } from "@/lib/i18n/publish587";
@@ -28,7 +29,7 @@ import {
   estimateMyGain0512,
   getMyPosts,
   getMyProfile,
-  getRequestPosts,
+  getRequestPostsFeed672,
   getStoredUser,
   postId,
 } from "@/lib/api";
@@ -81,6 +82,8 @@ export default function PostsPage() {
   const [kmById, setKmById] = useState<Record<string, number | null>>({});
   const [gainById, setGainById] = useState<Record<string, { amount: number; currency: string } | null>>({});
   const [openId, setOpenId] = useState<string>("");
+  // 672 — distance choisie dans le profil (`feedRadiusKm` du serveur) : « Demandes à 20 km autour de toi · Changer ».
+  const [feedKm, setFeedKm] = useState<number | null>(null);
 
   useEffect(() => {
     const u = getStoredUser();
@@ -100,7 +103,9 @@ export default function PostsPage() {
       setLoading(true);
       setError(null);
       try {
-        let list = u.role === "owner" ? await getMyPosts() : await getRequestPosts();
+        let list: RequestPost[];
+        if (u.role === "owner") list = await getMyPosts();
+        else { const feed = await getRequestPostsFeed672(); list = feed.posts; setFeedKm(feed.feedRadiusKm); }
         if (u.role === "owner") {
           const mine = await getMyApplications().catch(() => [] as ApplicationItem[]);
           setApps(mine);
@@ -182,6 +187,7 @@ export default function PostsPage() {
         )}
       </div>
 
+      {!isOwner && role && !loading && !error && <RadiusLine672 km={feedKm} role={role === "walker" ? "walker" : "sitter"} lang={lang} className="mt-4" />}
       {loading && <Skeleton667 label={t("common_loading")} className="mt-5" blocks={[150, 110, 110, 110]} />}
       {error && <p className="mt-10 text-center text-sm text-owner-dark">{error}</p>}
 

@@ -1926,11 +1926,12 @@ export async function confirmPickup664(bookingId: string): Promise<ServiceAction
 }
 
 // 13/12 (664) — portefeuille du prestataire, en lecture (GET /wallet, la même route que l'app).
-export type WalletView664 = { balance: number; currency: string; pendingAmount: number; pendingEscrowTotal: number };
+export type WalletView664 = { balance: number; currency: string; pendingAmount: number; pendingEscrowTotal: number; nextTransferAt?: string | null };
 export async function getWallet664(): Promise<WalletView664 | null> {
   try {
     const r = await request<Partial<WalletView664>>("/wallet");
-    return { balance: Number(r.balance) || 0, currency: pickCurrency667(r.currency), pendingAmount: Number(r.pendingAmount) || 0, pendingEscrowTotal: Number(r.pendingEscrowTotal) || 0 };
+    // 21/12 (FLO) — nextTransferAt : virement prévu (retrait qui attend le règlement Airwallex), sinon null.
+    return { balance: Number(r.balance) || 0, currency: pickCurrency667(r.currency), pendingAmount: Number(r.pendingAmount) || 0, pendingEscrowTotal: Number(r.pendingEscrowTotal) || 0, nextTransferAt: typeof r.nextTransferAt === "string" ? r.nextTransferAt : null };
   } catch {
     return null; // pas de carte plutôt qu'un montant faux
   }
@@ -2033,6 +2034,28 @@ export async function updateReview(
     body: JSON.stringify({ rating, comment }),
   });
   return (raw.review as MyReview) || (raw as MyReview);
+}
+
+/** 672 (LEO, 21/12) — un avis REÇU, lu par la route publique existante GET /reviews?revieweeId&revieweeRole. */
+export type ReceivedReview672 = { id: string; rating: number; comment: string; createdAt: string; reviewerName: string; reviewerAvatar: string };
+
+export async function getReceivedReview672(reviewId: string, revieweeId: string, revieweeRole: string): Promise<ReceivedReview672 | null> {
+  if (!reviewId || !revieweeId || !["owner", "sitter", "walker"].includes(revieweeRole)) return null;
+  try {
+    const raw = await request<{ reviews?: Record<string, unknown>[] }>(
+      `/reviews?revieweeId=${encodeURIComponent(revieweeId)}&revieweeRole=${encodeURIComponent(revieweeRole)}`,
+    );
+    const r = (raw.reviews || []).find((x) => String(x.id || x._id || "") === reviewId);
+    if (!r) return null;
+    const who = (r.reviewer || {}) as { name?: string; firstName?: string; avatar?: string | { url?: string } };
+    const av = typeof who.avatar === "string" ? who.avatar : who.avatar?.url || "";
+    return {
+      id: reviewId, rating: Number(r.rating) || 0, comment: String(r.comment || ""), createdAt: String(r.createdAt || ""),
+      reviewerName: String(who.firstName || who.name || "").trim(), reviewerAvatar: av,
+    };
+  } catch {
+    return null;
+  }
 }
 
 // ─── Invoices (v23.1 part 146) ──────────────────────────────────────────────
@@ -2645,6 +2668,21 @@ export async function getPublicRequestStats(opts: { city?: string; lat?: number;
 export async function getRequestPosts(): Promise<RequestPost[]> {
   const raw = await request<{ posts?: RequestPost[] }>("/posts/requests");
   return raw.posts || [];
+}
+
+/** 672 (LEO, 21/12) — distance des demandes et des alertes, réglée par la personne. Même route que l'app (gardien :
+ *  PUT /sitters/me/profile ; promeneur : PATCH /walkers/me) : c'est elle qui note le choix (coverageRadiusSetAt). */
+export async function setMyCoverageRadius672(role: "sitter" | "walker", km: number): Promise<void> {
+  const body = JSON.stringify({ coverageRadiusKm: Math.round(km) });
+  if (role === "walker") await request("/walkers/me", { method: "PATCH", body });
+  else await request("/sitters/me/profile", { method: "PUT", body });
+}
+
+/** 672 (LEO, 21/12) — la même liste + la distance choisie dans le profil (`feedRadiusKm`, absente sans choix). */
+export async function getRequestPostsFeed672(): Promise<{ posts: RequestPost[]; feedRadiusKm: number | null }> {
+  const raw = await request<{ posts?: RequestPost[]; feedRadiusKm?: number }>("/posts/requests");
+  const km = Number(raw.feedRadiusKm);
+  return { posts: raw.posts || [], feedRadiusKm: raw.feedRadiusKm != null && Number.isFinite(km) && km > 0 ? km : null };
 }
 
 export async function getMyPosts(): Promise<RequestPost[]> {

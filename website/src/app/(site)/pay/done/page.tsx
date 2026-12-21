@@ -38,6 +38,13 @@ import { payPageHref0412, payDoneHref667, payWaitHref667 } from "@/lib/pay0412";
 import { pickCurrency667 } from "@/lib/fmt667";
 import { Rex667 } from "@/components/Kit667";
 import { payIntentOf667, payRefusal667 } from "@/lib/payState667";
+// 672 (LEO, 21/12/2026 — règle de Daniel « Accueil + Réservations = parcours principal ») : réservation payée →
+// « Voir la réservation » EN PREMIER, « Discuter » et « Mes factures » en secondaire.
+import { getStoredUser } from "@/lib/api";
+import { bookingChatHref672 } from "@/lib/bookingChat672";
+import { w668 } from "@/lib/i18n/web668";
+import { w672 } from "@/lib/i18n/web672";
+import { h664 } from "@/lib/i18n/hub664";
 
 type Status = "success" | "fail" | "cancel" | "unknown";
 type Purpose = "" | "subscription" | "boost" | "mapboost" | "pawspot" | "booking";
@@ -58,6 +65,7 @@ export default function PayDonePage() {
   const [purpose, setPurpose] = useState<Purpose>("");
   const [planOrTier, setPlanOrTier] = useState<string>("");
   const [bookingId, setBookingId] = useState<string>("");
+  const [chatBusy, setChatBusy] = useState(false); // 672 — « Discuter » en cours d'ouverture
   const [currency, setCurrency] = useState<string>("EUR");
   const [confirming, setConfirming] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
@@ -187,8 +195,18 @@ export default function PayDonePage() {
   const isBooking = purpose === "booking";
   // Où renvoyer l'utilisateur après l'achat (booking → /bookings).
   const primaryHref = isBooking ? (isOk && bookingId ? `/bookings?id=${encodeURIComponent(bookingId)}` : "/bookings?vue=demandes") : "/boutique"; // 664 : payé = le rendez-vous ; sinon il reste dans Demandes
-  const primaryLabel = isBooking ? g("paydone_my_bookings") : g("paydone_back_shop");
+  // 672 — payé et confirmé : le geste principal ouvre LA fiche de la réservation (« Voir la réservation »).
+  const paidBooking672 = isBooking && isOk && !!bookingId && !confirming;
+  const primaryLabel = isBooking ? (paidBooking672 ? w668(lang, "dash.details") : g("paydone_my_bookings")) : g("paydone_back_shop");
   const canRetry = (status === "cancel" || status === "fail") && (isBooking ? !!bookingId : !!purposeLabel);
+  async function openChat672() {
+    if (chatBusy) return;
+    setChatBusy(true);
+    trackSiteEvent("cta_click", { label: "paydone_discuter_672" });
+    const role = getStoredUser()?.role || "owner";
+    const href = await bookingChatHref672(bookingId, role);
+    router.push(href);
+  }
   async function retryPay() {
     if (retrying) return;
     trackSiteEvent("cta_click", { label: `pay_reessayer_${status}` });
@@ -297,6 +315,15 @@ export default function PayDonePage() {
           >
             {primaryLabel}
           </Link>
+        )}
+        {paidBooking672 && (
+          <div className="grid grid-cols-1 gap-2.5 min-[400px]:grid-cols-2" data-paydone-672="">
+            <button type="button" onClick={() => void openChat672()} disabled={chatBusy} aria-busy={chatBusy} className="k667-btn k667-btn--soft disabled:opacity-80" data-paydone-chat-672="">
+              {chatBusy && <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden />}
+              {w672(lang, "pay_chat")}
+            </button>
+            <Link href="/invoices" className="k667-btn k667-btn--soft" data-paydone-invoices-672="">{h664(lang, "invoices")}</Link>
+          </div>
         )}
         <Link
           href={purposeLabel ? "/dashboard" : "/"}

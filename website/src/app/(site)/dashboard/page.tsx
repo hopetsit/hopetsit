@@ -21,7 +21,7 @@ import { useT } from "@/lib/i18n/LanguageProvider";
 import type { Lang } from "@/lib/i18n/langs";
 import {
   ApiError, clearAuth, getConversations, getHomeUnread663, getMyApplications, getMyBookings, getMyPosts, getMyProfile,
-  getMyRoles, getRequestPosts, getStoredUser, switchRole,
+  getMyRoles, getRequestPostsFeed672, getStoredUser, switchRole,
   type ApplicationItem, type AuthRole, type AuthUser, type Booking, type RequestPost, type UserProfile,
 } from "@/lib/api";
 import { AUTH_EVENT } from "@/lib/useAuth";
@@ -46,6 +46,7 @@ import { Stats668 } from "@/components/dash668/Stats668";
 import { FollowUp668, type FollowState668 } from "@/components/dash668/FollowUp668";
 import { Nearby668, Space668 } from "@/components/dash668/Extras668";
 import { followUp668, ROLE668, stats668 } from "@/components/dash668/model668";
+import { ReviewCard672 } from "@/components/dash668/ReviewCard672";
 
 const LOGIN = "/login?redirect=%2Fdashboard";
 const roleOf = (u: AuthUser | null): AuthRole => (u?.role === "owner" ? "owner" : u?.role === "walker" ? "walker" : "sitter");
@@ -167,6 +168,7 @@ function DashBody({ user, lang, t, live, switching, switchMsg, focusHello, onSwi
   const [writers, setWriters] = useState<UnreadWriter663[]>([]);
   const [nearbyCount, setNearbyCount] = useState<number | null>(null);
   const [nearbyList, setNearbyList] = useState<RequestPost[]>([]);
+  const [feedKm, setFeedKm] = useState<number | null>(null); // 672 — distance choisie dans le profil
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [myRoles, setMyRoles] = useState<AuthRole[]>([]);
   const [premiumLeft, setPremiumLeft] = useState<number | null>(null);
@@ -226,8 +228,8 @@ function DashBody({ user, lang, t, live, switching, switchMsg, focusHello, onSwi
   useEffect(() => {
     if (owner) return;
     let alive = true;
-    getRequestPosts()
-      .then((list) => { if (!alive) return; const open = list.filter((x) => (x.status || "open") !== "closed"); setNearbyCount(open.length); setNearbyList(open.slice(0, 3)); })
+    getRequestPostsFeed672()
+      .then(({ posts: list, feedRadiusKm }) => { if (!alive) return; const open = list.filter((x) => (x.status || "open") !== "closed"); setNearbyCount(open.length); setNearbyList(open.slice(0, 3)); setFeedKm(feedRadiusKm); })
       .catch(() => { if (alive) setNearbyCount(null); });
     getMyProfile().then((pr) => { if (alive) setProfile(pr); }).catch(() => { /* rien à proposer */ });
     return () => { alive = false; };
@@ -313,10 +315,12 @@ function DashBody({ user, lang, t, live, switching, switchMsg, focusHello, onSwi
           {/* 663 — « Paul t'a écrit » / « 2 gardiens t'ont écrit » (carte validée par Daniel). Rien à lire → rien. */}
           <div className="[&>*]:mt-4"><UnreadCard663 lang={lang} role={role} writers={unreadFor663(writers, role)}
             roleWord={(r) => { const s = dz(lang, `role_${r}`); return s.charAt(0).toUpperCase() + s.slice(1); }} /></div>
+          {/* 672 — « Avis reçu » (même carte que l'accueil de l'app) : disparaît une fois vu. */}
+          <ReviewCard672 role={role} lang={lang} />
           <Stats668 role={role} lang={lang} stats={stats} loading={state === "loading"} />
           <FollowUp668 role={role} lang={lang} state={state} items={items} posts={posts} now={now} onRetry={retry} profileTodo={profileTodo} />
           <NotificationBanner />
-          {!owner && <Nearby668 role={role} lang={lang} count={nearbyCount} list={nearbyList} />}
+          {!owner && <Nearby668 role={role} lang={lang} count={nearbyCount} list={nearbyList} feedKm={feedKm} />}
           <Space668 role={role} lang={lang} t={t} premiumLeft={premiumLeft} rank={rank} pins={pins} />
         </div>
       </div>

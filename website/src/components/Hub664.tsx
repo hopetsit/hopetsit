@@ -30,6 +30,7 @@ import { v655 } from "@/lib/i18n/v655";
 import { pendingOffer0512 } from "@/lib/providerOffer0512";
 import { w663, whenText663 } from "@/lib/slot663";
 import { useT } from "@/lib/i18n/LanguageProvider";
+import { CodeSoon672 } from "@/components/CodeSoon672";
 
 export const ROLE_TONE_664: Record<AuthRole, { main: string; dark: string; light: string; line: string }> = {
   owner: { main: "#C73210", dark: "#A82E06", light: "#FFE5D6", line: "#FFDFCB" },
@@ -147,6 +148,8 @@ export function HubCard664({ item, role, now, paying, onOpen, onPay }: {
   const petTone: PetTone0612 = role === "owner" ? "owner" : role;
   const showPrice = item.situation === "toPay" && isOwner ? amount664(item, true) : null;
   const past = item.view === "history";
+  // 672 — « Code disponible demain dès 9 h » : en tête de la carte, au dégradé du rôle (comme l'app).
+  const opens672 = !past && item.situation === "confirmed" && item.booking ? codeOpens664(item.booking, { now, lang }) : "";
   return (
     <li className={`overflow-hidden rounded-[28px] bg-white ${past ? "p-4 md:p-5" : "p-1.5"}`} style={{ boxShadow: "0 8px 24px -16px rgba(124,34,4,.28)" }} data-hub-card-664={item.key} data-hub-situation-664={item.situation}>
       {/* 667 — planches « réservations » validées : la carte teintée (état, quand, Rex), puis l'animal, le montant, UN bouton. */}
@@ -156,6 +159,8 @@ export function HubCard664({ item, role, now, paying, onOpen, onPay }: {
           <div className={when ? "mt-2" : ""}><StatusPill664 tone={st.tone} text={st.text} /></div>
         </>
       ) : (
+        <>
+        {opens672 && <CodeSoon672 text={opens672} role={role} lang={lang} compact className="mb-1.5" />}
         <div className={`k667-hero ${item.situation === "inProgress" || st.tone === "live" ? "k-follow" : st.tone === "bad" ? "k-spot" : `k-${role}`}`} style={{ borderRadius: 23 }}>
           <div className="k667-hero-txt">
             <p className="k667-eyebrow" data-hub-status-664={st.tone}>{st.text}</p>
@@ -163,9 +168,10 @@ export function HubCard664({ item, role, now, paying, onOpen, onPay }: {
           </div>
           <Rex667 pose={st.tone === "live" ? "gps" : rexOf667(role)} size={96} />
         </div>
+        </>
       )}
       <div className={past ? "" : "px-3 pb-3 pt-1 md:px-5 md:pb-5"}>
-      {st.line && <p className="mt-2.5 text-[15px] leading-snug" style={{ color: INK2 }} data-hub-line-664="">{st.line}</p>}
+      {st.line && st.line !== opens672 && <p className="mt-2.5 text-[15px] leading-snug" style={{ color: INK2 }} data-hub-line-664="">{st.line}</p>}
       {due && <p className="mt-1.5 text-[14px] font-bold" style={{ color: "#6C3800" }} data-paylater-due-0612={isOwner ? "owner" : "provider"}>{v655(lang, isOwner ? "pay_before" : "pay_expected", { date: due })}</p>}
       <div className="mt-3 flex items-center gap-3">
         {(f.pets.pets.length > 0 || f.pets.species.length > 0) && <PetThumbs0612 pets={f.pets.pets} species={f.pets.species} count={f.pets.count} tone={petTone} size={52} />}
@@ -205,15 +211,8 @@ function HandoverBlock({ item, role, now, name, pet, onDone }: { item: HubItem66
   const [err, setErr] = useState("");
   const [asked, setAsked] = useState(""); // 669 — « Demander le code »
   const isOwner = role === "owner";
-  if (item.situation === "confirmed") {
-    const opens = codeOpens664(b, { now, lang });
-    return opens ? (
-      <div className="mt-4 rounded-[18px] p-4" style={{ background: T.light }} data-hub-code-664="closed">
-        <p className="flex items-center gap-2 text-[15px] font-extrabold" style={{ color: T.dark }}><AppIcon name="lock" size={17} color={T.dark} />{opens}</p>
-        {isOwner && <p className="mt-1 text-[14px] font-semibold" style={{ color: INK2 }}>{h664(lang, "code_hidden")}</p>}
-      </div>
-    ) : null;
-  }
+  // 672 — « Code disponible demain » vit maintenant EN HAUT de la fiche (CodeSoon672, voir HubFiche664).
+  if (item.situation === "confirmed") return null;
   if (item.situation !== "handoverDue") return null;
   if (isOwner) {
     return (
@@ -306,6 +305,8 @@ export function HubFiche664({ item, role, now, paying, responding, onBack, onPay
   const price = amount664(item, isOwner);
   const conf = String(b?.confirmationStatus || "").toLowerCase();
   const showService = !!b && ["in_progress", "awaiting_confirmation", "confirmed", "disputed"].includes(conf);
+  // 672 (Daniel, 21/12 : « plus joli et au-dessus ») — le moment du code, en tête de la fiche.
+  const opens672 = b && item.situation === "confirmed" && item.view !== "history" ? codeOpens664(b, { now, lang }) : "";
 
   const openChat = async () => {
     if (msgBusy) return;
@@ -324,6 +325,12 @@ export function HubFiche664({ item, role, now, paying, responding, onBack, onPay
       <button type="button" onClick={onBack} className="inline-flex min-h-[44px] items-center gap-2 rounded-full py-1 pl-1 pr-4 text-[14px] font-bold" style={{ color: T.dark, background: T.light }} data-hub-back-664="">
         <span className="grid h-9 w-9 place-items-center rounded-full bg-white" aria-hidden="true"><AppIcon name="arrow-right" size={16} color={T.dark} className="rotate-180" /></span>{h664(lang, "back")}
       </button>
+      {opens672 && (
+        <div className="mt-4" data-hub-code-664="closed">
+          <CodeSoon672 text={opens672} role={role} lang={lang} />
+          {isOwner && <p className="mt-2 px-1 text-[14px] font-semibold leading-snug" style={{ color: INK2 }}>{h664(lang, "code_hidden")}</p>}
+        </div>
+      )}
       <h2 ref={head} tabIndex={-1} className="mt-4 font-display text-[24px] font-extrabold leading-tight text-[#210702] focus:outline-none">{when ? <When664 text={when} /> : f.service}</h2>
       <div className="mt-2"><StatusPill664 tone={st.tone} text={st.text} /></div>
       <div className="mt-4 flex items-center gap-3.5">

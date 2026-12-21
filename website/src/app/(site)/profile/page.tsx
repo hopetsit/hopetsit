@@ -29,6 +29,7 @@ import { PromoCodeBox } from "@/components/PromoCodeBox";
 import { BillingInfoSection } from "@/components/BillingInfoSection";
 import { VisibilityPills } from "@/components/MapVisibility";
 import { NotifSounds664 } from "@/components/NotifSounds664";
+import { FeedRadius672 } from "@/components/FeedRadius672";
 import { ProfileSkeleton2910 } from "@/components/Skeleton2910";
 import { AppIcon } from "@/components/AppIcon";
 import { Row667 } from "@/components/Kit667";
@@ -359,6 +360,13 @@ export default function ProfilePage() {
         <Row667 icon="friends" href="/friends" title={t("dash_card_friends_title")} sub={t("dash_card_friends_sub")} />
         <Row667 icon="question" href="/faq" title={ds667(lang, "help_row")} />
       </div>
+
+      {/* 672 — « Distance des demandes » : la cible de « Demandes à 20 km autour de toi · Changer ». */}
+      {(profile.role === "sitter" || profile.role === "walker") && (
+        <div className="mt-4">
+          <FeedRadius672 role={profile.role} lang={lang} current={Number((profile as UserProfile & { coverageRadiusKm?: number }).coverageRadiusKm) > 0 ? Number((profile as UserProfile & { coverageRadiusKm?: number }).coverageRadiusKm) : null} />
+        </div>
+      )}
 
       <h2 className="mt-8 font-display text-[22px] font-bold text-ink">{g("prof_title")}</h2>
       <p className="mt-1 text-[15px] text-ink-muted">{g("prof_intro")}</p>

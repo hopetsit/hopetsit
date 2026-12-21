@@ -4,7 +4,7 @@
 // même que Réservations), puis le prochain rendez-vous, puis les demandes / candidatures encore ouvertes. Chaque carte :
 // photo de l'animal si elle existe, service et animal, date dans la langue, ville seulement quand elle est due (la
 // demande du propriétaire lui-même, jamais une adresse), statut, UN bouton précis qui OUVRE le parcours existant.
-// Jamais le code de remise ici, jamais de paiement / acceptation / annulation lancé depuis la carte.
+// Jamais le code de remise ici (seulement « Code disponible demain », 672), jamais de paiement / acceptation / annulation lancé depuis la carte.
 // États distincts : chargement, erreur avec « Réessayer », vide (l'action utile au rôle), liste.
 // ⚠️ Tous les hooks en tête du composant, avant tout retour.
 import { useEffect, useRef, useState } from "react";
@@ -18,7 +18,8 @@ import { MyMeetsGate667 } from "@/components/MeetGate667";
 import { applicationId, applicationProvider, type ApplicationItem, type AuthRole, type RequestPost } from "@/lib/api";
 import { point3110, sortCandidates3110 } from "@/lib/cand3110";
 import type { HubItem664 } from "@/lib/hub664";
-import { itemWhen664, status664 } from "@/lib/hubText664";
+import { codeOpens664, itemWhen664, status664 } from "@/lib/hubText664";
+import { CodeSoon672 } from "@/components/CodeSoon672";
 import { ROLE_COLOR } from "@/lib/pawmapLegend";
 import { parseReach0512 } from "@/lib/reach0512";
 import type { Lang } from "@/lib/i18n/langs";
@@ -86,8 +87,11 @@ export function FollowCard668({ item, role, lang, posts, now, nudgeOk = true }: 
       {sorted.slice(0, 3).map((a) => <Face key={applicationId(a)} a={a} />)}
     </span>
   ) : null;
+  // 672 — « Code disponible demain dès 9 h » en tête de la carte (comme l'accueil de l'app). Jamais le code lui-même.
+  const opens672 = item.situation === "confirmed" && item.booking && item.view !== "history" ? codeOpens664(item.booking, { now, lang }) : "";
   return (
     <li className="rounded-[24px] bg-white p-3 sm:p-4" style={{ boxShadow: SHADOW }} data-dash668-item={item.key} data-dash668-situation={item.situation}>
+      {opens672 && <CodeSoon672 text={opens672} role={role} lang={lang} compact className="mb-3" />}
       <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-3 sm:gap-x-4 lg:grid-cols-[auto_minmax(0,1fr)_auto_auto]">
         <PetThumbs0612 pets={pets.pets} species={pets.species} count={pets.count} tone={role} size={64} />
         <div className="min-w-0">
