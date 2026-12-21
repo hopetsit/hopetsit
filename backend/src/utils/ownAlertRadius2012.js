@@ -20,4 +20,21 @@ const radiusChanged = (before, after) => {
   return Number.isFinite(a) && a > 0 && a !== b;
 };
 
-module.exports = { chosenRadiusKm, radiusChanged };
+/**
+ * 21/12 (Daniel : « fais le mieux, HD et simple ») — rayon choisi par la PERSONNE : celui du profil, sinon celui
+ * qu'elle a choisi sur son autre profil prestataire (même e-mail). null = aucun choix → règles habituelles.
+ */
+const chosenRadiusForPerson = async (doc, role) => {
+  const own = chosenRadiusKm(doc);
+  if (own != null || !enabled() || !doc || !doc.email) return own;
+  try {
+    const other = role === 'walker' ? require('../models/Sitter') : require('../models/Walker');
+    const d = await other.findOne({ email: doc.email, coverageRadiusSetAt: { $ne: null } })
+      .select('coverageRadiusKm coverageRadiusSetAt').lean();
+    return chosenRadiusKm(d);
+  } catch (_) {
+    return null;
+  }
+};
+
+module.exports = { chosenRadiusKm, radiusChanged, chosenRadiusForPerson };

@@ -1606,13 +1606,17 @@ const registerFcmToken = async (req, res) => {
     // → le serveur n'envoie le badge chiffré iOS qu'aux apps qui savent le remettre à jour.
     const buildMatch = String(req.headers['x-app-version'] || req.body?.appBuild || '').match(/(?:\+|^)(\d{1,6})$/);
     const appBuild = buildMatch ? Number(buildMatch[1]) : 0;
+    // 21/12 (Daniel : push reçus sur Android, rien sur iPhone) — l'app envoie l'état de l'autorisation (654) : on le
+    // garde, pour savoir si un téléphone refuse les notifications (sans ça : impossible à voir depuis le serveur).
+    const permission = ['authorized', 'provisional', 'denied', 'undecided']
+      .includes(String(req.body?.permission || '')) ? String(req.body.permission) : '';
     // v565 — mémorise la plateforme du jeton (ios/android) pour l'admin.
     await Model.findByIdAndUpdate(req.user.id, { $pull: { fcmDevices: { token: token.trim() } } });
     const result = await Model.findByIdAndUpdate(
       req.user.id,
       {
         $addToSet: { fcmTokens: token.trim() },
-        $push: { fcmDevices: { token: token.trim(), platform, appBuild, at: new Date() } },
+        $push: { fcmDevices: { token: token.trim(), platform, appBuild, permission, at: new Date() } },
       },
       { new: true }
     ).select('fcmTokens');

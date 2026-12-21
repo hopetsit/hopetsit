@@ -126,7 +126,7 @@ const ownerSchema = new mongoose.Schema(
     // v565 — plateforme de chaque jeton (diagnostic « notifications Apple ») :
     // renseignée par POST /users/fcm-token { token, platform }.
     fcmDevices: {
-      type: [{ token: { type: String, trim: true }, platform: { type: String, default: '' }, appBuild: { type: Number, default: 0 }, at: { type: Date, default: Date.now } }], // v566 — appBuild : badge iOS réservé aux builds ≥ 566
+      type: [{ token: { type: String, trim: true }, platform: { type: String, default: '' }, appBuild: { type: Number, default: 0 }, permission: { type: String, default: '' }, /* 21/12 — autorisation iOS/Android lue par l'app (654) */ at: { type: Date, default: Date.now } }], // v566 — appBuild : badge iOS réservé aux builds ≥ 566
       default: [],
     },
     // 3010 (BOB, Daniel : « la vérification du profil doit être sur les 3 profils ») — l'identité

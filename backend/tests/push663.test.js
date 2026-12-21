@@ -459,3 +459,17 @@ describe('point 5 — push de publication au propriétaire : trace + appareil d�
     await SignedOut.deleteMany({ token: 'tok-A-signedout' });
   });
 });
+
+// 21/12/2026 (Daniel : push reçus sur Android, rien sur iPhone) — l'autorisation envoyée par l'app est gardée par appareil.
+describe('21/12 — autorisation des notifications gardée par appareil', () => {
+  test('« denied » et « authorized » sont gardés, une valeur inconnue est ignorée', async () => {
+    const reg = (permission, token) => request(app).post('/api/v1/users/fcm-token')
+      .set(bearer(B, 'walker')).send({ token, platform: 'ios', permission });
+    expect((await reg('denied', 'tok-2112-a')).status).toBe(200);
+    expect((await reg('authorized', 'tok-2112-b')).status).toBe(200);
+    expect((await reg('nimporte', 'tok-2112-c')).status).toBe(200);
+    const devs = (await Walker.findById(B).select('fcmDevices').lean()).fcmDevices;
+    const by = Object.fromEntries(devs.map((d) => [d.token, d.permission]));
+    expect(by).toMatchObject({ 'tok-2112-a': 'denied', 'tok-2112-b': 'authorized', 'tok-2112-c': '' });
+  });
+});

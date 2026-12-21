@@ -1226,6 +1226,7 @@ const getRequestPosts = async (req, res) => {
     // plafond géographique appliqué plus bas (500 km).
     let viewerCoords = null; // [lng, lat]
     let viewerCity640 = ''; // 640 — ville du prestataire (annonces sans coordonnées)
+    let viewerChosenKm2112 = null; // 21/12 — distance choisie dans le profil (utils/ownAlertRadius2012)
     const captureViewerCoords = (doc) => {
       try {
         const vc640 = String(doc?.location?.city || doc?.city || '').trim();
@@ -1241,8 +1242,9 @@ const getRequestPosts = async (req, res) => {
       }
     };
     if (req.user?.role === 'sitter') {
-      const viewer = await Sitter.findById(req.user.id).select('canServiceAtOwner canServiceAtSitter location city').lean();
+      const viewer = await Sitter.findById(req.user.id).select('canServiceAtOwner canServiceAtSitter location city email coverageRadiusKm coverageRadiusSetAt').lean();
       captureViewerCoords(viewer);
+      viewerChosenKm2112 = await require('../utils/ownAlertRadius2012').chosenRadiusForPerson(viewer, 'sitter');
       if (viewer) {
         const allowed = [];
         if (viewer.canServiceAtOwner) allowed.push('at_owner');
@@ -1272,9 +1274,9 @@ const getRequestPosts = async (req, res) => {
       // v530 — position enregistrée du walker pour le plafond géographique.
       try {
         const Walker = require('../models/Walker');
-        captureViewerCoords(
-          await Walker.findById(req.user.id).select('location city').lean(),
-        );
+        const w2112 = await Walker.findById(req.user.id).select('location city email coverageRadiusKm coverageRadiusSetAt').lean();
+        captureViewerCoords(w2112);
+        viewerChosenKm2112 = await require('../utils/ownAlertRadius2012').chosenRadiusForPerson(w2112, 'walker');
       } catch (_) { /* pas de coords → pas de plafond */ }
     }
 
@@ -1291,7 +1293,9 @@ const getRequestPosts = async (req, res) => {
     // et la position enregistrée du prestataire. Fail-open : annonce sans
     // coordonnées ou prestataire sans position → on garde (vieux comptes).
     // Ne s'applique pas quand on liste les annonces d'UN owner précis.
-    const MAX_FEED_DISTANCE_KM = 500;
+    // 21/12 (Daniel) — la liste suit la distance que le gardien / promeneur a CHOISIE dans son profil (comme ses
+    // alertes) ; sans choix de sa part : 500 km comme avant.
+    const MAX_FEED_DISTANCE_KM = viewerChosenKm2112 != null ? Math.min(500, viewerChosenKm2112) : 500;
     if (viewerCoords && !ownerId) {
       const toRadKm = (x) => (x * Math.PI) / 180;
       const distKm = (lat1, lng1, lat2, lng2) => {
@@ -1475,6 +1479,7 @@ const getRequestPosts = async (req, res) => {
     res.json({
       posts: enhancedPosts,
       count: enhancedPosts.length,
+      ...(viewerChosenKm2112 != null ? { feedRadiusKm: viewerChosenKm2112 } : {}), // 21/12 — distance choisie (affichage)
       // 663 (PAM) — limite de candidature en vigueur (APPLY_MAX_KM, 250 km par défaut ; 0 = pas de limite) : l'app
       // la lit ici au lieu de garder un chiffre en dur. Absente si APPLY_KM_IN_LISTS_663=off.
       ...applyMaxKmField663(),
