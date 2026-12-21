@@ -3,182 +3,182 @@
   {
    "nom": "pawmap : page, titre, question, « Admin / Carte et communauté », #pawmap",
    "ok": true,
-   "info": "{\"act\": \"page-pawmap\", \"h1\": \"PawMap\", \"q\": \"Quels profils sont visibles par zone ?\", \"path\": \"Admin/Carte et communauté\", \"hash\": \"#pawmap\", \"fresh\": \"Données lues · 10:17 heure de Paris\", \"kpi\": [\"1\", \"0\", \"0\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-pawmap\", \"h1\": \"PawMap\", \"q\": \"Quels profils sont visibles par zone ?\", \"path\": \"Admin/Carte et communauté\", \"hash\": \"#pawmap\", \"fresh\": \"Données lues · 10:48 heure de Paris\", \"kpi\": [\"1\", \"0\", \"0\"], \"alerts\": \"\"}"
   },
   {
    "nom": "pawmap : 3 indicateurs lus, aucune erreur, données fraîches",
    "ok": true,
-   "info": "{\"act\": \"page-pawmap\", \"h1\": \"PawMap\", \"q\": \"Quels profils sont visibles par zone ?\", \"path\": \"Admin/Carte et communauté\", \"hash\": \"#pawmap\", \"fresh\": \"Données lues · 10:17 heure de Paris\", \"kpi\": [\"1\", \"0\", \"0\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-pawmap\", \"h1\": \"PawMap\", \"q\": \"Quels profils sont visibles par zone ?\", \"path\": \"Admin/Carte et communauté\", \"hash\": \"#pawmap\", \"fresh\": \"Données lues · 10:48 heure de Paris\", \"kpi\": [\"1\", \"0\", \"0\"], \"alerts\": \"\"}"
   },
   {
    "nom": "reportstats : page, titre, question, « Admin / Carte et communauté », #reportstats",
    "ok": true,
-   "info": "{\"act\": \"page-reportstats\", \"h1\": \"Signalements PawMap (chiffres)\", \"q\": \"Où se concentrent les anomalies ?\", \"path\": \"Admin/Carte et communauté\", \"hash\": \"#reportstats\", \"fresh\": \"Données lues · 10:17 heure de Paris\", \"kpi\": [\"1\", \"⚠️ hazard\", \"0\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-reportstats\", \"h1\": \"Signalements PawMap (chiffres)\", \"q\": \"Où se concentrent les anomalies ?\", \"path\": \"Admin/Carte et communauté\", \"hash\": \"#reportstats\", \"fresh\": \"Données lues · 10:48 heure de Paris\", \"kpi\": [\"1\", \"⚠️ hazard\", \"0\"], \"alerts\": \"\"}"
   },
   {
    "nom": "reportstats : 3 indicateurs lus, aucune erreur, données fraîches",
    "ok": true,
-   "info": "{\"act\": \"page-reportstats\", \"h1\": \"Signalements PawMap (chiffres)\", \"q\": \"Où se concentrent les anomalies ?\", \"path\": \"Admin/Carte et communauté\", \"hash\": \"#reportstats\", \"fresh\": \"Données lues · 10:17 heure de Paris\", \"kpi\": [\"1\", \"⚠️ hazard\", \"0\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-reportstats\", \"h1\": \"Signalements PawMap (chiffres)\", \"q\": \"Où se concentrent les anomalies ?\", \"path\": \"Admin/Carte et communauté\", \"hash\": \"#reportstats\", \"fresh\": \"Données lues · 10:48 heure de Paris\", \"kpi\": [\"1\", \"⚠️ hazard\", \"0\"], \"alerts\": \"\"}"
   },
   {
    "nom": "pawspot : page, titre, question, « Admin / Carte et communauté », #pawspot",
    "ok": true,
-   "info": "{\"act\": \"page-pawspot\", \"h1\": \"PawSpot\", \"q\": \"Quels lieux ont besoin d'une mise à jour ?\", \"path\": \"Admin/Carte et communauté\", \"hash\": \"#pawspot\", \"fresh\": \"Données lues · 10:17 heure de Paris\", \"kpi\": [\"0\", \"0\", \"0\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-pawspot\", \"h1\": \"PawSpot\", \"q\": \"Quels lieux ont besoin d'une mise à jour ?\", \"path\": \"Admin/Carte et communauté\", \"hash\": \"#pawspot\", \"fresh\": \"Données lues · 10:48 heure de Paris\", \"kpi\": [\"0\", \"0\", \"0\"], \"alerts\": \"\"}"
   },
   {
    "nom": "pawspot : 3 indicateurs lus, aucune erreur, données fraîches",
    "ok": true,
-   "info": "{\"act\": \"page-pawspot\", \"h1\": \"PawSpot\", \"q\": \"Quels lieux ont besoin d'une mise à jour ?\", \"path\": \"Admin/Carte et communauté\", \"hash\": \"#pawspot\", \"fresh\": \"Données lues · 10:17 heure de Paris\", \"kpi\": [\"0\", \"0\", \"0\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-pawspot\", \"h1\": \"PawSpot\", \"q\": \"Quels lieux ont besoin d'une mise à jour ?\", \"path\": \"Admin/Carte et communauté\", \"hash\": \"#pawspot\", \"fresh\": \"Données lues · 10:48 heure de Paris\", \"kpi\": [\"0\", \"0\", \"0\"], \"alerts\": \"\"}"
   },
   {
    "nom": "pawpoints : page, titre, question, « Admin / Carte et communauté », #pawpoints",
    "ok": true,
-   "info": "{\"act\": \"page-pawpoints\", \"h1\": \"PawPoints et peluches\", \"q\": \"Quels cadeaux restent à expédier ?\", \"path\": \"Admin/Carte et communauté\", \"hash\": \"#pawpoints\", \"fresh\": \"Données lues · 10:17 heure de Paris\", \"kpi\": [\"1\", \"1\", \"0\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-pawpoints\", \"h1\": \"PawPoints et peluches\", \"q\": \"Quels cadeaux restent à expédier ?\", \"path\": \"Admin/Carte et communauté\", \"hash\": \"#pawpoints\", \"fresh\": \"Données lues · 10:48 heure de Paris\", \"kpi\": [\"1\", \"1\", \"0\"], \"alerts\": \"\"}"
   },
   {
    "nom": "pawpoints : 3 indicateurs lus, aucune erreur, données fraîches",
    "ok": true,
-   "info": "{\"act\": \"page-pawpoints\", \"h1\": \"PawPoints et peluches\", \"q\": \"Quels cadeaux restent à expédier ?\", \"path\": \"Admin/Carte et communauté\", \"hash\": \"#pawpoints\", \"fresh\": \"Données lues · 10:17 heure de Paris\", \"kpi\": [\"1\", \"1\", \"0\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-pawpoints\", \"h1\": \"PawPoints et peluches\", \"q\": \"Quels cadeaux restent à expédier ?\", \"path\": \"Admin/Carte et communauté\", \"hash\": \"#pawpoints\", \"fresh\": \"Données lues · 10:48 heure de Paris\", \"kpi\": [\"1\", \"1\", \"0\"], \"alerts\": \"\"}"
   },
   {
    "nom": "loyalty : page, titre, question, « Admin / Carte et communauté », #loyalty",
    "ok": true,
-   "info": "{\"act\": \"page-loyalty\", \"h1\": \"Avantages fidélité\", \"q\": \"Quels avantages sont disponibles ?\", \"path\": \"Admin/Carte et communauté\", \"hash\": \"#loyalty\", \"fresh\": \"Données lues · 10:17 heure de Paris\", \"kpi\": [\"0\", \"0\", \"0\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-loyalty\", \"h1\": \"Avantages fidélité\", \"q\": \"Quels avantages sont disponibles ?\", \"path\": \"Admin/Carte et communauté\", \"hash\": \"#loyalty\", \"fresh\": \"Données lues · 10:48 heure de Paris\", \"kpi\": [\"0\", \"0\", \"0\"], \"alerts\": \"\"}"
   },
   {
    "nom": "loyalty : 3 indicateurs lus, aucune erreur, données fraîches",
    "ok": true,
-   "info": "{\"act\": \"page-loyalty\", \"h1\": \"Avantages fidélité\", \"q\": \"Quels avantages sont disponibles ?\", \"path\": \"Admin/Carte et communauté\", \"hash\": \"#loyalty\", \"fresh\": \"Données lues · 10:17 heure de Paris\", \"kpi\": [\"0\", \"0\", \"0\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-loyalty\", \"h1\": \"Avantages fidélité\", \"q\": \"Quels avantages sont disponibles ?\", \"path\": \"Admin/Carte et communauté\", \"hash\": \"#loyalty\", \"fresh\": \"Données lues · 10:48 heure de Paris\", \"kpi\": [\"0\", \"0\", \"0\"], \"alerts\": \"\"}"
   },
   {
    "nom": "announcements : page, titre, question, « Admin / Carte et communauté », #announcements",
    "ok": true,
-   "info": "{\"act\": \"page-announcements\", \"h1\": \"Messages dans l'app\", \"q\": \"Quelle audience recevra le message ?\", \"path\": \"Admin/Carte et communauté\", \"hash\": \"#announcements\", \"fresh\": \"Données lues · 10:17 heure de Paris\", \"kpi\": [\"0\", \"0\", \"0\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-announcements\", \"h1\": \"Messages dans l'app\", \"q\": \"Quelle audience recevra le message ?\", \"path\": \"Admin/Carte et communauté\", \"hash\": \"#announcements\", \"fresh\": \"Données lues · 10:48 heure de Paris\", \"kpi\": [\"0\", \"0\", \"0\"], \"alerts\": \"\"}"
   },
   {
    "nom": "announcements : 3 indicateurs lus, aucune erreur, données fraîches",
    "ok": true,
-   "info": "{\"act\": \"page-announcements\", \"h1\": \"Messages dans l'app\", \"q\": \"Quelle audience recevra le message ?\", \"path\": \"Admin/Carte et communauté\", \"hash\": \"#announcements\", \"fresh\": \"Données lues · 10:17 heure de Paris\", \"kpi\": [\"0\", \"0\", \"0\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-announcements\", \"h1\": \"Messages dans l'app\", \"q\": \"Quelle audience recevra le message ?\", \"path\": \"Admin/Carte et communauté\", \"hash\": \"#announcements\", \"fresh\": \"Données lues · 10:48 heure de Paris\", \"kpi\": [\"0\", \"0\", \"0\"], \"alerts\": \"\"}"
   },
   {
    "nom": "traffic : page, titre, question, « Admin / Croissance », #traffic",
    "ok": true,
-   "info": "{\"act\": \"page-traffic\", \"h1\": \"Trafic du site\", \"q\": \"Quelles sources génèrent des réservations ?\", \"path\": \"Admin/Croissance\", \"hash\": \"#traffic\", \"fresh\": \"Données lues · 10:18 heure de Paris\", \"kpi\": [\"0\", \"0\", \"0\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-traffic\", \"h1\": \"Trafic du site\", \"q\": \"Quelles sources génèrent des réservations ?\", \"path\": \"Admin/Croissance\", \"hash\": \"#traffic\", \"fresh\": \"Données lues · 10:48 heure de Paris\", \"kpi\": [\"0\", \"0\", \"0\"], \"alerts\": \"\"}"
   },
   {
    "nom": "traffic : 3 indicateurs lus, aucune erreur, données fraîches",
    "ok": true,
-   "info": "{\"act\": \"page-traffic\", \"h1\": \"Trafic du site\", \"q\": \"Quelles sources génèrent des réservations ?\", \"path\": \"Admin/Croissance\", \"hash\": \"#traffic\", \"fresh\": \"Données lues · 10:18 heure de Paris\", \"kpi\": [\"0\", \"0\", \"0\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-traffic\", \"h1\": \"Trafic du site\", \"q\": \"Quelles sources génèrent des réservations ?\", \"path\": \"Admin/Croissance\", \"hash\": \"#traffic\", \"fresh\": \"Données lues · 10:48 heure de Paris\", \"kpi\": [\"0\", \"0\", \"0\"], \"alerts\": \"\"}"
   },
   {
    "nom": "promotions : page, titre, question, « Admin / Croissance », #promotions",
    "ok": true,
-   "info": "{\"act\": \"page-promotions\", \"h1\": \"Promotions, codes et e-mails\", \"q\": \"Quels codes sont utilisés et par qui ?\", \"path\": \"Admin/Croissance\", \"hash\": \"#promotions\", \"fresh\": \"Données lues · 10:18 heure de Paris\", \"kpi\": [\"1\", \"1\", \"0\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-promotions\", \"h1\": \"Promotions, codes et e-mails\", \"q\": \"Quels codes sont utilisés et par qui ?\", \"path\": \"Admin/Croissance\", \"hash\": \"#promotions\", \"fresh\": \"Données lues · 10:48 heure de Paris\", \"kpi\": [\"1\", \"1\", \"0\"], \"alerts\": \"\"}"
   },
   {
    "nom": "promotions : 3 indicateurs lus, aucune erreur, données fraîches",
    "ok": true,
-   "info": "{\"act\": \"page-promotions\", \"h1\": \"Promotions, codes et e-mails\", \"q\": \"Quels codes sont utilisés et par qui ?\", \"path\": \"Admin/Croissance\", \"hash\": \"#promotions\", \"fresh\": \"Données lues · 10:18 heure de Paris\", \"kpi\": [\"1\", \"1\", \"0\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-promotions\", \"h1\": \"Promotions, codes et e-mails\", \"q\": \"Quels codes sont utilisés et par qui ?\", \"path\": \"Admin/Croissance\", \"hash\": \"#promotions\", \"fresh\": \"Données lues · 10:48 heure de Paris\", \"kpi\": [\"1\", \"1\", \"0\"], \"alerts\": \"\"}"
   },
   {
    "nom": "pricing : page, titre, question, « Admin / Croissance », #pricing",
    "ok": true,
-   "info": "{\"act\": \"page-pricing\", \"h1\": \"Versions de l'app et tarifs\", \"q\": \"Quelle version et quelle grille sont actives ?\", \"path\": \"Admin/Croissance\", \"hash\": \"#pricing\", \"fresh\": \"Données lues · 10:18 heure de Paris\", \"kpi\": [\"Non réglée\", \"Non réglée\", \"Non rétroactifs\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-pricing\", \"h1\": \"Versions de l'app et tarifs\", \"q\": \"Quelle version et quelle grille sont actives ?\", \"path\": \"Admin/Croissance\", \"hash\": \"#pricing\", \"fresh\": \"Données lues · 10:48 heure de Paris\", \"kpi\": [\"Non réglée\", \"Non réglée\", \"Non rétroactifs\"], \"alerts\": \"\"}"
   },
   {
    "nom": "pricing : 3 indicateurs lus, aucune erreur, données fraîches",
    "ok": true,
-   "info": "{\"act\": \"page-pricing\", \"h1\": \"Versions de l'app et tarifs\", \"q\": \"Quelle version et quelle grille sont actives ?\", \"path\": \"Admin/Croissance\", \"hash\": \"#pricing\", \"fresh\": \"Données lues · 10:18 heure de Paris\", \"kpi\": [\"Non réglée\", \"Non réglée\", \"Non rétroactifs\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-pricing\", \"h1\": \"Versions de l'app et tarifs\", \"q\": \"Quelle version et quelle grille sont actives ?\", \"path\": \"Admin/Croissance\", \"hash\": \"#pricing\", \"fresh\": \"Données lues · 10:48 heure de Paris\", \"kpi\": [\"Non réglée\", \"Non réglée\", \"Non rétroactifs\"], \"alerts\": \"\"}"
   },
   {
    "nom": "reports : page, titre, question, « Admin / Modération et support », #reports",
    "ok": true,
-   "info": "{\"act\": \"page-reports\", \"h1\": \"Signalements\", \"q\": \"Qui doit examiner le signalement ?\", \"path\": \"Admin/Modération et support\", \"hash\": \"#reports\", \"fresh\": \"Données lues · 10:18 heure de Paris\", \"kpi\": [\"1\", \"1\", \"1\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-reports\", \"h1\": \"Signalements\", \"q\": \"Qui doit examiner le signalement ?\", \"path\": \"Admin/Modération et support\", \"hash\": \"#reports\", \"fresh\": \"Données lues · 10:48 heure de Paris\", \"kpi\": [\"1\", \"1\", \"1\"], \"alerts\": \"\"}"
   },
   {
    "nom": "reports : 3 indicateurs lus, aucune erreur, données fraîches",
    "ok": true,
-   "info": "{\"act\": \"page-reports\", \"h1\": \"Signalements\", \"q\": \"Qui doit examiner le signalement ?\", \"path\": \"Admin/Modération et support\", \"hash\": \"#reports\", \"fresh\": \"Données lues · 10:18 heure de Paris\", \"kpi\": [\"1\", \"1\", \"1\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-reports\", \"h1\": \"Signalements\", \"q\": \"Qui doit examiner le signalement ?\", \"path\": \"Admin/Modération et support\", \"hash\": \"#reports\", \"fresh\": \"Données lues · 10:48 heure de Paris\", \"kpi\": [\"1\", \"1\", \"1\"], \"alerts\": \"\"}"
   },
   {
    "nom": "disputes : page, titre, question, « Admin / Modération et support », #disputes",
    "ok": true,
-   "info": "{\"act\": \"page-disputes\", \"h1\": \"Litiges\", \"q\": \"Quel montant est bloqué et pourquoi ?\", \"path\": \"Admin/Modération et support\", \"hash\": \"#disputes\", \"fresh\": \"Données lues · 10:18 heure de Paris\", \"kpi\": [\"1\", \"120,00 €\", \"100,00 €\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-disputes\", \"h1\": \"Litiges\", \"q\": \"Quel montant est bloqué et pourquoi ?\", \"path\": \"Admin/Modération et support\", \"hash\": \"#disputes\", \"fresh\": \"Données lues · 10:48 heure de Paris\", \"kpi\": [\"1\", \"120,00 €\", \"100,00 €\"], \"alerts\": \"\"}"
   },
   {
    "nom": "disputes : 3 indicateurs lus, aucune erreur, données fraîches",
    "ok": true,
-   "info": "{\"act\": \"page-disputes\", \"h1\": \"Litiges\", \"q\": \"Quel montant est bloqué et pourquoi ?\", \"path\": \"Admin/Modération et support\", \"hash\": \"#disputes\", \"fresh\": \"Données lues · 10:18 heure de Paris\", \"kpi\": [\"1\", \"120,00 €\", \"100,00 €\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-disputes\", \"h1\": \"Litiges\", \"q\": \"Quel montant est bloqué et pourquoi ?\", \"path\": \"Admin/Modération et support\", \"hash\": \"#disputes\", \"fresh\": \"Données lues · 10:48 heure de Paris\", \"kpi\": [\"1\", \"120,00 €\", \"100,00 €\"], \"alerts\": \"\"}"
   },
   {
    "nom": "bugs : page, titre, question, « Admin / Modération et support », #bugs",
    "ok": true,
-   "info": "{\"act\": \"page-bugs\", \"h1\": \"Bugs et idées\", \"q\": \"Quels incidents gênent la réservation ?\", \"path\": \"Admin/Modération et support\", \"hash\": \"#bugs\", \"fresh\": \"Données lues · 10:18 heure de Paris\", \"kpi\": [\"1\", \"1\", \"1\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-bugs\", \"h1\": \"Bugs et idées\", \"q\": \"Quels incidents gênent la réservation ?\", \"path\": \"Admin/Modération et support\", \"hash\": \"#bugs\", \"fresh\": \"Données lues · 10:48 heure de Paris\", \"kpi\": [\"1\", \"1\", \"1\"], \"alerts\": \"\"}"
   },
   {
    "nom": "bugs : 3 indicateurs lus, aucune erreur, données fraîches",
    "ok": true,
-   "info": "{\"act\": \"page-bugs\", \"h1\": \"Bugs et idées\", \"q\": \"Quels incidents gênent la réservation ?\", \"path\": \"Admin/Modération et support\", \"hash\": \"#bugs\", \"fresh\": \"Données lues · 10:18 heure de Paris\", \"kpi\": [\"1\", \"1\", \"1\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-bugs\", \"h1\": \"Bugs et idées\", \"q\": \"Quels incidents gênent la réservation ?\", \"path\": \"Admin/Modération et support\", \"hash\": \"#bugs\", \"fresh\": \"Données lues · 10:48 heure de Paris\", \"kpi\": [\"1\", \"1\", \"1\"], \"alerts\": \"\"}"
   },
   {
    "nom": "applog : page, titre, question, « Admin / Modération et support », #applog",
    "ok": true,
-   "info": "{\"act\": \"page-applog\", \"h1\": \"Journal de l'app\", \"q\": \"Que s'est-il passé juste avant l'incident ?\", \"path\": \"Admin/Modération et support\", \"hash\": \"#applog\", \"fresh\": \"Données lues · 10:18 heure de Paris\", \"kpi\": [\"1\", \"1\", \"2\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-applog\", \"h1\": \"Journal de l'app\", \"q\": \"Que s'est-il passé juste avant l'incident ?\", \"path\": \"Admin/Modération et support\", \"hash\": \"#applog\", \"fresh\": \"Données lues · 10:48 heure de Paris\", \"kpi\": [\"1\", \"1\", \"2\"], \"alerts\": \"\"}"
   },
   {
    "nom": "applog : 3 indicateurs lus, aucune erreur, données fraîches",
    "ok": true,
-   "info": "{\"act\": \"page-applog\", \"h1\": \"Journal de l'app\", \"q\": \"Que s'est-il passé juste avant l'incident ?\", \"path\": \"Admin/Modération et support\", \"hash\": \"#applog\", \"fresh\": \"Données lues · 10:18 heure de Paris\", \"kpi\": [\"1\", \"1\", \"2\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-applog\", \"h1\": \"Journal de l'app\", \"q\": \"Que s'est-il passé juste avant l'incident ?\", \"path\": \"Admin/Modération et support\", \"hash\": \"#applog\", \"fresh\": \"Données lues · 10:48 heure de Paris\", \"kpi\": [\"1\", \"1\", \"2\"], \"alerts\": \"\"}"
   },
   {
    "nom": "moderation : page, titre, question, « Admin / Modération et support », #moderation",
    "ok": true,
-   "info": "{\"act\": \"page-moderation\", \"h1\": \"Rechercher un compte, bannir\", \"q\": \"Quel compte faut-il examiner ?\", \"path\": \"Admin/Modération et support\", \"hash\": \"#moderation\", \"fresh\": \"Données lues · 10:18 heure de Paris\", \"kpi\": [\"12\", \"0\", \"Dans la fiche\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-moderation\", \"h1\": \"Rechercher un compte, bannir\", \"q\": \"Quel compte faut-il examiner ?\", \"path\": \"Admin/Modération et support\", \"hash\": \"#moderation\", \"fresh\": \"Données lues · 10:48 heure de Paris\", \"kpi\": [\"12\", \"0\", \"Dans la fiche\"], \"alerts\": \"\"}"
   },
   {
    "nom": "moderation : 3 indicateurs lus, aucune erreur, données fraîches",
    "ok": true,
-   "info": "{\"act\": \"page-moderation\", \"h1\": \"Rechercher un compte, bannir\", \"q\": \"Quel compte faut-il examiner ?\", \"path\": \"Admin/Modération et support\", \"hash\": \"#moderation\", \"fresh\": \"Données lues · 10:18 heure de Paris\", \"kpi\": [\"12\", \"0\", \"Dans la fiche\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-moderation\", \"h1\": \"Rechercher un compte, bannir\", \"q\": \"Quel compte faut-il examiner ?\", \"path\": \"Admin/Modération et support\", \"hash\": \"#moderation\", \"fresh\": \"Données lues · 10:48 heure de Paris\", \"kpi\": [\"12\", \"0\", \"Dans la fiche\"], \"alerts\": \"\"}"
   },
   {
    "nom": "filtre : page, titre, question, « Admin / Modération et support », #filtre",
    "ok": true,
-   "info": "{\"act\": \"page-filtre\", \"h1\": \"Mots interdits et filtre\", \"q\": \"Quelles règles déclenchent un contrôle ?\", \"path\": \"Admin/Modération et support\", \"hash\": \"#filtre\", \"fresh\": \"Données lues · 10:18 heure de Paris\", \"kpi\": [\"1\", \"20 déc. 2026 · 10:17\", \"Inchangé\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-filtre\", \"h1\": \"Mots interdits et filtre\", \"q\": \"Quelles règles déclenchent un contrôle ?\", \"path\": \"Admin/Modération et support\", \"hash\": \"#filtre\", \"fresh\": \"Données lues · 10:48 heure de Paris\", \"kpi\": [\"1\", \"20 déc. 2026 · 10:47\", \"Inchangé\"], \"alerts\": \"\"}"
   },
   {
    "nom": "filtre : 3 indicateurs lus, aucune erreur, données fraîches",
    "ok": true,
-   "info": "{\"act\": \"page-filtre\", \"h1\": \"Mots interdits et filtre\", \"q\": \"Quelles règles déclenchent un contrôle ?\", \"path\": \"Admin/Modération et support\", \"hash\": \"#filtre\", \"fresh\": \"Données lues · 10:18 heure de Paris\", \"kpi\": [\"1\", \"20 déc. 2026 · 10:17\", \"Inchangé\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-filtre\", \"h1\": \"Mots interdits et filtre\", \"q\": \"Quelles règles déclenchent un contrôle ?\", \"path\": \"Admin/Modération et support\", \"hash\": \"#filtre\", \"fresh\": \"Données lues · 10:48 heure de Paris\", \"kpi\": [\"1\", \"20 déc. 2026 · 10:47\", \"Inchangé\"], \"alerts\": \"\"}"
   },
   {
    "nom": "services : page, titre, question, « Admin / Réglages », #services",
    "ok": true,
-   "info": "{\"act\": \"page-services\", \"h1\": \"Services\", \"q\": \"Quels services sont ouverts par rôle ?\", \"path\": \"Admin/Réglages\", \"hash\": \"#services\", \"fresh\": \"Données lues · 10:18 heure de Paris\", \"kpi\": [\"7\", \"0\", \"0\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-services\", \"h1\": \"Services\", \"q\": \"Quels services sont ouverts par rôle ?\", \"path\": \"Admin/Réglages\", \"hash\": \"#services\", \"fresh\": \"Données lues · 10:48 heure de Paris\", \"kpi\": [\"7\", \"0\", \"0\"], \"alerts\": \"\"}"
   },
   {
    "nom": "services : 3 indicateurs lus, aucune erreur, données fraîches",
    "ok": true,
-   "info": "{\"act\": \"page-services\", \"h1\": \"Services\", \"q\": \"Quels services sont ouverts par rôle ?\", \"path\": \"Admin/Réglages\", \"hash\": \"#services\", \"fresh\": \"Données lues · 10:18 heure de Paris\", \"kpi\": [\"7\", \"0\", \"0\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-services\", \"h1\": \"Services\", \"q\": \"Quels services sont ouverts par rôle ?\", \"path\": \"Admin/Réglages\", \"hash\": \"#services\", \"fresh\": \"Données lues · 10:48 heure de Paris\", \"kpi\": [\"7\", \"0\", \"0\"], \"alerts\": \"\"}"
   },
   {
    "nom": "terms : page, titre, question, « Admin / Réglages », #terms",
    "ok": true,
-   "info": "{\"act\": \"page-terms\", \"h1\": \"CGU\", \"q\": \"Quelle version est publiée dans chaque langue ?\", \"path\": \"Admin/Réglages\", \"hash\": \"#terms\", \"fresh\": \"Données lues · 10:18 heure de Paris\", \"kpi\": [\"1.0\", \"Texte par défaut\", \"6 396caractères\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-terms\", \"h1\": \"CGU\", \"q\": \"Quelle version est publiée dans chaque langue ?\", \"path\": \"Admin/Réglages\", \"hash\": \"#terms\", \"fresh\": \"Données lues · 10:48 heure de Paris\", \"kpi\": [\"1.0\", \"Texte par défaut\", \"6 396caractères\"], \"alerts\": \"\"}"
   },
   {
    "nom": "terms : 3 indicateurs lus, aucune erreur, données fraîches",
    "ok": true,
-   "info": "{\"act\": \"page-terms\", \"h1\": \"CGU\", \"q\": \"Quelle version est publiée dans chaque langue ?\", \"path\": \"Admin/Réglages\", \"hash\": \"#terms\", \"fresh\": \"Données lues · 10:18 heure de Paris\", \"kpi\": [\"1.0\", \"Texte par défaut\", \"6 396caractères\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-terms\", \"h1\": \"CGU\", \"q\": \"Quelle version est publiée dans chaque langue ?\", \"path\": \"Admin/Réglages\", \"hash\": \"#terms\", \"fresh\": \"Données lues · 10:48 heure de Paris\", \"kpi\": [\"1.0\", \"Texte par défaut\", \"6 396caractères\"], \"alerts\": \"\"}"
   },
   {
    "nom": "privacy : page, titre, question, « Admin / Réglages », #privacy",
    "ok": true,
-   "info": "{\"act\": \"page-privacy\", \"h1\": \"Confidentialité\", \"q\": \"Quelle politique est en vigueur ?\", \"path\": \"Admin/Réglages\", \"hash\": \"#privacy\", \"fresh\": \"Données lues · 10:18 heure de Paris\", \"kpi\": [\"1.0\", \"Texte par défaut\", \"6 984caractères\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-privacy\", \"h1\": \"Confidentialité\", \"q\": \"Quelle politique est en vigueur ?\", \"path\": \"Admin/Réglages\", \"hash\": \"#privacy\", \"fresh\": \"Données lues · 10:48 heure de Paris\", \"kpi\": [\"1.0\", \"Texte par défaut\", \"6 984caractères\"], \"alerts\": \"\"}"
   },
   {
    "nom": "privacy : 3 indicateurs lus, aucune erreur, données fraîches",
    "ok": true,
-   "info": "{\"act\": \"page-privacy\", \"h1\": \"Confidentialité\", \"q\": \"Quelle politique est en vigueur ?\", \"path\": \"Admin/Réglages\", \"hash\": \"#privacy\", \"fresh\": \"Données lues · 10:18 heure de Paris\", \"kpi\": [\"1.0\", \"Texte par défaut\", \"6 984caractères\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-privacy\", \"h1\": \"Confidentialité\", \"q\": \"Quelle politique est en vigueur ?\", \"path\": \"Admin/Réglages\", \"hash\": \"#privacy\", \"fresh\": \"Données lues · 10:48 heure de Paris\", \"kpi\": [\"1.0\", \"Texte par défaut\", \"6 984caractères\"], \"alerts\": \"\"}"
   },
   {
    "nom": "PawMap : vue par zone (signalements par ville)",
@@ -248,7 +248,7 @@
   {
    "nom": "publication confirmée → PATCH draft=false active=true",
    "ok": true,
-   "info": "('PATCH', 'http://localhost:5099/api/v1/app-config/admin/announcements/6b28eef5c436eb408d8de1e3', '{\"draft\":false,\"active\":true}')"
+   "info": "('PATCH', 'http://localhost:5099/api/v1/app-config/admin/announcements/6b28f61027ac7ad1349fb27f', '{\"draft\":false,\"active\":true}')"
   },
   {
    "nom": "pop-up Android / Apple conservé",
@@ -430,7 +430,7 @@
   ],
   [
    "PATCH",
-   "http://localhost:5099/api/v1/app-config/admin/announcements/6b28eef5c436eb408d8de1e3",
+   "http://localhost:5099/api/v1/app-config/admin/announcements/6b28f61027ac7ad1349fb27f",
    "{\"draft\":false,\"active\":true}"
   ]
  ]

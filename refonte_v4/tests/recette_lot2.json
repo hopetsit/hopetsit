@@ -3,87 +3,87 @@
   {
    "nom": "activity : page, titre, question, « Admin / Membres », #activity",
    "ok": true,
-   "info": "{\"act\": \"page-activity\", \"h1\": \"Dernière connexion\", \"q\": \"Quand chaque membre est-il revenu ?\", \"path\": \"Admin/Membres\", \"hash\": \"#activity\", \"fresh\": \"Données lues · 10:15 heure de Paris\", \"kpi\": [\"5\", \"5\", \"6\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-activity\", \"h1\": \"Dernière connexion\", \"q\": \"Quand chaque membre est-il revenu ?\", \"path\": \"Admin/Membres\", \"hash\": \"#activity\", \"fresh\": \"Données lues · 10:46 heure de Paris\", \"kpi\": [\"5\", \"5\", \"6\"], \"alerts\": \"\"}"
   },
   {
    "nom": "activity : 3 indicateurs lus, aucune erreur, données fraîches",
    "ok": true,
-   "info": "{\"act\": \"page-activity\", \"h1\": \"Dernière connexion\", \"q\": \"Quand chaque membre est-il revenu ?\", \"path\": \"Admin/Membres\", \"hash\": \"#activity\", \"fresh\": \"Données lues · 10:15 heure de Paris\", \"kpi\": [\"5\", \"5\", \"6\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-activity\", \"h1\": \"Dernière connexion\", \"q\": \"Quand chaque membre est-il revenu ?\", \"path\": \"Admin/Membres\", \"hash\": \"#activity\", \"fresh\": \"Données lues · 10:46 heure de Paris\", \"kpi\": [\"5\", \"5\", \"6\"], \"alerts\": \"\"}"
   },
   {
    "nom": "deletions : page, titre, question, « Admin / Membres », #deletions",
    "ok": true,
-   "info": "{\"act\": \"page-deletions\", \"h1\": \"Désinscriptions\", \"q\": \"Quels comptes ont quitté le service ?\", \"path\": \"Admin/Membres\", \"hash\": \"#deletions\", \"fresh\": \"Données lues · 10:15 heure de Paris\", \"kpi\": [\"2\", \"2\", \"1\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-deletions\", \"h1\": \"Désinscriptions\", \"q\": \"Quels comptes ont quitté le service ?\", \"path\": \"Admin/Membres\", \"hash\": \"#deletions\", \"fresh\": \"Données lues · 10:46 heure de Paris\", \"kpi\": [\"2\", \"2\", \"1\"], \"alerts\": \"\"}"
   },
   {
    "nom": "deletions : 3 indicateurs lus, aucune erreur, données fraîches",
    "ok": true,
-   "info": "{\"act\": \"page-deletions\", \"h1\": \"Désinscriptions\", \"q\": \"Quels comptes ont quitté le service ?\", \"path\": \"Admin/Membres\", \"hash\": \"#deletions\", \"fresh\": \"Données lues · 10:15 heure de Paris\", \"kpi\": [\"2\", \"2\", \"1\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-deletions\", \"h1\": \"Désinscriptions\", \"q\": \"Quels comptes ont quitté le service ?\", \"path\": \"Admin/Membres\", \"hash\": \"#deletions\", \"fresh\": \"Données lues · 10:46 heure de Paris\", \"kpi\": [\"2\", \"2\", \"1\"], \"alerts\": \"\"}"
   },
   {
    "nom": "blocked : page, titre, question, « Admin / Membres », #blocked",
    "ok": true,
-   "info": "{\"act\": \"page-blocked\", \"h1\": \"Profils bloqués\", \"q\": \"Quels blocages restent actifs ?\", \"path\": \"Admin/Membres\", \"hash\": \"#blocked\", \"fresh\": \"Données lues · 10:15 heure de Paris\", \"kpi\": [\"2\", \"1\", \"1\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-blocked\", \"h1\": \"Profils bloqués\", \"q\": \"Quels blocages restent actifs ?\", \"path\": \"Admin/Membres\", \"hash\": \"#blocked\", \"fresh\": \"Données lues · 10:46 heure de Paris\", \"kpi\": [\"2\", \"1\", \"1\"], \"alerts\": \"\"}"
   },
   {
    "nom": "blocked : 3 indicateurs lus, aucune erreur, données fraîches",
    "ok": true,
-   "info": "{\"act\": \"page-blocked\", \"h1\": \"Profils bloqués\", \"q\": \"Quels blocages restent actifs ?\", \"path\": \"Admin/Membres\", \"hash\": \"#blocked\", \"fresh\": \"Données lues · 10:15 heure de Paris\", \"kpi\": [\"2\", \"1\", \"1\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-blocked\", \"h1\": \"Profils bloqués\", \"q\": \"Quels blocages restent actifs ?\", \"path\": \"Admin/Membres\", \"hash\": \"#blocked\", \"fresh\": \"Données lues · 10:46 heure de Paris\", \"kpi\": [\"2\", \"1\", \"1\"], \"alerts\": \"\"}"
   },
   {
    "nom": "identity : page, titre, question, « Admin / Membres », #identity",
    "ok": true,
-   "info": "{\"act\": \"page-identity\", \"h1\": \"Identité (KYC)\", \"q\": \"Quelles vérifications sont encore en attente ?\", \"path\": \"Admin/Membres\", \"hash\": \"#identity\", \"fresh\": \"Données lues · 10:16 heure de Paris\", \"kpi\": [\"2\", \"2\", \"0\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-identity\", \"h1\": \"Identité (KYC)\", \"q\": \"Quelles vérifications sont encore en attente ?\", \"path\": \"Admin/Membres\", \"hash\": \"#identity\", \"fresh\": \"Données lues · 10:46 heure de Paris\", \"kpi\": [\"2\", \"2\", \"0\"], \"alerts\": \"\"}"
   },
   {
    "nom": "identity : 3 indicateurs lus, aucune erreur, données fraîches",
    "ok": true,
-   "info": "{\"act\": \"page-identity\", \"h1\": \"Identité (KYC)\", \"q\": \"Quelles vérifications sont encore en attente ?\", \"path\": \"Admin/Membres\", \"hash\": \"#identity\", \"fresh\": \"Données lues · 10:16 heure de Paris\", \"kpi\": [\"2\", \"2\", \"0\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-identity\", \"h1\": \"Identité (KYC)\", \"q\": \"Quelles vérifications sont encore en attente ?\", \"path\": \"Admin/Membres\", \"hash\": \"#identity\", \"fresh\": \"Données lues · 10:46 heure de Paris\", \"kpi\": [\"2\", \"2\", \"0\"], \"alerts\": \"\"}"
   },
   {
    "nom": "pets : page, titre, question, « Admin / Membres », #pets",
    "ok": true,
-   "info": "{\"act\": \"page-pets\", \"h1\": \"Animaux\", \"q\": \"À quel propriétaire et à quelle prestation est lié l'animal ?\", \"path\": \"Admin/Membres\", \"hash\": \"#pets\", \"fresh\": \"Données lues · 10:16 heure de Paris\", \"kpi\": [\"3\", \"Chien\", \"3\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-pets\", \"h1\": \"Animaux\", \"q\": \"À quel propriétaire et à quelle prestation est lié l'animal ?\", \"path\": \"Admin/Membres\", \"hash\": \"#pets\", \"fresh\": \"Données lues · 10:46 heure de Paris\", \"kpi\": [\"3\", \"Chien\", \"3\"], \"alerts\": \"\"}"
   },
   {
    "nom": "pets : 3 indicateurs lus, aucune erreur, données fraîches",
    "ok": true,
-   "info": "{\"act\": \"page-pets\", \"h1\": \"Animaux\", \"q\": \"À quel propriétaire et à quelle prestation est lié l'animal ?\", \"path\": \"Admin/Membres\", \"hash\": \"#pets\", \"fresh\": \"Données lues · 10:16 heure de Paris\", \"kpi\": [\"3\", \"Chien\", \"3\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-pets\", \"h1\": \"Animaux\", \"q\": \"À quel propriétaire et à quelle prestation est lié l'animal ?\", \"path\": \"Admin/Membres\", \"hash\": \"#pets\", \"fresh\": \"Données lues · 10:46 heure de Paris\", \"kpi\": [\"3\", \"Chien\", \"3\"], \"alerts\": \"\"}"
   },
   {
    "nom": "bookings : page, titre, question, « Admin / Prestations », #bookings",
    "ok": true,
-   "info": "{\"act\": \"page-bookings\", \"h1\": \"Réservations\", \"q\": \"Où en est chaque prestation ?\", \"path\": \"Admin/Prestations\", \"hash\": \"#bookings\", \"fresh\": \"Données lues · 10:16 heure de Paris\", \"kpi\": [\"1\", \"4\", \"348,00 €+ 30,00 $US\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-bookings\", \"h1\": \"Réservations\", \"q\": \"Où en est chaque prestation ?\", \"path\": \"Admin/Prestations\", \"hash\": \"#bookings\", \"fresh\": \"Données lues · 10:46 heure de Paris\", \"kpi\": [\"1\", \"4\", \"384,00 €+ 30,00 $US\"], \"alerts\": \"\"}"
   },
   {
    "nom": "bookings : 3 indicateurs lus, aucune erreur, données fraîches",
    "ok": true,
-   "info": "{\"act\": \"page-bookings\", \"h1\": \"Réservations\", \"q\": \"Où en est chaque prestation ?\", \"path\": \"Admin/Prestations\", \"hash\": \"#bookings\", \"fresh\": \"Données lues · 10:16 heure de Paris\", \"kpi\": [\"1\", \"4\", \"348,00 €+ 30,00 $US\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-bookings\", \"h1\": \"Réservations\", \"q\": \"Où en est chaque prestation ?\", \"path\": \"Admin/Prestations\", \"hash\": \"#bookings\", \"fresh\": \"Données lues · 10:46 heure de Paris\", \"kpi\": [\"1\", \"4\", \"384,00 €+ 30,00 $US\"], \"alerts\": \"\"}"
   },
   {
    "nom": "handovers : page, titre, question, « Admin / Prestations », #handovers",
    "ok": true,
-   "info": "{\"act\": \"page-handovers\", \"h1\": \"Remises de l'animal\", \"q\": \"Qui doit encore confirmer le retour ?\", \"path\": \"Admin/Prestations\", \"hash\": \"#handovers\", \"fresh\": \"Données lues · 10:16 heure de Paris\", \"kpi\": [\"4\", \"0\", \"1\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-handovers\", \"h1\": \"Remises de l'animal\", \"q\": \"Qui doit encore confirmer le retour ?\", \"path\": \"Admin/Prestations\", \"hash\": \"#handovers\", \"fresh\": \"Données lues · 10:46 heure de Paris\", \"kpi\": [\"6\", \"0\", \"1\"], \"alerts\": \"\"}"
   },
   {
    "nom": "handovers : 3 indicateurs lus, aucune erreur, données fraîches",
    "ok": true,
-   "info": "{\"act\": \"page-handovers\", \"h1\": \"Remises de l'animal\", \"q\": \"Qui doit encore confirmer le retour ?\", \"path\": \"Admin/Prestations\", \"hash\": \"#handovers\", \"fresh\": \"Données lues · 10:16 heure de Paris\", \"kpi\": [\"4\", \"0\", \"1\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-handovers\", \"h1\": \"Remises de l'animal\", \"q\": \"Qui doit encore confirmer le retour ?\", \"path\": \"Admin/Prestations\", \"hash\": \"#handovers\", \"fresh\": \"Données lues · 10:46 heure de Paris\", \"kpi\": [\"6\", \"0\", \"1\"], \"alerts\": \"\"}"
   },
   {
    "nom": "annonces : page, titre, question, « Admin / Prestations », #annonces",
    "ok": true,
-   "info": "{\"act\": \"page-annonces\", \"h1\": \"Annonces et modération\", \"q\": \"Quelles annonces demandent une décision ?\", \"path\": \"Admin/Prestations\", \"hash\": \"#annonces\", \"fresh\": \"Données lues · 10:16 heure de Paris\", \"kpi\": [\"6\", \"1\", \"7\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-annonces\", \"h1\": \"Annonces et modération\", \"q\": \"Quelles annonces demandent une décision ?\", \"path\": \"Admin/Prestations\", \"hash\": \"#annonces\", \"fresh\": \"Données lues · 10:46 heure de Paris\", \"kpi\": [\"6\", \"1\", \"7\"], \"alerts\": \"\"}"
   },
   {
    "nom": "annonces : 3 indicateurs lus, aucune erreur, données fraîches",
    "ok": true,
-   "info": "{\"act\": \"page-annonces\", \"h1\": \"Annonces et modération\", \"q\": \"Quelles annonces demandent une décision ?\", \"path\": \"Admin/Prestations\", \"hash\": \"#annonces\", \"fresh\": \"Données lues · 10:16 heure de Paris\", \"kpi\": [\"6\", \"1\", \"7\"], \"alerts\": \"\"}"
+   "info": "{\"act\": \"page-annonces\", \"h1\": \"Annonces et modération\", \"q\": \"Quelles annonces demandent une décision ?\", \"path\": \"Admin/Prestations\", \"hash\": \"#annonces\", \"fresh\": \"Données lues · 10:46 heure de Paris\", \"kpi\": [\"6\", \"1\", \"7\"], \"alerts\": \"\"}"
   },
   {
    "nom": "dernière connexion : fiche (pas une alerte) avec sessions datées",
    "ok": true,
-   "info": "PERSONNE\n×\nJulie Fictive\nRôles\nPropriétaire\nE-mail\nfictif1@exemple.test\nDernière activité\n21 déc. 2026 · 10:15 heure de Paris\nLieu (ville du profil)\nZone fictive, FR\nAppareil\nios · v671\nSessions sur l"
+   "info": "PERSONNE\n×\nJulie Fictive\nRôles\nPropriétaire\nE-mail\nfictif1@exemple.test\nDernière activité\n21 déc. 2026 · 10:45 heure de Paris\nLieu (ville du profil)\nZone fictive, FR\nAppareil\nios · v671\nSessions sur l"
   },
   {
    "nom": "dernière connexion : « dernière activité » distincte de l'authentification, aucun « en ligne » déduit",
@@ -158,7 +158,7 @@
   {
    "nom": "débloquer avec motif → POST avec le motif, liste mise à jour",
    "ok": true,
-   "info": "('POST', 'http://localhost:5099/admin/users/6b28ee326100289120d04e3e/unblock', '{\"role\":\"sitter\",\"reason\":\"Erreur de modération vérifiée\"}')"
+   "info": "('POST', 'http://localhost:5099/admin/users/6b28f54c5aad8df640c22f1e/unblock', '{\"role\":\"sitter\",\"reason\":\"Erreur de modération vérifiée\"}')"
   },
   {
    "nom": "identité : aucun lien vers une pièce dans la liste",
@@ -223,12 +223,12 @@
   {
    "nom": "réservations : montant payé par devise, jamais additionné",
    "ok": true,
-   "info": "348,00 €+ 30,00 $US"
+   "info": "384,00 €+ 30,00 $US"
   },
   {
    "nom": "réservations : réservation en dollars affichée en $ (avant : €)",
    "ok": true,
-   "info": "21 déc. 2026\tCamille Fictive\nfictif6@exemple.test\n\t🚶 Nora Fictive\nfictif22@exemple.test\n\t—\tPromenade\tNon précisé\t22 déc. 2026 10:15 → 24 déc. 2026 10:15\t30,00 $US\tPayée\tPayé\tDétail"
+   "info": "21 déc. 2026\tCamille Fictive\nfictif6@exemple.test\n\t🚶 Nora Fictive\nfictif22@exemple.test\n\t—\tPromenade\tNon précisé\t22 déc. 2026 10:45 → 24 déc. 2026 10:45\t30,00 $US\tPayée\tPayé\tDétail"
   },
   {
    "nom": "réservations : colonne Lieu (chez le propriétaire, point de rendez-vous…)",
@@ -238,7 +238,7 @@
   {
    "nom": "réservations : fiche (dates validées, prix final, type et lieu, historique)",
    "ok": true,
-   "info": "RÉSERVATION / 1 / 5\n‹\n›\n×\nRéservation · D04E50\nPropriétaire\nCraig Fictif\nGardien\nAlex Fictif\nAnimaux\n—\nType de garde\nGarde à domicile\nLieu\nChez le propriétaire\nDates validées\n22 déc. 2026 10:15 → 24 déc. 2026 10:15 · 09:00\nPrix final payé par le client\n192,00 €\nCommission HoPetSit\n32,00 €\nNet du pre"
+   "info": "RÉSERVATION / 1 / 7\n‹\n›\n×\nRéservation · C22F30\nPropriétaire\nCraig Fictif\nGardien\nAlex Fictif\nAnimaux\n—\nType de garde\nGarde à domicile\nLieu\nChez le propriétaire\nDates validées\n22 déc. 2026 10:45 → 24 déc. 2026 10:45 · 09:00\nPrix final payé par le client\n192,00 €\nCommission HoPetSit\n32,00 €\nNet du pre"
   },
   {
    "nom": "réservations : code de remise masqué dans la fiche",
@@ -318,7 +318,7 @@
   {
    "nom": "masquer avec raison → POST avec la raison",
    "ok": true,
-   "info": "('POST', 'http://localhost:5099/admin/posts/6b28ee326100289120d04e45/ban', '{\"reason\":\"Coordonnées dans le texte\"}')"
+   "info": "('POST', 'http://localhost:5099/admin/posts/6b28f54c5aad8df640c22f25/ban', '{\"reason\":\"Coordonnées dans le texte\"}')"
   },
   {
    "nom": "historique de modération affiché",

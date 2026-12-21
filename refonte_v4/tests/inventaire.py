@@ -73,6 +73,17 @@ PLAN = [  # (section, page V4, clé du prototype, page réelle)
     ('Réglages', 'Services', 'services', 'services'), ('Réglages', 'CGU', 'terms', 'terms'), ('Réglages', 'Confidentialité', 'privacy', 'privacy'),
     ('Pages hors menu', 'Gardiens (liste dédiée)', '', 'sitters'), ('Pages hors menu', 'Promeneurs (liste dédiée)', '', 'walkers'),
 ]
+LOT3 = {
+    'payments': 'Une carte par devise (encaissé, part des pros, commission brute, net HoPetSit ou « Inconnu ») ; onglet Paiements reçus : liste V4 une ligne par paiement réel (GET /api/v1/admin/finance-v4/payments), même couple signalé, filtres période 30 j / 6 mois / 2 ans / tout, tests, prestataire, état de la part ; fiche : part du prestataire et commission séparées avec leur état, frais, net, qui doit agir, références, chronologie, affectations (deux sens, « À rapprocher ») ; export CSV V4 ; 5 onglets, filtre prestataire, historique et export d\'origine conservés ; traitement des retraits derrière confirmation',
+    '@withdrawals': 'Liste V4 dans l\'onglet (GET …/withdrawals) : une carte par devise, état, dates de demande et de règlement, référence, identifiant de requête, motif, devise, compte masqué, dernière preuve datée, « accusé de réception ≠ arrivée », statut incertain signalé, affectations',
+    'wallets': 'Une carte par devise (dû aux pros = retirable + en cours, déjà viré à part) ; liste V4 (GET …/wallets) avec période, tests, soldes positifs ; fiche : cumul des crédits écrit « ce n\'est PAS le solde », affectations ; historique d\'origine conservé',
+    'iban': 'Indicateurs : virements manuels en attente par devise, comptes bancaires, sans compte par défaut ; marquer viré = référence obligatoire + justificatif contrôlé (plus de double paiement avec Airwallex)',
+    'boosts': 'Catégories séparées (payés, cadeaux, essais, remboursés, tests, sans trace, doublons comptés une fois), une carte par devise, frais par canal (« Inconnus » écrit), fiche (frais, identifiant du paiement, facture) ; liste d\'origine conservée',
+    'pawfollow': 'Indicateurs : suivis actifs, fin sous 7 jours, formules Famille ; aucun renouvellement supposé, accès GPS jamais déduit',
+    'pawpremium': 'Indicateurs : Premium actifs, expirent sous 7 jours, annuels ; jamais de renouvellement inventé',
+    'invoices': 'Indicateurs : factures, dernier numéro, devises ; séquence et numérotation inchangées',
+    'accounting': 'Rapprochement par devise (GET …/books) : solde réglé ou « À vérifier », dû aux pros, prestations bloquées, autres engagements, retraits société engagés, gains restants, écart et couverture, non attribué, incertain ; tableau par jour et devise ; export CSV ; ne libère jamais de fonds',
+}
 LOT4 = {
     'pawmap': 'Pas de carte Google dans cette page de l\'admin (page d\'analyse) : rien retiré ; ajout de la vue par zone (signalements par ville, sans coordonnées) ; 3 indicateurs ; import des lieux et modération des signalements inchangés',
     'reportstats': '3 indicateurs (signalements, type le plus signalé, masqués)',
@@ -141,7 +152,11 @@ def ligne(section, titre, cle, page, extra=None):
     if exp: avant += ' · exports : ' + ', '.join(exp)
     if n_conf: avant += f' · confirmations : {n_conf}'
     if extra: avant += ' · ' + extra
-    if page in LOT4:
+    if page in LOT3:
+        apres = 'Toutes les actions d\'avant conservées. ' + LOT3[page] + '. ' + COMMUN
+        tests = 'refonte_v4/tests/recette_lot3.py (58 cas : même couple, plusieurs devises, frais absents, litige, retrait en attente, rejet, plafond À vérifier ; 0 virement) + captures 1280/390' + (' /768' if page == 'payments' else '')
+        statut = 'Fait et vérifié (lot 3)'
+    elif page in LOT4:
         apres = 'Toutes les actions d\'avant conservées. ' + LOT4[page] + '. ' + COMMUN
         tests = 'refonte_v4/tests/recette_lot4.py (84 cas, aucun envoi réel) + captures 1280/390 ; jest adminLot4V4 + suites des messages dans l\'app'
         statut = 'Fait et vérifié (lot 4)'
@@ -158,6 +173,10 @@ def ligne(section, titre, cle, page, extra=None):
         tests = 'Menu, titre, lien direct et retour vérifiés (recette_pilotage.py) ; contenu : lot suivant'
         statut = {'Finances': 'Lot 3 (avec FLO)', 'Pages hors menu': 'Habillage commun (pages hors menu, ouvertes depuis Utilisateurs)'}.get(section, 'À faire')
         if virt: statut = 'Accès direct fait (lot 1) ; contenu : lot 3 (avec FLO)'
+    if virt:
+        apres = 'Toutes les actions d\'avant conservées. ' + LOT3['@withdrawals'] + '. ' + COMMUN
+        tests = 'refonte_v4/tests/recette_lot3.py (accès direct, rejet, attente, preuve) + captures'
+        statut = 'Fait et vérifié (lot 3)'
     rows.append([section, titre, cle, route, 'Admin seul (requireAdmin côté serveur : 401 → reconnexion, 403 → « Accès refusé »)', avant, apres, tests, statut])
 for s_, t_, c_, p_ in PLAN:
     ligne(s_, t_, c_, p_)
@@ -165,7 +184,7 @@ for s_, t_, c_, p_ in PLAN:
 EXTRA = [
     ['Découvert', 'Tableau de bord : 4 onglets', '', 'page-dashboard · d24Tab(main|members|week|detail)', '', 'L\'essentiel · Membres · Cette semaine · Tout le détail (annonces en ligne, tous les compteurs, boutique par canal, paiements récents + tout l\'historique)', 'Conservés, onglet actif lisible (blanc sur chocolat)', 'recette_pilotage.py', 'Fait et vérifié'],
     ['Découvert', 'Tableau de bord : ancienne vue repliée', '', 'details#v6-old', '', 'Chiffres détaillés, l\'argent en trois, à faire, pub', 'Conservée', 'Capture', 'Fait'],
-    ['Découvert', 'Paiements : 5 onglets', '', 'page-payments · pp0812Tab(overview|payments|payouts|withdrawals|shop)', '', 'Vue d\'ensemble · Paiements reçus · Versements · Retraits des prestataires · Boutique', 'Inchangés ; onglet Retraits ouvert par #withdrawals et par le menu', 'recette_pilotage.py', 'Lot 3 (avec FLO)'],
+    ['Découvert', 'Paiements : 5 onglets', '', 'page-payments · pp0812Tab(overview|payments|payouts|withdrawals|shop)', '', 'Vue d\'ensemble · Paiements reçus · Versements · Retraits des prestataires · Boutique', 'Inchangés ; liste V4 des paiements dans « Paiements reçus », liste V4 des retraits dans « Retraits des prestataires » ; onglet Retraits ouvert par #withdrawals et par le menu', 'recette_pilotage.py + recette_lot3.py', 'Fait et vérifié (lot 3)'],
     ['Découvert', 'Lien e-mail vers une conversation', '', '#chat-<identifiant> (chat669Hash)', '', 'Ouvre la conversation', 'Conservé (lu au chargement, avant le tableau de bord)', 'Lecture du code', 'Inchangé'],
     ['Découvert', 'Raccourcis du tableau de bord', '', 'openStat(users|owners|sitters|walkers|pets|bookings…|revenue) · adaQueueOpen(clé)', '', 'Compteurs et cartes « À traiter » qui ouvrent la liste filtrée', 'Conservés ; adaQueueOpen(\'withdrawals\') ouvre désormais l\'onglet des retraits (avant : liste restée cachée)', 'recette_pilotage.py', 'Fait (correction)'],
     ['Découvert', 'Favoris #payouts / #payments / #wallets / #iban', '', 'location.hash', '', 'L\'adresse était réécrite en #dashboard à la connexion : le favori ouvrait toujours le tableau de bord', 'La page de l\'adresse s\'ouvre après le tableau de bord ; sans adresse : tableau de bord (règle du 10/10)', 'recette_pilotage.py (7 liens)', 'Fait (correction)'],
@@ -177,7 +196,7 @@ EXTRA = [
     ['Découvert', 'Utilisateurs : actions bloquer / débloquer dans la liste', '', 'page-owners · unblockUser', '', 'Déblocage après un simple « OK »', 'Même fenêtre de confirmation avec motif que « Profils bloqués »', 'recette_lot2.py (même fonction)', 'Fait (lot 2)'],
     ['Découvert', 'Chat › Messages suspects et pause automatique', '', 'page-chat · sm1711Load, sm1711Dismiss, sm1711Suspend, sm1912Release', '', 'Suspension par prompt ; levée de pause par confirm', 'Suspension et levée de pause : motif obligatoire (fenêtre V4) ; classer sans suite déjà confirmé', 'recette_lot4.py', 'Fait et vérifié (lot 4)'],
     ['Découvert', 'Messages dans l\'app : pop-up Android / Apple', '', 'page-announcements · pop669Open / pop669Send', '', 'Destinataires visibles, confirmation', 'Conservé tel quel', 'recette_lot4.py', 'Fait (lot 4)'],
-    ['Découvert', 'Changement de langue FR / EN / ES', '', 'setAdminLang + couche ADA_I18N', '', 'Traduction à l\'affichage', 'Textes V4 ajoutés au dictionnaire (trad_2112_v4.json)', 'tester.py en es (banc fictif)', 'Voir rapport'],
+    ['Découvert', 'Changement de langue FR / EN / ES', '', 'setAdminLang + couche ADA_I18N', '', 'Traduction à l\'affichage', 'Textes V4 ajoutés au dictionnaire (trad_2112_v4.json, 685 entrées)', 'tester.py en es (banc fictif) + captures EN', 'Fait (EN/ES)'],
 ]
 rows += EXTRA
 buf = io.StringIO()

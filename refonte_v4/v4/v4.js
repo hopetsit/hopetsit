@@ -223,6 +223,13 @@
         + '<div class="v4-alerts" id="v4-alerts"></div><div class="v4-chips" id="v4-chips"></div>';
     }
     fresh(); alerts(); schedule();
+    try {
+      if (V4.fin && name !== V4.lastFin) {
+        if (name === 'payments') { V4.finLoad('payments'); V4.finLoad('withdrawals'); }
+        else if (['wallets', 'boosts', 'accounting'].indexOf(name) >= 0) V4.finLoad(name);
+      }
+      V4.lastFin = name;
+    } catch (_) { /* affichage Finances facultatif */ }
     if (!V4.readyT) V4.readyT = setTimeout(function () { V4.ready = true; }, 800);
   };
   V4.hist = function (name) {
@@ -957,6 +964,303 @@
   KPI.terms = function () { return legal('/admin/terms/', 'CGU'); };
   KPI.privacy = function () { return legal('/admin/privacy-policy/', 'Confidentialité'); };
 
+
+  // ════════════════════════════════════════════════════════════════════════
+  // LOT 3 (ADA, 21/12/2026) — FINANCES, affichage. Routes de FLO : /api/v1/admin/finance-v4/… (lecture seule).
+  // 02-FINANCES.md : une ligne par paiement réel ; part du prestataire et commission séparées, chacune son statut ;
+  // devises jamais additionnées (une carte par devise) ; null = « Inconnu » / « À vérifier », jamais 0 ;
+  // tests exclus par défaut ; cumul des crédits jamais montré comme solde. Aucune action d'argent ajoutée ici.
+  // ════════════════════════════════════════════════════════════════════════
+  var FV = '/api/v1/admin/finance-v4';
+  var FS = V4.fin = { st: {}, d: {}, err: {}, sel: {} };
+  var DIGITS0 = { JPY: 1, KRW: 1 };
+  function mm(minor, cur) { if (minor === null || minor === undefined || !isFinite(Number(minor))) return null; return money(Number(minor) / (DIGITS0[String(cur).toUpperCase()] ? 1 : 100), cur); }
+  function MM(minor, cur, unk) { var v = mm(minor, cur); return v === null ? '<span>' + E(unk || 'Inconnu') + '</span>' : D(v); }
+  var SHARE = { blocked_before_start: ['Bloquée : prestation pas faite', 'o'], blocked: ['Bloquée : rendu à confirmer', 'o'], blocked_held: ['Bloquée (retenue)', 'o'],
+    disputed: ['Gelée : litige', 'p'], payout_failed: ['Versement échoué', 'p'], available: ['Disponible pour le pro', 'g'], reserved: ['Retrait réservé', 'b'],
+    awaiting_settlement: ['Attend le règlement Airwallex', 'b'], sent: ['Instruction envoyée (pas une preuve d\'arrivée)', 'b'], uncertain: ['Statut incertain : interroger Airwallex', 'p'],
+    settled: ['Virement confirmé', 'g'], settled_manual: ['Viré à la main (référence)', 'g'], rejected: ['Rejeté', 'p'], returned: ['Retour bancaire', 'p'], sent_paypal: ['Envoyé par PayPal', 'b'],
+    refunded: ['Remboursé au client', 'b'], refund_pending: ['Remboursement en cours', 'o'], to_reconcile: ['À rapprocher', 'p'] };
+  var COMST = { pending_settlement: 'En attente de règlement', settled: 'Réglée', reversed: 'Annulée (remboursement)' };
+  var ACTOR = { provider: 'Le prestataire', owner: 'Le propriétaire', admin: 'HoPetSit (toi)', airwallex: 'Airwallex', none: 'Personne' };
+  var WHY = { frais_inconnus: 'Frais de carte inconnus (taux à configurer côté serveur)', solde_pas_recent: 'Solde Airwallex pas lu récemment', devise: 'Devise du compte bancaire inconnue',
+    non_rapproche: 'Données pas encore rapprochées', rapproche: 'Données pas encore rapprochées', incertain: 'Une opération au statut incertain reste à couvrir' };
+  function pill(label, tone) { return '<span class="v4-pill ' + (tone || 'b') + '"><span>' + E(label) + '</span></span>'; }
+  function curs(o) { return Object.keys(o || {}).sort(function (a, b) { return a === 'EUR' ? -1 : b === 'EUR' ? 1 : a.localeCompare(b); }); }
+  function fst(page) { return FS.st[page] || (FS.st[page] = { period: 'all', test: false, provider: '', state: '', positive: false, category: '' }); }
+  function finQs(page, extra) {
+    var st = fst(page); var q = ['period=' + encodeURIComponent(st.period)];
+    if (st.test) q.push('test=include');
+    (extra || []).forEach(function (k) { if (st[k]) q.push(k + '=' + encodeURIComponent(st[k] === true ? '1' : st[k])); });
+    return q.join('&');
+  }
+  function bar(page, extraHtml) {
+    var st = fst(page);
+    var seg = [['30d', '30 jours'], ['6m', '6 mois'], ['2y', '2 ans'], ['all', 'Depuis le début']].map(function (x) {
+      return '<button type="button" class="' + (st.period === x[0] ? 'on' : '') + '" aria-pressed="' + (st.period === x[0]) + '" onclick="V4.finSet(\'' + page + '\',\'period\',\'' + x[0] + '\')"><span>' + x[1] + '</span></button>';
+    }).join('');
+    return '<div class="v4-finbar"><div class="v4-filt" role="group" aria-label="Période">' + seg + '</div>'
+      + '<label class="v4-chk"><input type="checkbox" ' + (st.test ? 'checked' : '') + ' onchange="V4.finSet(\'' + page + '\',\'test\',this.checked)"> <span>Inclure les comptes de test</span></label>'
+      + (extraHtml || '') + '</div>';
+  }
+  V4.finSet = function (page, k, v) { fst(page)[k] = v; FS.sel[page] = null; V4.finLoad(page); };
+  function finBox(page, where) {
+    var id = 'v4-fin-' + page; var el = document.getElementById(id);
+    if (!el) {
+      el = document.createElement('div'); el.id = id; el.className = 'v4-fin';
+      var host = where || document.getElementById('page-' + page); if (!host) return null;
+      host.insertBefore(el, where ? where.firstChild : (host.querySelector(':scope > .v4-after') || host.querySelector(':scope > .v4-kpis') || host.firstChild).nextSibling);
+    }
+    return el;
+  }
+  function curCards(totals, fn) {
+    var cs = curs(totals); if (!cs.length) return '';
+    return '<div class="v4-kpis">' + cs.map(function (c, i) { return fn(c, totals[c], i); }).join('') + '</div>';
+  }
+  function csvDl(name, head, rows) {
+    var esc = function (v) { v = v == null ? '' : String(v); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var txt = '\ufeff' + [head].concat(rows).map(function (r) { return r.map(esc).join(';'); }).join('\n');
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8' })); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  }
+  V4.finLoad = async function (page) {
+    var cfg = FIN[page]; if (!cfg) return;
+    var el = finBox(page, cfg.host ? cfg.host() : null); if (!el) return;
+    if (!FS.d[page]) el.innerHTML = '<div class="v4-load"><span>Chargement…</span></div>';
+    try { FS.d[page] = await api(FV + cfg.path(page)); FS.err[page] = ''; }
+    catch (e) { FS.err[page] = (e && e.message) || 'erreur'; FS.d[page] = null; }
+    V4.finRender(page);
+    try { kpis(); } catch (_) { /* indicateurs */ }
+  };
+  V4.finRender = function (page) {
+    var cfg = FIN[page]; var el = document.getElementById('v4-fin-' + page); if (!el || !cfg) return;
+    if (FS.err[page]) { el.innerHTML = bar(page, cfg.bar ? cfg.bar() : '') + '<div class="v4-alert err" role="alert"><span><span>Lecture impossible :</span> ' + D(FS.err[page]) + '<small><span>Rien n\'est affiché à la place : jamais un zéro.</span></small></span><button type="button" onclick="V4.finLoad(\'' + page + '\')"><span>Réessayer</span></button></div>'; return; }
+    var d = FS.d[page]; if (!d) return;
+    el.innerHTML = bar(page, cfg.bar ? cfg.bar(d) : '') + cfg.render(d);
+  };
+  V4.finSel = function (page, i) { FS.sel[page] = i; var cfg = FIN[page]; if (cfg && cfg.fiche) cfg.fiche(i); };
+  function list(page, items, cols, cells, emptyTxt) {
+    if (!items.length) return '<div class="v4-empty"><span>' + (emptyTxt || 'Aucune ligne pour ces filtres.') + '</span></div>';
+    return '<div class="v4-card" style="overflow-x:auto"><table class="v4-tbl"><thead><tr>' + cols.map(function (c, i) { return '<th scope="col"' + (i > 0 && i < cols.length - 1 ? ' class="hide-sm"' : '') + '><span>' + c + '</span></th>'; }).join('') + '</tr></thead><tbody>'
+      + items.map(function (it, i) {
+        var on = FS.sel[page] === i;
+        return '<tr class="v4-r' + (on ? ' on' : '') + '" tabindex="0" aria-selected="' + on + '" onclick="V4.finSel(\'' + page + '\',' + i + ')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();V4.finSel(\'' + page + '\',' + i + ')}">'
+          + cells(it).map(function (c, j) { return '<td' + (j > 0 && j < cols.length - 1 ? ' class="hide-sm"' : '') + '>' + c + '</td>'; }).join('') + '</tr>';
+      }).join('') + '</tbody></table><div class="v4-foot">' + D(items.length) + ' <span>lignes</span> · <span>Sélectionnez une ligne pour la fiche</span></div></div>';
+  }
+  function allocHtml(a) {
+    if (!a) return '<div class="v4-load"><span>Chargement…</span></div>';
+    var rows = (a.allocations || []).map(function (x) { return '<li><span>Crédit</span> ' + D(String(x.creditTxId).slice(-6)) + (x.bookingId ? ' (<span>réservation</span> ' + D(String(x.bookingId).slice(-6)) + ')' : '') + ' → <span>' + E(x.debitType === 'debit_withdrawal' ? 'retrait' : (x.debitType || 'débit')) + '</span> ' + D(String(x.debitTxId).slice(-6)) + ' · ' + MM(x.amountMinor, x.currency) + '</li>'; });
+    var rec = (a.toReconcile || []).map(function (x) { return '<li class="v4-bad"><span>À rapprocher</span> : ' + D(String(x.debitTxId).slice(-6)) + ' · ' + MM(x.amountMinor, x.currency) + '</li>'; });
+    var left = (a.creditsNotYetWithdrawn || []).map(function (x) { return '<li><span>Crédit pas encore retiré</span> ' + D(String(x.creditTxId).slice(-6)) + ' · ' + MM(x.amountMinor, x.currency) + '</li>'; });
+    var all = rows.concat(rec, left);
+    return (all.length ? '<ul class="v4-list">' + all.join('') + '</ul>' : '<div class="v4-empty"><span>Aucune affectation enregistrée : rien n\'est déduit d\'un nom ou d\'un montant.</span></div>') + '<p class="v4-note">' + E(a.basis || '') + '</p>';
+  }
+  var FIN = {};
+  // ── Paiements
+  FIN.payments = {
+    host: function () { return document.querySelector('#page-payments .pp0812-g[data-g="payments"]'); },
+    path: function () { return '/payments?' + finQs('payments', ['provider', 'state']); },
+    bar: function (d) {
+      var st = fst('payments'); var provs = {};
+      ((d && d.items) || []).forEach(function (it) { if (it.provider && it.provider.id) provs[it.provider.id] = it.provider.name || it.provider.id; });
+      if (st.provider && !provs[st.provider]) provs[st.provider] = st.provider;
+      return '<label class="v4-chk"><span>Prestataire</span> <select aria-label="Prestataire" onchange="V4.finSet(\'payments\',\'provider\',this.value)"><option value="">Tous</option>' + Object.keys(provs).map(function (k) { return '<option value="' + E(k) + '"' + (st.provider === k ? ' selected' : '') + '>' + E(provs[k]) + '</option>'; }).join('') + '</select></label>'
+        + '<label class="v4-chk"><span>État de la part du pro</span> <select aria-label="État de la part du prestataire" onchange="V4.finSet(\'payments\',\'state\',this.value)"><option value="">Tous</option>' + Object.keys(SHARE).map(function (k) { return '<option value="' + k + '"' + (st.state === k ? ' selected' : '') + '>' + E(SHARE[k][0]) + '</option>'; }).join('') + '</select></label>'
+        + '<button type="button" class="v4-link" onclick="V4.finCsv(\'payments\')"><span>Exporter (CSV)</span></button>';
+    },
+    render: function (d) {
+      var items = d.items || [];
+      return '<h3 class="v4-h4" style="margin-top:0"><span>Paiements des réservations (une ligne par paiement réel)</span></h3>' + (d.feesKnown ? '' : '<p class="v4-note"><span>Frais de carte non transmis : le net HoPetSit reste « Inconnu » tant qu\'ils ne sont pas connus.</span></p>')
+        + '<div class="v4-split"><div style="min-width:0">' + list('payments', items, ['Référence', 'Client → pro', 'Payé', 'État du pro'], function (it) {
+          var sh = SHARE[it.providerShareState] || [it.providerShareState || 'Inconnu', 'b'];
+          return ['<b data-no-i18n>' + E(it.ref) + '</b>' + (it.pairCount > 1 ? ' <small class="v4-tag"><span>même couple</span> ×' + D(it.pairCount) + '</small>' : '') + (it.isTest ? ' <small class="v4-tag"><span>test</span></small>' : ''),
+            '<span data-no-i18n>' + E((it.client && it.client.name) || '—') + ' → ' + E((it.provider && it.provider.name) || '—') + '</span>',
+            MM(it.collectedMinor, it.currency) + '<br><small>' + D(parisDT(it.paidAt)) + '</small>', pill(sh[0], sh[1])];
+        }) + '</div><aside class="v4-card v4-side" id="v4-fin-payments-side" aria-label="Fiche du paiement">' + (FS.sel.payments != null ? '' : '<div class="v4-empty"><span>Sélectionnez un paiement pour voir les deux parts séparées et les références.</span></div>') + '</aside></div>';
+    },
+    fiche: async function (i) {
+      V4.finRender('payments');
+      var it = (FS.d.payments.items || [])[i]; var side = document.getElementById('v4-fin-payments-side'); if (!it || !side) return;
+      V4.openSide(side);
+      var c = it.currency; var sh = SHARE[it.providerShareState] || [it.providerShareState || 'Inconnu', 'b']; var who = it.whoMustAct || {};
+      var head = '<div class="k"><span><span>Paiement</span> / ' + D((i + 1) + ' / ' + FS.d.payments.items.length) + '</span><button type="button" class="v4-x" onclick="V4.closeSide()" aria-label="Fermer">×</button></div><h2 data-no-i18n>' + E(it.ref) + '</h2>'
+        + dl([['Client → prestataire', '<span data-no-i18n>' + E((it.client && it.client.name) || '—') + ' → ' + E((it.provider && it.provider.name) || '—') + '</span>'], ['Encaissé', MM(it.collectedMinor, c)], it.refundedMinor ? ['Remboursé', MM(it.refundedMinor, c)] : null, ['Payé le', D(parisDT(it.paidAt))]])
+        + '<div class="v4-part g"><h4><span>Part du prestataire</span></h4>' + dl([['Montant', MM(it.providerShareMinor, c)], ['État', '<span>' + E(sh[0]) + '</span>'], ['Retraits liés', (it.providerShareRefs || []).length ? (it.providerShareRefs || []).map(function (r) { return D('V-' + String(r.withdrawalId).slice(-6)) + ' (' + MM(r.amountMinor, c) + ')'; }).join(', ') : '<span>Aucun</span>']]) + '</div>'
+        + '<div class="v4-part o"><h4><span>Commission HoPetSit</span></h4>' + dl([['Commission brute', MM(it.commissionMinor, c)], ['Frais imputés', MM(it.feesMinor, c, 'Inconnu')], ['Net HoPetSit', MM(it.netHoPetSitMinor, c, 'Inconnu : exclu du disponible')], ['État', '<span>' + E(COMST[it.commissionState] || it.commissionState || 'Inconnu') + '</span>']]) + '</div>'
+        + '<div class="v4-next"><h4><span>Qui doit agir</span></h4><p><b>' + E(ACTOR[who.actor] || who.actor || 'Inconnu') + '</b> — <span data-no-i18n>' + E(who.reason || '') + '</span></p></div>'
+        + '<h4 class="v4-h4"><span>Références</span></h4>' + dl([['Paiement', D(it.ref)], ['Identifiant du paiement', it.paymentId ? D(it.paymentId) : '<span>Inconnu</span>'], ['Réservation', D(String(it.bookingId || '').slice(-6).toUpperCase())], ['Compte · moyen', D((it.account || '') + ' · ' + (it.channel || ''))], ['Règlement estimé', D(parisDT(it.settlementEstimatedAt) || '—')]]);
+      side.innerHTML = head + '<h4 class="v4-h4"><span>Chronologie</span></h4><div id="v4-fp-tl" class="v4-load"><span>Chargement…</span></div><h4 class="v4-h4"><span>Affectations</span></h4><div id="v4-fp-al" class="v4-load"><span>Chargement…</span></div>'
+        + '<div class="v4-acts"><button type="button" class="v4-link" onclick="V4.bkFiche(\'' + E(it.bookingId) + '\')"><span>Voir la réservation</span> ›</button></div>';
+      try {
+        var r = await Promise.all([api(FV + '/payments/' + encodeURIComponent(it.id)), api(FV + '/allocations?bookingId=' + encodeURIComponent(it.bookingId))]);
+        var tl = document.getElementById('v4-fp-tl'); var al = document.getElementById('v4-fp-al');
+        var WHAT = { booking_created: 'Réservation créée', payment_collected: 'Paiement encaissé', wallet_history_line: 'Ligne du portefeuille', wallet_credit: 'Crédit au portefeuille', refunded: 'Remboursé' };
+        if (tl) { tl.className = ''; tl.innerHTML = '<ul class="v4-list">' + (r[0].timeline || []).map(function (x) { return '<li>' + D(parisDT(x.at)) + ' · <span>' + E(WHAT[x.what] || String(x.what || '').replace(/^withdrawal_/, 'Retrait : ')) + '</span>' + (x.ref ? ' · ' + D(x.ref) : '') + (x.amountMinor != null ? ' · ' + MM(x.amountMinor, c) : '') + (x.proof ? ' · <span>preuve</span> ' + D(x.proof) : '') + '</li>'; }).join('') + '</ul>'; }
+        if (al) { al.className = ''; al.innerHTML = allocHtml(r[1]); }
+      } catch (e) { var t2 = document.getElementById('v4-fp-tl'); if (t2) t2.innerHTML = '<div class="v4-alert err"><span>' + D(e.message) + '</span></div>'; }
+    }
+  };
+  V4.finCsv = function (page) {
+    var d = FS.d[page]; if (!d) return;
+    if (page === 'payments') csvDl('paiements-v4.csv', ['ref', 'payé le', 'devise', 'client', 'prestataire', 'encaissé', 'remboursé', 'part prestataire', 'état part prestataire', 'commission brute', 'frais', 'net HoPetSit', 'identifiant paiement', 'réservation'],
+      (d.items || []).map(function (it) { var k = function (m) { return m == null ? 'inconnu' : (m / 100).toFixed(2); }; return [it.ref, it.paidAt, it.currency, it.client && it.client.name, it.provider && it.provider.name, k(it.collectedMinor), k(it.refundedMinor), k(it.providerShareMinor), it.providerShareState, k(it.commissionMinor), k(it.feesMinor), k(it.netHoPetSitMinor), it.paymentId || '', it.bookingId]; }));
+  };
+  // ── Retraits des prestataires (dans l'onglet existant de Paiements)
+  FIN.withdrawals = {
+    host: function () { return document.querySelector('#page-payments .pp0812-g[data-g="withdrawals"]'); },
+    path: function () { return '/withdrawals?' + finQs('withdrawals', ['state']); },
+    bar: function (d) { var st = fst('withdrawals'); var S2 = (d && d.states) || {}; return '<label class="v4-chk"><span>État</span> <select aria-label="État du retrait" onchange="V4.finSet(\'withdrawals\',\'state\',this.value)"><option value="">Tous</option>' + Object.keys(S2).map(function (k) { return '<option value="' + k + '"' + (st.state === k ? ' selected' : '') + '>' + E(S2[k]) + '</option>'; }).join('') + '</select></label>'; },
+    render: function (d) {
+      var cards = curCards(d.totals, function (c, t, i) { return card(['o', 'b', 'g'][i % 3], 'Retraits · ' + c, MM(t.amountMinor, c), D(t.count) + ' <span>retraits sur la période</span>', '<span>Une demande déplace la dette vers « en cours » une seule fois</span>', null, i === 0); });
+      return cards + '<div class="v4-split"><div style="min-width:0">' + list('withdrawals', d.items || [], ['Référence', 'Prestataire', 'Montant', 'État'], function (it) {
+        var tone = /settled/.test(it.state) ? 'g' : /rejected|returned|uncertain/.test(it.state) ? 'p' : 'b';
+        return ['<b data-no-i18n>' + E(it.ref) + '</b>' + (it.isTest ? ' <small class="v4-tag"><span>test</span></small>' : ''), '<span data-no-i18n>' + E((it.provider && it.provider.name) || '—') + '</span>', MM(it.amountMinor, it.currency) + '<br><small>' + D(parisDT(it.requestedAt)) + '</small>', pill(it.stateLabel || it.state, tone)];
+      }) + '</div><aside class="v4-card v4-side" id="v4-fin-withdrawals-side" aria-label="Fiche du retrait"><div class="v4-empty"><span>Sélectionnez un retrait.</span></div></aside></div>';
+    },
+    fiche: function (i) {
+      V4.finRender('withdrawals');
+      var it = (FS.d.withdrawals.items || [])[i]; var side = document.getElementById('v4-fin-withdrawals-side'); if (!it || !side) return;
+      V4.openSide(side); var c = it.currency;
+      side.innerHTML = '<div class="k"><span><span>Retrait</span> / ' + D((i + 1) + ' / ' + FS.d.withdrawals.items.length) + '</span><button type="button" class="v4-x" onclick="V4.closeSide()" aria-label="Fermer">×</button></div><h2 data-no-i18n>' + E(it.ref) + '</h2>'
+        + dl([['Prestataire', '<span data-no-i18n>' + E((it.provider && it.provider.name) || '—') + '</span>'], ['Montant', MM(it.amountMinor, c)], ['Devise', D(c)], ['État', '<span>' + E(it.stateLabel || it.state) + '</span>'],
+          ['Demandé le', D(parisDT(it.requestedAt))], ['Réglé le', it.settledAt ? D(parisDT(it.settledAt)) : (it.expectedSettlementAt ? '<span>Pas encore · prévu vers le</span> ' + D(parisDT(it.expectedSettlementAt)) : '<span>Pas encore</span>')],
+          ['Compte', it.accountMasked ? D(it.accountMasked) : '<span>Inconnu</span>'], ['Référence', it.reference ? D(it.reference) : '<span>Aucune</span>'], ['Identifiant de requête', it.requestId ? D(it.requestId) : '<span>Aucun</span>'],
+          ['Motif', it.reason ? '<span data-no-i18n>' + E(it.reason) + '</span>' : '<span>Aucun</span>'], ['Dernière preuve', it.lastProof ? D(it.lastProof) + ' · ' + D(parisDT(it.lastProofAt)) : '<span>Aucune preuve datée</span>'],
+          ['À rapprocher', it.toReconcileMinor ? MM(it.toReconcileMinor, c) : D(money(0, c))]])
+        + (it.receiptIsNotArrival ? '<div class="v4-alert stale"><span><span>Accusé de réception seulement : l\'arrivée sur l\'IBAN n\'est pas prouvée. Ne pas renvoyer.</span></span></div>' : '')
+        + (it.state === 'uncertain' ? '<div class="v4-alert err"><span><span>Statut incertain : interroger Airwallex avant toute nouvelle instruction.</span></span></div>' : '')
+        + '<h4 class="v4-h4"><span>Paiements à l\'origine (affectations)</span></h4>' + ((it.sources || []).length ? '<ul class="v4-list">' + it.sources.map(function (x) { return '<li><span>Crédit</span> ' + D(String(x.creditTxId).slice(-6)) + (x.bookingId ? ' · <span>réservation</span> ' + D(String(x.bookingId).slice(-6).toUpperCase()) : ' · <span>réservation inconnue</span>') + ' · ' + MM(x.amountMinor, c) + '</li>'; }).join('') + '</ul>' : '<div class="v4-empty"><span>À rapprocher : aucune preuve d\'affectation.</span></div>')
+        + '<p class="v4-note"><span>Le traitement des retraits et le marquage « viré » restent plus bas, derrière une confirmation.</span></p>';
+    }
+  };
+  // ── Portefeuilles
+  FIN.wallets = {
+    path: function () { return '/wallets?' + finQs('wallets', ['positive']); },
+    bar: function () { var st = fst('wallets'); return '<label class="v4-chk"><input type="checkbox" ' + (st.positive ? 'checked' : '') + ' onchange="V4.finSet(\'wallets\',\'positive\',this.checked)"> <span>Soldes positifs seulement</span></label>'; },
+    render: function (d) {
+      var cards = curCards(d.totals, function (c, t, i) { return card(['o', 'b', 'g'][i % 3], 'Dû aux prestataires · ' + c, MM((Number(t.availableMinor) || 0) + (Number(t.inProgressMinor) || 0), c), '<span>Retirable</span> ' + MM(t.availableMinor, c) + ' · <span>en cours de virement</span> ' + MM(t.inProgressMinor, c) + ' · <span>déjà viré</span> ' + MM(t.alreadySentMinor, c), D(t.count) + ' <span>portefeuilles</span> · <span>somme protégée</span>', null, i === 0); });
+      return cards + '<div class="v4-split"><div style="min-width:0">' + list('wallets', d.items || [], ['Prestataire', 'Disponible', 'Retrait en cours', 'Déjà viré'], function (it) {
+        return ['<b data-no-i18n>' + E((it.provider && it.provider.name) || '—') + '</b>' + (it.isTest ? ' <small class="v4-tag"><span>test</span></small>' : '') + (it.mixedCurrencies ? ' <small class="v4-tag"><span>plusieurs devises</span></small>' : ''), MM(it.availableMinor, it.currency), MM(it.inProgressMinor, it.currency), MM(it.alreadySentMinor, it.currency)];
+      }, 'Aucun portefeuille pour ces filtres.') + '</div><aside class="v4-card v4-side" id="v4-fin-wallets-side" aria-label="Fiche du portefeuille"><div class="v4-empty"><span>Sélectionnez un prestataire.</span></div></aside></div>';
+    },
+    fiche: async function (i) {
+      V4.finRender('wallets');
+      var it = (FS.d.wallets.items || [])[i]; var side = document.getElementById('v4-fin-wallets-side'); if (!it || !side) return;
+      V4.openSide(side); var c = it.currency;
+      side.innerHTML = '<div class="k"><span><span>Portefeuille</span></span><button type="button" class="v4-x" onclick="V4.closeSide()" aria-label="Fermer">×</button></div><h2 data-no-i18n>' + E((it.provider && it.provider.name) || '—') + '</h2>'
+        + dl([['Disponible (retirable)', MM(it.availableMinor, c)], ['Retrait en cours', MM(it.inProgressMinor, c)], ['Déjà viré', MM(it.alreadySentMinor, c)], ['Dernier mouvement', D(parisDT(it.lastMoveAt))], ['Mouvements', D(it.movesCount)]])
+        + '<p class="v4-note"><span>Cumul des crédits depuis le début :</span> ' + MM(it.creditedCumulativeMinor, c) + ' — <b><span>ce n\'est PAS le solde.</span></b></p>'
+        + '<h4 class="v4-h4"><span>Affectations</span></h4><div id="v4-fw-al" class="v4-load"><span>Chargement…</span></div>';
+      try { var a = await api(FV + '/allocations?providerId=' + encodeURIComponent(it.provider.id) + '&role=' + encodeURIComponent(it.provider.role)); var al = document.getElementById('v4-fw-al'); if (al) { al.className = ''; al.innerHTML = allocHtml(a); } }
+      catch (e) { var a2 = document.getElementById('v4-fw-al'); if (a2) a2.innerHTML = '<div class="v4-alert err"><span>' + D(e.message) + '</span></div>'; }
+    }
+  };
+  // ── Boutique
+  var CAT = { paid: ['Payés', 'g'], gift: ['Cadeaux', 'b'], trial: ['Essais', 'b'], refunded: ['Remboursés', 'p'], test: ['Tests', 'o'], untraced: ['Sans trace de paiement', 'p'], duplicate: ['Doublons (comptés une fois)', 'o'] };
+  FIN.boosts = {
+    path: function () { return '/shop?' + finQs('boosts', ['category']); },
+    bar: function (d) { var st = fst('boosts'); var n = (d && d.counts) || {}; return '<div class="v4-filt" role="group" aria-label="Catégorie"><button type="button" class="' + (st.category ? '' : 'on') + '" onclick="V4.finSet(\'boosts\',\'category\',\'\')"><span>Toutes</span></button>' + Object.keys(CAT).map(function (k) { return '<button type="button" class="' + (st.category === k ? 'on' : '') + '" aria-pressed="' + (st.category === k) + '" onclick="V4.finSet(\'boosts\',\'category\',\'' + k + '\')"><span>' + CAT[k][0] + '</span> ' + D(n[k] == null ? 0 : n[k]) + '</button>'; }).join('') + '</div>'; },
+    render: function (d) {
+      var cards = curCards(d.paidTotals, function (c, t, i) { return card(['g', 'b', 'o'][i % 3], 'Ventes payées · ' + c, MM(t.amountMinor, c), D(t.count) + ' <span>ventes</span> · <span>frais</span> ' + MM(t.feeMinor, c, 'Inconnus'), '<span>Cadeaux, essais et remboursements à part ; une vente jamais comptée deux fois</span>', null, i === 0); });
+      var ch = (d.feesByChannel || []).length ? '<div class="v4-card" style="margin-bottom:18px;overflow-x:auto"><div class="v4-card-h"><h3><span>Frais par canal</span></h3></div><table class="v4-tbl"><thead><tr><th scope="col"><span>Canal</span></th><th scope="col"><span>Ventes</span></th><th scope="col"><span>Brut</span></th><th scope="col"><span>Frais</span></th></tr></thead><tbody>' + d.feesByChannel.map(function (x) { return '<tr><td data-no-i18n>' + E(x.channel) + ' · ' + E(x.currency) + '</td><td>' + D(x.count) + '</td><td>' + MM(x.grossMinor, x.currency) + '</td><td>' + MM(x.feeMinor, x.currency) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '';
+      return cards + ch + '<div class="v4-split"><div style="min-width:0">' + list('boosts', d.items || [], ['Produit', 'Client', 'Montant', 'État'], function (it) {
+        var ca = CAT[it.category] || [it.category, 'b'];
+        return ['<b data-no-i18n>' + E(it.shopProduct || it.product || '—') + '</b><br><small data-no-i18n>' + E(it.channel || '') + '</small>', '<span data-no-i18n>' + E(it.userName || '—') + '</span>', MM(it.amountMinor, it.currency) + (it.estimated ? ' <small><span>(estimé)</span></small>' : '') + '<br><small>' + D(parisDT(it.purchasedAt)) + '</small>', pill(ca[0], ca[1])];
+      }) + '</div><aside class="v4-card v4-side" id="v4-fin-boosts-side" aria-label="Fiche de la vente"><div class="v4-empty"><span>Sélectionnez une vente.</span></div></aside></div>';
+    },
+    fiche: function (i) {
+      V4.finRender('boosts');
+      var it = (FS.d.boosts.items || [])[i]; var side = document.getElementById('v4-fin-boosts-side'); if (!it || !side) return;
+      V4.openSide(side); var ca = CAT[it.category] || [it.category, 'b'];
+      side.innerHTML = '<div class="k"><span><span>Vente</span></span><button type="button" class="v4-x" onclick="V4.closeSide()" aria-label="Fermer">×</button></div><h2 data-no-i18n>' + E(it.shopProduct || it.product || '—') + '</h2>'
+        + dl([['Catégorie', '<span>' + E(ca[0]) + '</span>'], ['Client', '<span data-no-i18n>' + E(it.userName || '—') + '</span>'], ['Montant', MM(it.amountMinor, it.currency)], ['Frais', MM(it.feeMinor, it.currency, 'Inconnus')],
+          it.giftedValue ? ['Valeur offerte', D(it.giftedValue)] : null, ['Canal · plate-forme', D((it.channel || '') + ' · ' + (it.platform || ''))], ['Date', D(parisDT(it.purchasedAt))],
+          ['Identifiant du paiement', it.paymentId ? D(it.paymentId) : '<span>Inconnu</span>'], ['Facture', it.invoiceId ? D(it.invoiceId) : '<span>Aucune</span>'], it.duplicateOf ? ['Doublon de', D(it.duplicateOf)] : null]);
+    }
+  };
+  // ── Comptabilité
+  FIN.accounting = {
+    path: function () { var st = fst('accounting'); return '/books' + (st.from || st.to ? '?' + ['from=' + encodeURIComponent(st.from || ''), 'to=' + encodeURIComponent(st.to || '')].join('&') : ''); },
+    bar: function () { return '<button type="button" class="v4-link" onclick="V4.booksCsv()"><span>Exporter le rapprochement (CSV)</span></button>'; },
+    render: function (d) {
+      var snap = (d.snapshot || []).map(function (s2, i) {
+        var c = s2.currency; var ok2 = s2.state === 'ok';
+        return '<div class="v4-card v4-snap"><div class="v4-card-h"><h3><span>Rapprochement</span> · ' + D(c) + '</h3>' + pill(ok2 ? 'Rapproché' : 'À vérifier', ok2 ? 'g' : 'p') + '</div>'
+          + dl([['Solde réglé (compte ' + (s2.account || '') + ')', MM(s2.settledBalanceMinor, c, 'À vérifier')], ['Dû aux prestataires', MM(s2.owedToProvidersMinor, c)], ['Prestations bloquées', MM(s2.blockedServicesMinor, c)], ['Autres engagements', MM(s2.otherCommitmentsMinor, c)], ['Retraits société engagés', MM(s2.companyEngagedMinor, c)], ['Gains HoPetSit restants', MM(s2.companyGainsLeftMinor, c, 'À vérifier')],
+            ['Écart', s2.gapMinor == null ? '<span>À vérifier</span>' : MM(s2.gapMinor, c) + ' <small><span>' + (s2.gapMinor > 0 ? 'argent non attribué' : s2.gapMinor < 0 ? 'le solde ne couvre pas ce qui est dû' : 'aucun') + '</span></small>'],
+            ['Couvert', s2.covered == null ? '<span>À vérifier</span>' : '<span>' + (s2.covered ? 'Oui' : 'Non') + '</span>']])
+          + ((s2.unattributed || []).length ? '<p class="v4-note"><span>Non attribué :</span> ' + s2.unattributed.map(function (u) { return E(u.kind) + ' ' + MM(u.amountMinor, c) + ' (' + D(u.count) + ')'; }).join(' · ') + '</p>' : '')
+          + ((s2.uncertain || []).length ? '<p class="v4-note v4-bad"><span>Incertain :</span> ' + s2.uncertain.map(function (u) { return E(u.kind) + ' ' + D(u.ref) + ' ' + MM(u.amountMinor, c); }).join(' · ') + '</p>' : '') + '</div>';
+      }).join('');
+      var days = (d.days || []).slice(0, 60);
+      return '<p class="v4-note"><span>' + E(d.note || '') + '</span></p><div class="v4-snaps">' + snap + '</div>'
+        + '<div class="v4-card" style="overflow-x:auto;margin-bottom:18px"><div class="v4-card-h"><h3><span>Par jour et par devise</span></h3><small style="color:#714B39"><span>60 derniers jours affichés ; l\'export contient tout</span></small></div><table class="v4-tbl"><thead><tr>'
+        + ['Jour', 'Devise', 'Encaissé', 'Commission', 'Part des pros', 'Remboursé', 'Frais', 'Boutique', 'Identité', 'Retraits pros', 'Retraits société'].map(function (h) { return '<th scope="col"><span>' + h + '</span></th>'; }).join('') + '</tr></thead><tbody>'
+        + days.map(function (x) { var c = x.currency; return '<tr><td>' + D(x.date) + '</td><td>' + D(c) + '</td><td>' + MM(x.collectedMinor, c) + '</td><td>' + MM(x.commissionMinor, c) + '</td><td>' + MM(x.providerShareMinor, c) + '</td><td>' + MM(x.refundsMinor, c) + '</td><td>' + MM(x.feesMinor, c) + '</td><td>' + MM(x.shopMinor, c) + '</td><td>' + MM(x.identityMinor, c) + '</td><td>' + MM(x.providerWithdrawalsMinor, c) + '</td><td>' + MM(x.companyWithdrawalsMinor, c) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+    }
+  };
+  V4.booksCsv = async function () {
+    try {
+      var r = await fetch(API_URL + FV + '/books?format=csv', { headers: { Authorization: 'Bearer ' + ADMIN_TOKEN } });
+      if (!r.ok) throw new Error(r.status + ' ' + r.statusText);
+      var b = await r.blob(); var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'comptabilite-rapprochement.csv'; document.body.appendChild(a); a.click(); a.remove();
+    } catch (e) { showToast('Export impossible : ' + e.message, 'error'); }
+  };
+  // Paiements : une carte par devise (lue sur /finance-v4/payments, mêmes filtres que la liste)
+  KPI.payments = function () {
+    var d = FS.d.payments; if (!d) return FS.err.payments ? card('p', 'Paiements', null, '<span>Lecture impossible</span>', '') : null;
+    var tones = ['o', 'b', 'g', 'p']; var cs = curs(d.totals);
+    if (!cs.length) return card('o', 'Paiements', D(num(0)), '<span>Aucun paiement sur la période</span>', '', null, true);
+    var st = fst('payments'); var per = { '30d': '30 jours', '6m': '6 mois', '2y': '2 ans', all: 'depuis le début' }[st.period];
+    return cs.map(function (c, i) { var t = d.totals[c];
+      return card(tones[i % 4], 'Paiements · ' + c, MM(t.collectedMinor, c), '<span>Part des pros</span> ' + MM(t.providerShareMinor, c) + ' · <span>Commission brute</span> ' + MM(t.commissionMinor, c) + ' · <span>Net HoPetSit</span> ' + MM(t.netHoPetSitMinor, c, 'Inconnu (frais inconnus)'),
+        D(t.count) + ' <span>paiements</span> · <span>' + per + '</span>' + (st.test ? ' · <span>tests compris</span>' : ' · <span>tests exclus</span>') + (t.refundedMinor ? ' · <span>remboursé</span> ' + MM(t.refundedMinor, c) : '') + ' · <span>devise jamais additionnée</span>', null, i === 0); }).join('');
+  };
+  KPI.accounting = function () {
+    var d = FS.d.accounting; if (!d) return FS.err.accounting ? card('p', 'Rapprochement', null, '<span>Lecture impossible</span>', '') : null;
+    var tones = ['o', 'b', 'g'];
+    return (d.snapshot || []).map(function (x, i) { var c = x.currency; var ok2 = x.state === 'ok';
+      return card(tones[i % 3], 'Rapprochement · ' + c, ok2 ? '<span>Rapproché</span>' : { unk: 'À vérifier' }, '<span>Écart</span> ' + MM(x.gapMinor, c, 'à vérifier') + ' · <span>dû aux pros</span> ' + MM(x.owedToProvidersMinor, c), '<span>Par devise, sur tout l\'historique ; ne libère jamais de fonds</span>', null, i === 0); }).join('') || null;
+  };
+  // Indicateurs des pages Finances qui gardent leurs routes (lecture du cache des chargements existants)
+  KPI.pawfollow = function () {
+    var d = C('/admin/pawfollow-subscriptions'); if (!d) return null;
+    var rows = (d.rows || []).filter(function (r) { return !String(r.plan || '').startsWith('premium_'); });
+    var soon = rows.filter(function (r) { var t = new Date(r.expiry || 0).getTime(); return t && t > Date.now() && t - Date.now() < 7 * 864e5; }).length;
+    var fam = rows.filter(function (r) { return /fam/i.test(String(r.plan || '')); }).length;
+    var sc = '<span>Droits en cours, avec leur date de fin réelle</span>' + readAt();
+    return card('o', 'Suivis actifs', D(num(rows.length)), '<span>Fin des droits dans la liste</span>', sc, null, true)
+      + card('p', 'Fin sous 7 jours', D(num(soon)), '<span>Aucun renouvellement supposé</span>', sc)
+      + card('b', 'Formules Famille', D(num(fam)), '<span>Accès GPS jamais déduit automatiquement</span>', sc);
+  };
+  KPI.pawpremium = function () {
+    var d = C('/admin/pawfollow-subscriptions'); if (!d) return null;
+    var rows = (d.rows || []).filter(function (r) { return String(r.plan || '').startsWith('premium_'); });
+    var soon = rows.filter(function (r) { var t = new Date(r.expiry || 0).getTime(); return t && t > Date.now() && t - Date.now() < 7 * 864e5; }).length;
+    var sc = '<span>Droits Premium en cours</span>' + readAt();
+    return card('o', 'Premium actifs', D(num(rows.length)), '<span>Cadeaux et achats compris</span>', sc, null, true)
+      + card('p', 'Expirent sous 7 jours', D(num(soon)), '<span>Jamais de renouvellement inventé</span>', sc)
+      + card('b', 'Annuels', D(num(rows.filter(function (r) { return r.plan === 'premium_yearly'; }).length)), '<span>Les autres sont mensuels</span>', sc);
+  };
+  KPI.invoices = function () {
+    var d = C('/admin/invoices'); if (!d) return null;
+    var l = d.invoices || [];
+    var nums = l.map(function (x) { return x.number || x.invoiceNumber || ''; }).filter(Boolean).sort();
+    var sc = '<span>Liste affichée (type choisi)</span>' + readAt();
+    return card('o', 'Factures', D(num(d.count != null ? d.count : l.length)), '<span>Numérotation et séquence inchangées</span>', sc, null, true)
+      + card('b', 'Dernier numéro', nums.length ? '<span data-no-i18n>' + E(nums[nums.length - 1]) + '</span>' : { unk: 'Aucun' }, '<span>Chaque document lié à sa transaction</span>', sc)
+      + card('g', 'Devises', D(num(Object.keys(l.reduce(function (a, x) { a[x.currency || 'EUR'] = 1; return a; }, {})).length)), '<span>Jamais additionnées</span>', sc);
+  };
+  KPI.iban = function () {
+    var p2 = C('/admin/iban-payouts/pending'), b2 = C('/bank-accounts/admin/all'); if (!p2 && !b2) return null;
+    var by = {}; ((p2 && p2.items) || []).forEach(function (x) { var c = String(x.currency || 'EUR').toUpperCase(); by[c] = Math.round(((by[c] || 0) + (Number(x.amount) || 0)) * 100) / 100; });
+    var t = (b2 && b2.totals) || {};
+    var sc = '<span>Vérifications de comptes et SEPA manuel, séparés</span>' + readAt();
+    return card('o', 'Virements manuels en attente', p2 ? D(num(p2.count)) : null, p2 && p2.count ? money1(by) : '<span>Rien à virer à la main</span>', sc, null, true)
+      + card('b', 'Comptes bancaires', b2 ? D(num(t.accounts)) : null, b2 ? D(t.active || 0) + ' <span>actifs</span>' : '', sc)
+      + card('p', 'Sans compte par défaut', b2 ? D(num(t.defaultMissing)) : null, '<span>Marquer « viré » exige une référence et une confirmation</span>', sc);
+  };
+
   // ── Pilotage / Revenus et commission : 3 montants par devise (GET /admin/company-balance, calcul serveur de FLO
   //    du 21/12, inchangé) + ventes du jour par source (GET /admin/pilotage1712?period=today). Lecture seule.
   var INC = V4.inc = { cb: null, cbErr: '', day: null, dayErr: '', cur: '', sel: 'commissions', why: false, at: 0 };
@@ -995,6 +1299,13 @@
     var cur = INC.cur; var m = function (v) { return D(money(v, cur)); };
     var cb = INC.cb; var c = cb && (cb.currencies || []).find(function (x) { return x.currency === cur; });
     var known = !!(cb && cb.availableKnown !== false);
+    // Plafond V4 (02-FINANCES, calcul serveur, bloc v4 de company-balance) : null = « À vérifier ».
+    var v4b = cb && cb.v4; var vc = v4b && (v4b.currencies || []).find(function (x) { return x.currency === cur; });
+    var capOk = !!(vc && vc.capMinor != null);
+    var capVal = capOk ? (v4b.active ? Number(vc.cap) : Math.min(c ? Number(c.withdrawable) || 0 : 0, Number(vc.cap))) : null;
+    var WHYL = { frais_inconnus: 'frais de carte inconnus', solde_pas_recent: 'solde Airwallex pas lu récemment', devise: 'devise du compte bancaire inconnue', non_rapproche: 'données pas rapprochées', rapproche: 'données pas rapprochées', incertain: 'opération incertaine à couvrir' };
+    var whyTxt = vc ? (vc.why || []).map(function (w) { return WHYL[w] || w; }).join(' ; ') : 'plafond V4 illisible';
+    var mn = function (x) { return x == null ? '<span>À vérifier</span>' : D(money(Number(x) / (DIGITS0[cur] ? 1 : 100), cur)); };
     var at = INC.at ? ' · <span>lu à</span> ' + D(hhmm(INC.at)) : '';
     var scope = '<span>Tout l\'historique</span> · ' + D(cur) + ' · <span>calcul du serveur, aucun filtre ne change ce plafond</span>' + at;
     var cards;
@@ -1004,9 +1315,9 @@
     } else {
       var pv = (c && c.providers) || {}; var pf = (c && c.pendingForYou) || {};
       var dates = (pf.byDate || []).slice(0, 2).map(function (x) { return m(x.amount) + ' <span>vers le</span> ' + D(String(x.date || '').slice(8, 10) + '/' + String(x.date || '').slice(5, 7)); }).join(' · ');
-      cards = card('o', 'Disponible HoPetSit', known ? (c ? m(c.withdrawable) : m(0)) : { unk: 'À vérifier' },
-        known ? (c && c.swept ? '<span>Après</span> ' + m(c.swept) + ' <span>déjà retirés</span>' : '<span>Bénéfice réglé, sans l\'argent des prestataires</span>')
-          : '<span>Solde Airwallex illisible : retrait désactivé</span>', scope, null, true)
+      cards = card('o', 'Disponible HoPetSit', capOk ? m(capVal) : { unk: 'À vérifier' },
+        capOk ? '<span>Limité par</span> <span>' + (vc.limitedBy === 'gains' ? 'les gains restants' : 'la trésorerie libre') + '</span>' + (c && c.swept ? ' · <span>après</span> ' + m(c.swept) + ' <span>déjà retirés</span>' : '')
+          : '<span>Retrait désactivé · motif :</span> <span>' + E(whyTxt || 'données incomplètes') + '</span>', scope + (v4b ? ' · <span>' + (v4b.active ? 'plafond V4 actif' : 'plafond V4 (interrupteur éteint : le plus petit des deux)') + '</span>' : ''), null, true)
         + card('b', 'Dû aux prestataires', c ? m(pv.total) : m(0), c ? '<span>Portefeuilles</span> ' + m(pv.wallets) + ' · <span>retraits en attente</span> ' + m(pv.pendingWithdrawals) + ' · <span>à verser</span> ' + m(pv.unreleased) : '<span>Aucun montant dans cette devise</span>', '<span>Somme protégée, jamais retirable par HoPetSit</span>' + at)
         + card('g', 'Attend pour toi', c ? m(pf.total) : m(0), dates || '<span>Rien en attente de règlement</span>', '<span>Gains pas encore réglés par Airwallex (environ</span> ' + D(cb.delayDays || 10) + ' <span>jours)</span>' + at);
     }
@@ -1035,13 +1346,17 @@
       + '<div><span><span>Frais</span></span><b>' + (sv.fee === null ? unk : m(sv.fee)) + '</b></div>'
       + '<div><span><span>Net</span></span><b style="color:#056843">' + (sv.net === null ? unk : m(sv.net)) + '</b></div></div>'
       + '<h4 style="margin:18px 0 6px;font-size:18px"><span>Plafond HoPetSit</span> · ' + D(cur) + '</h4><div class="v4-dl">'
-      + '<div><span><span>Bénéfice réglé (tout l\'historique)</span></span><b>' + (c ? m(c.earnedSettled) : unk) + '</b></div>'
-      + '<div><span><span>Déjà retiré</span></span><b>' + (c ? '− ' + m(c.swept) : unk) + '</b></div>'
-      + '<div><span><span>Disponible Airwallex</span></span><b>' + (avail === null ? '<span>À vérifier</span>' : m(avail)) + '</b></div>'
-      + '<div><span><span>Trésorerie libre (après les prestataires)</span></span><b>' + (free === null ? '<span>À vérifier</span>' : m(free)) + '</b></div></div>'
-      + '<div class="v4-total"><span><span>Disponible</span></span><b>' + (!c ? unk : known ? m(c.withdrawable) : '<span>À vérifier</span>') + '</b></div>'
+      + (vc ? '<div><span><span>Gains réglés admissibles (commissions, identité, boutique)</span></span><b>' + mn((vc.inputsMinor.commissions || 0) + (vc.inputsMinor.identites || 0) + (vc.inputsMinor.boutique || 0)) + '</b></div>'
+        + '<div><span><span>Déjà retiré + engagé</span></span><b>− ' + mn((vc.inputsMinor.retire || 0) + (vc.inputsMinor.engage || 0)) + '</b></div>'
+        + '<div><span><span>Gains restants</span></span><b>' + mn(vc.gainsMinor) + '</b></div>'
+        + '<div><span><span>Solde réglé du compte</span></span><b>' + (vc.flags && vc.flags.recent ? mn(vc.inputsMinor.banque) : '<span>À vérifier</span>') + '</b></div>'
+        + '<div><span><span>Dû aux pros · bloqué · autres engagements</span></span><b>− ' + mn(vc.inputsMinor.pros) + ' · ' + mn(vc.inputsMinor.bloque) + ' · ' + mn(vc.inputsMinor.reserves) + '</b></div>'
+        + '<div><span><span>Trésorerie libre</span></span><b>' + mn(vc.freeMinor) + '</b></div>'
+        : '<div><span><span>Bénéfice réglé (tout l\'historique)</span></span><b>' + (c ? m(c.earnedSettled) : unk) + '</b></div><div><span><span>Disponible Airwallex</span></span><b>' + (avail === null ? '<span>À vérifier</span>' : m(avail)) + '</b></div>') + '</div>'
+      + '<div class="v4-total"><span><span>Disponible</span></span><b>' + (capOk ? m(capVal) : '<span>À vérifier</span>') + '</b></div>'
+      + (!capOk ? '<p class="v4-note v4-bad"><span>Motif :</span> <span>' + E(whyTxt || 'données incomplètes') + '</span></p>' : '')
       + '<button type="button" class="v4-go" aria-expanded="' + INC.why + '" onclick="V4.incWhy()"><span>Comprendre le calcul</span> ›</button>'
-      + (INC.why ? '<p style="font-size:14px;color:#714B39;line-height:1.6;margin:12px 0 0"><span>Disponible = le plus petit de deux montants : le bénéfice réglé moins ce qui est déjà retiré, et le disponible Airwallex moins ce qui est dû aux prestataires. L\'argent d\'un prestataire n\'est jamais retirable. Sans solde Airwallex lisible, le montant est « À vérifier » et le retrait reste désactivé. Le retrait se fait plus bas, bouton « Retirer vers l\'IBAN société », avec le même plafond calculé par le serveur.</span></p>' : '');
+      + (INC.why ? '<p style="font-size:14px;color:#714B39;line-height:1.6;margin:12px 0 0"><span>Disponible = le plus petit de deux montants, jamais en dessous de zéro : les gains réglés (commissions, vérifications d\'identité, boutique) moins les corrections, ce qui est déjà retiré et ce qui est engagé ; et la trésorerie libre (solde réglé moins ce qui est dû aux prestataires, les prestations bloquées et les autres engagements). Calcul du serveur, par devise, sur tout l\'historique : aucun filtre ne le change. Sans données fiables (frais, solde récent, devise), le montant est « À vérifier » et le retrait reste désactivé. Le retrait se fait plus bas, bouton « Retirer vers l\'IBAN société », avec ce même plafond.</span></p>' : '');
     box.innerHTML = '<div class="v4-kpis">' + cards + '</div>' + seg + links
       + '<div class="v4-split"><div class="v4-card"><div class="v4-card-h"><h3><span>Ventes du jour</span></h3></div>' + tb + '</div>'
       + '<aside class="v4-card v4-side" id="v4-inc-side" aria-label="Détail de la source">' + side + '</aside></div>';

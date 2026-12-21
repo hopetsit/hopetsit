@@ -64,6 +64,24 @@ module.exports = async function seed(mongoose) {
   await ins('promocodes', [{ code: 'FICTIF2026', campaign: 'Essai fictif', rewardType: 'free_subscription', plan: 'premium_monthly', intervalDays: 30, maxUses: 10, usedCount: 1, isActive: true, createdAt: at(D) }]);
   await ins('pawrewards', [{ title: 'Peluche fictive', cost: 500, active: true, createdAt: at(10 * D) }]);
   await ins('pawrewardredemptions', [{ userId: O[0]._id, userModel: 'Owner', userName: 'Julie Fictive', userEmail: 'fictif1@exemple.test', title: 'Peluche fictive', cost: 500, status: 'pending', address: '1 rue Fictive, Zone fictive', createdAt: at(30 * H) }]);
+  // ── Finances (lot 3) : 2 paiements du même couple (Craig → Alex), retraits réglé / en attente / rejeté, remboursement, USD
+  const bkOld = { _id: oid(), ownerId: O[1]._id, sitterId: S[0]._id, walkerId: null, serviceType: 'dog_walking', status: 'completed', paymentStatus: 'paid', payoutStatus: 'completed',
+    paidAt: at(40 * D), completedAt: at(38 * D), createdAt: at(41 * D), updatedAt: at(38 * D), paymentProvider: 'airwallex', airwallexPaymentIntentId: 'int_fictif_old', pricing: { basePrice: 30, totalPrice: 36, commission: 6, netPayout: 30, commissionRate: 0.2, currency: 'EUR' } };
+  const bkRef = { _id: oid(), ownerId: O[5]._id, sitterId: S[2]._id, walkerId: null, serviceType: 'house_sitting', status: 'refunded', paymentStatus: 'refunded', payoutStatus: 'cancelled',
+    paidAt: at(9 * D), refundedAt: at(8 * D), createdAt: at(10 * D), updatedAt: at(8 * D), paymentProvider: 'airwallex', pricing: { basePrice: 50, totalPrice: 60, commission: 10, netPayout: 50, commissionRate: 0.2, currency: 'EUR' } };
+  await ins('bookings', [bkOld, bkRef]);
+  await db.collection('sitters').updateOne({ _id: S[0]._id }, { $set: { walletCurrency: 'EUR', walletBalance: 0, ibanHolder: 'Alex Fictif', ibanVerified: true, payoutMethod: 'iban', ibanLast4: '0189', airwallexBeneficiaryId: 'ben_fictif_alex' } });
+  await db.collection('sitters').updateOne({ _id: S[1]._id }, { $set: { walletCurrency: 'EUR', walletBalance: 30, ibanHolder: 'Léa Fictive', ibanVerified: true, payoutMethod: 'iban', ibanLast4: '4421' } });
+  await db.collection('walkers').updateOne({ _id: W[1]._id }, { $set: { walletCurrency: 'USD', walletBalance: 25 } });
+  const wt = (u, role, type, amount, cur, status, h, extra = {}) => ({ _id: oid(), userId: u._id, userRole: role, type, amount, currency: cur, status, createdAt: at(h), updatedAt: at(h), ...extra });
+  await ins('wallettransactions', [
+    wt(S[0], 'sitter', 'credit_booking', 30, 'EUR', 'completed', 37 * 24, { bookingId: bkOld._id, balanceAfter: 30, meta: { withdrawable: true } }),
+    wt(S[0], 'sitter', 'debit_withdrawal', 30, 'EUR', 'completed', 36 * 24, { balanceAfter: 0, withdrawalMethod: 'iban', referenceId: 'tr_fictif_211' }),
+    wt(S[1], 'sitter', 'credit_booking', 30, 'EUR', 'completed', 11 * 24, { bookingId: null, balanceAfter: 30, meta: { withdrawable: true } }),
+    wt(S[1], 'sitter', 'debit_withdrawal', 30, 'EUR', 'failed', 10 * 24, { balanceAfter: 0, withdrawalMethod: 'iban', meta: { failureReason: 'IBAN refusé par la banque (fictif)' } }),
+    wt(S[1], 'sitter', 'debit_withdrawal', 20, 'EUR', 'pending', 5, { balanceAfter: 10, withdrawalMethod: 'iban' }),
+    wt(W[1], 'walker', 'credit_booking', 25, 'USD', 'completed', 3, { balanceAfter: 25, meta: { withdrawable: true } }),
+  ]);
   await ins('bugreports', [{ _id: oid(), kind: 'idea', status: 'open', title: 'Idée fictive : mode sombre', description: 'Suggestion fictive', platform: 'android', appVersion: '671', createdAt: at(10 * H) }]);
   const lg = { level: 'error', code: 'PAY_FAIL', screen: 'payment', message: 'Échec paiement pour fictif9@exemple.test tel +33 6 12 34 56 78 IBAN FR76 3000 6000 0112 3456 7890 189 code: 482193', detail: 'Bearer eyJhbGciOiJIUzI1NiJ9.eyJpZCI6IjEifQ.sig', route: '/airwallex/pay', status: 500, build: 671, version: '23.1.671', platform: 'ios', fp: 'fp-fictif-1', at: at(2 * H), createdAt: at(2 * H) };
   await ins('applogs655', [lg, { ...lg, at: at(H), createdAt: at(H) }]);
