@@ -420,3 +420,17 @@ describe('vue du retrait (app / site)', () => {
     expect(body.pendingWithdrawals).toBe(1);
   });
 });
+
+// ═══ 4. Admin : « crédité » sans la ligne d'historique (cas Alex : 320 affiché pour 160 gagnés) ═══════════════
+test('GET /admin/wallets : une réservation de 160 € nets = 160 crédités, pas 320', async () => {
+  const { walletMovesPipeline } = require('../src/utils/walletMoves2112');
+  const u = await sitter();
+  const bookingId = new mongoose.Types.ObjectId();
+  const base = { userId: u._id, userRole: 'sitter', type: 'credit_booking', amount: 160, currency: 'EUR', bookingId, status: 'completed' };
+  await WT.create({ ...base, balanceAfter: 0, meta: { withdrawable: false } }); // historique au paiement
+  await WT.create({ ...base, balanceAfter: 160, meta: { withdrawable: true } }); // vrai crédit au rendu
+  await WT.create({ userId: u._id, userRole: 'sitter', type: 'debit_withdrawal', amount: 160, currency: 'EUR', balanceAfter: 0, status: 'pending', withdrawalMethod: 'iban' });
+  const [m] = await WT.aggregate([{ $match: { userId: u._id } }, ...walletMovesPipeline()]);
+  expect(m.credited).toBe(160);
+  expect(m.withdrawn).toBe(160);
+});

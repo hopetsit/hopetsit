@@ -720,7 +720,7 @@ async function processPendingWithdrawals(source = 'scheduler') {
           const cause = `paiement de ses réservations du ${settlementWait.shortDayFr(funding.latestPaidAt)} pas encore réglé `
             + '(on n\'avance jamais l\'argent d\'un autre propriétaire)';
           await _writeSettlementWait(tx, {
-            reason: settlementWait.waitReasonText({ stamp: stamp(), expected, cause }),
+            reason: settlementWait.waitReasonText({ stamp: stamp(), expected, cause, causeLabel: 'Raison' }),
             expectedAt: expected.at,
           });
           trace.push(`${txRef} → argent de ses réservations pas encore réglé, virement prévu vers le ${settlementWait.shortDayFr(expected.at)} — pending`);

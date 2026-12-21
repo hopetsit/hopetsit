@@ -3997,6 +3997,17 @@ router.post('/chat-help-669/:conversationId/close', requireAdmin, async (req, re
 // v19.1.3 — Admin Wallet overview. Lists provider wallet balances joined
 // with Stripe Connect account status so admin can audit who has money
 // waiting vs. who has auto-managed payouts enabled.
+// 21/12/2026 (FLO) — AUDIT DE L'ARGENT en lecture seule (règles R1…R10, utils/moneyAudit2112.js) : lu chaque jour par
+// ~/hopetsit-social/argent_invariants.py (vigie 11 h 20) ; toute anomalie = « ALERTE ARGENT ». Rien n'est écrit.
+router.get('/money-audit', requireAdmin, async (req, res) => {
+  try {
+    res.json(await require('../utils/moneyAudit2112').loadMoneyAudit());
+  } catch (e) {
+    logger.error('[admin/money-audit]', e);
+    res.status(500).json({ error: e.message });
+  }
+});
+
 router.get('/wallets', requireAdmin, async (req, res) => {
   try {
     const Sitter = require('../models/Sitter');
@@ -4005,14 +4016,8 @@ router.get('/wallets', requireAdmin, async (req, res) => {
     // en clair (bénéficiaire Airwallex seulement) disparaissait de la page : on garde aussi tous
     // ceux qui ont au moins un mouvement de portefeuille, avec gagné / retiré / dernier retrait.
     const WT = require('../models/WalletTransaction');
-    const moves = await WT.aggregate([
-      { $group: {
-        _id: { u: '$userId', r: '$userRole' },
-        credited: { $sum: { $cond: [{ $eq: ['$type', 'credit_booking'] }, { $abs: '$amount' }, 0] } },
-        withdrawn: { $sum: { $cond: [{ $and: [{ $eq: ['$type', 'debit_withdrawal'] }, { $in: ['$status', ['pending', 'processing', 'completed']] }] }, { $abs: '$amount' }, 0] } },
-        lastWithdrawalAt: { $max: { $cond: [{ $eq: ['$type', 'debit_withdrawal'] }, '$createdAt', null] } },
-      } },
-    ]).catch(() => []);
+    // 21/12 (FLO) — « crédité » ne compte plus la ligne d'historique posée au paiement (Alex : 320 affiché pour 160).
+    const moves = await WT.aggregate(require('../utils/walletMoves2112').walletMovesPipeline()).catch(() => []);
     const moveOf = new Map(moves.map((m) => [`${m._id.r}:${m._id.u}`, m]));
     const idsOf = (role) => moves.filter((m) => m._id.r === role).map((m) => m._id.u);
     const [sitters, walkers] = await Promise.all([

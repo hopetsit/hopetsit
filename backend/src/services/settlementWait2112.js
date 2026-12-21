@@ -185,7 +185,7 @@ function shortDayFr(d) {
 }
 
 /** Texte admin (failureReason) : la cause Airwallex en clair + la date prévue. */
-function waitReasonText({ stamp = '', expected, cause = '', delayDays = settlementDelayDays() } = {}) {
+function waitReasonText({ stamp = '', expected, cause = '', delayDays = settlementDelayDays(), causeLabel = 'Cause Airwallex' } = {}) {
   const e = expected || {};
   const how = e.source === 'airwallex'
     ? 'date de règlement donnée par Airwallex'
@@ -193,7 +193,7 @@ function waitReasonText({ stamp = '', expected, cause = '', delayDays = settleme
   return `${stamp ? `[${stamp}] ` : ''}${WAIT_MARK} — virement prévu vers le ${shortDayFr(e.at)} (${how}). `
     + 'Les paiements carte / Apple Pay du propriétaire ne sont pas encore réglés par Airwallex ; '
     + 'le virement part tout seul dès que le solde disponible le permet (jamais d\'avance). '
-    + `Cause Airwallex : ${String(cause || 'solde disponible insuffisant').slice(0, 240)}`;
+    + `${causeLabel} : ${String(cause || 'solde disponible insuffisant').slice(0, 240)}`;
 }
 
 function isWaitReason(failureReason) {
