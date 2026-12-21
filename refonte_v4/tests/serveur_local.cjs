@@ -1,0 +1,38 @@
+// ADA 21/12/2026 — refonte V4, lot 1 : serveur LOCAL de recette.
+// Base MongoDB EN MÉMOIRE (mongodb-memory-server), données 100 % SYNTHÉTIQUES (@exemple.test),
+// aucune variable de production, aucun appel sortant voulu. Sert l'admin du dépôt sur /admin.
+// Usage : node refonte_v4/tests/serveur_local.cjs [port]   → écrit le jeton admin de TEST dans
+// refonte_v4/tests/.jeton_local (fichier local, jamais commité).
+const path = require('path');
+const fs = require('fs');
+const B = path.join(__dirname, '..', '..', 'backend');
+const req = (m) => require(require.resolve(m, { paths: [B] }));
+for (const k of Object.keys(process.env)) if (/MONGO|AIRWALLEX|STRIPE|PAYPAL|FIREBASE|CLOUDINARY|SMTP|RESEND|SENTRY|REDIS|OPENAI|META|GOOGLE/i.test(k)) delete process.env[k];
+process.env.NODE_ENV = 'test';
+process.env.JWT_SECRET = 'jeton_local_de_recette_'.padEnd(64, 'x');
+process.env.ADMIN_ALLOWED_EMAIL = 'admin@exemple.test';
+const PORT = Number(process.argv[2] || 5099);
+process.env.ALLOWED_ORIGINS = 'http://localhost:' + PORT; // l'admin local appelle l'API locale (même origine)
+// Firebase : faux module (aucune clé, aucun envoi de notification).
+const fbPath = path.join(B, 'src', 'config', 'firebaseAdmin.js');
+const faux = new Proxy(function () {}, { get: (t, k) => (k === 'then' ? undefined : faux), apply: () => faux });
+const fauxFb = { messaging: () => ({ send: async () => 'local', sendEachForMulticast: async () => ({ successCount: 0, failureCount: 0, responses: [] }), sendMulticast: async () => ({ successCount: 0, failureCount: 0, responses: [] }) }), auth: () => ({ verifyIdToken: async () => { throw new Error('local'); } }), apps: [], credential: {} };
+require.cache[fbPath] = { id: fbPath, filename: fbPath, loaded: true, exports: fauxFb };
+// Limites de débit coupées EN LOCAL seulement (les captures enchaînent les pages plus vite qu'un humain).
+const rlPath = require.resolve('express-rate-limit', { paths: [B] });
+const passe = () => (req, res, next) => next(); passe.ipKeyGenerator = (ip) => String(ip || ''); passe.rateLimit = passe; passe.default = passe;
+require.cache[rlPath] = { id: rlPath, filename: rlPath, loaded: true, exports: passe };
+process.env.READ_LIMIT_657 = 'off';
+(async () => {
+  const { MongoMemoryServer } = req('mongodb-memory-server');
+  const mongoose = req('mongoose');
+  const mongo = await MongoMemoryServer.create();
+  process.env.MONGODB_URI = mongo.getUri();
+  await mongoose.connect(mongo.getUri());
+  await require('./jeu_synthetique.cjs')(mongoose);
+  const app = require(path.join(B, 'src', 'app.js'));
+  const jwt = req('jsonwebtoken');
+  const token = jwt.sign({ id: new mongoose.Types.ObjectId().toString(), role: 'admin' }, process.env.JWT_SECRET, { expiresIn: '1d' });
+  fs.writeFileSync(path.join(__dirname, '.jeton_local'), token);
+  app.listen(PORT, () => console.log('PRET http://localhost:' + PORT + '/admin'));
+})().catch((e) => { console.error(e); process.exit(1); });

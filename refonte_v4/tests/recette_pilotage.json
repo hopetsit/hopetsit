@@ -1,0 +1,418 @@
+{
+ "cas": [
+  {
+   "nom": "V4 actif (body.v4)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "menu : 8 sections dans l'ordre",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "menu : 43 pages + accès direct aux retraits",
+   "ok": true,
+   "info": "44 entrées, 43 pages"
+  },
+  {
+   "nom": "aucune entrée en « Autres pages »",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "dashboard : page, titre, question, fil « Admin / Pilotage », lien #dashboard",
+   "ok": true,
+   "info": "{\"act\": \"page-dashboard\", \"h1\": \"Tableau de bord\", \"q\": \"Que dois-je surveiller aujourd'hui ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#dashboard\", \"fresh\": \"Données lues · 08:58 heure de Paris\", \"kpi\": [\"32,00 €+ 5,00 $US\", \"3,00 €\", \"60,00 €\"], \"alerts\": \"\"}"
+  },
+  {
+   "nom": "dashboard : 3 indicateurs chargés, aucun « Chargement » ni erreur",
+   "ok": true,
+   "info": "{\"act\": \"page-dashboard\", \"h1\": \"Tableau de bord\", \"q\": \"Que dois-je surveiller aujourd'hui ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#dashboard\", \"fresh\": \"Données lues · 08:58 heure de Paris\", \"kpi\": [\"32,00 €+ 5,00 $US\", \"3,00 €\", \"60,00 €\"], \"alerts\": \"\"}"
+  },
+  {
+   "nom": "requests1610 : page, titre, question, fil « Admin / Pilotage », lien #requests1610",
+   "ok": true,
+   "info": "{\"act\": \"page-requests1610\", \"h1\": \"Demandes publiées\", \"q\": \"À quelle étape chaque demande s'arrête-t-elle ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#requests1610\", \"fresh\": \"Données lues · 08:58 heure de Paris\", \"kpi\": [\"6\", \"1\", \"0\"], \"alerts\": \"\"}"
+  },
+  {
+   "nom": "requests1610 : 3 indicateurs chargés, aucun « Chargement » ni erreur",
+   "ok": true,
+   "info": "{\"act\": \"page-requests1610\", \"h1\": \"Demandes publiées\", \"q\": \"À quelle étape chaque demande s'arrête-t-elle ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#requests1610\", \"fresh\": \"Données lues · 08:58 heure de Paris\", \"kpi\": [\"6\", \"1\", \"0\"], \"alerts\": \"\"}"
+  },
+  {
+   "nom": "rdv667 : page, titre, question, fil « Admin / Pilotage », lien #rdv667",
+   "ok": true,
+   "info": "{\"act\": \"page-rdv667\", \"h1\": \"Rendez-vous\", \"q\": \"Qui doit confirmer la rencontre gratuite ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#rdv667\", \"fresh\": \"Données lues · 08:58 heure de Paris\", \"kpi\": [\"0\", \"0\", \"0\"], \"alerts\": \"\"}"
+  },
+  {
+   "nom": "rdv667 : 3 indicateurs chargés, aucun « Chargement » ni erreur",
+   "ok": true,
+   "info": "{\"act\": \"page-rdv667\", \"h1\": \"Rendez-vous\", \"q\": \"Qui doit confirmer la rencontre gratuite ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#rdv667\", \"fresh\": \"Données lues · 08:58 heure de Paris\", \"kpi\": [\"0\", \"0\", \"0\"], \"alerts\": \"\"}"
+  },
+  {
+   "nom": "owners : page, titre, question, fil « Admin / Pilotage », lien #owners",
+   "ok": true,
+   "info": "{\"act\": \"page-owners\", \"h1\": \"Utilisateurs et inscriptions\", \"q\": \"Qui vient de rejoindre HoPetSit ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#owners\", \"fresh\": \"Données lues · 08:58 heure de Paris\", \"kpi\": [\"5\", \"4\", \"3\"], \"alerts\": \"\"}"
+  },
+  {
+   "nom": "owners : 3 indicateurs chargés, aucun « Chargement » ni erreur",
+   "ok": true,
+   "info": "{\"act\": \"page-owners\", \"h1\": \"Utilisateurs et inscriptions\", \"q\": \"Qui vient de rejoindre HoPetSit ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#owners\", \"fresh\": \"Données lues · 08:58 heure de Paris\", \"kpi\": [\"5\", \"4\", \"3\"], \"alerts\": \"\"}"
+  },
+  {
+   "nom": "chat : page, titre, question, fil « Admin / Pilotage », lien #chat",
+   "ok": true,
+   "info": "{\"act\": \"page-chat\", \"h1\": \"Chat et messages\", \"q\": \"Quelles conversations demandent une intervention ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#chat\", \"fresh\": \"Données lues · 08:58 heure de Paris\", \"kpi\": [\"3\", \"1\", \"2\"], \"alerts\": \"\"}"
+  },
+  {
+   "nom": "chat : 3 indicateurs chargés, aucun « Chargement » ni erreur",
+   "ok": true,
+   "info": "{\"act\": \"page-chat\", \"h1\": \"Chat et messages\", \"q\": \"Quelles conversations demandent une intervention ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#chat\", \"fresh\": \"Données lues · 08:58 heure de Paris\", \"kpi\": [\"3\", \"1\", \"2\"], \"alerts\": \"\"}"
+  },
+  {
+   "nom": "payouts : page, titre, question, fil « Admin / Pilotage », lien #payouts",
+   "ok": true,
+   "info": "{\"act\": \"page-payouts\", \"h1\": \"Revenus et commission\", \"q\": \"Quelle somme revient à HoPetSit après les frais connus ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#payouts\", \"fresh\": \"Données lues · 08:58 heure de Paris\", \"kpi\": [\"À vérifier\", \"190,00 €\", \"95,00 €\"], \"alerts\": \"\"}"
+  },
+  {
+   "nom": "payouts : 3 indicateurs chargés, aucun « Chargement » ni erreur",
+   "ok": true,
+   "info": "{\"act\": \"page-payouts\", \"h1\": \"Revenus et commission\", \"q\": \"Quelle somme revient à HoPetSit après les frais connus ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#payouts\", \"fresh\": \"Données lues · 08:58 heure de Paris\", \"kpi\": [\"À vérifier\", \"190,00 €\", \"95,00 €\"], \"alerts\": \"\"}"
+  },
+  {
+   "nom": "reviews : page, titre, question, fil « Admin / Pilotage », lien #reviews",
+   "ok": true,
+   "info": "{\"act\": \"page-reviews\", \"h1\": \"Avis et classement\", \"q\": \"Quels avis influencent le classement ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#reviews\", \"fresh\": \"Données lues · 08:58 heure de Paris\", \"kpi\": [\"4\", \"3,67 / 5\", \"1\"], \"alerts\": \"\"}"
+  },
+  {
+   "nom": "reviews : 3 indicateurs chargés, aucun « Chargement » ni erreur",
+   "ok": true,
+   "info": "{\"act\": \"page-reviews\", \"h1\": \"Avis et classement\", \"q\": \"Quels avis influencent le classement ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#reviews\", \"fresh\": \"Données lues · 08:58 heure de Paris\", \"kpi\": [\"4\", \"3,67 / 5\", \"1\"], \"alerts\": \"\"}"
+  },
+  {
+   "nom": "ownerwhy : page, titre, question, fil « Admin / Pilotage », lien #ownerwhy",
+   "ok": true,
+   "info": "{\"act\": \"page-ownerwhy\", \"h1\": \"Pourquoi pas ?\", \"q\": \"Pourquoi la réservation n'a-t-elle pas abouti ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#ownerwhy\", \"fresh\": \"Données lues · 08:58 heure de Paris\", \"kpi\": [\"0\", \"Aucune réponse\", \"0\"], \"alerts\": \"\"}"
+  },
+  {
+   "nom": "ownerwhy : 3 indicateurs chargés, aucun « Chargement » ni erreur",
+   "ok": true,
+   "info": "{\"act\": \"page-ownerwhy\", \"h1\": \"Pourquoi pas ?\", \"q\": \"Pourquoi la réservation n'a-t-elle pas abouti ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#ownerwhy\", \"fresh\": \"Données lues · 08:58 heure de Paris\", \"kpi\": [\"0\", \"Aucune réponse\", \"0\"], \"alerts\": \"\"}"
+  },
+  {
+   "nom": "queue : page, titre, question, fil « Admin / Pilotage », lien #queue",
+   "ok": true,
+   "info": "{\"act\": \"page-queue\", \"h1\": \"À traiter\", \"q\": \"Quels problèmes ont besoin de mon intervention ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#queue\", \"fresh\": \"Données lues · 08:58 heure de Paris\", \"kpi\": [\"2\", \"1\", \"13/ 13\"], \"alerts\": \"\"}"
+  },
+  {
+   "nom": "queue : 3 indicateurs chargés, aucun « Chargement » ni erreur",
+   "ok": true,
+   "info": "{\"act\": \"page-queue\", \"h1\": \"À traiter\", \"q\": \"Quels problèmes ont besoin de mon intervention ?\", \"path\": \"Admin/Pilotage\", \"hash\": \"#queue\", \"fresh\": \"Données lues · 08:58 heure de Paris\", \"kpi\": [\"2\", \"1\", \"13/ 13\"], \"alerts\": \"\"}"
+  },
+  {
+   "nom": "retour navigateur → page précédente (ownerwhy)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "avancer → queue",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "tableau de bord : priorités du jour listées",
+   "ok": true,
+   "info": "['Paiement attendu', 'Réponses non lues', 'Demandes sans candidat', 'Bugs signalés', 'Payé mais pas vérifié (identité)']"
+  },
+  {
+   "nom": "filtre « Urgent » : seules les lignes urgentes",
+   "ok": true,
+   "info": "['Urgent']"
+  },
+  {
+   "nom": "filtre actif effaçable",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "clic sur une priorité → fiche latérale de cette ligne",
+   "ok": true,
+   "info": "Réponses non lues"
+  },
+  {
+   "nom": "3 sources colorées (commissions, identité, boutique)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "ventes du jour : 32 € de commissions synthétiques",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "frais inconnus écrits, jamais 0",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "retour au tableau de bord : sélection conservée",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "carte « Ventes identité » → détail existant (v6Detail)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "onglet du tableau de bord « members » conservé",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "onglet du tableau de bord « week » conservé",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "onglet du tableau de bord « detail » conservé",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "onglet du tableau de bord « main » conservé",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "bouton « Resynchroniser les paiements » conservé",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "période 7 jours → libellés « 7 derniers jours »",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "ligne d'utilisateur → fiche (titre = 1re colonne)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "fiche : actions de la ligne reprises",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "fiche : ligne suivante",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "retour navigateur ferme d'abord la fiche, on reste sur la page",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "filtre « rôle » visible en pastille",
+   "ok": true,
+   "info": "['🐕 Pet-sitters ×']"
+  },
+  {
+   "nom": "pastille × → filtre remis par défaut",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "carte « Gardiens » → liste filtrée sur les gardiens",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "retour aux utilisateurs : ligne sélectionnée conservée",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "clavier : Entrée sur une ligne ouvre la fiche",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "clavier : Échap ferme la fiche",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "revenus : « À vérifier » quand Airwallex est illisible (jamais 0)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "revenus : bouton Retirer désactivé tant que c'est à vérifier",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "revenus : dû aux prestataires 190 € (synthétique)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "revenus : clic « Boutique » → fiche Boutique",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "revenus : « Comprendre le calcul » déplie l'explication",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "revenus : devise USD séparée",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "revenus : accès « Comptabilité »",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "ancienne page conservée : export CSV et historique des retraits",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "demandes : carte « Sans candidat » → étape filtrée",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "recherche de page sans accents (« desinscri » → Désinscriptions)",
+   "ok": true,
+   "info": "['🚪 Désinscriptions']"
+  },
+  {
+   "nom": "« Retraits des prestataires » → Paiements, onglet des retraits, #withdrawals",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "menu replié (icônes seules)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "« Toutes les pages » → Litiges",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "erreur de lecture → alerte avec « Réessayer », indicateurs sans zéro",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "« Réessayer » relit la page et retire l'alerte",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "accès refusé → message « Accès refusé »",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "lien direct #payouts → page payouts",
+   "ok": true,
+   "info": "page-payouts"
+  },
+  {
+   "nom": "lien direct #payments → page payments",
+   "ok": true,
+   "info": "page-payments"
+  },
+  {
+   "nom": "lien direct #wallets → page wallets",
+   "ok": true,
+   "info": "page-wallets"
+  },
+  {
+   "nom": "lien direct #iban → page iban",
+   "ok": true,
+   "info": "page-iban"
+  },
+  {
+   "nom": "lien direct #income → page payouts",
+   "ok": true,
+   "info": "page-payouts"
+  },
+  {
+   "nom": "lien direct #todo → page queue",
+   "ok": true,
+   "info": "page-queue"
+  },
+  {
+   "nom": "lien direct #withdrawals → page payments",
+   "ok": true,
+   "info": "page-payments"
+  },
+  {
+   "nom": "?v4=0 → ancien rendu (aucune classe v4, anciennes sections)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "?v4=1 → V4 rallumé",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "390 px : pas de défilement horizontal de la page",
+   "ok": true,
+   "info": "390"
+  },
+  {
+   "nom": "390 px : le bouton Menu ouvre le menu",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "390 px : choisir une page referme le menu",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "390 px : fiche plein écran",
+   "ok": true,
+   "info": "390"
+  },
+  {
+   "nom": "390 px : priorité → détail en tiroir ouvert",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "768 px : pas de défilement horizontal de la page",
+   "ok": true,
+   "info": "768"
+  },
+  {
+   "nom": "768 px : fiche en tiroir",
+   "ok": true,
+   "info": "460"
+  },
+  {
+   "nom": "768 px : priorité → détail en tiroir ouvert",
+   "ok": true,
+   "info": ""
+  }
+ ],
+ "erreurs": [
+  "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+  "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+ ]
+}

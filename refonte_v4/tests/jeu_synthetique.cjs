@@ -1,0 +1,54 @@
+// ADA 21/12/2026 — refonte V4 : jeu de données 100 % SYNTHÉTIQUE pour la recette locale de l'admin.
+// Personnes fictives (@exemple.test), ville « Zone fictive », coordonnées hors de toute zone réelle.
+// Écrit uniquement dans la base EN MÉMOIRE lancée par serveur_local.cjs.
+module.exports = async function seed(mongoose) {
+  const H = 3600000; const D = 24 * H; const now = Date.now();
+  const at = (ms) => new Date(now - ms);
+  const oid = () => new mongoose.Types.ObjectId();
+  const db = mongoose.connection.db;
+  const ins = (c, docs) => db.collection(c).insertMany(Array.isArray(docs) ? docs : [docs]);
+  const P = (i, extra = {}) => ({ _id: oid(), name: extra.name || `Personne Fictive ${i}`, email: `fictif${i}@exemple.test`, city: 'Zone fictive', country: 'FR',
+    verified: true, createdAt: at(extra.ago || (i * 5 * H)), updatedAt: at(H), location: { city: 'Zone fictive', lat: -35, lng: -30 }, ...extra });
+  const O = [P(1, { name: 'Julie Fictive', ago: 2 * H }), P(2, { name: 'Craig Fictif', ago: 30 * H }), P(3, { name: 'Lina Fictive', ago: 4 * D }),
+    P(4, { name: 'Paul Fictif', ago: 12 * D, verified: false }), P(5, { name: 'Compte Essai', email: 'fictif5+test@exemple.test', ago: 3 * H }),
+    P(6, { name: 'Camille Fictive', ago: 40 * D })];
+  const S = [P(11, { name: 'Alex Fictif', ago: 20 * D, kycPaidAt: at(3 * H), kycPaidAmount: 3, kycPaidCurrency: 'EUR', identityVerified: true }),
+    P(12, { name: 'Léa Fictive', ago: 9 * D }), P(13, { name: 'Emma Fictive', ago: 5 * H }), P(14, { name: 'Hugo Fictif', ago: 60 * D, status: 'banned' })];
+  const W = [P(21, { name: 'Tom Fictif', ago: 15 * D }), P(22, { name: 'Nora Fictive', ago: 26 * H }), P(23, { name: 'Sam Fictif', ago: 70 * D })];
+  O[1].boostPurchases = [{ tier: 'pawpremium', amount: 60, currency: 'EUR', days: 30, purchasedAt: at(2 * H), paymentProvider: 'airwallex', paymentId: 'int_fictif_shop1', kind: 'profile', amountSource: 'psp', platform: 'web' }];
+  await ins('owners', O); await ins('sitters', S); await ins('walkers', W);
+  await ins('pets', [{ _id: oid(), ownerId: O[0]._id, petName: 'Yuki', category: 'Chien', breed: 'Shiba', createdAt: at(D) },
+    { _id: oid(), ownerId: O[1]._id, petName: 'Rex', category: 'Chien', createdAt: at(2 * D) }, { _id: oid(), ownerId: O[2]._id, petName: 'Mina', category: 'Chat', createdAt: at(3 * D) }]);
+  const post = (o, startIn, extra = {}) => ({ _id: oid(), ownerId: o._id, postType: 'request', body: 'Demande fictive', serviceTypes: ['dog_walking'],
+    location: { city: 'Zone fictive', lat: -35, lng: -30 }, hidden: false, status: 'open', startDate: new Date(now + startIn), endDate: new Date(now + startIn + 2 * H),
+    createdAt: at(5 * H), updatedAt: at(4 * H), ...extra });
+  const posts = [post(O[0], 2 * D), post(O[1], 26 * H, { serviceTypes: ['house_sitting'] }), post(O[2], 4 * D), post(O[3], -2 * D), post(O[5], 6 * D, { createdAt: at(3 * D) }), post(O[0], 9 * D)];
+  await ins('posts', posts);
+  const app = (p, prov, role, status = 'pending', h = 3) => ({ _id: oid(), postId: p._id, ownerId: p.ownerId, sitterId: role === 'sitter' ? prov._id : null, walkerId: role === 'walker' ? prov._id : null,
+    status, bookingId: null, createdAt: at(h * H), updatedAt: at(h * H) });
+  await ins('applications', [app(posts[0], S[0], 'sitter'), app(posts[0], W[0], 'walker', 'accepted'), app(posts[2], S[1], 'sitter'), app(posts[4], W[1], 'walker'), app(posts[5], S[2], 'sitter', 'pending', 1)]);
+  const bk = (o, prov, role, extra = {}) => ({ _id: oid(), ownerId: o._id, sitterId: role === 'sitter' ? prov._id : null, walkerId: role === 'walker' ? prov._id : null,
+    serviceType: role === 'sitter' ? 'house_sitting' : 'dog_walking', status: 'agreed', paymentStatus: 'pending',
+    pricing: { basePrice: 160, totalPrice: 192, commission: 32, netPayout: 160, commissionRate: 0.2, currency: 'EUR' },
+    startDate: new Date(now + D), endDate: new Date(now + 3 * D), createdAt: at(6 * H), updatedAt: at(H), ...extra });
+  await ins('bookings', [
+    bk(O[1], S[0], 'sitter', { status: 'paid', paymentStatus: 'paid', paidAt: at(2 * H), paymentProvider: 'airwallex' }),
+    bk(O[2], S[1], 'sitter', { status: 'completed', paymentStatus: 'paid', paidAt: at(12 * D), paymentProvider: 'airwallex', pricing: { totalPrice: 36, commission: 6, netPayout: 30, currency: 'EUR' } }),
+    bk(O[0], W[0], 'walker', { pricing: { totalPrice: 24, commission: 4, netPayout: 20, currency: 'EUR' } }),
+    bk(O[5], W[1], 'walker', { status: 'paid', paymentStatus: 'paid', paidAt: at(4 * H), paymentProvider: 'airwallex', pricing: { totalPrice: 30, commission: 5, netPayout: 25, currency: 'USD' } }),
+  ]);
+  const rv = (from, to, model, rating, extra = {}) => ({ _id: oid(), reviewerId: from._id, reviewerModel: 'Owner', revieweeId: to._id, revieweeModel: model, rating, comment: 'Avis fictif', hidden: false, reportedCount: 0, createdAt: at(2 * D), ...extra });
+  await ins('reviews', [rv(O[2], S[1], 'Sitter', 5), rv(O[1], S[0], 'Sitter', 4), rv(O[5], W[1], 'Walker', 2, { reportedCount: 1 }), rv(O[2], S[0], 'Sitter', 1, { hidden: true })]);
+  const conv = [{ _id: oid(), ownerId: O[1]._id, sitterId: S[0]._id, lastMessage: 'Merci, à demain', lastMessageAt: at(H) },
+    { _id: oid(), ownerId: O[0]._id, walkerId: W[0]._id, lastMessage: 'Disponible samedi ?', lastMessageAt: at(5 * H) },
+    { _id: oid(), ownerId: O[2]._id, sitterId: S[1]._id, lastMessageAt: at(30 * H) }];
+  await ins('conversations', conv);
+  await ins('messages', [{ conversationId: conv[0]._id, senderRole: 'owner', body: 'Bonjour (fictif)', createdAt: at(2 * H) }, { conversationId: conv[0]._id, senderRole: 'sitter', body: 'Merci, à demain', createdAt: at(H) },
+    { conversationId: conv[1]._id, senderRole: 'owner', body: 'Disponible samedi ?', createdAt: at(5 * H) }]);
+  await ins('premeet667s', [
+    { ownerId: O[2]._id, providerId: S[1]._id, providerRole: 'sitter', proposedBy: 'owner', turn: 'provider', status: 'PENDING', conversationId: conv[2]._id, durationMin: 30, tz: 'Europe/Paris', placeLabel: 'Parc fictif', startAt: new Date(now + 2 * D), createdAt: at(3 * H), outcome: '', active: true },
+    { ownerId: O[0]._id, providerId: W[0]._id, providerRole: 'walker', proposedBy: 'walker', turn: '', status: 'ACCEPTED', conversationId: conv[1]._id, durationMin: 30, tz: 'Europe/Paris', placeLabel: 'Square fictif', startAt: new Date(now + D), createdAt: at(D), outcome: '', active: true },
+  ]);
+  await ins('bugreports', [{ _id: oid(), kind: 'bug', status: 'open', title: 'Bug fictif : bouton payer', description: 'Description fictive', platform: 'ios', appVersion: '671', createdAt: at(60 * H) }]);
+  await ins('accountdeletions', [{ role: 'owner', reasons: ['other'], createdAt: at(D) }]);
+};
