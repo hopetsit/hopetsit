@@ -96,6 +96,18 @@ const walletTransactionSchema = new mongoose.Schema(
     expectedSettlementAt: { type: Date, default: null }, // virement prévu vers cette date (au moins demain)
     settlementWaitSince: { type: Date, default: null },
 
+    // 21/12/2026 (FLO, V4, FINANCE_V4=on) — retrait : clé d'idempotence de la demande (même demande rejouée = un
+    // seul débit), montant exact en unités mineures, request_id Airwallex écrit AVANT l'appel (hps-wd-<id>-<essai>),
+    // numéro d'essai (augmenté seulement après un refus certain d'Airwallex), dernière preuve datée.
+    idempotencyKey: { type: String, default: undefined },
+    amountMinor: { type: Number, default: null },
+    payoutRequestId: { type: String, default: '' },
+    payoutAttempt: { type: Number, default: 0 },
+    processingStartedAt: { type: Date, default: null },
+    uncertainSince: { type: Date, default: null },
+    lastProof: { type: String, default: '' },
+    lastProofAt: { type: Date, default: null },
+
     // Méta libre (IBAN holder, dernière partie, admin notes).
     meta: {
       type: mongoose.Schema.Types.Mixed,
@@ -107,5 +119,7 @@ const walletTransactionSchema = new mongoose.Schema(
 
 // Index composite pour l'écran historique : récentes transactions du user.
 walletTransactionSchema.index({ userId: 1, createdAt: -1 });
+// 21/12/2026 (FLO, V4) — une clé d'idempotence ne sert qu'une fois par prestataire.
+walletTransactionSchema.index({ userId: 1, idempotencyKey: 1 }, { unique: true, partialFilterExpression: { idempotencyKey: { $type: 'string' } } });
 
 module.exports = mongoose.model('WalletTransaction', walletTransactionSchema);

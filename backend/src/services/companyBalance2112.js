@@ -182,7 +182,7 @@ async function loadCompanyBalance({ collectShopLines } = {}) {
     airwallex.getAvailableBalances().catch(() => null),
     Booking.find({ paymentStatus: 'paid', paymentProvider: { $ne: 'paypal' } })
       .select('pricing paidAt payoutStatus refundedAt').lean(),
-    CompanySweep.find({ status: { $in: ['initiated', 'completed'] } }).select('amount currency').lean(),
+    CompanySweep.find({ status: { $in: ['reserved', 'sending', 'initiated', 'completed'] } }).select('amount currency').lean(), // 21/12 V4 : réservés et en cours comptent comme retirés
     Sitter.find({ walletBalance: { $gt: 0 } }).select('walletBalance walletCurrency').lean(),
     Walker.find({ walletBalance: { $gt: 0 } }).select('walletBalance walletCurrency').lean(),
     WalletTransaction.find({ type: 'debit_withdrawal', status: 'pending' }).lean(),

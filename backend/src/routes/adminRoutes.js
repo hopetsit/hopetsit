@@ -3906,6 +3906,24 @@ router.post(
   requireAdmin,
   async (req, res) => {
     try {
+      // 21/12/2026 (FLO, V4) — FINANCE_V4=on : marquage manuel ATOMIQUE (seulement si le retrait est encore 'pending',
+      // donc jamais pendant qu'Airwallex l'envoie), référence du virement obligatoire (preuve), journalisé.
+      if (require('../utils/financeV4Switch').isOn()) {
+        const ref = typeof (req.body && req.body.reference) === 'string' ? req.body.reference.trim() : '';
+        if (!/^[A-Za-z0-9 _.:/-]{4,80}$/.test(ref)) {
+          return res.status(400).json({ error: 'Référence du virement obligatoire (preuve), 4 à 80 caractères.', code: 'PROOF_REQUIRED' });
+        }
+        if (!/^[a-f0-9]{24}$/i.test(String(req.params.transactionId))) return res.status(400).json({ error: 'Identifiant invalide.' });
+        const now = new Date();
+        const done = await WalletTransaction.findOneAndUpdate(
+          { _id: req.params.transactionId, type: 'debit_withdrawal', status: 'pending' },
+          { $set: { status: 'completed', completedAt: now, referenceId: ref, lastProof: `virement manuel ${ref}`, lastProofAt: now, 'meta.manualBy': String((req.user && req.user.id) || '') } },
+          { new: true },
+        );
+        await require('../services/financeJournalV4').journal({ scope: 'provider', actor: `admin:${(req.user && req.user.id) || '?'}`, action: 'transition', decision: done ? 'manual_completed' : 'refused:not_pending', currency: done ? done.currency : '', ref: String(req.params.transactionId), proof: ref });
+        if (!done) return res.status(409).json({ error: 'Ce retrait n\'est plus en attente (déjà en cours d\'envoi, envoyé ou annulé) : rien n\'a été marqué.', code: 'NOT_PENDING' });
+        return res.json({ ok: true, transactionId: done._id, status: done.status, completedAt: done.completedAt });
+      }
       const tx = await WalletTransaction.findById(req.params.transactionId);
       if (!tx) {
         return res.status(404).json({ error: 'Transaction not found.' });
@@ -4021,9 +4039,29 @@ async function loadCompanyBalance2112() {
     },
   });
 }
+// 21/12/2026 (FLO, V4) — registre « à qui appartient chaque euro » (financeLedgerV4) : même source de lignes boutique.
+async function loadLedgerV4() {
+  return require('../services/financeLedgerV4').loadLedger({
+    collectShopLines: async () => {
+      const { shopRevenue, rates, catalog } = await loadShopRevenueContext();
+      return (await collectShopPurchases()).map((p) => shopRevenue.enrichPurchase(p, { rates, catalog }));
+    },
+  });
+}
+router.loadLedgerV4 = loadLedgerV4;
+router.collectShopLinesV4 = async () => {
+  const { shopRevenue, rates, catalog } = await loadShopRevenueContext();
+  return (await collectShopPurchases()).map((p) => shopRevenue.enrichPurchase(p, { rates, catalog }));
+};
 router.get('/company-balance', requireAdmin, async (req, res) => {
   try {
-    res.json(await loadCompanyBalance2112());
+    const out = await loadCompanyBalance2112();
+    // 21/12 (FLO, V4) — plafond V4 à côté de l'actuel, pour rapprocher AVANT d'allumer FINANCE_V4 (lecture seule).
+    try {
+      const v4 = await loadLedgerV4();
+      out.v4 = { active: require('../utils/financeV4Switch').isOn(), ...v4 };
+    } catch (e) { out.v4 = { active: require('../utils/financeV4Switch').isOn(), error: e.message }; }
+    res.json(out);
   } catch (e) {
     logger.error('[admin/company-balance]', e);
     res.status(500).json({ error: e.message });
@@ -4502,6 +4540,9 @@ router.get('/payouts', requireAdmin, async (req, res) => {
     // Étape $match optionnelle à insérer dans un pipeline (spread).
     const rangeStage = (field) =>
       hasRange ? [{ $match: { [field]: rangeCond() } }] : [];
+    // 21/12/2026 (FLO, V4) — DEVISES SÉPARÉES : avant, EUR et USD étaient additionnés dans les mêmes totaux. Les
+    // champs historiques (affichés « € ») ne comptent plus que l'euro ; les autres devises sont dans `byCurrency`.
+    const eurOnly = (field) => ({ [field]: { $in: ['EUR', 'eur', null, ''] } });
 
     // v20.0.19 — CRITICAL FIX : le schéma Booking stocke les prix sous
     // `pricing.totalPrice` / `pricing.commission` / `pricing.netPayout`
@@ -4510,7 +4551,7 @@ router.get('/payouts', requireAdmin, async (req, res) => {
     // en permanence même avec 16 bookings payés. On utilise les bons champs.
     const [agg, last30Agg, last7Agg, monthAgg] = await Promise.all([
       Booking.aggregate([
-        { $match: { paymentStatus: 'paid', ...(hasRange ? { paidAt: rangeCond() } : {}) } },
+        { $match: { paymentStatus: 'paid', ...eurOnly('pricing.currency'), ...(hasRange ? { paidAt: rangeCond() } : {}) } },
         { $group: {
             _id: null,
             totalGross: { $sum: { $ifNull: ['$pricing.totalPrice', 0] } },
@@ -4519,21 +4560,22 @@ router.get('/payouts', requireAdmin, async (req, res) => {
         } },
       ]),
       Booking.aggregate([
-        { $match: { paymentStatus: 'paid', paidAt: { $gte: start30d } } },
+        { $match: { paymentStatus: 'paid', ...eurOnly('pricing.currency'), paidAt: { $gte: start30d } } },
         { $group: { _id: null, commission: { $sum: { $ifNull: ['$pricing.commission', 0] } }, count: { $sum: 1 } } },
       ]),
       Booking.aggregate([
-        { $match: { paymentStatus: 'paid', paidAt: { $gte: start7d } } },
+        { $match: { paymentStatus: 'paid', ...eurOnly('pricing.currency'), paidAt: { $gte: start7d } } },
         { $group: { _id: null, commission: { $sum: { $ifNull: ['$pricing.commission', 0] } }, count: { $sum: 1 } } },
       ]),
       Booking.aggregate([
-        { $match: { paymentStatus: 'paid', paidAt: { $gte: startMonth } } },
+        { $match: { paymentStatus: 'paid', ...eurOnly('pricing.currency'), paidAt: { $gte: startMonth } } },
         { $group: { _id: null, commission: { $sum: { $ifNull: ['$pricing.commission', 0] } }, count: { $sum: 1 } } },
       ]),
     ]);
 
     const subAgg = await Subscription.aggregate([
       { $unwind: { path: '$payments', preserveNullAndEmptyArrays: false } },
+      { $match: eurOnly('payments.currency') },
       ...rangeStage('payments.paidAt'),
       { $group: { _id: null, total: { $sum: { $ifNull: ['$payments.amount', 0] } }, count: { $sum: 1 } } },
     ]);
@@ -4543,6 +4585,7 @@ router.get('/payouts', requireAdmin, async (req, res) => {
     // PawFamily (famille). Le plan 'family'/'famille' = PawFamily.
     const subByPlan = await Subscription.aggregate([
       { $unwind: { path: '$payments', preserveNullAndEmptyArrays: false } },
+      { $match: eurOnly('payments.currency') },
       ...rangeStage('payments.paidAt'),
       { $group: {
         _id: '$payments.plan',
@@ -4570,7 +4613,7 @@ router.get('/payouts', requireAdmin, async (req, res) => {
     if (Donation) {
       try {
         const dAgg = await Donation.aggregate([
-          { $match: { status: 'succeeded', ...(hasRange ? { paidAt: rangeCond() } : {}) } },
+          { $match: { status: 'succeeded', ...eurOnly('currency'), ...(hasRange ? { paidAt: rangeCond() } : {}) } },
           { $group: { _id: null, total: { $sum: { $ifNull: ['$amount', 0] } }, count: { $sum: 1 } } },
         ]);
         donationsTotal = dAgg[0]?.total || 0;
@@ -4587,7 +4630,7 @@ router.get('/payouts', requireAdmin, async (req, res) => {
       const r = await Model.aggregate([
         { $match: { 'boostPurchases.0': { $exists: true } } },
         { $unwind: '$boostPurchases' },
-        { $match: { 'boostPurchases.kind': kind, ...(hasRange ? { 'boostPurchases.purchasedAt': rangeCond() } : {}) } },
+        { $match: { 'boostPurchases.kind': kind, ...eurOnly('boostPurchases.currency'), ...(hasRange ? { 'boostPurchases.purchasedAt': rangeCond() } : {}) } },
         { $group: { _id: null, count: { $sum: 1 }, total: { $sum: { $ifNull: ['$boostPurchases.amount', 0] } } } },
       ]);
       return r[0] || { count: 0, total: 0 };
@@ -4610,6 +4653,7 @@ router.get('/payouts', requireAdmin, async (req, res) => {
       try {
         const cA = await UserChatAddon.aggregate([
           { $unwind: { path: '$payments', preserveNullAndEmptyArrays: false } },
+          { $match: eurOnly('payments.currency') },
           ...rangeStage('payments.paidAt'),
           { $group: { _id: null, count: { $sum: 1 }, total: { $sum: { $ifNull: ['$payments.amount', 0] } } } },
         ]);
@@ -4638,7 +4682,7 @@ router.get('/payouts', requireAdmin, async (req, res) => {
     try {
       const apSubs = await Subscription.aggregate([
         { $unwind: { path: '$payments', preserveNullAndEmptyArrays: false } },
-        { $match: { 'payments.paymentProvider': 'apple_iap' } },
+        { $match: { 'payments.paymentProvider': 'apple_iap', ...eurOnly('payments.currency') } },
         ...rangeStage('payments.paidAt'),
         { $group: { _id: null, total: { $sum: { $ifNull: ['$payments.amount', 0] } }, count: { $sum: 1 } } },
       ]);
@@ -4648,7 +4692,7 @@ router.get('/payouts', requireAdmin, async (req, res) => {
         const r = await Model.aggregate([
           { $match: { 'boostPurchases.0': { $exists: true } } },
           { $unwind: '$boostPurchases' },
-          { $match: { 'boostPurchases.paymentProvider': 'apple_iap', ...(hasRange ? { 'boostPurchases.purchasedAt': rangeCond() } : {}) } },
+          { $match: { 'boostPurchases.paymentProvider': 'apple_iap', ...eurOnly('boostPurchases.currency'), ...(hasRange ? { 'boostPurchases.purchasedAt': rangeCond() } : {}) } },
           { $group: { _id: null, total: { $sum: { $ifNull: ['$boostPurchases.amount', 0] } }, count: { $sum: 1 } } },
         ]);
         return r[0] || { total: 0, count: 0 };
@@ -4672,7 +4716,7 @@ router.get('/payouts', requireAdmin, async (req, res) => {
     // v23.1 part 99 — déjà retiré via le bouton « Retirer mes bénéfices »
     // (toutes les CompanySweep status != failed comptent comme déjà parti).
     const sweepAgg = await CompanySweep.aggregate([
-      { $match: { status: { $in: ['initiated', 'completed'] }, ...(hasRange ? { createdAt: rangeCond() } : {}) } },
+      { $match: { status: { $in: ['initiated', 'completed'] }, currency: 'EUR', ...(hasRange ? { createdAt: rangeCond() } : {}) } },
       { $group: { _id: null, total: { $sum: { $ifNull: ['$amount', 0] } }, count: { $sum: 1 } } },
     ]);
     const cumulativeSwept = Number(sweepAgg[0]?.total || 0);
@@ -4699,7 +4743,41 @@ router.get('/payouts', requireAdmin, async (req, res) => {
       platformRevenue + adjustmentsTotal - appleTotal - cumulativeSwept,
     );
 
+    // 21/12/2026 (FLO, V4) — mêmes chiffres, PAR DEVISE (jamais additionnés).
+    const byCurrency = {};
+    const curRow = (c) => { const k = String(c || 'EUR').toUpperCase() || 'EUR'; if (!byCurrency[k]) byCurrency[k] = { bookingGross: 0, commission: 0, bookingCount: 0, boutique: 0, boutiqueCount: 0, swept: 0 }; return byCurrency[k]; };
+    const r2c = (n) => Math.round((Number(n) || 0) * 100) / 100;
+    try {
+      const [bk, sw, subs, boosts, addons, dons] = await Promise.all([
+        Booking.aggregate([{ $match: { paymentStatus: 'paid', ...(hasRange ? { paidAt: rangeCond() } : {}) } },
+          { $group: { _id: { $toUpper: { $ifNull: ['$pricing.currency', 'EUR'] } }, g: { $sum: { $ifNull: ['$pricing.totalPrice', 0] } }, c: { $sum: { $ifNull: ['$pricing.commission', 0] } }, n: { $sum: 1 } } }]),
+        CompanySweep.aggregate([{ $match: { status: { $in: ['initiated', 'completed'] }, ...(hasRange ? { createdAt: rangeCond() } : {}) } },
+          { $group: { _id: { $toUpper: { $ifNull: ['$currency', 'EUR'] } }, t: { $sum: { $ifNull: ['$amount', 0] } } } }]),
+        Subscription.aggregate([{ $unwind: '$payments' }, ...rangeStage('payments.paidAt'),
+          { $group: { _id: { $toUpper: { $ifNull: ['$payments.currency', 'EUR'] } }, t: { $sum: { $ifNull: ['$payments.amount', 0] } }, n: { $sum: 1 } } }]),
+        Promise.all([Owner, Sitter, Walker].map((M) => M.aggregate([{ $match: { 'boostPurchases.0': { $exists: true } } }, { $unwind: '$boostPurchases' },
+          ...(hasRange ? [{ $match: { 'boostPurchases.purchasedAt': rangeCond() } }] : []),
+          { $group: { _id: { $toUpper: { $ifNull: ['$boostPurchases.currency', 'EUR'] } }, t: { $sum: { $ifNull: ['$boostPurchases.amount', 0] } }, n: { $sum: 1 } } }]))),
+        UserChatAddon ? UserChatAddon.aggregate([{ $unwind: '$payments' }, ...rangeStage('payments.paidAt'),
+          { $group: { _id: { $toUpper: { $ifNull: ['$payments.currency', 'EUR'] } }, t: { $sum: { $ifNull: ['$payments.amount', 0] } }, n: { $sum: 1 } } }]) : [],
+        Donation ? Donation.aggregate([{ $match: { status: 'succeeded', ...(hasRange ? { paidAt: rangeCond() } : {}) } },
+          { $group: { _id: { $toUpper: { $ifNull: ['$currency', 'EUR'] } }, t: { $sum: { $ifNull: ['$amount', 0] } }, n: { $sum: 1 } } }]) : [],
+      ]);
+      for (const x of bk) { const r = curRow(x._id); r.bookingGross = r2c(x.g); r.commission = r2c(x.c); r.bookingCount = x.n; }
+      for (const x of sw) curRow(x._id).swept = r2c(x.t);
+      for (const x of [...subs, ...boosts.flat(), ...addons, ...dons]) { const r = curRow(x._id); r.boutique = r2c(r.boutique + x.t); r.boutiqueCount += x.n; }
+      for (const [c, v] of Object.entries(kycByCurrency || {})) {
+        const r = curRow(c);
+        const amt = typeof v === 'object' && v !== null ? Number(v.total || v.amount || 0) : Number(v) || 0;
+        const cnt = typeof v === 'object' && v !== null ? Number(v.count || 0) : 0;
+        r.boutique = r2c(r.boutique + amt); r.boutiqueCount += cnt;
+      }
+    } catch (e) { logger.warn(`[admin/payouts] totaux par devise : ${e.message}`); }
+
     res.json({
+      // 21/12 (FLO, V4) — les montants de `summary` / `bookings` sont en EUR seulement ; les autres devises ici.
+      currencyNote: 'Montants de summary et bookings : EUR seulement. Autres devises : byCurrency (jamais additionnées).',
+      byCurrency,
       summary: {
         platformRevenue,
         commissionAllTime,
@@ -4724,7 +4802,7 @@ router.get('/payouts', requireAdmin, async (req, res) => {
           pawPremium:   { total: pawPremiumTotal, count: pawPremiumCount },
           chatAddon:    { total: chatAddonTotal,    count: chatAddonCount },
           // v500 — vérifications d'identité + dons visibles dans le détail.
-          kyc:          { total: kycTotal,          count: kycCount, byCurrency: kycByCurrency }, // 667 — total = euros seulement
+          kyc:          { total: kycTotal,          count: (kycByCurrency && kycByCurrency.EUR && kycByCurrency.EUR.count) || 0, countAllCurrencies: kycCount, byCurrency: kycByCurrency }, // 667 — total = euros seulement ; 21/12 V4 : count = euros aussi
           // v508 - abos PawSpot achetes via Apple + total Apple.
           pawSpotSubs:  { total: pawSpotSubsTotal,  count: pawSpotSubsCount },
           apple:        { total: appleTotal,        count: appleCount },
@@ -5622,6 +5700,25 @@ function explainPayoutError(e) {
 }
 
 router.post('/sweep-platform-balance', requireAdmin, async (req, res) => {
+  // 21/12/2026 (FLO, refonte admin V4) — FINANCE_V4=on : retrait société sous verrou, plafond recalculé sur tout
+  // l'historique (02-FINANCES.md), réservation atomique avant l'appel, clé d'idempotence (en-tête Idempotency-Key ou
+  // body.idempotencyKey), destination = compte société configuré seulement. Éteint : chemin d'avant, inchangé.
+  if (require('../utils/financeV4Switch').isOn()) {
+    try {
+      const r = await require('../services/companyWithdrawalV4').requestCompanyWithdrawal({
+        actor: `admin:${(req.user && (req.user.id || req.user._id)) || '?'}`,
+        amount: req.body && req.body.amount,
+        currency: (req.body && req.body.currency) || 'EUR',
+        idempotencyKey: req.get('Idempotency-Key') || (req.body && req.body.idempotencyKey),
+        beneficiaryId: req.body && req.body.beneficiaryId,
+        loadLedger: loadLedgerV4,
+      });
+      return res.status(r.httpStatus).json(r.body);
+    } catch (e) {
+      logger.error('[admin/sweep-platform-balance V4]', e);
+      return res.status(500).json({ error: 'Erreur serveur : rien n\'a été envoyé.', detail: e.message });
+    }
+  }
   try {
     const CompanySweep = require('../models/CompanySweep');
     // v23.1 part 103 — defense contre env var = chaîne "undefined" sur Render.

@@ -965,6 +965,10 @@ async function createPayout({
   //                    Airwallex convertit vers `currency` (devise du bénéficiaire).
   sourceCurrency,
   sourceAmount,
+  // 21/12/2026 (FLO, V4) — request_id PERSISTÉ par l'appelant avant l'appel : Airwallex refuse un request_id déjà vu
+  // depuis 7 jours, donc un rejeu (redémarrage, double tick) ne crée jamais un second virement. Absent = ancien
+  // comportement (identifiant aléatoire).
+  requestId,
 }) {
   if (!beneficiaryId) throw new Error('beneficiaryId is required');
   const bySource = sourceAmount !== undefined && sourceAmount !== null;
@@ -998,7 +1002,7 @@ async function createPayout({
     method: 'POST',
     headers: { 'x-api-version': '2024-09-27' },
     body: {
-      request_id: genRequestId('transfer'),
+      request_id: requestId ? String(requestId).slice(0, 64) : genRequestId('transfer'),
       beneficiary_id: beneficiaryId,
       transfer_method: 'LOCAL',
       source_currency: src,
@@ -1011,6 +1015,22 @@ async function createPayout({
       metadata: awxMetadata,
     },
   });
+}
+
+/**
+ * 21/12/2026 (FLO, V4) — LECTURE SEULE : retrouver un virement par son request_id (doc Airwallex : « When you are not
+ * sure about the outcome of a payout creation request […] try to get a payout with this request_id »).
+ * GET /api/v1/transfers?request_id=… (page=0 : pas de limite des 30 jours). Renvoie le virement, ou null s'il
+ * n'existe pas chez Airwallex. Lève une erreur si la lecture échoue (statut alors toujours incertain).
+ */
+async function findTransferByRequestId(requestId) {
+  if (!requestId) throw new Error('requestId is required');
+  const r = await awxFetch('/api/v1/transfers', {
+    query: { request_id: String(requestId), page: 0, page_size: 10 },
+    headers: { 'x-api-version': '2024-09-27' },
+  });
+  const items = Array.isArray(r) ? r : (r && Array.isArray(r.items) ? r.items : []);
+  return items.find((t) => t && String(t.request_id || '') === String(requestId)) || null;
 }
 
 /**
@@ -1359,6 +1379,7 @@ async function getBeneficiaryApiSchema({
 }
 
 module.exports = {
+  findTransferByRequestId,
   getAvailableBalances,
   listPendingSettlements, // 21/12 — lecture seule
   _resetPendingSettlementsCache,

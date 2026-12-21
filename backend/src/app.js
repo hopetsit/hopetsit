@@ -384,6 +384,9 @@ const versionedRoutes = [
   // 607 (FLO, 02/10) — vérifications d'identité : vérifiés (méthode), payés non
   // vérifiés, revenus KYC par période. Lecture seule, requireAdmin dans le routeur.
   { path: '/admin/kyc-people', mw: [], router: require('./routes/adminKycRoutes607') },
+  // 21/12/2026 (FLO, refonte admin V4) — pages Finances : paiements, affectations, retraits, portefeuilles, boutique,
+  // comptabilité, plafond société, journal. Lecture seule (requireAdmin dans le routeur). Voir refonte_v4/FINANCES_SERVEUR.md.
+  { path: '/admin/finance-v4', mw: [], router: require('./routes/adminFinanceV4') },
   { path: '/admin/payment-reminder-2910', mw: [], router: require('./routes/adminPaymentReminder2910') },
   // 3010 (ADA, Daniel 30/10) — « Dans l'app » : connectés, actifs 24 h / 7 j, app installée (lecture seule).
   { path: '/admin/app-presence', mw: [], router: require('./routes/adminAppPresence3010') },

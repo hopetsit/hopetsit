@@ -955,6 +955,21 @@ const handleAirwallexWebhook = async (req, res) => {
         // Wallet withdrawal payout case
         try {
           const WalletTransaction = require('../models/WalletTransaction');
+          // 21/12/2026 (FLO, V4) — FINANCE_V4=on : passage à « completed » dans l'ordre seulement (jamais après un
+          // rejet déjà recrédité), une seule fois, notification seulement sur le vrai changement.
+          if (require('../utils/financeV4Switch').isOn()) {
+            const t = await require('../services/withdrawalTransitionsV4').markCompleted(
+              { referenceId: payoutId }, { source: 'webhook', proof: `Airwallex ${eventName} ${payoutId}` });
+            if (t.changed) {
+              const { sendNotification } = require('../services/notificationSender');
+              await sendNotification({
+                userId: t.doc.userId.toString(), role: t.doc.userRole, type: 'withdrawal_completed',
+                data: { transactionId: t.doc._id.toString(), amount: String(t.doc.amount), currency: (t.doc.currency || 'EUR').toUpperCase() },
+                actor: { role: 'system', id: null },
+              });
+            }
+            break;
+          }
           const wd = await WalletTransaction.findOne({
             referenceId: payoutId,
             type: 'debit_withdrawal',
@@ -1026,6 +1041,21 @@ const handleAirwallexWebhook = async (req, res) => {
           // traitement interrompu → relivraison retraitée), un simple findOne + save recréditait le portefeuille
           // à CHAQUE passage (interruption entre le crédit et la marque « done » = solde rendu deux fois).
           // Seul le passage qui fait réellement la transition recrédite et prévient.
+          if (require('../utils/financeV4Switch').isOn()) {
+            // 21/12/2026 (FLO, V4) — rejet / retour bancaire : recrédit UNE fois, transition dans l'ordre seulement.
+            const t = await require('../services/withdrawalTransitionsV4').markFailed(
+              { referenceId: payoutId },
+              { source: 'webhook', reason: (data?.failure_reason || data?.last_error || eventName).toString(), proof: `Airwallex ${eventName} ${payoutId}` });
+            if (t.changed) {
+              const { sendNotification } = require('../services/notificationSender');
+              await sendNotification({
+                userId: t.doc.userId.toString(), role: t.doc.userRole, type: 'withdrawal_failed',
+                data: { transactionId: t.doc._id.toString(), amount: String(t.doc.amount), currency: (t.doc.currency || 'EUR').toUpperCase(), reason: t.doc.failureReason },
+                actor: { role: 'system', id: null },
+              });
+            }
+            break;
+          }
           const wd = await WalletTransaction.findOneAndUpdate(
             { referenceId: payoutId, type: 'debit_withdrawal', status: { $ne: 'failed' } },
             { $set: { status: 'failed', failureReason: (data?.failure_reason || data?.last_error || eventName).toString() } },

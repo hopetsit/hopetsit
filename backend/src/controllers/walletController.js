@@ -252,6 +252,61 @@ exports.requestWithdrawal = async (req, res) => {
       });
     }
 
+    // 21/12/2026 (FLO, refonte admin V4) — FINANCE_V4=on : montant en unités mineures EXACTES (jamais arrondi en
+    // silence), devise demandée = devise du portefeuille, clé d'idempotence (en-tête Idempotency-Key ou
+    // body.idempotencyKey : la même demande rejouée ne débite qu'une fois), et réservation sous verrou par
+    // prestataire. Le débit lui-même reste atomique (solde ≥ montant vérifié dans la même écriture).
+    if (require('../utils/financeV4Switch').isOn()) {
+      const { toMinor } = require('../utils/minorUnits2112');
+      const amountMinor = toMinor(req.body && req.body.amount, wCur);
+      if (amountMinor === null || amountMinor <= 0) {
+        return res.status(400).json({ error: `Invalid amount for ${wCur}.`, code: 'INVALID_AMOUNT', currency: wCur });
+      }
+      const askedCur = req.body && req.body.currency ? String(req.body.currency).trim().toUpperCase() : '';
+      if (askedCur && askedCur !== wCur) {
+        return res.status(400).json({ error: `Your wallet is in ${wCur}.`, code: 'CURRENCY_MISMATCH', currency: wCur });
+      }
+      const rawKey = String(req.get('Idempotency-Key') || (req.body && req.body.idempotencyKey) || '').trim();
+      if (rawKey && !/^[A-Za-z0-9_.:-]{8,100}$/.test(rawKey)) {
+        return res.status(400).json({ error: 'Invalid idempotency key.', code: 'INVALID_IDEMPOTENCY_KEY' });
+      }
+      const idemKey = rawKey ? `wd:${rawKey}` : undefined;
+      const { withFinanceLock } = require('../services/financeLock2112');
+      const { journal } = require('../services/financeJournalV4');
+      const out = await withFinanceLock(`provider:${role}:${req.user.id}`, async () => {
+        if (idemKey) {
+          const prev = await WalletTransaction.findOne({ userId: req.user.id, idempotencyKey: idemKey }).lean();
+          if (prev) return { replay: true, prev };
+        }
+        try {
+          const r = await debitWallet({
+            userId: req.user.id, userRole: role, amount, currency: wCur, type: 'debit_withdrawal',
+            withdrawalMethod: method, initialStatus: 'pending',
+            meta: {
+              ibanHolder: method === 'iban' ? user.ibanHolder : undefined,
+              paypalEmail: method === 'paypal' ? user.paypalEmail : undefined,
+              userEmail: user.email,
+            },
+            extra: { amountMinor, ...(idemKey ? { idempotencyKey: idemKey } : {}) },
+          });
+          await journal({ scope: 'provider', actor: `${role}:${req.user.id}`, action: 'reserve', decision: 'ok', currency: wCur, amountMinor, ref: r.transactionId, idempotencyKey: idemKey || '' });
+          return { r };
+        } catch (e) {
+          await journal({ scope: 'provider', actor: `${role}:${req.user.id}`, action: 'refuse', decision: `refused:${e.code || 'error'}`, currency: wCur, amountMinor, idempotencyKey: idemKey || '' });
+          throw e;
+        }
+      });
+      if (out.replay) {
+        return res.json({ ok: true, replay: true, transactionId: String(out.prev._id), newBalance: out.prev.balanceAfter, currency: out.prev.currency, method: out.prev.withdrawalMethod || method });
+      }
+      return res.json({
+        ok: true, transactionId: out.r.transactionId, newBalance: out.r.balance, currency: out.r.currency, method,
+        message: method === 'iban'
+          ? 'Retrait enregistré. Versement automatique sur ton compte bancaire sous 1 à 3 jours ouvrés.'
+          : 'Retrait enregistré. Le versement PayPal est traité manuellement par notre équipe sous 1 à 2 jours ouvrés.',
+      });
+    }
+
     const result = await debitWallet({
       userId: req.user.id,
       userRole: role,
@@ -285,6 +340,7 @@ exports.requestWithdrawal = async (req, res) => {
         code: 'INSUFFICIENT_BALANCE',
       });
     }
+    if (e.code === 'FINANCE_LOCK_BUSY') return res.status(409).json({ error: 'Withdrawal already in progress, try again.', code: 'BUSY' });
     logger.error('[wallet.requestWithdrawal]', e);
     res.status(500).json({ error: e.message });
   }

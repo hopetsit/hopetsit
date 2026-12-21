@@ -201,6 +201,8 @@ async function debitWallet({
   bookingId = null,
   initialStatus = 'completed',
   meta = {},
+  // 21/12/2026 (FLO, V4) — champs du retrait V4 (idempotencyKey, amountMinor), écrits sur la même ligne.
+  extra = null,
 }) {
   if (!userId || !userRole || !amount || amount <= 0 || !type) {
     throw new Error('walletService.debitWallet: invalid args');
@@ -245,6 +247,7 @@ async function debitWallet({
     balanceAfter: updated.walletBalance,
     completedAt: initialStatus === 'completed' ? new Date() : null,
     meta,
+    ...(extra && typeof extra === 'object' ? extra : {}),
   });
 
   logger.info(
@@ -741,9 +744,15 @@ async function processPendingWithdrawals(source = 'scheduler') {
 
         // Mark as processing BEFORE the API call so concurrent ticks
         // can't double-pay.
+        // 21/12/2026 (FLO, V4) — FINANCE_V4=on : request_id Airwallex écrit AVANT l'appel (hps-wd-<id>-<essai>).
+        // Un redémarrage entre l'appel et la réponse laisse le retrait en 'processing' avec ce request_id : la
+        // synchronisation interroge Airwallex avant tout nouvel envoi, et Airwallex refuse un request_id rejoué.
+        const v4 = require('../utils/financeV4Switch').isOn();
+        const attempt = Number(tx.payoutAttempt) || 0;
+        const rid = `hps-wd-${String(tx._id)}-${attempt}`;
         const claimed = await WalletTransaction.findOneAndUpdate(
           { _id: tx._id, status: 'pending' },
-          { $set: { status: 'processing', processingStartedAt: new Date() } },
+          { $set: { status: 'processing', processingStartedAt: new Date(), ...(v4 ? { payoutRequestId: rid, uncertainSince: null } : {}) } },
           { new: true },
         );
         if (!claimed) {
@@ -764,6 +773,7 @@ async function processPendingWithdrawals(source = 'scheduler') {
               ? { sourceAmount: amountInCents }
               : { amount: amountInCents }),
             reference: `Wallet WD ${String(tx._id).slice(-8)}`,
+            ...(v4 ? { requestId: rid } : {}),
             metadata: {
               type: 'wallet_withdrawal',
               transactionId: String(tx._id),
@@ -783,6 +793,7 @@ async function processPendingWithdrawals(source = 'scheduler') {
               trace.push(`${txRef} → solde ${plan.sourceCurrency} insuffisant, 2e essai depuis EUR`);
               payout = await airwallex.createPayout({
                 ...payoutArgs,
+                ...(v4 ? { requestId: `${rid}-eur` } : {}),
                 sourceCurrency: 'EUR',
                 metadata: { ...payoutArgs.metadata, fxRule: 'same_currency_converted_from_eur' },
               });
@@ -833,6 +844,7 @@ async function processPendingWithdrawals(source = 'scheduler') {
           // aucun message d'échec au prestataire, aucune erreur au journal. Retenté à chaque passage.
           if (isInsufficientFunds(apiErr)) {
             claimed.status = 'pending';
+            if (v4) claimed.payoutAttempt = attempt + 1; // refus certain : le prochain essai prend un nouveau request_id
             await claimed.save();
             const exp = await waitForBalance(tx, plan.sourceCurrency, `${(apiErr?.message || String(apiErr)).slice(0, 240)}`, funding);
             trace.push(`${txRef} → Airwallex : solde insuffisant → attend le règlement, prévu vers le ${settlementWait.shortDayFr(exp.at)} — pending`);
@@ -841,6 +853,17 @@ async function processPendingWithdrawals(source = 'scheduler') {
             );
             continue;
           }
+          // 21/12/2026 (FLO, V4) — sans réponse claire (réseau, délai, 5xx, doublon) : ON NE RENVOIE PAS. Le retrait
+          // reste 'processing' (incertain) ; la synchronisation interroge Airwallex par request_id avant tout envoi.
+          if (v4 && !require('./companyWithdrawalV4').isDefinitiveRefusal(apiErr)) {
+            claimed.uncertainSince = new Date();
+            claimed.failureReason = `[${stamp()}] Pas de réponse claire d'Airwallex : vérification par request_id avant tout nouvel envoi.`;
+            await claimed.save();
+            await require('./financeJournalV4').journal({ scope: 'provider', actor: source, action: 'uncertain', decision: 'uncertain', currency: tx.currency, ref: String(tx._id), requestId: rid, detail: { error: String(apiErr && apiErr.message).slice(0, 200) } });
+            trace.push(`${txRef} → réponse Airwallex incertaine — vérification avant tout nouvel envoi`);
+            continue;
+          }
+          if (v4) claimed.payoutAttempt = attempt + 1; // refus certain (4xx) : nouvel essai, nouveau request_id
           // Roll back to pending so a later tick can retry.
           claimed.status = 'pending';
           claimed.processingStartedAt = null;
@@ -873,6 +896,41 @@ async function processPendingWithdrawals(source = 'scheduler') {
   // completed… aucun webhook transfers n'existe : les retraits restaient
   // 'processing' à vie même une fois l'argent arrivé (même angle mort que
   // les sweeps société). On interroge GET /transfers/{id} à chaque tick.
+  // ── 21/12/2026 (FLO, V4) — retraits INCERTAINS ('processing' sans id de virement) : interroger Airwallex par
+  // request_id. Trouvé → id enregistré (suivi normal ensuite). Absent depuis plus de 10 min → jamais parti : retour en
+  // 'pending' avec un nouveau numéro d'essai. Lecture impossible → on attend (aucun envoi).
+  if (require('../utils/financeV4Switch').isOn()) {
+    try {
+      const airwallex = require('./airwallexService');
+      const nowMs = Date.now();
+      const stuck = await WalletTransaction.find({
+        type: 'debit_withdrawal', status: 'processing', referenceId: { $in: ['', null] }, payoutRequestId: { $nin: ['', null] },
+        processingStartedAt: { $lte: new Date(nowMs - 2 * 60 * 1000) },
+      }).sort({ createdAt: 1 }).limit(20);
+      for (const tx of stuck) {
+        const txRef = `${String(tx._id).slice(-8)} · ${tx.amount}€ · ${tx.userRole || '?'}`;
+        let found;
+        try { found = await airwallex.findTransferByRequestId(tx.payoutRequestId); } catch (e) {
+          trace.push(`${txRef} → incertain, lecture Airwallex impossible (${String(e && e.message).slice(0, 120)}) — rien n'est renvoyé`);
+          continue;
+        }
+        const { journal } = require('./financeJournalV4');
+        if (found && found.id) {
+          await WalletTransaction.updateOne({ _id: tx._id, status: 'processing' },
+            { $set: { referenceId: found.id, uncertainSince: null, failureReason: '', lastProof: `Airwallex ${found.id} ${String(found.status || '').toUpperCase()}`, lastProofAt: new Date() } });
+          await journal({ scope: 'provider', actor: 'sync', action: 'reconcile', decision: 'found_at_provider', currency: tx.currency, ref: String(tx._id), requestId: tx.payoutRequestId, proof: found.id });
+          trace.push(`${txRef} → retrouvé chez Airwallex (${found.id}) — suivi normal`);
+        } else if (nowMs - new Date(tx.processingStartedAt).getTime() >= 10 * 60 * 1000) {
+          await WalletTransaction.updateOne({ _id: tx._id, status: 'processing', referenceId: { $in: ['', null] } },
+            { $set: { status: 'pending', processingStartedAt: null, uncertainSince: null, lastProof: 'absent chez Airwallex', lastProofAt: new Date() }, $inc: { payoutAttempt: 1 } });
+          await journal({ scope: 'provider', actor: 'sync', action: 'reconcile', decision: 'absent_at_provider', currency: tx.currency, ref: String(tx._id), requestId: tx.payoutRequestId });
+          trace.push(`${txRef} → absent chez Airwallex : jamais parti, remis en file`);
+        } else trace.push(`${txRef} → incertain, absent chez Airwallex pour l'instant — on attend`);
+      }
+    } catch (e) {
+      logger.error('[wallet.sync V4 incertains] outer error', e);
+    }
+  }
   try {
     const airwallex = require('./airwallexService');
     const DONE_ST = new Set(['PAID', 'SETTLED', 'DISPATCHED', 'CONFIRMED', 'SENT', 'COMPLETED', 'SUCCEEDED']);
@@ -889,6 +947,27 @@ async function processPendingWithdrawals(source = 'scheduler') {
       try {
         const t = await airwallex.retrievePayout(tx.referenceId);
         const st = String(t?.status || '').toUpperCase();
+        if (require('../utils/financeV4Switch').isOn() && (DONE_ST.has(st) || FAIL_ST.has(st))) {
+          // 21/12/2026 (FLO, V4) — transitions dans l'ordre, une fois ; un rejet recrédite le portefeuille une fois
+          // (comme le webhook). Notification seulement sur le vrai changement.
+          const T = require('./withdrawalTransitionsV4');
+          const proof = `Airwallex ${tx.referenceId} ${st}`;
+          const t = DONE_ST.has(st)
+            ? await T.markCompleted({ _id: tx._id }, { source: 'sync', proof })
+            : await T.markFailed({ _id: tx._id }, { source: 'sync', reason: `[${stamp()}] Virement rejeté par la banque (Airwallex : ${st}).`, proof });
+          trace.push(`${txRef} → ${st} → ${t.changed ? t.to : `inchangé (${t.from})`}${t.anomaly ? ' — ANOMALIE ' + t.anomaly : ''}`);
+          if (t.changed) {
+            try {
+              const { sendNotification } = require('./notificationSender');
+              await sendNotification({
+                userId: String(tx.userId), role: tx.userRole, type: DONE_ST.has(st) ? 'withdrawal_completed' : 'withdrawal_failed',
+                data: { transactionId: String(tx._id), amount: String(tx.amount), currency: (tx.currency || 'EUR').toUpperCase() },
+                actor: { role: 'system', id: null },
+              });
+            } catch (_) { /* non-critical */ }
+          }
+          continue;
+        }
         if (DONE_ST.has(st)) {
           tx.status = 'completed';
           tx.completedAt = new Date();

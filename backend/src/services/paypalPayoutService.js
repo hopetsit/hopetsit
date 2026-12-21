@@ -156,7 +156,12 @@ const sendPayoutToSitter = async ({ bookingId, sitterEmail, amount, currency }) 
   const hostname = getPaypalApiBaseUrl();
   const accessToken = await getAccessToken();
 
-  const senderBatchId = `batch_${bookingId}_${Date.now()}`;
+  // 21/12/2026 (FLO, V4) — FINANCE_V4=on : identifiant de lot FIXE par réservation. PayPal refuse un sender_batch_id
+  // déjà utilisé (30 jours) : une reprise après un redémarrage (verrou « processing » repris au bout du délai) ne
+  // peut donc jamais payer deux fois ; un vrai nouvel essai se décide à la main après vérification chez PayPal.
+  const senderBatchId = require('../utils/financeV4Switch').isOn()
+    ? `hps_pp_${bookingId}`
+    : `batch_${bookingId}_${Date.now()}`;
 
   const payload = {
     sender_batch_header: {

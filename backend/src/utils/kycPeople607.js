@@ -109,7 +109,15 @@ function summarize(rows, { now = new Date() } = {}) {
       byCurrency[c] = Math.round(((byCurrency[c] || 0) + (Number(r.paidAmount) || 0)) * 100) / 100;
     }
     const other = Object.keys(byCurrency).some((c) => c !== 'EUR');
-    return { count: list.length, total: byCurrency.EUR || 0, ...(other ? { byCurrency } : {}) };
+    // 21/12/2026 (FLO, V4) — `count` va avec `total` : les contrôles payés en EUR seulement (avant : toutes devises,
+    // « 15 € (6) » alors que 5 étaient en euros). Les autres devises : byCurrency + countByCurrency + countAll.
+    const countByCurrency = {};
+    for (const r of list) { const c = r.paidCurrency || 'EUR'; countByCurrency[c] = (countByCurrency[c] || 0) + 1; }
+    return {
+      count: countByCurrency.EUR || 0,
+      total: byCurrency.EUR || 0,
+      ...(other ? { byCurrency, countByCurrency, countAll: list.length } : {}),
+    };
   };
   return {
     verified: real.filter((r) => r.verified).length,
