@@ -72,6 +72,7 @@ class _WalletScreenState extends State<WalletScreen> {
   String _mandateVersion = '';
   String _mandateCurrentVersion = '2.4';
   List<dynamic> _transactions = [];
+  String? _historyError675;
   // v565 (lot app-calendar-wallet) — statut IBAN lu en même temps que le solde :
   // null = inconnu (erreur réseau, on n'affiche rien), false = pas d'IBAN →
   // bannière « IBAN manquant » avec accès direct à la configuration, au lieu
@@ -92,7 +93,7 @@ class _WalletScreenState extends State<WalletScreen> {
     try {
       final results = await Future.wait<dynamic>([
         _api.get('/wallet', requiresAuth: true),
-        _api.get('/wallet/transactions?limit=30', requiresAuth: true),
+        _loadHistory675(),
         _loadIbanStatus().then((_) => true),
       ]);
       if (!mounted) return;
@@ -111,14 +112,24 @@ class _WalletScreenState extends State<WalletScreen> {
         _mandateCurrentVersion =
             (w['billingMandateCurrentVersion'] as String?) ?? '2.4';
       }
-      final t = results[1];
-      if (t is Map && t['transactions'] is List) {
-        _transactions = t['transactions'] as List;
-      }
     } catch (e) {
       _error = paymentErrorMessage(e);
     } finally {
       if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  /// 675 (ZOE) — l'historique en panne ne cache plus le solde : seul son bloc dit l'erreur, avec « Réessayer ».
+  Future<void> _loadHistory675() async {
+    try {
+      final t = await _api.get('/wallet/transactions?limit=30', requiresAuth: true);
+      if (t is Map && t['transactions'] is List) {
+        _transactions = t['transactions'] as List;
+      }
+      _historyError675 = null;
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'wallet_screen', error: e, stack: st);
+      _historyError675 = paymentErrorMessage(e);
     }
   }
 
@@ -182,7 +193,9 @@ class _WalletScreenState extends State<WalletScreen> {
                       ],
                       ProfileSectionTitle('wallet_history_title'.tr,
                           icon: Icons.history_rounded),
-                      if (_transactions.isEmpty)
+                      if (_historyError675 != null)
+                        BookingErrorState(message: _historyError675!, onRetry: _load, embedded: true)
+                      else if (_transactions.isEmpty)
                         _emptyState()
                       else
                         ProfileGroupCard(
@@ -997,7 +1010,7 @@ class _TransactionTile extends StatelessWidget {
     final meta = tx['meta'];
     final released = meta is Map ? meta['withdrawable'] : tx['withdrawable'];
     final isBooking = type == 'credit_booking';
-    final credited = isBooking && status == 'completed' && released == true;
+    final credited = isBooking && status == 'completed' && released != false;
     final external = isBooking && status == 'completed' && meta is Map && meta['autoPayout'] == true;
     final isCredit = credited || type == 'refund' ||
         (type == 'admin_adjustment' && amount > 0);

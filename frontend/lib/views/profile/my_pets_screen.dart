@@ -24,6 +24,7 @@ import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/controllers/my_pets_controller.dart';
+import 'package:hopetsit/controllers/publish_reservation_request_controller.dart';
 import 'package:hopetsit/data/network/api_client.dart';
 import 'package:hopetsit/models/pet_model.dart';
 import 'package:hopetsit/utils/design667.dart';
@@ -47,6 +48,20 @@ import 'package:hopetsit/widgets/rounded_text_button.dart';
 
 /// Vert « vacciné » de la marque (éclairci en sombre par `accentOn`).
 const Color _kVaccineGreen = Color(0xFF078A3C);
+
+/// 675 (ZOE) — « Publier ma demande » depuis un animal. Mes animaux s'ouvre aussi DEPUIS le formulaire
+/// (« Ajouter un animal ») : on revient alors à CE formulaire, animal coché. Un 2e formulaire partagerait
+/// le même contrôleur, ignorerait l'animal choisi et fermerait le premier en partant.
+Future<void> publishForPet675(String petId) async {
+  if (!Get.isRegistered<PublishReservationRequestController>()) {
+    await Get.to<dynamic>(() => PublishReservationRequestScreen(initialPetId: petId));
+    return;
+  }
+  final form = Get.find<PublishReservationRequestController>();
+  Get.back<void>();
+  if (!form.myPets.any((p) => p.id == petId)) await form.loadMyPets(); // animal ajouté à l'instant
+  if (!form.isClosed && !form.selectedPetIds.contains(petId)) form.selectPet(petId);
+}
 
 class MyPetsScreen extends StatelessWidget {
   const MyPetsScreen({super.key});
@@ -431,8 +446,7 @@ class _PetCardState extends State<_PetCard> {
                           icon: Icons.add_circle_outline_rounded,
                           compact: true,
                           flat661: true,
-                          onPressed: () => Get.to(() =>
-                              PublishReservationRequestScreen(initialPetId: pet.id)),
+                          onPressed: () => publishForPet675(pet.id),
                         ),
                       ),
                   ],

@@ -1523,25 +1523,26 @@ class _PublishReservationRequestScreenState
               onTap: submitting
                   ? null
                   : () async {
-                      final field = controller.firstMissingField;
-                      if (field != null) {
-                        controller.markMissing675();
-                        WidgetsBinding.instance.addPostFrameCallback((_) {
-                          if (mounted) _goToMissing(field);
-                        });
-                        return;
-                      }
                       // 661 (B) — la demande part au premier appui ;
                       // téléphone et adresse sont proposés APRÈS
                       // (contactAfterPublishOwner661). Coupe-circuit
                       // kPublishFirst661 = false : feuille avant, comme avant.
                       if (!kPublishFirst661 &&
+                          controller.firstMissingField == null &&
                           !await ensureContactInfo(context, role: 'owner')) {
                         return;
                       }
                       final before = controller.firstMissingField;
+                      // 675 (ZOE) — toujours par submit() : lui seul attend la position en route avant de
+                      // dire « il manque la ville ».
                       await controller.submit();
-                      if (before != null && mounted) _goToMissing(before);
+                      if (before == null || !mounted) return;
+                      final after = controller.firstMissingField;
+                      if (after == null) return;
+                      // Après l'image : submit() vient peut-être d'ouvrir le bloc à compléter.
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        if (mounted) _goToMissing(after);
+                      });
                     },
             ),
             if (okBar)
