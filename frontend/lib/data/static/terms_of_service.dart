@@ -3,16 +3,20 @@
 /// Internal note: review with qualified legal counsel before relying on these
 /// for any dispute. The text covers the essential points required by the Play
 /// Store / App Store (publisher identification, GDPR, limitation of liability,
-/// cancellation rules, escrow, etc.).
+/// cancellation rules, payment terms, etc.).
 library;
 
 const String termsVersion = '2.5'; // 667 — clause « Payer sur HoPetSit » + chat avant paiement (Daniel, 17/12) ; 2.4 = v616 — clause « Responsabilité individuelle et conformité aux législations applicables » (Daniel, 14/10)
+// 22/12/2026 (BOB, ordre de Daniel) — § 10 « Paiement » : la phrase sur l'argent dit ce qui se passe vraiment
+// (HoPetSit encaisse par Airwallex et garde en attente ; plus de « séquestre », plus d'« IBAN » → compte bancaire),
+// « Dernière mise à jour » = 22 décembre 2026. Le numéro reste 2.5 : rien à ré-accepter, mandat inchangé.
+// Le même texte est servi par le serveur (GET /terms/<langue>) depuis ~/hopetsit-social/cgu_25_sequestre_put.py.
 
 const String _termsEn = r"""
 # HopeTSIT — Terms of Service
 
 Version 2.5 — Effective date: upon first publication to app stores.
-Last updated: December 18, 2026.
+Last updated: December 22, 2026.
 
 ## 1. Preamble and definitions
 
@@ -90,7 +94,7 @@ A Booking becomes firm and binding only after (i) acceptance by both parties and
 
 ## 10. Payment
 
-Payments are processed by **Airwallex** (Airwallex (UK) Limited / Airwallex (Hong Kong) Limited), a PCI-DSS Level 1 certified payment provider. HoPetSit never accesses, transmits or stores cardholder data. **The Petsitter receives 100% of their rate.** The Petowner pays that rate plus a **20% HoPetSit commission** (15% with the Top badge). Example: an €18 rate → €21.60 paid by the Petowner, €18 received by the Petsitter. Funds are held in escrow during the service and HoPetSit does not access them; they are **released to the Petsitter's wallet when the Petowner confirms the service, or 48 hours after its scheduled end**, and can then be withdrawn to the Petsitter's IBAN. This period gives the Petowner time to open a dispute. Users accept that Airwallex's own terms apply to payment operations.
+Payments are processed by **Airwallex** (Airwallex (UK) Limited / Airwallex (Hong Kong) Limited), a PCI-DSS Level 1 certified payment provider. HoPetSit never accesses, transmits or stores cardholder data. **The Petsitter receives 100% of their rate.** The Petowner pays that rate plus a **20% HoPetSit commission** (15% with the Top badge). Example: an €18 rate → €21.60 paid by the Petowner, €18 received by the Petsitter. HoPetSit collects the payment through its payment processor (Airwallex) and keeps it on hold during the service; the Petsitter's share is **released to the Petsitter's wallet when the Petowner confirms the service, or 48 hours after its scheduled end**, and can then be withdrawn to the Petsitter's bank account. This period gives the Petowner time to open a dispute. Users accept that Airwallex's own terms apply to payment operations.
 
 ## 10a. Paying on HoPetSit
 
@@ -155,7 +159,7 @@ const String _termsFr = r"""
 # HopeTSIT — Conditions Générales d'Utilisation
 
 Version 2.5 — Date d'effet : dès la première publication sur les stores.
-Dernière mise à jour : 18 décembre 2026.
+Dernière mise à jour : 22 décembre 2026.
 
 ## 1. Préambule et définitions
 
@@ -233,7 +237,7 @@ Une Réservation devient ferme et définitive uniquement après (i) acceptation 
 
 ## 10. Paiement
 
-Les paiements sont traités par **Airwallex** (Airwallex (UK) Limited / Airwallex (Hong Kong) Limited), prestataire de paiement certifié PCI-DSS Niveau 1. HoPetSit n'accède jamais aux données de carte bancaire. **Le Petsitter reçoit 100 % de son tarif.** Le Petowner paie ce tarif majoré de **20 % de commission HoPetSit** (15 % avec le badge Top). Exemple : tarif 18 € → 21,60 € payés par le Petowner, 18 € reçus par le Petsitter. Les fonds sont conservés sous séquestre pendant le service et HoPetSit n'y a pas accès ; ils sont **libérés dans le portefeuille du Petsitter à la confirmation du Petowner, ou 48 heures après la fin prévue du service**, puis retirés sur son IBAN. Ce délai laisse au Petowner le temps d'ouvrir un litige. Les Utilisateurs acceptent que les conditions d'Airwallex s'appliquent aux opérations de paiement.
+Les paiements sont traités par **Airwallex** (Airwallex (UK) Limited / Airwallex (Hong Kong) Limited), prestataire de paiement certifié PCI-DSS Niveau 1. HoPetSit n'accède jamais aux données de carte bancaire. **Le Petsitter reçoit 100 % de son tarif.** Le Petowner paie ce tarif majoré de **20 % de commission HoPetSit** (15 % avec le badge Top). Exemple : tarif 18 € → 21,60 € payés par le Petowner, 18 € reçus par le Petsitter. HoPetSit encaisse le paiement par l'intermédiaire de son processeur de paiement (Airwallex) et le garde en attente pendant le service ; la part du Petsitter est **libérée dans son portefeuille à la confirmation du Petowner, ou 48 heures après la fin prévue du service**, puis le Petsitter peut la retirer vers son compte bancaire. Ce délai laisse au Petowner le temps d'ouvrir un litige. Les Utilisateurs acceptent que les conditions d'Airwallex s'appliquent aux opérations de paiement.
 
 ## 10 bis. Payer sur HoPetSit
 
@@ -298,7 +302,7 @@ const String _termsEs = r"""
 # HopeTSIT — Términos y Condiciones
 
 Versión 2.5 — Fecha de entrada en vigor: desde la primera publicación en las tiendas.
-Última actualización: 18 de diciembre de 2026.
+Última actualización: 22 de diciembre de 2026.
 
 ## 1. Preámbulo y definiciones
 
@@ -374,7 +378,7 @@ Una reserva es firme solo tras (i) la aceptación de ambas partes y (ii) la conf
 
 ## 10. Pago
 
-Los pagos son procesados por **Airwallex**, un proveedor de pagos certificado PCI-DSS Nivel 1. HoPetSit nunca accede a los datos de la tarjeta. **El Petsitter recibe el 100 % de su tarifa.** El Petowner paga esa tarifa más una **comisión HoPetSit del 20 %** (15 % con la insignia Top). Ejemplo: tarifa de 18 € → 21,60 € pagados por el Petowner, 18 € recibidos por el Petsitter. Los fondos se mantienen en custodia durante el servicio y HoPetSit no accede a ellos; se **liberan en el monedero del Petsitter cuando el Petowner confirma el servicio, o 48 horas después de su fin previsto**, y luego pueden retirarse a su IBAN. Este plazo da al Petowner tiempo para abrir una disputa.
+Los pagos son procesados por **Airwallex**, un proveedor de pagos certificado PCI-DSS Nivel 1. HoPetSit nunca accede a los datos de la tarjeta. **El Petsitter recibe el 100 % de su tarifa.** El Petowner paga esa tarifa más una **comisión HoPetSit del 20 %** (15 % con la insignia Top). Ejemplo: tarifa de 18 € → 21,60 € pagados por el Petowner, 18 € recibidos por el Petsitter. HoPetSit cobra el pago a través de su procesador de pagos (Airwallex) y lo mantiene en espera durante el servicio; la parte del Petsitter se **libera en su monedero cuando el Petowner confirma el servicio, o 48 horas después de su fin previsto**, y luego el Petsitter puede retirarla a su cuenta bancaria. Este plazo da al Petowner tiempo para abrir una disputa.
 
 ## 10 bis. Pagar en HoPetSit
 
@@ -439,7 +443,7 @@ const String _termsDe = r"""
 # HopeTSIT — Nutzungsbedingungen
 
 Version 2.5 — Inkrafttreten: ab der ersten Veröffentlichung in den App-Stores.
-Zuletzt aktualisiert: 18. Dezember 2026.
+Zuletzt aktualisiert: 22. Dezember 2026.
 
 ## 1. Präambel und Definitionen
 
@@ -501,7 +505,7 @@ Eine Buchung wird erst nach (i) Annahme durch beide Parteien und (ii) Zahlungsbe
 
 ## 10. Zahlung
 
-Zahlungen werden von **Airwallex** (PCI-DSS Level 1 zertifiziert) abgewickelt. HoPetSit greift niemals auf Kartendaten zu. **Der Petsitter erhält 100 % seines Tarifs.** Der Petowner zahlt diesen Tarif zuzüglich einer **HoPetSit-Provision von 20 %** (15 % mit dem Top-Abzeichen). Beispiel: Tarif 18 € → 21,60 € vom Petowner gezahlt, 18 € vom Petsitter erhalten. Die Gelder werden während der Leistung treuhänderisch verwahrt und HoPetSit hat keinen Zugriff darauf; sie werden **in das Wallet des Petsitters freigegeben, sobald der Petowner die Leistung bestätigt, oder 48 Stunden nach dem geplanten Ende**, und können dann auf seine IBAN abgehoben werden. Dieser Zeitraum gibt dem Petowner Zeit, einen Streitfall zu eröffnen.
+Zahlungen werden von **Airwallex** (PCI-DSS Level 1 zertifiziert) abgewickelt. HoPetSit greift niemals auf Kartendaten zu. **Der Petsitter erhält 100 % seines Tarifs.** Der Petowner zahlt diesen Tarif zuzüglich einer **HoPetSit-Provision von 20 %** (15 % mit dem Top-Abzeichen). Beispiel: Tarif 18 € → 21,60 € vom Petowner gezahlt, 18 € vom Petsitter erhalten. HoPetSit zieht die Zahlung über seinen Zahlungsabwickler (Airwallex) ein und hält sie während der Leistung zurück; der Anteil des Petsitters wird **in das Wallet des Petsitters freigegeben, sobald der Petowner die Leistung bestätigt, oder 48 Stunden nach dem geplanten Ende**, und kann dann auf das Bankkonto des Petsitters ausgezahlt werden. Dieser Zeitraum gibt dem Petowner Zeit, einen Streitfall zu eröffnen.
 
 ## 10a. Bezahlen über HoPetSit
 
@@ -566,7 +570,7 @@ const String _termsIt = r"""
 # HopeTSIT — Termini e Condizioni
 
 Versione 2.5 — Data di entrata in vigore: dalla prima pubblicazione sugli store.
-Ultimo aggiornamento: 18 dicembre 2026.
+Ultimo aggiornamento: 22 dicembre 2026.
 
 ## 1. Premessa e definizioni
 
@@ -628,7 +632,7 @@ Una prenotazione diventa definitiva solo dopo (i) l'accettazione di entrambe le 
 
 ## 10. Pagamento
 
-I pagamenti sono gestiti da **Airwallex** (certificato PCI-DSS Livello 1). HoPetSit non accede mai ai dati delle carte. **Il Petsitter riceve il 100 % della sua tariffa.** Il Petowner paga tale tariffa più una **commissione HoPetSit del 20 %** (15 % con il badge Top). Esempio: tariffa 18 € → 21,60 € pagati dal Petowner, 18 € ricevuti dal Petsitter. I fondi sono tenuti in garanzia durante il servizio e HoPetSit non vi accede; vengono **rilasciati nel portafoglio del Petsitter quando il Petowner conferma il servizio, o 48 ore dopo la fine prevista**, e possono poi essere prelevati sul suo IBAN. Questo periodo lascia al Petowner il tempo di aprire una controversia.
+I pagamenti sono gestiti da **Airwallex** (certificato PCI-DSS Livello 1). HoPetSit non accede mai ai dati delle carte. **Il Petsitter riceve il 100 % della sua tariffa.** Il Petowner paga tale tariffa più una **commissione HoPetSit del 20 %** (15 % con il badge Top). Esempio: tariffa 18 € → 21,60 € pagati dal Petowner, 18 € ricevuti dal Petsitter. HoPetSit incassa il pagamento tramite il suo sistema di pagamento (Airwallex) e lo tiene in sospeso durante il servizio; la quota del Petsitter viene **rilasciata nel suo portafoglio quando il Petowner conferma il servizio, o 48 ore dopo la fine prevista**, e il Petsitter può poi prelevarla sul proprio conto bancario. Questo periodo lascia al Petowner il tempo di aprire una controversia.
 
 ## 10 bis. Pagare su HoPetSit
 
@@ -693,7 +697,7 @@ const String _termsPt = r"""
 # HopeTSIT — Termos e Condições
 
 Versão 2.5 — Data de entrada em vigor: a partir da primeira publicação nas stores.
-Última atualização: 18 de dezembro de 2026.
+Última atualização: 22 de dezembro de 2026.
 
 ## 1. Preâmbulo e definições
 
@@ -755,7 +759,7 @@ Uma reserva torna-se firme apenas após (i) aceitação por ambas as partes e (i
 
 ## 10. Pagamento
 
-Os pagamentos são processados pela **Airwallex** (certificado PCI-DSS Nível 1). A HoPetSit nunca acede aos dados de cartão. **O Petsitter recebe 100 % da sua tarifa.** O Petowner paga essa tarifa acrescida de uma **comissão HoPetSit de 20 %** (15 % com o selo Top). Exemplo: tarifa de 18 € → 21,60 € pagos pelo Petowner, 18 € recebidos pelo Petsitter. Os fundos são mantidos em custódia durante o serviço e a HoPetSit não tem acesso a eles; são **libertados na carteira do Petsitter quando o Petowner confirma o serviço, ou 48 horas após o fim previsto**, e podem depois ser levantados para o seu IBAN. Este prazo dá ao Petowner tempo para abrir uma disputa.
+Os pagamentos são processados pela **Airwallex** (certificado PCI-DSS Nível 1). A HoPetSit nunca acede aos dados de cartão. **O Petsitter recebe 100 % da sua tarifa.** O Petowner paga essa tarifa acrescida de uma **comissão HoPetSit de 20 %** (15 % com o selo Top). Exemplo: tarifa de 18 € → 21,60 € pagos pelo Petowner, 18 € recebidos pelo Petsitter. A HoPetSit cobra o pagamento através do seu processador de pagamentos (Airwallex) e mantém-no em espera durante o serviço; a parte do Petsitter é **libertada na sua carteira quando o Petowner confirma o serviço, ou 48 horas após o fim previsto**, e o Petsitter pode depois levantá-la para a sua conta bancária. Este prazo dá ao Petowner tempo para abrir uma disputa.
 
 ## 10-A. Pagar na HoPetSit
 

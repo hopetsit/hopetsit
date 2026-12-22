@@ -53,8 +53,31 @@ void main() {
   // l'app (remplace la décision du 30/09 qui gardait « wallet »).
   test('le français dit « portefeuille », plus jamais « wallet »', () {
     final fr = termsOfServiceForLocale('fr');
-    expect(fr, contains('portefeuille du Petsitter'));
+    // 22/12/2026 : phrase réécrite (plus de « séquestre ») — « libérée dans son portefeuille ».
+    expect(fr, contains('libérée dans son portefeuille'));
     expect(fr, isNot(contains('wallet')));
+  });
+
+  // 22/12/2026 — Daniel : « jamais séquestre ». HoPetSit encaisse par Airwallex et
+  // garde en attente ; la part du prestataire part ensuite vers son compte bancaire.
+  test('6 langues : plus de « séquestre », la phrase vraie sur l\'argent', () {
+    final interdit = RegExp(
+      r"escrow|s[ée]questre|custodia|treuh[aä]nd|in garanzia|cust[óo]dia|IBAN",
+      caseSensitive: false,
+    );
+    const vrai = {
+      'en': 'collects the payment through its payment processor (Airwallex) and keeps it on hold',
+      'fr': 'encaisse le paiement par l\'intermédiaire de son processeur de paiement (Airwallex) et le garde en attente',
+      'es': 'cobra el pago a través de su procesador de pagos (Airwallex) y lo mantiene en espera',
+      'de': 'zieht die Zahlung über seinen Zahlungsabwickler (Airwallex) ein und hält sie während der Leistung zurück',
+      'it': 'incassa il pagamento tramite il suo sistema di pagamento (Airwallex) e lo tiene in sospeso',
+      'pt': 'cobra o pagamento através do seu processador de pagamentos (Airwallex) e mantém-no em espera',
+    };
+    for (final e in vrai.entries) {
+      final t = termsOfServiceForLocale(e.key);
+      expect(interdit.hasMatch(t), isFalse, reason: e.key);
+      expect(t, contains(e.value), reason: e.key);
+    }
   });
 
   test('ko / ja / pl retombent sur l\'anglais corrigé', () {

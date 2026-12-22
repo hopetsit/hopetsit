@@ -26,10 +26,11 @@ Future<void> _loadFonts() async {
   }
 }
 
+// 22/12/2026 : § 10 « Paiement » corrigé (plus de « séquestre ») → « Dernière mise à jour » = 22 décembre.
 const _cases = <String, List<String>>{
-  'fr': ['fr', 'FR', '10 bis. Payer sur HoPetSit', 'tu peux la contester', '18 décembre 2026', 'avant le Paiement'],
-  'en': ['en', 'US', '10a. Paying on HoPetSit', 'you can challenge it', 'December 18, 2026', 'before Payment'],
-  'de': ['de', 'DE', '10a. Bezahlen über HoPetSit', 'Sie können sie anfechten', '18. Dezember 2026', 'schon vor der Zahlung'],
+  'fr': ['fr', 'FR', '10 bis. Payer sur HoPetSit', 'tu peux la contester', '22 décembre 2026', 'avant le Paiement'],
+  'en': ['en', 'US', '10a. Paying on HoPetSit', 'you can challenge it', 'December 22, 2026', 'before Payment'],
+  'de': ['de', 'DE', '10a. Bezahlen über HoPetSit', 'Sie können sie anfechten', '22. Dezember 2026', 'schon vor der Zahlung'],
 };
 
 void main() {
