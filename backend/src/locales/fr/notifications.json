@@ -649,6 +649,12 @@
     "emailSubject": "Ton remboursement est en cours de traitement — HoPetSit",
     "emailBody": "<p>Ta réservation est annulée. Le remboursement n'a pas pu partir automatiquement : notre équipe s'en occupe à la main. Tu n'as rien à faire.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Voir la réservation</a></p>"
   },
+  "app_update_675": {
+    "title": "🐾 Mets à jour HoPetSit",
+    "body": "Nouvelle version sur l'App Store : réserver en direct est plus simple, tu peux faire connaissance gratuitement avant, et les notifications arrivent au bon moment.",
+    "emailSubject": "Mets à jour HoPetSit",
+    "emailBody": "<p>Nouvelle version sur l'App Store : réserver en direct est plus simple, tu peux faire connaissance gratuitement avant, et les notifications arrivent au bon moment.</p>"
+  },
   "app_update_668": {
     "title": "🐾 Mets à jour HoPetSit",
     "body": "Nouvelle version sur Google Play : réserver en direct est plus simple, tu peux faire connaissance gratuitement avant, et les notifications arrivent au bon moment.",

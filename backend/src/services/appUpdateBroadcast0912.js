@@ -27,6 +27,9 @@ const CAMPAIGNS = {
   664: { step: 'app_update_664', type: 'app_update_664', target: 666, email: false },
   // 18/12 (Daniel : « uniquement aux Android ») — la 668 est en vente sur Google Play, pas encore chez Apple.
   '668-android': { step: 'app_update_668_android', type: 'app_update_668', target: 668, email: false, platform: 'android' },
+  // 22/12 (Daniel : « Oui, ajoute-la ») — la 1.70 (675) : cloche + push aux iPhone sur une version plus ancienne, sans e-mail.
+  // Texte propre (« sur l'App Store », celui de la 668 dit « sur Google Play »). À lancer seulement quand la 1.70 est en vente.
+  '675-ios': { step: 'app_update_675_ios', type: 'app_update_675', target: 675, email: false, platform: 'ios' },
 };
 const campaignOf = (c) => CAMPAIGNS[String(c === undefined || c === null || c === '' ? '0912' : c)] || null;
 

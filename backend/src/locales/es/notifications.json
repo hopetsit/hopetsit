@@ -649,6 +649,12 @@
     "emailSubject": "Tu reembolso se está tramitando — HoPetSit",
     "emailBody": "<p>Tu reserva está cancelada. El reembolso no ha podido salir automáticamente: nuestro equipo lo tramita a mano. No tienes que hacer nada.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ver la reserva</a></p>"
   },
+  "app_update_675": {
+    "title": "🐾 Actualiza HoPetSit",
+    "body": "Nueva versión en el App Store: reservar directamente es más fácil, podéis conoceros gratis antes y las notificaciones llegan en el momento justo.",
+    "emailSubject": "Actualiza HoPetSit",
+    "emailBody": "<p>Nueva versión en el App Store: reservar directamente es más fácil, podéis conoceros gratis antes y las notificaciones llegan en el momento justo.</p>"
+  },
   "app_update_668": {
     "title": "🐾 Actualiza HoPetSit",
     "body": "Nueva versión en Google Play: reservar directamente es más fácil, podéis conoceros gratis antes y las notificaciones llegan en el momento justo.",

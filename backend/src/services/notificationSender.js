@@ -83,6 +83,7 @@ const EXACT_CATEGORY = {
   new_request_for_you: 'bookings', // 28/09 (NEO) — « Demander à <prénom> »
   wallet_credited: 'payments', kyc_payment_succeeded: 'payments', REFERRAL_CREDITED: 'payments',
   app_update_668: 'bookings',
+  app_update_675: 'bookings', // 22/12 — « mets à jour » aux iPhone (1.70)
   app_update_664: 'bookings', // 13/12 — « mets à jour l'app »
   app_update_0912: 'payments', // 09/12 — « mets à jour l'app : paiements CB et IBAN à jour »
   lost_pet_sighting: 'pawmap', sos_pet_nearby: 'pawmap', map_boost_activated: 'pawmap',

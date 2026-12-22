@@ -649,6 +649,12 @@
     "emailSubject": "Your refund is being processed — HoPetSit",
     "emailBody": "<p>Your booking is cancelled. The refund could not be sent automatically: our team is handling it by hand. There is nothing you need to do.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">View the booking</a></p>"
   },
+  "app_update_675": {
+    "title": "🐾 Update HoPetSit",
+    "body": "The new version is on the App Store! Direct booking is easier, you can meet up for free before you book, and notifications show up right on time.",
+    "emailSubject": "Update HoPetSit",
+    "emailBody": "<p>The new version is on the App Store! Direct booking is easier, you can meet up for free before you book, and notifications show up right on time.</p>"
+  },
   "app_update_668": {
     "title": "🐾 Update HoPetSit",
     "body": "The new version is on Google Play! Direct booking is easier, you can meet up for free before you book, and notifications show up right on time.",

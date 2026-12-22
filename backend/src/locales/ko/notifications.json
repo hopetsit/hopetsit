@@ -649,6 +649,12 @@
     "emailSubject": "환불을 처리하고 있어요 — HoPetSit",
     "emailBody": "<p>예약이 취소됐어요. 환불이 자동으로 진행되지 않아 저희 팀이 직접 처리하고 있어요. 따로 하실 일은 없어요.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">예약 보기</a></p>"
   },
+  "app_update_675": {
+    "title": "🐾 HoPetSit을 업데이트하세요",
+    "body": "App Store에 새 버전이 나왔어요. 바로 예약하기가 더 쉬워졌고, 예약 전에 무료로 만나볼 수 있으며, 알림이 알맞은 때에 도착해요.",
+    "emailSubject": "HoPetSit을 업데이트하세요",
+    "emailBody": "<p>App Store에 새 버전이 나왔어요. 바로 예약하기가 더 쉬워졌고, 예약 전에 무료로 만나볼 수 있으며, 알림이 알맞은 때에 도착해요.</p>"
+  },
   "app_update_668": {
     "title": "🐾 HoPetSit을 업데이트하세요",
     "body": "Google Play에 새 버전이 나왔어요. 바로 예약하기가 더 쉬워졌고, 예약 전에 무료로 만나볼 수 있으며, 알림이 알맞은 때에 도착해요.",

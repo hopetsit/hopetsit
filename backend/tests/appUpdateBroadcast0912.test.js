@@ -157,3 +157,24 @@ test('668-android : seulement les Android sur une ancienne version, une fois, sa
   expect((await request(app).get(q).set(ADMIN)).body.toSend).toBe(0);
   expect((await request(app).post('/admin/app-update-0912/send').set(ADMIN).send({ limit: 50, campaign: '668-android' })).body.sent).toBe(0);
 });
+
+// 22/12 — Daniel : « Oui, ajoute-la » (notification iPhone pour la 1.70 = build 675). Les Android, les iPhone déjà en 675,
+// les comptes de test et bloqués ne reçoivent rien ; le texte dit « App Store », jamais « Google Play ».
+test('675-ios : seulement les iPhone sur une version plus ancienne, une fois, sans e-mail, texte App Store', async () => {
+  const d = (n, platform, build, x = {}) => Owner.create({ password: PASS, city: 'Zone test', country: 'FR', verified: true, appLocale: 'fr', acceptedTerms: true, name: n, email: `${n}@example.test`, ...dev(`tok-${n}`, platform, build), ...x });
+  await d('e675', 'ios', 674); await d('f675', 'ios', 675); await d('g675', 'android', 600); await d('h675', 'ios', 660, { status: 'banned' });
+  PUSHES.length = 0; MAILS.length = 0;
+  const q = '/admin/app-update-0912/preview?campaign=675-ios';
+  const avant = (await request(app).get(q).set(ADMIN)).body;
+  expect(avant).toMatchObject({ toSend: 4, withEmail: 0, byPlatform: { ios: 4 } }); // e675 + c668 (667) + Claire (657) + Paul (660)
+  const r = (await request(app).post('/admin/app-update-0912/send').set(ADMIN).send({ limit: 50, campaign: '675-ios' })).body;
+  expect(r.sent).toBe(4);
+  await wait(300);
+  expect(PUSHES.flatMap((m) => m.tokens).sort()).toEqual(['tok-c668', 'tok-claire', 'tok-e675', 'tok-paul']);
+  const textes = JSON.stringify(PUSHES);
+  expect(textes).toContain('App Store');
+  expect(textes).not.toContain('Google Play');
+  expect(MAILS).toHaveLength(0);
+  expect((await request(app).get(q).set(ADMIN)).body.toSend).toBe(0);
+  expect((await request(app).post('/admin/app-update-0912/send').set(ADMIN).send({ limit: 50, campaign: '675-ios' })).body.sent).toBe(0);
+});
