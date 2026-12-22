@@ -30,6 +30,18 @@ process.env.READ_LIMIT_657 = 'off';
   process.env.MONGODB_URI = mongo.getUri();
   await mongoose.connect(mongo.getUri());
   await require('./jeu_synthetique.cjs')(mongoose);
+  // 22/12/2026 (ADA) — option INSCRITS_2212=1 (recette_inscrits.py) : quatre comptes fictifs de plus, pour que le nombre de
+  // personnes diffère du nombre de profils et que chaque règle du serveur (utils/userCounts, utils/robot1912) se voie dans
+  // la réponse de /admin/stats. Sans l'option, le jeu de données reste celui des autres recettes.
+  if (process.env.INSCRITS_2212 === '1') {
+    const db = mongoose.connection.db; const now = new Date();
+    const base = { city: 'Zone fictive', country: 'FR', verified: true, createdAt: now, updatedAt: now, location: { city: 'Zone fictive', lat: -35, lng: -30 } };
+    await db.collection('walkers').insertOne({ ...base, name: 'Lina Fictive', email: 'fictif3@exemple.test' }); // 2e profil d'une personne déjà propriétaire
+    await db.collection('owners').insertOne({ ...base, name: 'Maison Fictive', email: 'hopetsit@exemple.test' }); // adresse interne : écartée
+    await db.collection('sitters').insertOne({ ...base, name: 'Equipe Fictive', email: 'equipe@exemple.test', isStaff: true }); // équipe, adresse ordinaire : comptée (règle v589)
+    await db.collection('owners').insertOne({ ...base, name: 'Robot Fictif', email: 'robot@exemple.test', location: { city: 'Zone fictive', lat: 37.4220009, lng: -122.0840607 } }); // téléphone de test de Google : écarté
+    await require(path.join(B, 'src', 'utils', 'robot1912.js')).refresh();
+  }
   const app = require(path.join(B, 'src', 'app.js'));
   const jwt = req('jsonwebtoken');
   const token = jwt.sign({ id: new mongoose.Types.ObjectId().toString(), role: 'admin' }, process.env.JWT_SECRET, { expiresIn: '1d' });

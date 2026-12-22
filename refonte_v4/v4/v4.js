@@ -203,6 +203,43 @@
     return Array.prototype.filter.call(nav.childNodes, function (n) { return !(n.classList && (n.classList.contains('nav-count') || n.classList.contains('nav-icon'))); })
       .map(function (n) { return n.textContent; }).join(' ').replace(/\s+/g, ' ').replace(/💡/g, '').trim();
   }
+  // ── 22/12/2026 (ADA, demande de Daniel) — pastille « N inscrits réels » à droite du titre du tableau de bord ──
+  // Source UNIQUE : users.people (personnes) et users.total (profils) de GET /admin/stats, calculés par le serveur
+  // (utils/userCounts.countUsers : comptes de test, adresses internes et robots de Google écartés). Rien n'est
+  // recalculé ici. Tant que la lecture n'est pas arrivée, ou si elle échoue : pastille absente (jamais « 0 »).
+  var STATS = '/admin/stats';
+  var REG_TIP = 'Personnes uniques : une personne avec plusieurs profils compte une seule fois. Sans les comptes de test, les comptes internes ni les robots de Google.';
+  V4.statsBusy = 0;
+  function reg() {
+    var el = document.getElementById('v4-reg'); if (!el) return;
+    var c = V4.cache[STATS]; var u = c && c.d ? c.d.users : null;
+    var n = u ? u.people : null;
+    if (typeof n !== 'number' || !isFinite(n) || n < 0) { el.hidden = true; if (el.hasAttribute('data-h')) { el.innerHTML = ''; el.removeAttribute('data-h'); } return; }
+    var tot = (typeof u.total === 'number' && isFinite(u.total) && u.total > 0) ? u.total : null;
+    // Séparateur des milliers : l'espace fine du français est presque invisible dans cette police → espace insécable normale (« 1 064 »).
+    var f = function (v) { return String(num(v)).replace(/[\u202f\u2009]/g, '\u00a0'); };
+    var h = '<span class="v4-reg-in"><span class="v4-reg-n">'
+      + (n === 0 ? '<span>Aucun inscrit réel</span>' : '<b data-no-i18n>' + E(f(n)) + '</b> <span>' + (n === 1 ? 'inscrit réel' : 'inscrits réels') + '</span>') + '</span>'
+      + (tot === null ? '' : '<small>' + D(f(tot)) + ' <span>' + (tot === 1 ? 'profil' : 'profils') + '</span></small>') + '</span>';
+    if (el.getAttribute('data-h') !== h) { el.innerHTML = h; el.setAttribute('data-h', h); }
+    el.hidden = false;
+  }
+  // Filet de sécurité : le tableau de bord lit déjà /admin/stats à chaque affichage (loadDashboard). Si le titre est
+  // affiché sans cette lecture (ni réponse en mémoire, ni lecture en cours), on la demande une fois, par la même route.
+  function regEnsure() {
+    clearTimeout(V4.timers.reg);
+    if (!document.getElementById('v4-reg') || V4.cache[STATS] || typeof _api !== 'function') return;
+    V4.timers.reg = setTimeout(function () {
+      if (!document.getElementById('v4-reg') || V4.cache[STATS] || V4.statsBusy > 0) return;
+      // Jamais avant la connexion (pas de jeton : la lecture renverrait 401 sur l'écran de connexion).
+      try { if (!API_URL || !ADMIN_TOKEN) return; } catch (_) { return; }
+      V4.statsBusy += 1;
+      _api(STATS).then(function (r) { if (r && !V4.cache[STATS]) V4.cache[STATS] = { d: r, at: Date.now(), q: STATS }; reg(); }, function () { /* pastille absente : rien à la place */ })
+        .then(function () { V4.statsBusy = Math.max(0, V4.statsBusy - 1); });
+    }, 1500);
+  }
+  V4.reg = reg;
+
   V4.after = function (name) {
     var virt = V4.virtual && name === 'payments' ? V4.virtual : '';
     V4.virtual = '';
@@ -216,13 +253,16 @@
     if (virt) { var pn = document.querySelector('.nav-item[data-page="payments"]'); if (pn) pn.classList.remove('active'); }
     var crumb = document.getElementById('admin-crumb');
     if (crumb) {
+      // 22/12 (ADA, demande de Daniel) — sur le tableau de bord, la pastille « N inscrits réels » suit le titre (remplie par reg()).
+      var h1 = '<h1 class="v4-h1"><span>' + E(navLabel(shown)) + '</span></h1>';
+      if (shown === 'dashboard') h1 = '<div class="v4-h1row">' + h1 + '<span class="v4-reg" id="v4-reg" hidden title="' + E(REG_TIP) + '"></span></div>';
       crumb.innerHTML = '<div class="v4-top"><div class="v4-path"><button type="button" onclick="V4.go(\'dashboard\')"><span>Admin</span></button><span aria-hidden="true">/</span><span>' + E(g ? g.label : 'Pilotage') + '</span></div>'
         + '<span class="v4-fresh" id="v4-fresh" aria-live="polite"></span></div>'
-        + '<div class="v4-titlerow"><div><h1 class="v4-h1"><span>' + E(navLabel(shown)) + '</span></h1><p class="v4-q"><span>' + E(Q[shown] || '') + '</span></p></div>'
+        + '<div class="v4-titlerow' + (shown === 'dashboard' ? ' has-reg' : '') + '"><div>' + h1 + '<p class="v4-q"><span>' + E(Q[shown] || '') + '</span></p></div>'
         + '<button type="button" class="v4-allpages" onclick="V4.index()"><span>Toutes les pages</span> ›</button></div>'
         + '<div class="v4-alerts" id="v4-alerts"></div><div class="v4-chips" id="v4-chips"></div>';
     }
-    fresh(); alerts(); schedule();
+    fresh(); alerts(); schedule(); reg(); regEnsure();
     try {
       if (V4.fin && name !== V4.lastFin) {
         if (name === 'payments') { V4.finLoad('payments'); V4.finLoad('withdrawals'); }
@@ -280,11 +320,15 @@
     window.api = async function (path, method) {
       // Page qui a demandé la lecture : celle qui est affichée au moment de l'appel (showPage lance ses lectures avant le fil d'Ariane).
       var act = document.querySelector('.page.active'); var pg = act ? act.id.replace(/^page-/, '') : V4.page; var m = String(method || 'GET').toUpperCase();
+      var st = m === 'GET' && String(path || '').split('?')[0] === STATS; // 22/12 — lecture des inscrits en cours (pastille du titre)
+      if (st) V4.statsBusy += 1;
       try {
         var r = await _api.apply(this, arguments);
         if (m === 'GET') { V4.at[pg] = Date.now(); V4.cache[String(path || '').split('?')[0]] = { d: r, at: Date.now(), q: String(path || '') }; if (pg === V4.page) fresh(); }
+        if (st) { V4.statsBusy = Math.max(0, V4.statsBusy - 1); st = false; try { reg(); } catch (_) { /* affichage seul */ } }
         return r;
       } catch (e) {
+        if (st) V4.statsBusy = Math.max(0, V4.statsBusy - 1);
         if (m === 'GET' && !window.__sessionExpired) {
           if (e && e.status === 403) V4.denied[pg] = true;
           else { (V4.err[pg] = V4.err[pg] || []).push({ path: String(path || '').split('?')[0], msg: (e && e.message) || 'erreur' }); }
@@ -1272,6 +1316,7 @@
       api('/admin/pilotage1712?period=today').then(function (d) { return { d: d }; }, function (e) { return { e: (e && e.message) || 'erreur' }; })
     ]);
     INC.cb = r[0].d || null; INC.cbErr = r[0].e || '';
+    if (INC.cb) window._cb2112 = INC.cb; // 21/12 (FLO) — même plafond et même destination pour la fenêtre « Retirer »
     INC.day = r[1].d || null; INC.dayErr = r[1].e || '';
     INC.at = Date.now();
     V4.incomeRender();
@@ -1356,8 +1401,29 @@
       + '<div class="v4-total"><span><span>Disponible</span></span><b>' + (capOk ? m(capVal) : '<span>À vérifier</span>') + '</b></div>'
       + (!capOk ? '<p class="v4-note v4-bad"><span>Motif :</span> <span>' + E(whyTxt || 'données incomplètes') + '</span></p>' : '')
       + '<button type="button" class="v4-go" aria-expanded="' + INC.why + '" onclick="V4.incWhy()"><span>Comprendre le calcul</span> ›</button>'
-      + (INC.why ? '<p style="font-size:14px;color:#714B39;line-height:1.6;margin:12px 0 0"><span>Disponible = le plus petit de deux montants, jamais en dessous de zéro : les gains réglés (commissions, vérifications d\'identité, boutique) moins les corrections, ce qui est déjà retiré et ce qui est engagé ; et la trésorerie libre (solde réglé moins ce qui est dû aux prestataires, les prestations bloquées et les autres engagements). Calcul du serveur, par devise, sur tout l\'historique : aucun filtre ne le change. Sans données fiables (frais, solde récent, devise), le montant est « À vérifier » et le retrait reste désactivé. Le retrait se fait plus bas, bouton « Retirer vers l\'IBAN société », avec ce même plafond.</span></p>' : '');
-    box.innerHTML = '<div class="v4-kpis">' + cards + '</div>' + seg + links
+      + (INC.why ? '<p style="font-size:14px;color:#714B39;line-height:1.6;margin:12px 0 0"><span>Disponible = le plus petit de deux montants, jamais en dessous de zéro : les gains réglés (commissions, vérifications d\'identité, boutique) moins les corrections, ce qui est déjà retiré et ce qui est engagé ; et la trésorerie libre (solde réglé moins ce qui est dû aux prestataires, les prestations bloquées et les autres engagements). Calcul du serveur, par devise, sur tout l\'historique : aucun filtre ne le change. Sans données fiables (frais, solde récent, devise), le montant est « À vérifier » et le retrait reste désactivé. Le retrait se fait avec le bouton « Retirer mes bénéfices » ci-dessus, avec ce même plafond.</span></p>' : '');
+    // 21/12/2026 (FLO, Daniel : « mets à jour l'admin ») — retrait société depuis cette page : plafond V4 ci-dessus,
+    // destination écrite, solde du compte HoPetSit Benefices par devise (lecture seule ; « Inconnu » si illisible).
+    var dst = cb && cb.destination; var pa = cb && cb.profitAccount;
+    var paBal = !pa ? '<span>Inconnu</span>'
+      : !pa.configured ? '<span>Inconnu</span> · <span>clé de lecture du compte Bénéfices pas encore posée</span>'
+      : !pa.ok ? '<span>Inconnu</span>' + (pa.error ? ' · <span data-no-i18n>' + E(pa.error) + '</span>' : '')
+      : (pa.balances || []).filter(function (b) { return Number(b.available) || Number(b.total); }).length
+        ? (pa.balances || []).filter(function (b) { return Number(b.available) || Number(b.total); }).map(function (b) { return '<b>' + D(money(Number(b.available) || 0, b.currency)) + '</b>' + (Number(b.total) > Number(b.available) ? ' <span>(</span>' + D(money(Number(b.total), b.currency)) + ' <span>au total)</span>' : ''); }).join(' · ')
+        : '<span>Aucun solde pour l\'instant</span>';
+    var canW = capOk && capVal > 0;
+    var wcard = '<div class="v4-card" id="v4-inc-withdraw" style="margin:0 0 16px;padding:18px 20px">'
+      + '<div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between">'
+      + '<div style="min-width:220px;flex:1"><h3 style="margin:0 0 6px;font-size:18px"><span>Retirer mes bénéfices</span></h3>'
+      + '<div style="font-size:15px;font-weight:700;color:#3B1F12">' + sweepDestHtml2112(dst) + '</div>'
+      + '<div style="font-size:14px;color:#714B39;margin-top:6px"><span>Solde du compte HoPetSit Benefices :</span> ' + paBal + '</div>'
+      + (pa && pa.walletNumberToCopy ? '<div style="font-size:13px;color:#714B39;margin-top:6px"><span>Numéro Airwallex Pay du compte Bénéfices, à poser dans COMPANY_PROFIT_ACCOUNT_ID sur Render :</span> <code data-no-i18n>' + E(pa.walletNumberToCopy) + '</code>' + (pa.walletName ? ' · <span>nom à poser dans COMPANY_PROFIT_ACCOUNT_NAME :</span> <code data-no-i18n>' + E(pa.walletName) + '</code>' : '') + '</div>' : '')
+      + (pa && pa.matchesDestination === false ? '<p class="v4-note v4-bad" style="margin:8px 0 0"><span>Attention : la destination configurée ne correspond pas au compte Bénéfices lu chez Airwallex.</span></p>' : '')
+      + '</div>'
+      + '<div style="text-align:right"><button type="button" class="v4-go" style="background:#C92A12;color:#fff;border-radius:999px;padding:12px 22px;font-weight:700' + (canW ? '' : ';opacity:.5;cursor:not-allowed') + '"' + (canW ? '' : ' disabled') + ' onclick="window._cb2112Cur=V4.inc.cur;openSweepDialog()"><span>Retirer mes bénéfices</span></button>'
+      + '<div style="font-size:13px;color:#714B39;margin-top:6px">' + (canW ? '<span>Jusqu\'à</span> ' + m(capVal) + ' · <span>plafond ci-dessus</span>' : capOk ? '<span>Rien à retirer maintenant</span>' : '<span>À vérifier : retrait désactivé</span>') + '</div></div>'
+      + '</div></div>';
+    box.innerHTML = '<div class="v4-kpis">' + cards + '</div>' + seg + wcard + links
       + '<div class="v4-split"><div class="v4-card"><div class="v4-card-h"><h3><span>Ventes du jour</span></h3></div>' + tb + '</div>'
       + '<aside class="v4-card v4-side" id="v4-inc-side" aria-label="Détail de la source">' + side + '</aside></div>';
   };

@@ -46,6 +46,9 @@ with sync_playwright() as pw:
     p.click('.nav-item[data-page="dashboard"]'); p.wait_for_timeout(3500)
     rows = p.evaluate("[...document.querySelectorAll('#v6-dash .v4-tbl tbody tr')].map(r=>r.cells[0].textContent)")
     ok('tableau de bord : priorités du jour listées', len(rows) >= 3, str(rows))
+    # 22/12 (ADA, demande de Daniel) — pastille « N inscrits réels » à droite du titre (détail : recette_inscrits.py)
+    reg = p.evaluate("(()=>{const r=document.getElementById('v4-reg'), u=((V4.cache['/admin/stats']||{}).d||{}).users||{}; return {vu:!!r&&!r.hidden, n:r&&r.querySelector('b')?r.querySelector('b').textContent.replace(/[^0-9]/g,''):'', people:u.people, txt:r?r.innerText.replace(/\\s+/g,' ').trim():''}})()")
+    ok('tableau de bord : pastille « inscrits réels » à droite du titre = people lu sur /admin/stats', reg['vu'] and isinstance(reg['people'], int) and reg['n'] == str(reg['people']) and 'inscrit' in reg['txt'], json.dumps(reg, ensure_ascii=False))
     p.click("#v6-dash .v4-filt button:has-text('Urgent')"); p.wait_for_timeout(300)
     urg = p.evaluate("[...document.querySelectorAll('#v6-dash .v4-tbl tbody tr')].map(r=>r.cells[3].textContent.trim())")
     ok('filtre « Urgent » : seules les lignes urgentes', urg and all(u == 'Urgent' for u in urg), str(urg))
@@ -55,8 +58,15 @@ with sync_playwright() as pw:
     t2 = p.evaluate("document.querySelector('#v4-dash-side h2').textContent")
     ok('clic sur une priorité → fiche latérale de cette ligne', t2 == rows[1], t2)
     ok('3 sources colorées (commissions, identité, boutique)', p.evaluate("[...document.querySelectorAll('#v6-dash .v4-kpi .k')].map(k=>k.textContent).join('|')") == 'Commissions|Ventes identité|Ventes boutique')
-    ok('ventes du jour : 32 € de commissions synthétiques', '32,00' in p.evaluate("document.querySelector('#v6-dash .v4-kpi.hero .v').textContent"))
-    ok('frais inconnus écrits, jamais 0', 'Frais inconnus' in p.evaluate("document.querySelector('#v6-dash .v4-kpi.hero .n').textContent"))
+    # 22/12 (ADA) — les ventes synthétiques datent d'« il y a 2 à 4 h » : entre minuit et 4 h (heure de Paris) elles sont
+    # d'HIER et « Ventes du jour » vaut justement 0. Le cas regarde alors « Hier », plus bas, quand les périodes sont essayées.
+    hero = lambda k: p.evaluate("document.querySelector('#v6-dash .v4-kpi.hero ." + k + "').textContent")
+    ventes_hier = '32,00' not in hero('v')
+    if not ventes_hier:
+        ok('ventes du jour : 32 € de commissions synthétiques', '32,00' in hero('v'))
+        ok('frais inconnus écrits, jamais 0', 'Frais inconnus' in hero('n'))
+    else:
+        ok('après minuit : « Ventes du jour » sans vente → « Aucune vente sur la période »', 'Aucune vente' in hero('n'), hero('n'))
     p.click('.nav-item[data-page="owners"]'); p.wait_for_timeout(2000); p.go_back(); p.wait_for_timeout(2500)
     ok('retour au tableau de bord : sélection conservée', p.evaluate("(document.querySelector('#v6-dash .v4-tbl tr.on td')||{}).textContent") == rows[1])
     p.click("#v6-dash .v4-kpi.b"); p.wait_for_timeout(700)
@@ -68,6 +78,10 @@ with sync_playwright() as pw:
     ok('bouton « Resynchroniser les paiements » conservé', p.evaluate("!!document.querySelector('#v6-dash-head button[onclick*=reconcilePendingPayments]')"))
     p.click("#v6-dash-head .v6-seg button:has-text('7 jours')"); p.wait_for_timeout(1800)
     ok('période 7 jours → libellés « 7 derniers jours »', '7 derniers jours' in p.evaluate("document.querySelector('#v6-dash .v4-kpi .m').textContent"))
+    if ventes_hier:
+        p.click("#v6-dash-head .v6-seg button:has-text('Hier')"); p.wait_for_timeout(1800)
+        ok('ventes d\'hier (recette lancée entre minuit et 4 h) : 32 € de commissions synthétiques', '32,00' in hero('v'), hero('v'))
+        ok('frais inconnus écrits, jamais 0', 'Frais inconnus' in hero('n'), hero('n'))
     p.click("#v6-dash-head .v6-seg button:has-text('Aujourd')"); p.wait_for_timeout(1200)
     # Utilisateurs : fiche générique d'une ligne, filtres actifs, retour
     p.click('.nav-item[data-page="owners"]'); p.wait_for_timeout(3000)
@@ -106,7 +120,7 @@ with sync_playwright() as pw:
     ok('revenus : « dû aux prestataires » = montant calculé par le serveur', ('%.2f' % due).replace('.', ',') in p.evaluate("document.querySelector('#v4-income .v4-kpi.b .v').textContent"), str(due))
     p.click("#v4-income .v4-tbl tbody tr:has-text('Boutique')"); p.wait_for_timeout(300)
     ok('revenus : clic « Boutique » → fiche Boutique', p.evaluate("document.querySelector('#v4-inc-side h2').textContent") == 'Boutique')
-    p.click("#v4-income .v4-go"); p.wait_for_timeout(200)
+    p.click("#v4-income .v4-go[onclick='V4.incWhy()']"); p.wait_for_timeout(200)  # 22/12 : la carte « Retirer mes bénéfices » (FLO, 21/12) a aussi un bouton .v4-go, placé avant
     ok('revenus : « Comprendre le calcul » déplie l\'explication', 'plus petit de deux montants' in p.evaluate("document.getElementById('v4-inc-side').textContent"))
     p.click("#v4-income .v4-filt button:has-text('USD')"); p.wait_for_timeout(300)
     ok('revenus : devise USD séparée', '$' in p.evaluate("document.querySelector('#v4-income .v4-kpi.b .v').textContent") or 'US' in p.evaluate("document.querySelector('#v4-income .v4-kpi.b .v').textContent"))

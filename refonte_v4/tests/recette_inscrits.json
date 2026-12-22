@@ -1,0 +1,370 @@
+{
+ "cas": [
+  {
+   "nom": "V4 actif et page ouverte sur le tableau de bord",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "pastille présente et visible à droite du titre « Tableau de bord »",
+   "ok": true,
+   "info": "{\"exists\": true, \"h1\": {\"l\": 316, \"t\": 134.25, \"r\": 578.5625, \"b\": 171.046875, \"w\": 262.5625, \"h\": 36.796875}, \"q\": {\"l\": 316, \"t\": 177.046875, \"r\": 1064.953125, \"b\": 202.546875, \"w\": 748.953125, \"h\": 25.5}, \"btn\": {\"l\": 1078.953125, \"t\": 134.25, \"r\": 1252, \"b\": 177.25, \"w\": 173.046875, \"h\": 43}, \"s"
+  },
+  {
+   "nom": "nombre affiché = people du serveur (12)",
+   "ok": true,
+   "info": "pastille 12 · serveur 12"
+  },
+  {
+   "nom": "profils affichés = total du serveur (12)",
+   "ok": true,
+   "info": "pastille 12 · serveur 12"
+  },
+  {
+   "nom": "libellés français : « inscrits réels » et « profils »",
+   "ok": true,
+   "info": "12 inscrits réels 12 profils"
+  },
+  {
+   "nom": "info-bulle : ce que le nombre compte, sans chiffre ni terme technique",
+   "ok": true,
+   "info": "Personnes uniques : une personne avec plusieurs profils compte une seule fois. Sans les comptes de test, les comptes internes ni les robots de Google."
+  },
+  {
+   "nom": "1280 px : pastille sur la ligne du titre, à sa droite",
+   "ok": true,
+   "info": "[{\"l\": 592.5625, \"t\": 135.296875, \"r\": 823.09375, \"b\": 169.984375, \"w\": 230.53125, \"h\": 34.6875}, {\"l\": 316, \"t\": 134.25, \"r\": 578.5625, \"b\": 171.046875, \"w\": 262.5625, \"h\": 36.796875}]"
+  },
+  {
+   "nom": "1280 px : titre sur une ligne, pastille pas plus haute que lui (rien ne bouge à son arrivée)",
+   "ok": true,
+   "info": "titre 36.796875 · pastille 34.6875"
+  },
+  {
+   "nom": "1280 px : bouton « Toutes les pages » resté à droite sur la ligne du titre",
+   "ok": true,
+   "info": "{\"l\": 1078.953125, \"t\": 134.25, \"r\": 1252, \"b\": 177.25, \"w\": 173.046875, \"h\": 43}"
+  },
+  {
+   "nom": "aucun gris : fond #FFEFE2, nombre #BF310B, libellé #31170F, profils #714B39",
+   "ok": true,
+   "info": "['rgb(255, 239, 226)', 'rgb(191, 49, 11)', 'rgb(49, 23, 15)', 'rgb(113, 75, 57)']"
+  },
+  {
+   "nom": "ouverture : 2 lecture(s) de /admin/stats, aucune en attente, aucune alerte, « Données lues » affiché",
+   "ok": true,
+   "info": "[2, 0, \"\", \"Données lues · 01:40 heure de Paris\"]"
+  },
+  {
+   "nom": "onglet « members » : pastille toujours là, même nombre",
+   "ok": true,
+   "info": "12 inscrits réels 12 profils"
+  },
+  {
+   "nom": "onglet « week » : pastille toujours là, même nombre",
+   "ok": true,
+   "info": "12 inscrits réels 12 profils"
+  },
+  {
+   "nom": "onglet « detail » : pastille toujours là, même nombre",
+   "ok": true,
+   "info": "12 inscrits réels 12 profils"
+  },
+  {
+   "nom": "onglet « main » : pastille toujours là, même nombre",
+   "ok": true,
+   "info": "12 inscrits réels 12 profils"
+  },
+  {
+   "nom": "période « Hier » : pastille toujours là, même nombre",
+   "ok": true,
+   "info": "12 inscrits réels 12 profils"
+  },
+  {
+   "nom": "période « 7 jours » : pastille toujours là, même nombre",
+   "ok": true,
+   "info": "12 inscrits réels 12 profils"
+  },
+  {
+   "nom": "période « Mois » : pastille toujours là, même nombre",
+   "ok": true,
+   "info": "12 inscrits réels 12 profils"
+  },
+  {
+   "nom": "période « Aujourd » : pastille toujours là, même nombre",
+   "ok": true,
+   "info": "12 inscrits réels 12 profils"
+  },
+  {
+   "nom": "« Actualiser » : la lecture repasse, la pastille reste (pas de clignotement)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "page « owners » : pas de pastille, titre inchangé",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "page « payouts » : pas de pastille, titre inchangé",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "page « queue » : pas de pastille, titre inchangé",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "retour au tableau de bord : pastille affichée tout de suite (dernière lecture en mémoire)",
+   "ok": true,
+   "info": "12 inscrits réels 12 profils"
+  },
+  {
+   "nom": "puis relue : même nombre que le serveur",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "sans lecture en mémoire : pastille absente (ni « 0 », ni texte)",
+   "ok": true,
+   "info": "{\"hiddenNow\": true, \"txtNow\": \"\", \"calls\": 1, \"hidden\": false, \"txt\": \"12 inscrits réels 12 profils\", \"busy\": 0}"
+  },
+  {
+   "nom": "filet de sécurité : UNE lecture de /admin/stats, puis la pastille",
+   "ok": true,
+   "info": "{\"hiddenNow\": true, \"txtNow\": \"\", \"calls\": 1, \"hidden\": false, \"txt\": \"12 inscrits réels 12 profils\", \"busy\": 0}"
+  },
+  {
+   "nom": "EN : « real members », « profiles », info-bulle en anglais",
+   "ok": true,
+   "info": "[\"12 real members 12 profiles\", \"Unique people: someone with several profiles counts only once. Test accounts, internal accounts and Google's test robots are left out.\"]"
+  },
+  {
+   "nom": "EN : titre « Dashboard », pastille à sa droite",
+   "ok": true,
+   "info": "Dashboard"
+  },
+  {
+   "nom": "ES : « inscritos reales », « perfiles », info-bulle en espagnol",
+   "ok": true,
+   "info": "[\"12 inscritos reales 12 perfiles\", \"Personas únicas: quien tiene varios perfiles cuenta una sola vez. Sin las cuentas de prueba, las cuentas internas ni los robots de Google.\"]"
+  },
+  {
+   "nom": "ES : pastille à droite du titre, bouton à droite",
+   "ok": true,
+   "info": "[\"Panel\", {\"l\": 420.828125, \"t\": 135.296875, \"r\": 678.890625, \"b\": 169.984375, \"w\": 258.0625, \"h\": 34.6875}, {\"l\": 1067.59375, \"t\": 134.25, \"r\": 1252, \"b\": 177.25, \"w\": 184.40625, \"h\": 43}]"
+  },
+  {
+   "nom": "retour en français : libellés et info-bulle d'origine",
+   "ok": true,
+   "info": "[\"12 inscrits réels 12 profils\", \"Personnes uniques : une personne avec plusieurs profils compte une seule fois. Sans les comptes de test, les comptes internes ni les robots de Google.\"]"
+  },
+  {
+   "nom": "lecture en cours (3,2 s) : pastille absente, ni « 0 » ni texte",
+   "ok": true,
+   "info": "{\"exists\": true, \"h1\": {\"l\": 316, \"t\": 134.25, \"r\": 578.5625, \"b\": 171.046875, \"w\": 262.5625, \"h\": 36.796875}, \"q\": {\"l\": 316, \"t\": 177.046875, \"r\": 1064.953125, \"b\": 202.546875, \"w\": 748.953125, \"h\":"
+  },
+  {
+   "nom": "lecture en cours : le filet de sécurité attend (pas de seconde lecture)",
+   "ok": true,
+   "info": "2 lecture(s) contre 2 sans attente"
+  },
+  {
+   "nom": "lecture arrivée : pastille affichée, nombre du serveur",
+   "ok": true,
+   "info": "[\"12 inscrits réels 12 profils\", 2]"
+  },
+  {
+   "nom": "erreur 500 du serveur : pastille absente, ni « 0 » ni texte technique, titre intact",
+   "ok": true,
+   "info": "{\"exists\": true, \"h1\": {\"l\": 316, \"t\": 134.25, \"r\": 578.5625, \"b\": 171.046875, \"w\": 262.5625, \"h\": 36.796875}, \"q\": {\"l\": 316, \"t\": 177.046875, \"r\": 1064.953125, \"b\": 202.546875, \"w\": 748.953125, \"h\": 25.5}, \"btn\": {\"l\":"
+  },
+  {
+   "nom": "accès refusé 403 : pastille absente, ni « 0 » ni texte technique, titre intact",
+   "ok": true,
+   "info": "{\"exists\": true, \"h1\": {\"l\": 316, \"t\": 134.25, \"r\": 578.5625, \"b\": 171.046875, \"w\": 262.5625, \"h\": 36.796875}, \"q\": {\"l\": 316, \"t\": 177.046875, \"r\": 1064.953125, \"b\": 202.546875, \"w\": 748.953125, \"h\": 25.5}, \"btn\": {\"l\":"
+  },
+  {
+   "nom": "réseau coupé : pastille absente, ni « 0 » ni texte technique, titre intact",
+   "ok": true,
+   "info": "{\"exists\": true, \"h1\": {\"l\": 316, \"t\": 134.25, \"r\": 578.5625, \"b\": 171.046875, \"w\": 262.5625, \"h\": 36.796875}, \"q\": {\"l\": 316, \"t\": 177.046875, \"r\": 1064.953125, \"b\": 202.546875, \"w\": 748.953125, \"h\": 25.5}, \"btn\": {\"l\":"
+  },
+  {
+   "nom": "réponse sans le comptage (users absent) : pastille absente, ni « 0 » ni texte technique, titre intact",
+   "ok": true,
+   "info": "{\"exists\": true, \"h1\": {\"l\": 316, \"t\": 134.25, \"r\": 578.5625, \"b\": 171.046875, \"w\": 262.5625, \"h\": 36.796875}, \"q\": {\"l\": 316, \"t\": 177.046875, \"r\": 1064.953125, \"b\": 202.546875, \"w\": 748.953125, \"h\": 25.5}, \"btn\": {\"l\":"
+  },
+  {
+   "nom": "comptage sans « people » : pastille absente, ni « 0 » ni texte technique, titre intact",
+   "ok": true,
+   "info": "{\"exists\": true, \"h1\": {\"l\": 316, \"t\": 134.25, \"r\": 578.5625, \"b\": 171.046875, \"w\": 262.5625, \"h\": 36.796875}, \"q\": {\"l\": 316, \"t\": 177.046875, \"r\": 1064.953125, \"b\": 202.546875, \"w\": 748.953125, \"h\": 25.5}, \"btn\": {\"l\":"
+  },
+  {
+   "nom": "987 personnes pour 1 064 profils : la pastille lit « people », pas « total »",
+   "ok": true,
+   "info": "987 inscrits réels 1 064 profils"
+  },
+  {
+   "nom": "singulier : « 1 inscrit réel », « 1 profil »",
+   "ok": true,
+   "info": "1 inscrit réel 1 profil"
+  },
+  {
+   "nom": "base vide (vrai zéro du serveur) : « Aucun inscrit réel », sans chiffre",
+   "ok": true,
+   "info": "Aucun inscrit réel"
+  },
+  {
+   "nom": "EN, grands nombres : « 12,345 real members », « 23,456 profiles »",
+   "ok": true,
+   "info": "12,345 real members 23,456 profiles"
+  },
+  {
+   "nom": "768 px (jeu commun) : pas de défilement horizontal, pastille entière dans l'écran",
+   "ok": true,
+   "info": "[{\"l\": 304.5625, \"t\": 135.296875, \"r\": 535.09375, \"b\": 169.984375, \"w\": 230.53125, \"h\": 34.6875}, 768, 768]"
+  },
+  {
+   "nom": "768 px (jeu commun) : titre sur une ligne, non rogné",
+   "ok": true,
+   "info": "{\"l\": 28, \"t\": 134.25, \"r\": 290.5625, \"b\": 171.046875, \"w\": 262.5625, \"h\": 36.796875}"
+  },
+  {
+   "nom": "768 px (jeu commun) : pastille à droite du titre, au-dessus de la question",
+   "ok": true,
+   "info": "[{\"l\": 304.5625, \"t\": 135.296875, \"r\": 535.09375, \"b\": 169.984375, \"w\": 230.53125, \"h\": 34.6875}, {\"l\": 28, \"t\": 134.25, \"r\": 290.5625, \"b\": 171.046875, \"w\": 262.5625, \"h\": 36.796875}, {\"l\": 28, \"t\": 177.046875, \"r\": 552.953125, \"b\": 202.546875, \"w\": 524.953125, \"h\": 25.5}]"
+  },
+  {
+   "nom": "768 px (jeu commun) : bouton « Toutes les pages » resté à droite du titre",
+   "ok": true,
+   "info": "{\"l\": 566.953125, \"t\": 134.25, \"r\": 740, \"b\": 177.25, \"w\": 173.046875, \"h\": 43}"
+  },
+  {
+   "nom": "768 px (987 / 1 064) : pas de défilement horizontal, pastille entière dans l'écran",
+   "ok": true,
+   "info": "[{\"l\": 28, \"t\": 179.046875, \"r\": 295.09375, \"b\": 213.734375, \"w\": 267.09375, \"h\": 34.6875}, 768, 768]"
+  },
+  {
+   "nom": "768 px (987 / 1 064) : titre sur une ligne, non rogné",
+   "ok": true,
+   "info": "{\"l\": 28, \"t\": 134.25, \"r\": 290.5625, \"b\": 171.046875, \"w\": 262.5625, \"h\": 36.796875}"
+  },
+  {
+   "nom": "768 px (987 / 1 064) : pastille sous le titre, au-dessus de la question",
+   "ok": true,
+   "info": "[{\"l\": 28, \"t\": 179.046875, \"r\": 295.09375, \"b\": 213.734375, \"w\": 267.09375, \"h\": 34.6875}, {\"l\": 28, \"t\": 134.25, \"r\": 290.5625, \"b\": 171.046875, \"w\": 262.5625, \"h\": 36.796875}, {\"l\": 28, \"t\": 219.734375, \"r\": 552.953125, \"b\": 245.234375, \"w\": 524.953125, \"h\": 25.5}]"
+  },
+  {
+   "nom": "768 px (987 / 1 064) : bouton « Toutes les pages » resté à droite du titre",
+   "ok": true,
+   "info": "{\"l\": 566.953125, \"t\": 134.25, \"r\": 740, \"b\": 177.25, \"w\": 173.046875, \"h\": 43}"
+  },
+  {
+   "nom": "768 px (espagnol, 123 456 / 234 567) : pas de défilement horizontal, pastille entière dans l'écran",
+   "ok": true,
+   "info": "[{\"l\": 132.828125, \"t\": 135.296875, \"r\": 482.03125, \"b\": 169.984375, \"w\": 349.203125, \"h\": 34.6875}, 768, 768]"
+  },
+  {
+   "nom": "768 px (espagnol, 123 456 / 234 567) : titre sur une ligne, non rogné",
+   "ok": true,
+   "info": "{\"l\": 28, \"t\": 134.25, \"r\": 118.828125, \"b\": 171.046875, \"w\": 90.828125, \"h\": 36.796875}"
+  },
+  {
+   "nom": "768 px (espagnol, 123 456 / 234 567) : pastille à droite du titre, au-dessus de la question",
+   "ok": true,
+   "info": "[{\"l\": 132.828125, \"t\": 135.296875, \"r\": 482.03125, \"b\": 169.984375, \"w\": 349.203125, \"h\": 34.6875}, {\"l\": 28, \"t\": 134.25, \"r\": 118.828125, \"b\": 171.046875, \"w\": 90.828125, \"h\": 36.796875}, {\"l\": 28, \"t\": 177.046875, \"r\": 541.59375, \"b\": 202.546875, \"w\": 513.59375, \"h\": 25.5}]"
+  },
+  {
+   "nom": "768 px (espagnol, 123 456 / 234 567) : bouton « Toutes les pages » resté à droite du titre",
+   "ok": true,
+   "info": "{\"l\": 555.59375, \"t\": 134.25, \"r\": 740, \"b\": 177.25, \"w\": 184.40625, \"h\": 43}"
+  },
+  {
+   "nom": "375 px (jeu commun) : pas de défilement horizontal, pastille entière dans l'écran",
+   "ok": true,
+   "info": "[{\"l\": 14, \"t\": 196.9375, \"r\": 244.53125, \"b\": 231.625, \"w\": 230.53125, \"h\": 34.6875}, 375, 375]"
+  },
+  {
+   "nom": "375 px (jeu commun) : titre sur une ligne, non rogné",
+   "ok": true,
+   "info": "{\"l\": 14, \"t\": 156.75, \"r\": 243.75, \"b\": 188.9375, \"w\": 229.75, \"h\": 32.1875}"
+  },
+  {
+   "nom": "375 px (jeu commun) : pastille sous le titre, au-dessus de la question",
+   "ok": true,
+   "info": "[{\"l\": 14, \"t\": 196.9375, \"r\": 244.53125, \"b\": 231.625, \"w\": 230.53125, \"h\": 34.6875}, {\"l\": 14, \"t\": 156.75, \"r\": 243.75, \"b\": 188.9375, \"w\": 229.75, \"h\": 32.1875}, {\"l\": 14, \"t\": 237.625, \"r\": 361, \"b\": 260.875, \"w\": 347, \"h\": 23.25}]"
+  },
+  {
+   "nom": "375 px (jeu commun) : bouton « Toutes les pages » sous la question",
+   "ok": true,
+   "info": "[{\"l\": 14, \"t\": 274.875, \"r\": 169.90625, \"b\": 311.875, \"w\": 155.90625, \"h\": 37}, {\"l\": 14, \"t\": 237.625, \"r\": 361, \"b\": 260.875, \"w\": 347, \"h\": 23.25}]"
+  },
+  {
+   "nom": "375 px (987 / 1 064) : pas de défilement horizontal, pastille entière dans l'écran",
+   "ok": true,
+   "info": "[{\"l\": 14, \"t\": 196.9375, \"r\": 281.09375, \"b\": 231.625, \"w\": 267.09375, \"h\": 34.6875}, 375, 375]"
+  },
+  {
+   "nom": "375 px (987 / 1 064) : titre sur une ligne, non rogné",
+   "ok": true,
+   "info": "{\"l\": 14, \"t\": 156.75, \"r\": 243.75, \"b\": 188.9375, \"w\": 229.75, \"h\": 32.1875}"
+  },
+  {
+   "nom": "375 px (987 / 1 064) : pastille sous le titre, au-dessus de la question",
+   "ok": true,
+   "info": "[{\"l\": 14, \"t\": 196.9375, \"r\": 281.09375, \"b\": 231.625, \"w\": 267.09375, \"h\": 34.6875}, {\"l\": 14, \"t\": 156.75, \"r\": 243.75, \"b\": 188.9375, \"w\": 229.75, \"h\": 32.1875}, {\"l\": 14, \"t\": 237.625, \"r\": 361, \"b\": 260.875, \"w\": 347, \"h\": 23.25}]"
+  },
+  {
+   "nom": "375 px (987 / 1 064) : bouton « Toutes les pages » sous la question",
+   "ok": true,
+   "info": "[{\"l\": 14, \"t\": 274.875, \"r\": 169.90625, \"b\": 311.875, \"w\": 155.90625, \"h\": 37}, {\"l\": 14, \"t\": 237.625, \"r\": 361, \"b\": 260.875, \"w\": 347, \"h\": 23.25}]"
+  },
+  {
+   "nom": "375 px (espagnol, 123 456 / 234 567) : pas de défilement horizontal, pastille entière dans l'écran",
+   "ok": true,
+   "info": "[{\"l\": 14, \"t\": 196.9375, \"r\": 361, \"b\": 248.515625, \"w\": 347, \"h\": 51.578125}, 375, 375]"
+  },
+  {
+   "nom": "375 px (espagnol, 123 456 / 234 567) : titre sur une ligne, non rogné",
+   "ok": true,
+   "info": "{\"l\": 14, \"t\": 156.75, \"r\": 93.46875, \"b\": 188.9375, \"w\": 79.46875, \"h\": 32.1875}"
+  },
+  {
+   "nom": "375 px (espagnol, 123 456 / 234 567) : pastille sous le titre, au-dessus de la question",
+   "ok": true,
+   "info": "[{\"l\": 14, \"t\": 196.9375, \"r\": 361, \"b\": 248.515625, \"w\": 347, \"h\": 51.578125}, {\"l\": 14, \"t\": 156.75, \"r\": 93.46875, \"b\": 188.9375, \"w\": 79.46875, \"h\": 32.1875}, {\"l\": 14, \"t\": 254.515625, \"r\": 361, \"b\": 277.765625, \"w\": 347, \"h\": 23.25}]"
+  },
+  {
+   "nom": "375 px (espagnol, 123 456 / 234 567) : bouton « Toutes les pages » sous la question",
+   "ok": true,
+   "info": "[{\"l\": 14, \"t\": 291.765625, \"r\": 180.5, \"b\": 328.765625, \"w\": 166.5, \"h\": 37}, {\"l\": 14, \"t\": 254.515625, \"r\": 361, \"b\": 277.765625, \"w\": 347, \"h\": 23.25}]"
+  },
+  {
+   "nom": "320 px, espagnol, 123 456 / 234 567 : la pastille se plie (profils sous les inscrits) sans sortir de l'écran",
+   "ok": true,
+   "info": "[{\"l\": 14, \"t\": 196.9375, \"r\": 306, \"b\": 248.515625, \"w\": 292, \"h\": 51.578125}, {\"l\": 30, \"t\": 201.9375, \"r\": 224.9375, \"b\": 226.625, \"w\": 194.9375, \"h\": 24.6875}, {\"l\": 30, \"t\": 226.625, \"r\": 130.265625, \"b\": 243.515625, \"w\": 100.265625, \"h\": 16.890625}, 320]"
+  },
+  {
+   "nom": "?v4=0 : ancien rendu, pas de pastille, pas d'erreur",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "?v4=1 : V4 rallumé, pastille de retour",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "nom": "variante — serveur : 17 profils en base, 3 écartés (test, adresse interne, robot), 14 profils pour 13 personnes dont 1 à deux profils",
+   "ok": true,
+   "info": "{\"excluded\": {\"owners\": 3, \"sitters\": 0, \"walkers\": 0, \"total\": 3}, \"raw\": {\"owners\": 8, \"sitters\": 5, \"walkers\": 4, \"total\": 17}, \"owners\": 5, \"sitters\": 5, \"walkers\": 4, \"total\": 14, \"people\": 13, \"multiRole\": 1, \"rule\": \"hors comptes de test (+test), sonde @invalid.example et adresses internes (d"
+  },
+  {
+   "nom": "variante — pastille = people du serveur (13), profils = total (14)",
+   "ok": true,
+   "info": "13 inscrits réels 14 profils"
+  }
+ ],
+ "erreurs": []
+}
