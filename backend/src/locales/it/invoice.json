@@ -42,7 +42,7 @@
   "errorServer": "Si è verificato un errore. Riprova tra poco.",
   "legalMentions": "Informazioni legali",
   "footer": "Pagamento elaborato da Airwallex (certificato PCI-DSS Livello 1). HoPetSit non accede, trasmette o memorizza i dati delle carte.",
-  "escrowText": "Il fornitore riceve il 100 % della sua tariffa. I fondi sono tenuti in garanzia durante il servizio e rilasciati nel portafoglio del fornitore quando il proprietario conferma il servizio, o 48 ore dopo la fine prevista, e possono poi essere prelevati sul suo IBAN.",
+  "escrowText": "Il fornitore riceve il 100 % della sua tariffa. HoPetSit incassa il pagamento tramite il suo sistema di pagamento (Airwallex) e lo tiene in sospeso durante il servizio; la quota del fornitore viene rilasciata nel suo portafoglio quando il proprietario conferma il servizio, o 48 ore dopo la fine prevista, e il fornitore può poi prelevarla sul proprio conto bancario.",
   "cancelTerms": "Annullamento gratuito con rimborso integrale disponibile fino a 72h prima dell'inizio del servizio. Vedi",
   "sectionService": "Parte 1 · Servizio di custodia — venduto dal prestatore al proprietario",
   "sectionFees": "Parte 2 · Commissione di piattaforma — fatturata da CARDELLI HERMANOS LIMITED al proprietario",

@@ -83,7 +83,8 @@ describe('CGU 2.4 — clause responsabilité individuelle (sources des 3 surface
       expect(block).toMatch(/html: `8\. /);
       expect(block).toMatch(/html: `14\. /);
       // 18/12/2026 : clause « Payer sur HoPetSit » (Daniel, 17/12) → date du 18 décembre.
-      expect(block).toMatch(/lastUpdated: "(December 18, 2026|18 décembre 2026|18 de diciembre de 2026|18\. Dezember 2026|18 dicembre 2026|18 de dezembro de 2026|2026년 12월 18일|2026年12月18日)"/);
+      // 22/12/2026 : § 4 réécrit sur le site (ce qui se passe vraiment pour l'argent, commit 83a80a11) → date du 22 décembre.
+      expect(block).toMatch(/lastUpdated: "(December 22, 2026|22 décembre 2026|22 de diciembre de 2026|22\. Dezember 2026|22 dicembre 2026|22 de dezembro de 2026|2026년 12월 22일|2026年12月22日)"/);
     }
     // Le français du site = celui de Daniel, paragraphe par paragraphe.
     for (const p of DANIEL_FR) expect(terms).toContain('html: `' + p + '`');
