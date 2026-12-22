@@ -86,6 +86,49 @@ describe('checkImages', () => {
     expect(await run()).toMatchObject({ status: 422 }); expect(blocked).toHaveLength(0);
     delete process.env.IMAGE_CONTACT_1812;
   });
+  // 22/12 — Daniel : « je n'ai pas eu d'avertissement ». Un e-mail à lui à chaque blocage automatique, jamais pour une photo retenue.
+  describe('e-mail à Daniel au blocage (22/12)', () => {
+    let mails; let fail;
+    const charge = () => {
+      mails = []; fail = false;
+      jest.resetModules();
+      const person = () => ({ findById: () => ({ select: () => ({ lean: async () => ({ isStaff: staff, appLocale: 'fr', name: 'Déborah B', city: 'Paris' }) }) }) });
+      jest.doMock('../src/models/Sitter', person); jest.doMock('../src/models/Owner', person);
+      jest.doMock('../src/models/Booking', () => ({ exists: async () => paid }));
+      jest.doMock('../src/models/ImageContactAlert1812', () => ({ create: async (d) => { alerts.push(d); } }));
+      jest.doMock('../src/utils/userBlock590', () => ({ setBlocked: async (...a) => { blocked.push(a); return { ok: true }; } }));
+      jest.doMock('../src/services/imageTextReader1812', () => ({ readImage: async () => seen }));
+      jest.doMock('../src/services/emailService', () => ({ sendEmail: async (...a) => { if (fail) throw new Error('panne e-mail'); mails.push(a); } }));
+      guard = require('../src/services/imageContactGuard1812');
+    };
+    const tick = () => new Promise((r) => setTimeout(r, 20));
+    beforeEach(() => { process.env.IMAGE_CONTACT_MAIL_IN_TEST = '1'; delete process.env.IMAGE_CONTACT_MAIL_2212; delete process.env.PAYMENT_ALERT_EMAIL; charge(); });
+    afterEach(() => { delete process.env.IMAGE_CONTACT_MAIL_IN_TEST; delete process.env.IMAGE_CONTACT_MAIL_2212; });
+    test('gardien bloqué : un e-mail à contact@hopetsit.com avec le nom, le rôle, la ville, la raison et le texte lu', async () => {
+      expect(await run()).toMatchObject({ status: 403 }); await tick();
+      expect(mails).toHaveLength(1);
+      const [to, subject, text, html] = mails[0];
+      expect(to).toBe('contact@hopetsit.com');
+      expect(subject).toBe('🚨 Compte bloqué automatiquement : Déborah B');
+      expect(text).toContain('Déborah B (gardien, Paris)'); expect(text).toContain('un téléphone ou un e-mail'); expect(text).toContain('0612345678');
+      expect(text).toContain('Profils bloqués'); expect(html).toContain('<p');
+    });
+    test('photo seulement retenue (propriétaire, mode alerte) : aucun e-mail', async () => {
+      expect(await run('owner')).toMatchObject({ status: 422 }); await tick();
+      process.env.IMAGE_CONTACT_1812 = 'alerte'; expect(await run()).toMatchObject({ status: 422 }); await tick(); delete process.env.IMAGE_CONTACT_1812;
+      expect(mails).toHaveLength(0);
+    });
+    test('coupe-circuit IMAGE_CONTACT_MAIL_2212=off : le compte est bloqué, sans e-mail', async () => {
+      process.env.IMAGE_CONTACT_MAIL_2212 = 'off';
+      expect(await run()).toMatchObject({ status: 403 }); await tick();
+      expect(blocked).toHaveLength(1); expect(mails).toHaveLength(0);
+    });
+    test('panne d\'e-mail : le blocage et sa réponse ne changent pas', async () => {
+      fail = true;
+      expect(await run()).toMatchObject({ status: 403, code: 'ACCOUNT_BLOCKED_CONTACT_IMAGE' }); await tick();
+      expect(blocked).toHaveLength(1); expect(alerts[0].action).toBe('bloquer');
+    });
+  });
   test('les deux messages existent dans les 9 langues', () => {
     for (const k of ['bloquer', 'retenir']) expect(Object.keys(guard.TEXTS[k]).sort()).toEqual(['de', 'en', 'es', 'fr', 'it', 'ja', 'ko', 'pl', 'pt']);
   });

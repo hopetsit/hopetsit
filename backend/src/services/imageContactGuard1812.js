@@ -47,6 +47,33 @@ async function alreadyPaid(conversation) {
   return !!(await Booking.exists({ ownerId, paymentStatus: 'paid', ...(walkerId ? { walkerId } : { sitterId }) }));
 }
 
+const ROLE_FR = { sitter: 'gardien', walker: 'promeneur', owner: 'propriétaire' };
+const CONTACT_FR = { telephone_ou_email: 'un téléphone ou un e-mail', reseau_social: 'un réseau social', qr_reseau_social: 'un QR code de réseau social',
+  qr_contact: 'un QR code de contact', pseudo_probable: 'un pseudo probable' };
+
+/**
+ * 22/12/2026 (BOB, accord de Daniel : « Oui, ajoute l'alerte ») — e-mail à Daniel à CHAQUE blocage automatique d'un compte.
+ * Cas réel : une gardienne sérieuse bloquée en pleine discussion avec un propriétaire (capture d'écran où une notification
+ * affichait un numéro) ; Daniel ne l'a su que par l'e-mail de la gardienne. Avant, seule une ligne existait dans l'admin.
+ * Jamais bloquant : une panne d'e-mail ne change rien au blocage. Coupe-circuit Render : IMAGE_CONTACT_MAIL_2212=off.
+ */
+async function tellDaniel({ me, senderRole, contacts, excerpt }) {
+  if (String(process.env.IMAGE_CONTACT_MAIL_2212 || 'on').toLowerCase() === 'off') return;
+  if (process.env.NODE_ENV === 'test' && process.env.IMAGE_CONTACT_MAIL_IN_TEST !== '1') return;
+  const esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const name = String((me && me.name) || '').trim() || 'Sans nom';
+  const who = `${name} (${ROLE_FR[senderRole] || senderRole}${me && me.city ? `, ${me.city}` : ''})`;
+  const seen = (contacts || []).map((c) => CONTACT_FR[c] || c).join(', ') || 'des coordonnées';
+  const lines = [`Le compte de ${who} vient d'être bloqué automatiquement.`,
+    `Pourquoi : une photo envoyée dans le chat montrait ${seen}. La photo n'a pas été envoyée.`,
+    `Ce que le système a lu sur la photo : « ${String(excerpt || '').slice(0, 220)} »`,
+    'La personne a vu le message « Compte bloqué » et l\'adresse contact@hopetsit.com. Ses 3 profils sont bloqués.',
+    'À toi de décider dans l\'admin : page Chat, « Messages suspects » pour voir la conversation, ou « Profils bloqués » pour débloquer.'];
+  const to = String(process.env.PAYMENT_ALERT_EMAIL || 'contact@hopetsit.com').trim();
+  await require('./emailService').sendEmail(to, `🚨 Compte bloqué automatiquement : ${name}`,
+    lines.join('\n\n'), lines.map((l) => `<p style="font-size:16px;line-height:1.5">${esc(l)}</p>`).join(''));
+}
+
 /**
  * @returns {Promise<null | { status: number, code: string, error: string }>} null = la photo peut partir.
  */
@@ -55,7 +82,7 @@ async function checkImages({ files, conversation, senderRole, senderId }) {
     if (mode() === 'off' || !conversation || !MODEL_OF[senderRole]) return null;
     const images = (files || []).filter((f) => f && f.buffer && isImage(f));
     if (!images.length) return null;
-    const me = await require(`../models/${MODEL_OF[senderRole]}`).findById(senderId).select('isStaff appLocale language').lean();
+    const me = await require(`../models/${MODEL_OF[senderRole]}`).findById(senderId).select('isStaff appLocale language name city').lean();
     if (!me || me.isStaff === true || await alreadyPaid(conversation)) return null;
 
     const { readImage } = require('./imageTextReader1812');
@@ -76,6 +103,8 @@ async function checkImages({ files, conversation, senderRole, senderId }) {
       const r = await setBlocked(senderRole, String(senderId), true, 'Automatique : affiche avec coordonnées (téléphone, e-mail ou réseau social) envoyée en photo dans le chat')
         .catch((e) => ({ ok: false, error: e.message }));
       if (!r.ok) { logger.error(`[imageContact1812] blocage impossible : ${r.error}`); action = 'retenir'; }
+      // 22/12 — Daniel : « elle a été suspendue, en plus je n'ai pas eu d'avertissement ». Un e-mail à chaque blocage automatique.
+      else tellDaniel({ me, senderRole, contacts: worst.contacts, excerpt: worst.excerpt }).catch((e) => logger.warn(`[imageContact1812] e-mail d'alerte non parti : ${e.message}`));
     }
     await require('../models/ImageContactAlert1812').create({
       conversationId: conversation._id, senderRole, senderId, action, contacts: worst.contacts, excerpt: worst.excerpt,
