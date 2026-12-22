@@ -52,7 +52,10 @@ const nunito = Nunito({ subsets: ["latin"], display: "swap" });
 const poppins = Poppins({ subsets: ["latin"], weight: ["600", "700", "800"], display: "swap", variable: "--font-poppins" });
 
 export const rootMetadata: Metadata = {
-  metadataBase: new URL("https://hopetsit.com"),
+  // 22/12/2026 (BOB, demande de Daniel sur l'affichage Google) : le site vit sur www.hopetsit.com (l'adresse sans www
+  // redirige en 308). Les balises et les données structurées donnaient l'adresse SANS www : Google affichait
+  // « hopetsit.com » comme nom du site au lieu de « HoPetSit ». Tout pointe maintenant sur l'adresse réelle.
+  metadataBase: new URL("https://www.hopetsit.com"),
   // v561 — bandeau Safari « Ouvrir dans l'app » (Smart App Banner) : quand un
   // lien de mail atterrit malgré tout sur le site depuis un iPhone, l'app est
   // proposée en un tap.
@@ -72,7 +75,7 @@ export const rootMetadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: "HoPetSit",
-    url: "https://hopetsit.com",
+    url: "https://www.hopetsit.com",
     title: "HoPetSit — Pet sitters and dog walkers worldwide",
     description:
       "Trusted marketplace connecting pet owners with sitters and dog walkers in 177 countries worldwide.",
@@ -82,10 +85,11 @@ export const rootMetadata: Metadata = {
     // attendu par summary_large_image.
     images: [
       {
-        url: "/og-image.png",
-        width: 1200,
-        height: 630,
-        alt: "HoPetSit — pet sitting & dog walking",
+        // 22/12/2026 — image en haute définition (2400 x 1260), avec l'App Store et Google Play : l'app en avant.
+        url: "/og-image-hd.png",
+        width: 2400,
+        height: 1260,
+        alt: "HoPetSit — pet sitting & dog walking app, on the App Store and Google Play",
       },
     ],
   },
@@ -94,7 +98,7 @@ export const rootMetadata: Metadata = {
     title: "HoPetSit",
     description:
       "Pet sitters and dog walkers worldwide. One app, three roles, full transparency.",
-    images: ["/og-image.png"],
+    images: ["/og-image-hd.png"],
   },
   // v577 — SEO (21/09/2026) : la VIGNETTE Google. Sans `max-image-preview:large`
   // Google se limite par défaut a une miniature minuscule, voire a rien du tout,
@@ -171,14 +175,14 @@ export function RootShell({
               "@graph": [
                 {
                   "@type": "Organization",
-                  "@id": "https://hopetsit.com/#organization",
+                  "@id": "https://www.hopetsit.com/#organization",
                   name: "HoPetSit",
                   // v534 — Google corrige « hopetsit » vers un concurrent :
                   // variantes du nom pour renforcer l'entité de marque.
                   alternateName: ["Ho Pet Sit", "HoPetSit App", "hopetsit.com"],
                   legalName: "CARDELLI HERMANOS LIMITED",
-                  url: "https://hopetsit.com",
-                  logo: "https://hopetsit.com/logo.png",
+                  url: "https://www.hopetsit.com",
+                  logo: "https://www.hopetsit.com/icon-512.png",
                   email: "hopetsit@gmail.com",
                   description:
                     "Trusted marketplace connecting pet owners with sitters and dog walkers worldwide.",
@@ -193,10 +197,12 @@ export function RootShell({
                 },
                 {
                   "@type": "WebSite",
-                  "@id": "https://hopetsit.com/#website",
-                  url: "https://hopetsit.com",
+                  "@id": "https://www.hopetsit.com/#website",
+                  url: "https://www.hopetsit.com",
                   name: "HoPetSit",
-                  publisher: { "@id": "https://hopetsit.com/#organization" },
+                  // 22/12/2026 — nom du site dans Google : « HoPetSit », avec des variantes de secours.
+                  alternateName: ["HoPetSit App", "hopetsit.com"],
+                  publisher: { "@id": "https://www.hopetsit.com/#organization" },
                   inLanguage: ["en", "fr", "es", "de", "it", "pt"],
                 },
                 // v516 — SEO : l'app Android est LIVE sur Google Play →
@@ -205,7 +211,7 @@ export function RootShell({
                 // d'installation dans les résultats de recherche).
                 {
                   "@type": "MobileApplication",
-                  "@id": "https://hopetsit.com/#app",
+                  "@id": "https://www.hopetsit.com/#app",
                   name: "HoPetSit",
                   // v518 — approuvée par Apple : dispo Android ET iOS.
                   operatingSystem: "ANDROID, IOS",
@@ -216,9 +222,9 @@ export function RootShell({
                     "https://play.google.com/store/apps/details?id=com.cardellihermanos.hopetsit",
                     "https://apps.apple.com/app/hopetsit/id6763645719",
                   ],
-                  url: "https://hopetsit.com/download",
+                  url: "https://www.hopetsit.com/download",
                   offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" },
-                  publisher: { "@id": "https://hopetsit.com/#organization" },
+                  publisher: { "@id": "https://www.hopetsit.com/#organization" },
                   inLanguage: ["en", "fr", "es", "de", "it", "pt"],
                 },
               ],

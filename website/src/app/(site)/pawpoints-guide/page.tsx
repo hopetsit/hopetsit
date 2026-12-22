@@ -37,7 +37,7 @@ const VIDEO_LD = {
   contentUrl: "https://www.hopetsit.com/video/peluche_fr.mp4",
   embedUrl: "https://www.hopetsit.com/pawpoints-guide",
   inLanguage: "fr",
-  publisher: { "@type": "Organization", name: "HoPetSit", logo: { "@type": "ImageObject", url: "https://hopetsit.com/logo.png" } },
+  publisher: { "@type": "Organization", name: "HoPetSit", logo: { "@type": "ImageObject", url: "https://www.hopetsit.com/icon-512.png" } },
 };
 
 export default async function Page() {
