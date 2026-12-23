@@ -149,6 +149,28 @@ export const ROLE_VIDEOS_2312: Partial<Record<string, { sitter: Fiche; walker: F
       sous: "Passeador: do perfil ao pagamento.",
     },
   },
+  pl: {
+    sitter: {
+      cle: "gardien_pl",
+      lang: "pl",
+      mp4: "/videos/hopetsit-how-it-works-sitter-pl.mp4",
+      poster: "/videos/hopetsit-how-it-works-sitter-pl.jpg",
+      vtt: "/videos/hopetsit-how-it-works-sitter-pl.vtt",
+      label: "Odtwórz wideo: zostań opiekunem w HoPetSit (71 sekund)",
+      captions: "Polski",
+      sous: "Opiekun: od profilu do wypłaty.",
+    },
+    walker: {
+      cle: "promeneur_pl",
+      lang: "pl",
+      mp4: "/videos/hopetsit-how-it-works-walker-pl.mp4",
+      poster: "/videos/hopetsit-how-it-works-walker-pl.jpg",
+      vtt: "/videos/hopetsit-how-it-works-walker-pl.vtt",
+      label: "Odtwórz wideo: zostań wyprowadzaczem psów w HoPetSit (75 sekund)",
+      captions: "Polski",
+      sous: "Wyprowadzacz: od profilu do wypłaty.",
+    },
+  },
 };
 
 // Légende de la vidéo du propriétaire quand les trois vidéos sont côte à côte (page « Comment ça marche »).

@@ -4,8 +4,8 @@
 // « comment ça marche » (environ 1 minute, vrais écrans de l'app 675), dans la section du même nom.
 // Une vidéo par LANGUE, écrans et voix dans la langue : français, anglais, espagnol, allemand, italien, portugais
 // (Daniel, 23/12 : « t'as publié la vidéo dans toutes les langues ? », « Oui, télécharge » pour les voix naturelles
-// d'Apple, « je valide toutes les vidéos qui arrivent »). Polonais, coréen, japonais : la vidéo anglaise, comme pour
-// les captures de l'app (lib/screens.tsx). Fabrication : ~/hopetsit-social/video_comment_ca_marche (voix.py, rendre.py, web.py).
+// d'Apple, « je valide toutes les vidéos qui arrivent »), puis polonais, coréen, japonais (« fais toutes les vidéos et
+// toutes les langues »). Une langue sans vidéo verrait l'anglaise. Fabrication : ~/hopetsit-social/video_comment_ca_marche (voix.py, rendre.py, web.py).
 // Poids : rien n'est chargé avant l'appui (preload="none") ; seule l'image d'aperçu l'est, et seulement quand le bloc
 // approche de l'écran (loading="lazy"). Le bouton « lecture » est dessiné DANS l'image ; le vrai bouton la recouvre.
 // L'appui lance la lecture dans le même geste (exigé par iPhone pour une vidéo avec du son).
@@ -74,6 +74,14 @@ export const HOW_VIDEOS_2312: Partial<Record<string, Video>> = {
     vtt: "/videos/hopetsit-how-it-works-pt.vtt",
     label: "Reproduzir o vídeo: como funciona a HoPetSit (65 segundos)",
     captions: "Português",
+  },
+  pl: {
+    lang: "pl",
+    mp4: "/videos/hopetsit-how-it-works-pl.mp4",
+    poster: "/videos/hopetsit-how-it-works-pl.jpg",
+    vtt: "/videos/hopetsit-how-it-works-pl.vtt",
+    label: "Odtwórz wideo: jak działa HoPetSit (65 sekund)",
+    captions: "Polski",
   },
 };
 
