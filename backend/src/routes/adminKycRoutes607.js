@@ -151,6 +151,8 @@ router.get('/reminder-2312', requireAdmin, async (req, res) => {
  * POST /admin/kyc-people/confirm-2312/send  : { dryRun = true, ids = null } — invite à confirmer (notification
  *      `kyc_confirm_2312`, une fois par personne, jamais la nuit chez elle). ESSAI À BLANC tant que `dryRun` n'est pas
  *      explicitement `false`. `ids` = identifiants de profil ; absent = toutes les personnes à inviter.
+ *      `includeTest: true` + `ids` : un compte de TEST nommé peut être invité (essai du parcours en vrai).
+ * POST /admin/kyc-people/confirm-2312/cancel { ids } : annule une invitation pas encore confirmée.
  * Aucun badge n'est retiré par ces routes.
  */
 router.get('/confirm-2312', requireAdmin, async (req, res) => {
@@ -181,7 +183,21 @@ router.post('/confirm-2312/send', requireAdmin, async (req, res) => {
     const b = req.body || {};
     const ids = Array.isArray(b.ids) ? b.ids.map(String).filter((x) => /^[a-f0-9]{24}$/i.test(x)) : null;
     if (Array.isArray(b.ids) && b.ids.length && (!ids || !ids.length)) return res.status(400).json({ error: 'Identifiants de profil invalides.' });
-    const r = await require('../utils/kycConfirm2312').invite({ ids, dryRun: b.dryRun !== false });
+    const r = await require('../utils/kycConfirm2312').invite({ ids, dryRun: b.dryRun !== false, includeTest: b.includeTest === true });
+    return res.json({ generatedAt: new Date(), ...r });
+  } catch (e) {
+    return res.status(500).json({ error: e.message });
+  }
+});
+
+// POST /admin/kyc-people/confirm-2312/cancel { ids } — annule l'invitation de personnes NOMMÉES qui n'ont pas encore
+// confirmé (leur écran d'identité redevient « Vérifié ✓ »). Aucun badge retiré, rien d'envoyé.
+router.post('/confirm-2312/cancel', requireAdmin, async (req, res) => {
+  try {
+    const raw = Array.isArray((req.body || {}).ids) ? req.body.ids.map(String) : [];
+    const ids = raw.filter((x) => /^[a-f0-9]{24}$/i.test(x));
+    if (!ids.length) return res.status(400).json({ error: 'Identifiants de profil requis.' });
+    const r = await require('../utils/kycConfirm2312').cancel({ ids });
     return res.json({ generatedAt: new Date(), ...r });
   } catch (e) {
     return res.status(500).json({ error: e.message });

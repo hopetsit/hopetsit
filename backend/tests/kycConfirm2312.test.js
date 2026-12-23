@@ -201,7 +201,8 @@ describe('personne invitée à confirmer son badge', () => {
     expect(d.kycConfirmedAt || null).toBeNull();
     expect(d.kycStatus).toBe('verified');
     expect(mockSend).not.toHaveBeenCalled();
-    expect((await statut(id)).body.kycStatus).toBe('pending_verification');
+    const fin = await statut(id);
+    expect({ code: fin.status, corps: fin.body }).toMatchObject({ code: 200, corps: { kycStatus: 'pending_verification' } });
   });
 
   test('session commencée puis reprise : la session en cours est rouverte, pas une nouvelle', async () => {
@@ -365,6 +366,39 @@ describe('administration : qui inviter, et l’envoi', () => {
     // même si une date d'invitation s'y trouvait, son écran resterait celui d'aujourd'hui
     await Sitter.updateOne({ _id: id }, { $set: { kycConfirmAskedAt: new Date() } });
     expect((await statut(id)).body.confirm2312).toBeUndefined();
+  });
+
+  test('compte de TEST : jamais par l’envoi général ; invité seulement s’il est nommé avec includeTest (essai en vrai)', async () => {
+    await monde();
+    expect((await envoyer({ dryRun: false, includeTest: true })).body.people.find((p) => p.id === ids.test).result).toBe('non_concernee');
+    expect((await envoyer({ dryRun: false, ids: [ids.test] })).body.invited).toBe(0); // nommé mais sans includeTest
+    mockSend.mockClear();
+    const r = await envoyer({ dryRun: false, ids: [ids.test], includeTest: true });
+    expect(r.body.invited).toBe(1);
+    expect(mockSend).toHaveBeenCalledTimes(1);
+    expect(mockSend.mock.calls[0][0]).toMatchObject({ userId: ids.test, type: 'kyc_confirm_2312' });
+    expect((await statut(ids.test)).body.kycStatus).toBe('pending_verification');
+  });
+
+  test('annuler une invitation : l’écran redevient « vérifié » sur les deux profils ; une confirmation faite n’est jamais effacée', async () => {
+    await monde();
+    await envoyer({ dryRun: false });
+    const annuler = (body, headers = ADMIN) => request(app).post('/admin/kyc-people/confirm-2312/cancel').set(headers).send(body);
+    expect((await annuler({})).status).toBe(400);
+    expect((await annuler({ ids: [ids.deuxS] }, { 'x-test-user': 'u1', 'x-test-role': 'sitter' })).status).toBe(403);
+    const r = await annuler({ ids: [ids.deuxW] });
+    expect(r.body).toMatchObject({ cancelled: 1, profiles: 2, kept_confirmed: 0 });
+    expect((await lire(Sitter, ids.deuxS)).kycConfirmAskedAt || null).toBeNull();
+    expect((await lire(Walker, ids.deuxW)).kycConfirmAskedAt || null).toBeNull();
+    expect((await statut(ids.deuxS)).body).toMatchObject({ kycStatus: 'verified', isVerified: true });
+    expect((await lire(Sitter, ids.deuxS)).kycStatus).toBe('verified'); // badge intact
+    expect((await lire(Sitter, ids.rien)).kycConfirmAskedAt).toBeTruthy(); // les autres invitations restent
+    // une personne qui a confirmé garde sa confirmation
+    const l = await lancer(ids.rien);
+    await webhook('sitter', ids.rien, l.body.inquiryId, 'Approved');
+    const r2 = await annuler({ ids: [ids.rien] });
+    expect(r2.body).toMatchObject({ cancelled: 0, kept_confirmed: 1 });
+    expect((await lire(Sitter, ids.rien)).kycConfirmedAt).toBeTruthy();
   });
 
   test('interrupteur coupé : l’envoi ne fait rien', async () => {

@@ -177,9 +177,11 @@ const publicRow = (p) => { const { _target, _profiles, ...rest } = p; return res
 
 /**
  * Invite les personnes à confirmer leur badge. ESSAI À BLANC par défaut (rien n'est écrit ni envoyé).
- * @param {{ids?: string[]|null, dryRun?: boolean, now?: Date, models?, send?, readState?}} o  ids = identifiants de profil ; null = toutes les personnes à inviter
+ * @param {{ids?: string[]|null, dryRun?: boolean, includeTest?: boolean, now?: Date, models?, send?, readState?}} o
+ *   ids = identifiants de profil ; null = toutes les personnes à inviter. includeTest : un compte de TEST peut être invité,
+ *   seulement s'il est nommé dans `ids` (essai du parcours en vrai, jamais par l'envoi général).
  */
-async function invite({ ids = null, dryRun = true, now = new Date(), models, send, readState, live = true } = {}) {
+async function invite({ ids = null, dryRun = true, includeTest = false, now = new Date(), models, send, readState, live = true } = {}) {
   const out = { enabled: enabled(), dryRun: !!dryRun, invited: 0, would: 0, skipped: { not_eligible: 0, night: 0, taken: 0, error: 0 }, people: [] };
   if (!out.enabled) return out;
   const M = models || { sitter: require('../models/Sitter'), walker: require('../models/Walker') };
@@ -191,7 +193,8 @@ async function invite({ ids = null, dryRun = true, now = new Date(), models, sen
   for (const p of people) {
     if (wanted && !p.profileIds.some((id) => wanted.has(id))) continue;
     const row = publicRow(p);
-    if (!p.eligible) { out.skipped.not_eligible += 1; out.people.push({ ...row, result: 'non_concernee' }); continue; }
+    const essaiSurTest = !!(includeTest && wanted && p.reason === 'compte_de_test' && !p.askedAt && !p.confirmedAt);
+    if (!p.eligible && !essaiSurTest) { out.skipped.not_eligible += 1; out.people.push({ ...row, result: 'non_concernee' }); continue; }
     try {
       if (isNight(zoneOf(p._target.d), now)) { out.skipped.night += 1; out.people.push({ ...row, result: 'nuit_chez_elle' }); continue; }
       if (dryRun) { out.would += 1; out.people.push({ ...row, result: 'serait_invitee' }); continue; }
@@ -218,4 +221,29 @@ async function invite({ ids = null, dryRun = true, now = new Date(), models, sen
   return out;
 }
 
-module.exports = { NOTIF_TYPE, enabled, inCampaign, screenStatus, markConfirmed, onProviderStatus, listPeople, publicRow, invite, isVerified };
+/**
+ * Annule l'invitation de personnes NOMMÉES (identifiants de profil) qui n'ont pas encore confirmé : leur écran d'identité
+ * redevient « Vérifié ✓ ». Ne retire aucun badge, n'envoie rien. Une confirmation déjà faite n'est jamais effacée.
+ */
+async function cancel({ ids, models } = {}) {
+  const out = { cancelled: 0, profiles: 0, kept_confirmed: 0 };
+  const wanted = new Set((Array.isArray(ids) ? ids : []).map(String));
+  if (!wanted.size) return out;
+  const M = models || { sitter: require('../models/Sitter'), walker: require('../models/Walker') };
+  const people = await listPeople({ models: M, live: false });
+  for (const p of people) {
+    if (!p.profileIds.some((id) => wanted.has(id))) continue;
+    if (p.confirmedAt) { out.kept_confirmed += 1; continue; }
+    if (!p.askedAt) continue;
+    let touched = 0;
+    for (const o of p._profiles) {
+      // eslint-disable-next-line no-await-in-loop
+      const r = await M[o.role].updateOne({ _id: o.d._id, kycConfirmedAt: null, kycConfirmAskedAt: { $ne: null } }, { $set: { kycConfirmAskedAt: null } });
+      touched += (r && (r.modifiedCount || r.nModified)) ? 1 : 0;
+    }
+    if (touched) { out.cancelled += 1; out.profiles += touched; logger.info(`[kycConfirm2312] invitation annulée pour ${p.role} …${last6(p.id)}`); }
+  }
+  return out;
+}
+
+module.exports = { NOTIF_TYPE, enabled, inCampaign, screenStatus, markConfirmed, onProviderStatus, listPeople, publicRow, invite, cancel, isVerified };
