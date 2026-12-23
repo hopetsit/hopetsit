@@ -91,7 +91,8 @@ async function check(doc, body, opts) {
     const r = await readState(doc, confirmed ? { ...(opts || {}), live: false } : opts);
     if (r.state === 'approved') return { ok: true, state: r.state }; // Didit a approuvé : le badge est mérité
     if (confirmed) {
-      logger.warn(`[kycManual2312] validation à la main CONFIRMÉE sans contrôle de pièce (état : ${r.state})`);
+      // Trace exacte : « sans approbation de Didit » (pour « declined », une pièce a bien été contrôlée, et refusée).
+      logger.warn(`[kycManual2312] validation à la main CONFIRMÉE alors que Didit n'a pas approuvé (état : ${r.state}, profil …${String(doc._id || '').slice(-6)})`);
       return { ok: true, state: r.state };
     }
     const message = messageFor(r.state);

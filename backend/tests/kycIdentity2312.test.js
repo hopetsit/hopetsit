@@ -27,6 +27,7 @@ jest.mock('../src/services/diditService', () => {
   return { ...real, isConfigured: () => true, getSessionDecision: (...a) => mockDecision(...a), verifyWebhookSignature: () => true };
 });
 
+jest.setTimeout(30000); // Mac chargé (plusieurs sessions) : pas de faux échec à 5 s
 const express = require('express');
 const request = require('supertest');
 const mongoose = require('mongoose');

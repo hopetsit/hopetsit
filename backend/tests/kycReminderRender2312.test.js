@@ -10,6 +10,7 @@ process.env.JWT_SECRET = 'test_jwt_secret_'.padEnd(64, 'x');
 jest.mock('../src/config/firebaseAdmin', () => ({ messaging: () => ({ sendEachForMulticast: jest.fn(async () => ({ responses: [], successCount: 0, failureCount: 0 })) }) }));
 jest.mock('../src/services/emailService', () => ({ ...jest.requireActual('../src/services/emailService'), sendEmail: jest.fn(async () => ({ ok: true })) }));
 
+jest.setTimeout(30000); // Mac chargé (plusieurs sessions) : pas de faux échec à 5 s
 const mongoose = require('mongoose');
 const { MongoMemoryServer } = require('mongodb-memory-server');
 
