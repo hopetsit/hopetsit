@@ -162,10 +162,19 @@ function stable(node, key) {
   }
   return node;
 }
+// 23/12 (ZOE) — un serveur par appel, écouté sur 127.0.0.1 PRÉCISÉMENT. request(app) écoute sur « toutes les adresses » : quand le
+// port reçu était déjà pris sur 127.0.0.1 par un autre programme du Mac (l'app Claude en ouvre), c'est LUI qui répondait
+// (404 sans JSON) et ce fichier tombait environ une fois sur quatre. Un par appel, et non un seul pour tous : les appels
+// lancés tous en même temps dépassent la file d'attente d'un seul serveur (128 connexions sur macOS).
+const get = async (path, headers) => {
+  const s = require('http').createServer(app);
+  await new Promise((ok, ko) => { s.once('error', ko); s.listen(0, '127.0.0.1', ok); });
+  try { return await request(s).get(path).set(headers); } finally { await new Promise((ok) => { s.close(ok); s.closeAllConnections(); }); }
+};
 let ipN = 0;
 const call = async (path, id, role) => {
   ipN += 1;
-  const r = await request(app).get(`/api/v1${path}`).set('Authorization', tok(id, role)).set('X-Forwarded-For', `10.${(ipN >> 16) & 255}.${(ipN >> 8) & 255}.${ipN & 255}`);
+  const r = await get(`/api/v1${path}`, { Authorization: tok(id, role), 'X-Forwarded-For': `10.${(ipN >> 16) & 255}.${(ipN >> 8) & 255}.${ipN & 255}` });
   return { status: r.status, body: stable(r.body) };
 };
 const mode = (m) => { if (m === 'off') process.env.PERF_657 = 'off'; else delete process.env.PERF_657; };
@@ -338,7 +347,7 @@ describe('3 — limite de débit : la lecture qui interroge le prestataire de pa
     let last = null;
     for (let i = 0; i < 21; i += 1) {
       // eslint-disable-next-line no-await-in-loop
-      last = await request(app).get(`/api/v1/bookings/${id}/Payment-Status`).set('Authorization', tok(O, 'owner')).set('X-Forwarded-For', '203.0.113.77');
+      last = await get(`/api/v1/bookings/${id}/Payment-Status`, { Authorization: tok(O, 'owner'), 'X-Forwarded-For': '203.0.113.77' });
       statuses.push(last.status);
     }
     expect(statuses.slice(0, 20).every((s) => s === 200)).toBe(true);
@@ -425,8 +434,8 @@ describe('6 — temps de réponse : rangés sous le gabarit de la route', () => 
   test('un nom tiré de l’adresse (lien public d’un gardien) ne devient jamais une ligne de la mesure', async () => {
     const perf = require('../src/services/perfStats657');
     perf.reset();
-    await request(app).get('/api/v1/public/providers/jeanne-dupont-paris').set('X-Forwarded-For', '198.51.100.9');
-    await request(app).get(`/api/v1/bookings/${bookingOf['O-TS-agreed']}`).set('Authorization', tok(O, 'owner')).set('X-Forwarded-For', '198.51.100.10');
+    await get('/api/v1/public/providers/jeanne-dupont-paris', { 'X-Forwarded-For': '198.51.100.9' });
+    await get(`/api/v1/bookings/${bookingOf['O-TS-agreed']}`, { Authorization: tok(O, 'owner'), 'X-Forwarded-For': '198.51.100.10' });
     await new Promise((r) => setTimeout(r, 20));
     const keys = perf.snapshot({ limit: 200 }).items.map((x) => x.route);
     expect(keys.join(' ')).not.toMatch(/jeanne|dupont/);
