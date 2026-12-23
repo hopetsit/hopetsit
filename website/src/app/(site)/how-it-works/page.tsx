@@ -7,6 +7,7 @@ import { PageHero, SectionTitle } from "@/components/PageHero";
 import { SubscriptionsExplainer } from "@/components/SubscriptionsExplainer";
 import StoreBadges from "@/components/StoreBadges";
 import { AppIcon } from "@/components/AppIcon";
+import { AllVideos2312 } from "@/components/videos2312/RoleVideos2312";
 
 /**
  * v556 — « Comment ça marche » en version premium (Daniel). Même langage que
@@ -15,7 +16,7 @@ import { AppIcon } from "@/components/AppIcon";
  * service », abonnements expliqués, appel final. Mêmes clés, mêmes routes.
  */
 export default function HowItWorksPage() {
-  const { t } = useT();
+  const { t, lang } = useT();
   const steps = [
     { n: "01", emoji: "megaphone" as const, title: t("how_step1_title"), body: t("how_step1_body"), tone: "bg-owner text-white" },
     { n: "02", emoji: "search" as const, title: t("how_step2_title"), body: t("how_step2_body"), tone: "bg-sitter text-white" },
@@ -48,8 +49,15 @@ export default function HowItWorksPage() {
         </div>
       </PageHero>
 
+      {/* ── 23/12/2026 (BOB) : les vidéos « comment ça marche », une par rôle (idée de Daniel : « 3 vidéos côte à côte ») ── */}
+      <section className="bg-white pt-12 md:pt-16" data-hiw-videos-2312="">
+        <div className="mx-auto max-w-6xl px-4">
+          <AllVideos2312 lang={lang} />
+        </div>
+      </section>
+
       {/* ── 4 étapes ── */}
-      <section className="bg-white py-20">
+      <section className="bg-white pb-20 pt-12 md:pt-14">
         <div className="mx-auto max-w-6xl px-4">
           <div className="relative grid gap-6 md:grid-cols-4">
             <div aria-hidden className="absolute left-[12%] right-[12%] top-9 hidden h-px bg-gradient-to-r from-owner/30 via-sitter/30 to-amber-400/40 md:block" />

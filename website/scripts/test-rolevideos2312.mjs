@@ -61,5 +61,20 @@ for (const [chemin, lang, titre] of [["app/(fr)/devenir-petsitter/page.tsx", "fr
 }
 if (bad === 0) ok("pages /devenir-petsitter et /become-a-pet-sitter : vidéos sous le titre « comment ça marche », avant les étapes");
 
+// ── 5. Page « Comment ça marche » (/how-it-works) : les trois vidéos côte à côte, sous l'en-tête et avant les 4 étapes ──
+//    (contrôlé dès que le bloc est branché sur la page)
+const hiw = src("app/(site)/how-it-works/page.tsx");
+if (/<AllVideos2312\b/.test(hiw)) {
+  const iHero = hiw.indexOf("</PageHero>"), iBloc = hiw.indexOf("<AllVideos2312 lang={lang} />"), iEtapes = hiw.indexOf("{steps.map(");
+  if (!(iHero >= 0 && iHero < iBloc && iBloc < iEtapes)) fail("how-it-works : les vidéos doivent être sous l'en-tête et avant les 4 étapes");
+  if (!/const \{ t, lang \} = useT\(\);/.test(hiw)) fail("how-it-works : la langue du visiteur doit être lue (useT) pour choisir les vidéos");
+  if (!/md:grid-cols-3/.test(bloc)) fail("AllVideos2312 : trois colonnes à partir de 768 px, une seule sur téléphone");
+  if (!/lang !== "fr" && lang !== "en"/.test(bloc)) fail("AllVideos2312 : hors français et anglais, seule la vidéo du propriétaire est montrée");
+  if (!/key=\{`\$\{i\.ton\}-\$\{lang\}`\}/.test(bloc)) fail("AllVideos2312 : les lecteurs doivent être recréés quand la langue change (key)");
+  if (bad === 0) ok("page /how-it-works : 3 vidéos côte à côte (propriétaire, gardien, promeneur), propriétaire seul dans les autres langues");
+} else {
+  console.log("(page /how-it-works : bloc des 3 vidéos pas branché — contrôles non exécutés)");
+}
+
 console.log(bad ? `ECHEC (${bad})` : "OK — vidéos des rôles 2312");
 process.exit(bad ? 1 : 0);

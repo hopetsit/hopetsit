@@ -10,7 +10,7 @@
 // Fabrication : ~/hopetsit-social/video_comment_ca_marche (ecrire_scenes_roles.py, voix.py, rendre_role.py, mixer.py, web.py).
 // Poids : comme sur l'accueil, rien n'est chargé avant l'appui (lecteur partagé : components/home668/HowVideo2312.tsx).
 // Mesure : cta_click « lecture_video_gardien_fr », « lecture_video_promeneur_fr », « …_en » (préfixe lecture_ : pas un clic d'action).
-import { Player2312, type Video2312 } from "@/components/home668/HowVideo2312";
+import { HOW_VIDEOS_2312, Player2312, type Video2312 } from "@/components/home668/HowVideo2312";
 
 type Fiche = Video2312 & { sous: string };
 
@@ -70,6 +70,38 @@ export function RoleVideos2312({ lang }: { lang: "fr" | "en" }) {
         <figure key={r} className="m-0 min-w-0">
           <Player2312 v={p[r]} ton={r} className="" petit />
           <figcaption className={`mt-2.5 text-sm font-semibold ${r === "sitter" ? "text-sitter-dark" : "text-walker-dark"}`}>{p[r].sous}</figcaption>
+        </figure>
+      ))}
+    </div>
+  );
+}
+
+// Légende de la vidéo du propriétaire quand les trois vidéos sont côte à côte (page « Comment ça marche »).
+const OWNER_SOUS_2312: Record<"fr" | "en", string> = {
+  fr: "Propriétaire : de la demande au paiement.",
+  en: "Pet owner: from request to payment.",
+};
+
+/** Page « Comment ça marche » (/how-it-works) — l'idée de Daniel du 23/12, « 3 vidéos côte à côte pour chacun des rôles »,
+ *  à sa place : propriétaire, gardien, promeneur, côte à côte à partir de 768 px, l'une sous l'autre sur téléphone.
+ *  Français et anglais : les trois. Autres langues : la vidéo du propriétaire seule (celle de la langue, l'anglaise à
+ *  défaut), comme sur l'accueil. Les lecteurs sont recréés quand le visiteur change de langue (`key`). */
+export function AllVideos2312({ lang }: { lang: string }) {
+  const owner = HOW_VIDEOS_2312[lang] || HOW_VIDEOS_2312.en;
+  if (!owner) return null;
+  if (lang !== "fr" && lang !== "en") return <Player2312 key={owner.lang} v={owner} className="mx-auto max-w-3xl" />;
+  const p = ROLE_VIDEOS_2312[lang];
+  const items = [
+    { ton: "owner" as const, v: owner, sous: OWNER_SOUS_2312[lang], encre: "text-owner-dark" },
+    { ton: "sitter" as const, v: p.sitter, sous: p.sitter.sous, encre: "text-sitter-dark" },
+    { ton: "walker" as const, v: p.walker, sous: p.walker.sous, encre: "text-walker-dark" },
+  ];
+  return (
+    <div className="grid gap-x-5 gap-y-7 md:grid-cols-3" data-all-videos-2312={lang}>
+      {items.map((i) => (
+        <figure key={`${i.ton}-${lang}`} className="m-0 min-w-0">
+          <Player2312 v={i.v} ton={i.ton} className="" petit />
+          <figcaption className={`mt-2.5 text-sm font-semibold ${i.encre}`}>{i.sous}</figcaption>
         </figure>
       ))}
     </div>
