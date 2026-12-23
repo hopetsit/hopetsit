@@ -91,6 +91,14 @@ export const HOW_VIDEOS_2312: Partial<Record<string, Video>> = {
     label: "영상 재생: HoPetSit 이용 방법 (65초)",
     captions: "한국어",
   },
+  ja: {
+    lang: "ja",
+    mp4: "/videos/hopetsit-how-it-works-ja.mp4",
+    poster: "/videos/hopetsit-how-it-works-ja.jpg",
+    vtt: "/videos/hopetsit-how-it-works-ja.vtt",
+    label: "動画を再生：HoPetSit の使い方（70秒）",
+    captions: "日本語",
+  },
 };
 
 /** Le bloc de l'accueil : choisit la vidéo de la langue (anglais à défaut). Le lecteur est RECRÉÉ quand la langue change

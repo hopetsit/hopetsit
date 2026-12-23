@@ -44,6 +44,18 @@ for (const l of langues) for (const c of [`gardien_${l}`, `promeneur_${l}`]) if 
 if ((bloc.match(/label: "[^"]{12,}"/g) || []).length !== noms.length) fail("chaque vidéo doit avoir son libellé (label) pour les lecteurs d'écran");
 if ((bloc.match(/sous: "[^"]{8,}"/g) || []).length !== noms.length) fail("chaque vidéo doit avoir sa légende (sous)");
 for (const l of langues) if (!new RegExp(`^  ${l}: "[^"]{8,}",$`, "m").test(bloc.slice(bloc.indexOf("OWNER_SOUS_2312")))) fail(`légende du propriétaire absente pour ${l}`);
+// Tablette (768 px, trois colonnes de 232 px) — constaté le 23/12 : « ペットシッター：登録から報酬まで » passait à la ligne
+// pour UN caractère, « 산책 도우미: … 6단계. » aussi. Les légendes coréennes et japonaises tiennent sur une ligne (15 px par
+// caractère plein : 14 au plus en japonais, 20 signes au plus en coréen) et toutes les légendes se coupent en lignes équilibrées.
+for (const [l, max] of [["ja", 14], ["ko", 20]]) {
+  const iL = bloc.indexOf(`\n  ${l}: {\n`);
+  if (iL < 0) continue;
+  const fin = bloc.indexOf("\n  },\n", iL);
+  const leg = [...bloc.slice(iL, fin).matchAll(/sous: "([^"]+)"/g)].map((m) => m[1]);
+  const prop = (bloc.slice(bloc.indexOf("OWNER_SOUS_2312")).match(new RegExp(`^  ${l}: "([^"]+)",$`, "m")) || [])[1];
+  for (const x of [...leg, prop].filter(Boolean)) if ([...x].length > max) fail(`légende ${l} trop longue pour une tablette (${[...x].length} > ${max}) : ${x}`);
+}
+if ((bloc.match(/<figcaption className=\{`mt-2\.5 text-balance /g) || []).length !== 2) fail("les légendes des vidéos doivent se couper en lignes équilibrées (text-balance) : pas de mot seul sur la 2e ligne à 768 px");
 if (!/label: `lecture_video_\$\{cle\}`/.test(lecteur)) fail("HowVideo2312 : la mesure doit rester cta_click « lecture_video_<clé> »");
 
 // ── 3. Lecteur partagé ──
