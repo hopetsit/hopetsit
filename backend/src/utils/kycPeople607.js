@@ -31,6 +31,8 @@ const isVerifiedDoc = (d) => !!d && (
  */
 function methodOf(d) {
   const iv = d.identityVerification || {};
+  // 23/12/2026 (BOB) — badge donné à la main puis CONFIRMÉ par la vraie vérification (utils/kycConfirm2312) : c'est Didit.
+  if (d.kycConfirmedAt) return 'didit';
   if (iv.status === 'verified' && iv.reviewedAt) return 'admin_manual';
   const app = String(d.kycApplicantId || '');
   if (app.startsWith('inq_')) return 'persona';
@@ -95,6 +97,9 @@ function personRow(d, role, { now = new Date(), isInternal = () => false } = {})
     kycStatus: d.kycStatus || 'none',
     providerSessionStarted: !!d.kycApplicantId,
     providerState: providerState && providerState !== 'unknown' ? providerState : null,
+    // 23/12/2026 (BOB) — confirmation d'un badge donné à la main : invitée le… / confirmée par Didit le…
+    confirmAskedAt: d.kycConfirmAskedAt || null,
+    confirmedAt: d.kycConfirmedAt || null,
     blocked,
     daysSincePayment: paid
       ? Math.floor((now.getTime() - new Date(d.kycPaidAt).getTime()) / 86400000)

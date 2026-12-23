@@ -231,6 +231,12 @@
     "emailSubject": "Ti mancano 2 minuti per il badge verificato — HoPetSit",
     "emailBody": "<p>Hai pagato la verifica dell'identità, ma non è ancora terminata. Bastano 2 minuti: una foto del documento e un selfie, dall'app. Nient'altro da pagare.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Continua la verifica</a></p>"
   },
+  "kyc_confirm_2312": {
+    "title": "Conferma il tuo badge verificato",
+    "body": "Il nostro team ti ha dato il badge a mano. Confermalo in 2 minuti: foto del documento e selfie. È gratis e il badge resta visibile.",
+    "emailSubject": "Conferma il tuo badge verificato in 2 minuti — HoPetSit",
+    "emailBody": "<p>Il tuo badge verificato è stato assegnato a mano dal nostro team.</p><p>Perché i proprietari possano fidarsi fino in fondo, ora lo confermiamo con la verifica vera: una foto del documento e un selfie, dall'app. Bastano 2 minuti ed è gratis.</p><p>Nel frattempo il tuo badge resta visibile.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Conferma il mio badge</a></p>"
+  },
   "map_boost_activated": {
     "title": "Boost mappa attivato 🔥",
     "body": "Il tuo boost sulla mappa è attivo. Il tuo profilo è in evidenza per i proprietari vicini.",

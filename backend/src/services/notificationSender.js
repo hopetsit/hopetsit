@@ -94,6 +94,7 @@ const EXACT_CATEGORY = {
   live_still_active: 'live', live_session_ended: 'live',
   NEW_REVIEW: 'reviews', PREMIUM_ACHIEVED: 'reviews', TOP_SITTER_ACHIEVED: 'reviews',
   subscription_activated: 'subscriptions', subscription_gift_669: 'subscriptions', kyc_verified: 'subscriptions', kyc_rejected: 'subscriptions',
+  kyc_confirm_2312: 'subscriptions', // 23/12 — « confirme ton badge » (utils/kycConfirm2312), rangée avec kyc_verified
 };
 const PREFIX_CATEGORY = [
   ['booking_', 'bookings'], ['application_', 'bookings'], ['service_', 'bookings'],

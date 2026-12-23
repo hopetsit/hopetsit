@@ -34,7 +34,8 @@ const plainEmail = (stored) => {
 
 const FIELDS = 'name email city location.city coverageCity kycStatus kycPaidAt kycVerifiedAt '
   + 'kycApplicantId kycPaymentIntentId kycPaidAmount kycPaidCurrency identityVerification.status identityVerification.reviewedAt '
-  + 'kycProviderStatus kycProviderStatusAt'; // 23/12 — dernier état dit par le prestataire de vérification
+  + 'kycProviderStatus kycProviderStatusAt ' // 23/12 — dernier état dit par le prestataire de vérification
+  + 'kycConfirmAskedAt kycConfirmedAt'; // 23/12 — confirmation d'un badge donné à la main (utils/kycConfirm2312)
 
 router.get('/', requireAdmin, async (req, res) => {
   try {
@@ -135,6 +136,52 @@ router.get('/state-2312/:id', requireAdmin, async (req, res) => {
 router.get('/reminder-2312', requireAdmin, async (req, res) => {
   try {
     const r = await require('../services/kycReminder2312').runKycReminders({ dryRun: true });
+    return res.json({ generatedAt: new Date(), ...r });
+  } catch (e) {
+    return res.status(500).json({ error: e.message });
+  }
+});
+
+/**
+ * 23/12/2026 (BOB, accord de Daniel « Oui, prépare-la ») — CONFIRMATION DES BADGES DONNÉS À LA MAIN (utils/kycConfirm2312).
+ *
+ * GET  /admin/kyc-people/confirm-2312       : LECTURE SEULE. Une ligne par personne dont le badge porte une revue par un
+ *      administrateur : ce qui couvre le badge (rien, pièce déposée, Didit), à inviter ou non et pourquoi, invitée le,
+ *      confirmée le. Ni nom ni e-mail.
+ * POST /admin/kyc-people/confirm-2312/send  : { dryRun = true, ids = null } — invite à confirmer (notification
+ *      `kyc_confirm_2312`, une fois par personne, jamais la nuit chez elle). ESSAI À BLANC tant que `dryRun` n'est pas
+ *      explicitement `false`. `ids` = identifiants de profil ; absent = toutes les personnes à inviter.
+ * Aucun badge n'est retiré par ces routes.
+ */
+router.get('/confirm-2312', requireAdmin, async (req, res) => {
+  try {
+    const c = require('../utils/kycConfirm2312');
+    const people = (await c.listPeople()).map(c.publicRow);
+    const count = (f) => people.filter(f).length;
+    return res.json({
+      generatedAt: new Date(),
+      enabled: c.enabled(),
+      summary: {
+        people: people.length,
+        toInvite: count((x) => x.eligible),
+        invited: count((x) => !!x.askedAt),
+        confirmed: count((x) => !!x.confirmedAt),
+        coveredByDidit: count((x) => x.covered === 'didit_approuve'),
+        test: count((x) => x.isTest),
+      },
+      people,
+    });
+  } catch (e) {
+    return res.status(500).json({ error: e.message });
+  }
+});
+
+router.post('/confirm-2312/send', requireAdmin, async (req, res) => {
+  try {
+    const b = req.body || {};
+    const ids = Array.isArray(b.ids) ? b.ids.map(String).filter((x) => /^[a-f0-9]{24}$/i.test(x)) : null;
+    if (Array.isArray(b.ids) && b.ids.length && (!ids || !ids.length)) return res.status(400).json({ error: 'Identifiants de profil invalides.' });
+    const r = await require('../utils/kycConfirm2312').invite({ ids, dryRun: b.dryRun !== false });
     return res.json({ generatedAt: new Date(), ...r });
   } catch (e) {
     return res.status(500).json({ error: e.message });

@@ -273,6 +273,12 @@
     "emailSubject": "2 minutes left to get your verified badge — HoPetSit",
     "emailBody": "<p>You paid for your identity verification, but it is not finished yet. It only takes 2 minutes: a photo of your ID and a selfie, in the app. Nothing more to pay.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Continue verification</a></p>"
   },
+  "kyc_confirm_2312": {
+    "title": "Confirm your “Identity verified” badge",
+    "body": "Our team granted your badge by hand. Confirm it in 2 minutes: a photo of your ID and a selfie. It's free, and your badge stays on.",
+    "emailSubject": "Confirm your “Identity verified” badge in 2 minutes — HoPetSit",
+    "emailBody": "<p>Your “Identity verified” badge was granted by hand by our team.</p><p>So that pet owners can fully rely on it, we are now confirming it with the real check: a photo of your ID and a selfie, in the app. It takes 2 minutes and it is free.</p><p>Your badge stays on your profile in the meantime.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Confirm my badge</a></p>"
+  },
   "map_boost_activated": {
     "title": "Map boost activated 🔥",
     "body": "Your map boost is active. Your profile is highlighted to nearby owners.",

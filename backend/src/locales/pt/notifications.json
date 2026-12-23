@@ -231,6 +231,12 @@
     "emailSubject": "Faltam 2 minutos para o teu selo de verificado — HoPetSit",
     "emailBody": "<p>Pagaste a verificação de identidade, mas ainda não está concluída. São só 2 minutos: uma foto do teu documento e uma selfie, na app. Nada mais a pagar.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Continuar verificação</a></p>"
   },
+  "kyc_confirm_2312": {
+    "title": "Confirma o teu selo de verificado",
+    "body": "A nossa equipa deu-te o selo à mão. Confirma-o em 2 minutos: foto do documento e selfie. É grátis e o teu selo continua visível.",
+    "emailSubject": "Confirma o teu selo de verificado em 2 minutos — HoPetSit",
+    "emailBody": "<p>O teu selo de verificado foi atribuído à mão pela nossa equipa.</p><p>Para que os donos possam confiar nele, confirmamo-lo agora com a verificação real: uma foto do teu documento e uma selfie, na app. São 2 minutos e é grátis.</p><p>O teu selo continua visível entretanto.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Confirmar o meu selo</a></p>"
+  },
   "map_boost_activated": {
     "title": "Boost de mapa ativado 🔥",
     "body": "O teu boost no mapa está ativo. O teu perfil está em destaque para donos próximos.",

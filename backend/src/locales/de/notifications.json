@@ -231,6 +231,12 @@
     "emailSubject": "Noch 2 Minuten bis zu deinem Verifiziert-Abzeichen — HoPetSit",
     "emailBody": "<p>Du hast deine Identitätsprüfung bezahlt, aber sie ist noch nicht abgeschlossen. Es dauert nur 2 Minuten: ein Foto deines Ausweises und ein Selfie, in der App. Nichts weiter zu zahlen.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Verifizierung fortsetzen</a></p>"
   },
+  "kyc_confirm_2312": {
+    "title": "Bestätige dein Verifiziert-Abzeichen",
+    "body": "Unser Team hat dir das Abzeichen von Hand gegeben. Bestätige es in 2 Minuten: Ausweisfoto und Selfie. Kostenlos, dein Abzeichen bleibt.",
+    "emailSubject": "Bestätige dein Verifiziert-Abzeichen in 2 Minuten — HoPetSit",
+    "emailBody": "<p>Dein Verifiziert-Abzeichen wurde von unserem Team von Hand vergeben.</p><p>Damit sich Tierhalter voll darauf verlassen können, bestätigen wir es jetzt mit der echten Prüfung: ein Foto deines Ausweises und ein Selfie, in der App. Das dauert 2 Minuten und ist kostenlos.</p><p>Dein Abzeichen bleibt in der Zwischenzeit sichtbar.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Abzeichen bestätigen</a></p>"
+  },
   "map_boost_activated": {
     "title": "Karten-Boost aktiviert 🔥",
     "body": "Dein Karten-Boost ist aktiv. Dein Profil wird Besitzern in der Nähe hervorgehoben.",

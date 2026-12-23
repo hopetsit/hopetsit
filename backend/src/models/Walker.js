@@ -167,6 +167,10 @@ const walkerSchema = new mongoose.Schema(
     kycProviderStatus: { type: String, default: '' },
     kycProviderStatusAt: { type: Date, default: null },
     kycReminderAt: { type: Date, default: null },
+    // 23/12/2026 (BOB, accord de Daniel « Oui, prépare-la ») — badge donné à la main : la personne a été invitée à le
+    // confirmer par la vraie vérification (offerte) le… / Didit l'a confirmé le… (utils/kycConfirm2312). Badge jamais retiré ici.
+    kycConfirmAskedAt: { type: Date, default: null },
+    kycConfirmedAt: { type: Date, default: null },
     isStaff: { type: Boolean, default: false, index: true },
     // v560 — opt-out des e-mails de cycle de vie (lien de désabonnement).
     marketingOptOut: { type: Boolean, default: false },

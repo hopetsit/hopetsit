@@ -273,6 +273,12 @@
     "emailSubject": "認証バッジまであと2分 — HoPetSit",
     "emailBody": "<p>本人確認の料金はお支払い済みですが、確認がまだ完了していません。アプリで身分証の写真とセルフィーを送るだけ、2分で終わります。追加のお支払いはありません。</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">本人確認を続ける</a></p>"
   },
+  "kyc_confirm_2312": {
+    "title": "認証バッジの確認をお願いします",
+    "body": "認証バッジは運営チームが手動で付与したものです。2分で確認できます：身分証の写真とセルフィーだけ。無料で、バッジはそのまま表示されます。",
+    "emailSubject": "認証バッジを2分で確認 — HoPetSit",
+    "emailBody": "<p>あなたの認証バッジは、運営チームが手動で付与したものです。</p><p>飼い主の皆さまに安心して信頼していただけるよう、本人確認であらためて確認します。アプリで身分証の写真とセルフィーを送るだけです。2分で終わり、無料です。</p><p>その間もバッジはそのまま表示されます。</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">バッジを確認する</a></p>"
+  },
   "map_boost_activated": {
     "title": "マップブースト有効 🔥",
     "body": "マップブーストが有効になりました。近くの飼い主さんにプロフィールが目立って表示されます。",

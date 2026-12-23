@@ -60,6 +60,8 @@ const _price667 = async (Model, user, req, opts) => {
 // 17/11/2026 (BOB) — vérification d'identité OFFERTE (détail : utils/kycFree1711.js).
 // 30/11 : PAYANTE (3 €) depuis la décision de Daniel ; gratuité = KYC_FREE_3011=on sur Render.
 const kycFree = require('../utils/kycFree1711');
+// 23/12/2026 (BOB, accord de Daniel « Oui, prépare-la ») — confirmation d'un badge donné à la main (badge jamais retiré ici).
+const kycConfirm2312 = require('../utils/kycConfirm2312');
 const _grantFreeKyc = async (Model, user, role, tag) => {
   if (!kycFree.shouldGrantFree(user)) return false;
   const ref = kycFree.newFreeRef();
@@ -344,18 +346,23 @@ const startVerification = async (req, res) => {
     const user = await Model.findById(req.user.id);
     if (!user) return res.status(404).json({ error: 'User not found.' });
 
-    if (user.kycStatus === 'verified') {
-      return res.status(400).json({ error: 'Already verified.' });
-    }
-    // 17/11 — un compte « offert » démarre sans paiement (repère free_1711).
-    await _grantFreeKyc(Model, user, role, 'start');
-    // 30/11 — « Relancer » après un refus : nouvelle tentative gratuite (jamais de 2e paiement).
-    await _grantFreeRetry(Model, user, role, 'start');
-    if (!kycFree.canStartVerification(user)) {
-      return res.status(400).json({
-        error: 'Payment required first. Call /kyc/initiate-payment.',
-        kycStatus: user.kycStatus,
-      });
+    // 23/12/2026 (BOB) — personne invitée à CONFIRMER un badge donné à la main : session offerte, alors que son compte est
+    // « verified » (son badge ne bouge pas). Pour tous les autres comptes, les trois contrôles ci-dessous sont inchangés.
+    const confirming2312 = kycConfirm2312.inCampaign(user);
+    if (!confirming2312) {
+      if (user.kycStatus === 'verified') {
+        return res.status(400).json({ error: 'Already verified.' });
+      }
+      // 17/11 — un compte « offert » démarre sans paiement (repère free_1711).
+      await _grantFreeKyc(Model, user, role, 'start');
+      // 30/11 — « Relancer » après un refus : nouvelle tentative gratuite (jamais de 2e paiement).
+      await _grantFreeRetry(Model, user, role, 'start');
+      if (!kycFree.canStartVerification(user)) {
+        return res.status(400).json({
+          error: 'Payment required first. Call /kyc/initiate-payment.',
+          kycStatus: user.kycStatus,
+        });
+      }
     }
 
     // ── v510 — FLUX DIDIT (remplace Persona dès que configuré) ────────────
@@ -645,6 +652,43 @@ const startVerification = async (req, res) => {
 };
 
 /**
+ * 23/12/2026 (BOB) — réponse de GET /kyc/status pour une personne invitée à confirmer son badge (utils/kycConfirm2312).
+ * Relit sa session chez Didit (même frein de 30 s que le reste) : « Approved » = badge confirmé, et on rend `null` pour
+ * laisser passer la réponse habituelle (« verified »). Sinon : « pending_verification » (bouton « Lancer la vérification »)
+ * ou « rejected » (bouton « Relancer ») après un refus. N'écrit jamais kycStatus : le badge public ne bouge pas.
+ */
+const _confirmStatus2312 = async (Model, user, role) => {
+  const sid = user.kycApplicantId && !String(user.kycApplicantId).startsWith('inq_') ? String(user.kycApplicantId) : '';
+  if (_useDidit() && sid && _shouldPollPersona(user._id.toString())) {
+    try {
+      const session = await didit.getSessionDecision(sid);
+      const diditStatus = session?.status || '';
+      if (diditStatus && diditStatus !== user.kycProviderStatus) {
+        const at = new Date();
+        await Model.updateOne({ _id: user._id }, { $set: { kycProviderStatus: String(diditStatus), kycProviderStatusAt: at } });
+        user.kycProviderStatus = String(diditStatus);
+        user.kycProviderStatusAt = at;
+      }
+      if (await kycConfirm2312.onProviderStatus({ Model, user, role, sessionId: sid, diditStatus })) return null;
+    } catch (e) {
+      logger.warn(`[kycConfirm2312] relecture Didit impossible (${e?.message || e})`);
+    }
+  }
+  return {
+    kycStatus: kycConfirm2312.screenStatus(user),
+    kycPaidAt: user.kycPaidAt || null,
+    kycVerifiedAt: null,
+    kycRejectionReason: null, // l'app affiche alors son propre texte, dans la langue du téléphone
+    isVerified: false,
+    price: 0,
+    free: true,
+    currency: KYC_CURRENCY,
+    priceText: '',
+    confirm2312: true,
+  };
+};
+
+/**
  * GET /kyc/status
  * Returns: { kycStatus, kycPaidAt, kycVerifiedAt, kycRejectionReason }
  */
@@ -658,6 +702,17 @@ const getStatus = async (req, res) => {
     if (!Model) return res.status(403).json({ error: 'Only sitter or walker.' });
     const user = await Model.findById(req.user.id);
     if (!user) return res.status(404).json({ error: 'User not found.' });
+
+    // 23/12/2026 (BOB, accord de Daniel « Oui, prépare-la ») — badge donné à la main, personne invitée à le confirmer :
+    // pour elle seule l'écran d'identité propose « Lancer la vérification » ; son badge public ne change pas.
+    if (kycConfirm2312.inCampaign(user)) {
+      try {
+        const shown2312 = await _confirmStatus2312(Model, user, role);
+        if (shown2312) return res.json(shown2312);
+      } catch (e) {
+        logger.warn(`[kycConfirm2312] écran d'identité : réponse habituelle (${e?.message || e})`);
+      }
+    }
 
     // 17/11 — offert : l'écran de l'app passe directement à « Lancer la vérification ».
     try { await _grantFreeKyc(Model, user, role, 'status'); } catch (e) {
@@ -1157,6 +1212,9 @@ const diditWebhook = async (req, res) => {
     if (diditStatus && (!user.kycApplicantId || user.kycApplicantId === sessionId)) {
       try { await Model.updateOne({ _id: user._id }, { $set: { kycProviderStatus: String(diditStatus), kycProviderStatusAt: new Date() } }); } catch (_) { /* jamais bloquant */ }
     }
+    // 23/12/2026 (BOB) — personne invitée à confirmer un badge donné à la main : « Approved » sur SA session = badge confirmé
+    // (kycConfirmedAt). Tout autre état ne change rien : plus bas, un refus est déjà ignoré pour un compte vérifié.
+    await kycConfirm2312.onProviderStatus({ Model, user, role, sessionId, diditStatus });
     const { newStatus, rejectionReason } = didit.mapStatus(diditStatus);
     if (!newStatus || newStatus === user.kycStatus) {
       return res.status(200).json({ ok: true });

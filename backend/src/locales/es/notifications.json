@@ -231,6 +231,12 @@
     "emailSubject": "Te quedan 2 minutos para tu insignia de verificado — HoPetSit",
     "emailBody": "<p>Has pagado tu verificación de identidad, pero todavía no está terminada. Son solo 2 minutos: una foto de tu documento y un selfie, desde la app. Nada más que pagar.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Continuar verificación</a></p>"
   },
+  "kyc_confirm_2312": {
+    "title": "Confirma tu insignia de verificado",
+    "body": "Nuestro equipo te dio la insignia a mano. Confírmala en 2 minutos: foto de tu documento y selfie. Es gratis y tu insignia sigue visible.",
+    "emailSubject": "Confirma tu insignia de verificado en 2 minutos — HoPetSit",
+    "emailBody": "<p>Tu insignia de verificado fue concedida a mano por nuestro equipo.</p><p>Para que los dueños puedan fiarse de ella, ahora la confirmamos con la verificación real: una foto de tu documento y un selfie, desde la app. Son 2 minutos y es gratis.</p><p>Tu insignia sigue visible mientras tanto.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Confirmar mi insignia</a></p>"
+  },
   "map_boost_activated": {
     "title": "Boost de mapa activado 🔥",
     "body": "Tu boost en el mapa está activo. Tu perfil destaca para los dueños cercanos.",

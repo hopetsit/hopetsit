@@ -273,6 +273,12 @@
     "emailSubject": "인증 배지까지 2분 남았어요 — HoPetSit",
     "emailBody": "<p>신원 인증 비용은 결제하셨지만 인증이 아직 끝나지 않았어요. 앱에서 신분증 사진과 셀카만 보내면 2분이면 끝나요. 추가 결제는 없어요.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">인증 계속하기</a></p>"
   },
+  "kyc_confirm_2312": {
+    "title": "인증 배지를 확인해 주세요",
+    "body": "인증 배지는 저희 팀이 직접 드린 거예요. 2분이면 확인돼요: 신분증 사진과 셀카만 보내 주세요. 무료이고 배지는 그대로 유지돼요.",
+    "emailSubject": "2분이면 인증 배지를 확인할 수 있어요 — HoPetSit",
+    "emailBody": "<p>회원님의 인증 배지는 저희 팀이 직접 부여한 것입니다.</p><p>보호자분들이 배지를 믿을 수 있도록, 이제 실제 인증으로 확인하려고 합니다. 앱에서 신분증 사진과 셀카만 보내면 됩니다. 2분이면 끝나고 무료입니다.</p><p>그동안 배지는 그대로 표시됩니다.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">배지 확인하기</a></p>"
+  },
   "map_boost_activated": {
     "title": "지도 부스트 활성화 🔥",
     "body": "지도 부스트가 켜졌어요. 근처 반려인에게 프로필이 강조돼요.",

@@ -273,6 +273,12 @@
     "emailSubject": "Il te reste 2 minutes pour ton badge vérifié — HoPetSit",
     "emailBody": "<p>Tu as payé ta vérification d'identité, mais elle n'est pas terminée. Il ne reste que 2 minutes : une photo de ta pièce d'identité et un selfie, depuis l'application. Rien à repayer.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Continuer la vérification</a></p>"
   },
+  "kyc_confirm_2312": {
+    "title": "Confirme ton badge « Identité vérifiée »",
+    "body": "Notre équipe t'a accordé ce badge à la main. Confirme-le en 2 minutes : pièce d'identité et selfie. C'est offert et ton badge reste affiché.",
+    "emailSubject": "Confirme ton badge « Identité vérifiée » en 2 minutes — HoPetSit",
+    "emailBody": "<p>Ton badge « Identité vérifiée » a été accordé à la main par notre équipe.</p><p>Pour que les propriétaires puissent s'y fier, nous le confirmons maintenant avec la vraie vérification : une photo de ta pièce d'identité et un selfie, depuis l'application. Cela prend 2 minutes et c'est offert.</p><p>Ton badge reste affiché pendant ce temps.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Confirmer mon badge</a></p>"
+  },
   "map_boost_activated": {
     "title": "Boost carte activé 🔥",
     "body": "Ton boost sur la carte est actif. Ton profil est mis en avant auprès des propriétaires proches.",

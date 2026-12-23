@@ -28,6 +28,28 @@ beforeAll(async () => {
 }, 120000);
 afterAll(async () => { await mongoose.disconnect(); if (mongo) await mongo.stop(); }, 60000);
 
+describe('invitation kyc_confirm_2312 (« confirme ton badge ») — rendu par le vrai service', () => {
+  test.each([
+    ['fr', /accordé ce badge à la main/, /ton badge reste affiché/, /Confirmer mon badge/],
+    ['en', /granted your badge by hand/, /your badge stays on/, /Confirm my badge/],
+    ['es', /te dio la insignia a mano/, /sigue visible/, /Confirmar mi insignia/],
+    ['ja', /手動で付与/, /そのまま表示/, /バッジを確認する/],
+  ])('%s : complet, bouton vers l’écran d’identité, rangée avec « identité vérifiée »', async (lang, debut, fin, bouton) => {
+    const id = await ins(Sitter, { appLocale: lang, kycStatus: 'verified', identityVerification: { status: 'verified', reviewedAt: new Date() }, kycConfirmAskedAt: new Date(),
+      fcmTokens: ['jeton-test'], fcmDevices: [{ token: 'jeton-test', platform: 'android', appBuild: 675 }] });
+    const p = await sender.prepareNotification({ userId: id, role: 'sitter', type: 'kyc_confirm_2312', rawData: { kycStatus: 'pending_verification', confirm2312: true } });
+    expect(p).toBeTruthy();
+    expect(p.locale).toBe(lang);
+    expect(p.body).toMatch(debut);
+    expect(p.body).toMatch(fin);
+    for (const s of [p.title, p.body, p.emailSubject, p.emailBody, p.emailText]) expect(String(s)).not.toMatch(/\{\{|\}\}|undefined|\[object/);
+    expect(p.emailBody).toMatch(bouton);
+    expect(p.emailBody).toMatch(/href="https:\/\/www\.hopetsit\.com\/[^"]*identity/);
+    expect(p.category).toBe(sender.categoryForType('kyc_verified'));
+    expect(p.categoryEnabled).toBe(true);
+  });
+});
+
 describe('rappel kyc_reminder_2312 — rendu par le vrai service', () => {
   test.each([
     ['fr', /déjà payé/, /Rien à repayer/],
