@@ -127,6 +127,28 @@ export const ROLE_VIDEOS_2312: Partial<Record<string, { sitter: Fiche; walker: F
       sous: "Dog walker: dal profilo al pagamento.",
     },
   },
+  pt: {
+    sitter: {
+      cle: "gardien_pt",
+      lang: "pt",
+      mp4: "/videos/hopetsit-how-it-works-sitter-pt.mp4",
+      poster: "/videos/hopetsit-how-it-works-sitter-pt.jpg",
+      vtt: "/videos/hopetsit-how-it-works-sitter-pt.vtt",
+      label: "Reproduzir o vídeo: torna-te pet sitter no HoPetSit (74 segundos)",
+      captions: "Português",
+      sous: "Pet sitter: do perfil ao pagamento.",
+    },
+    walker: {
+      cle: "promeneur_pt",
+      lang: "pt",
+      mp4: "/videos/hopetsit-how-it-works-walker-pt.mp4",
+      poster: "/videos/hopetsit-how-it-works-walker-pt.jpg",
+      vtt: "/videos/hopetsit-how-it-works-walker-pt.vtt",
+      label: "Reproduzir o vídeo: torna-te passeador no HoPetSit (77 segundos)",
+      captions: "Português",
+      sous: "Passeador: do perfil ao pagamento.",
+    },
+  },
 };
 
 // Légende de la vidéo du propriétaire quand les trois vidéos sont côte à côte (page « Comment ça marche »).
