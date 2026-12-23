@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "@/components/SiteLink";
 import { TrackedLink } from "@/components/TrackedLink";
+import { RoleVideos2312 } from "@/components/videos2312/RoleVideos2312";
 import { RECRUIT_CITIES, RECRUIT_PATH_PREFIX, type RecruitCity } from "@/lib/recruit-cities";
 
 // 09/11/2026 (Bob, semaine 46) — même trou que /devenir-petsitter (FR, 26/10)
@@ -142,7 +143,9 @@ export default function SerCuidadorDeMascotasPage() {
       <h2 className="mt-14 font-display text-2xl font-extrabold text-ink">
         Cómo funciona
       </h2>
-      <ol className="mt-6 space-y-4">
+      {/* 23/12/2026 (BOB, accords de Daniel) : les deux vidéos « comment ça marche », gardien et promeneur. */}
+      <RoleVideos2312 lang="es" />
+      <ol className="mt-8 space-y-4">
         {STEPS.map((s) => (
           <li key={s.n} className="flex gap-5 rounded-3xl bg-white p-6 shadow-card">
             <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-sitter-light text-lg font-extrabold text-sitter-dark">

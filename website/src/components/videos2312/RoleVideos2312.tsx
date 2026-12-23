@@ -1,20 +1,22 @@
 "use client";
 
-// 23/12/2026 (BOB) — les vidéos « comment ça marche » du GARDIEN et du PROMENEUR, sur les pages de recrutement
-// /devenir-petsitter et /become-a-pet-sitter. Décision de Daniel du 23/12 : « 3 vidéos côte à côte, ce serait trop ? » →
-// une seule vidéo (propriétaire) sur l'accueil, celles du gardien et du promeneur « sur leurs pages » (« ok t'as raison »),
-// puis « je valide toutes les vidéos qui arrivent » et « tout parfait avec la zik » (musique douce sous la voix).
+// 23/12/2026 (BOB) — les vidéos « comment ça marche » du GARDIEN et du PROMENEUR.
+// Décisions de Daniel du 23/12 : « 3 vidéos côte à côte, ce serait trop ? » → une seule vidéo (propriétaire) sur l'accueil,
+// celles du gardien et du promeneur « sur leurs pages » (« ok t'as raison ») ; « je valide toutes les vidéos qui arrivent » ;
+// « tout parfait avec la zik » (musique douce sous la voix) ; puis « fais toutes les vidéos et toutes les langues ».
 // Vrais écrans de l'app 675 (banc de démonstration de PAM), 6 étapes : profil et tarifs, demandes près de chez soi,
 // candidature, discussion, réservation payée (gardien) ou balade en direct (promeneur), paiement après le service.
-// Français et anglais seulement : les captures des deux rôles n'existent que dans ces deux langues.
-// Fabrication : ~/hopetsit-social/video_comment_ca_marche (ecrire_scenes_roles.py, voix.py, rendre_role.py, mixer.py, web.py).
+// Où : pages de recrutement qui existent (/devenir-petsitter, /become-a-pet-sitter, /ser-cuidador-de-mascotas,
+// /tiersitter-werden, /diventare-pet-sitter) et page « Comment ça marche » (/how-it-works) dans toutes les langues.
+// Fabrication : ~/hopetsit-social/video_comment_ca_marche (ecrire_scenes_roles.py, ecrire_scenes_langues.py, voix.py,
+// rendre_role.py, mixer.py, web.py ; ce bloc de données est écrit par web_ts.py, ne pas le retoucher à la main).
 // Poids : comme sur l'accueil, rien n'est chargé avant l'appui (lecteur partagé : components/home668/HowVideo2312.tsx).
-// Mesure : cta_click « lecture_video_gardien_fr », « lecture_video_promeneur_fr », « …_en » (préfixe lecture_ : pas un clic d'action).
+// Mesure : cta_click « lecture_video_gardien_<langue> », « lecture_video_promeneur_<langue> » (préfixe lecture_ : pas un clic d'action).
 import { HOW_VIDEOS_2312, Player2312, type Video2312 } from "@/components/home668/HowVideo2312";
 
 type Fiche = Video2312 & { sous: string };
 
-export const ROLE_VIDEOS_2312: Record<"fr" | "en", { sitter: Fiche; walker: Fiche }> = {
+export const ROLE_VIDEOS_2312: Partial<Record<string, { sitter: Fiche; walker: Fiche }>> = {
   fr: {
     sitter: {
       cle: "gardien_fr",
@@ -59,11 +61,91 @@ export const ROLE_VIDEOS_2312: Record<"fr" | "en", { sitter: Fiche; walker: Fich
       sous: "Dog walker: from profile to payout, in 6 steps.",
     },
   },
+  es: {
+    sitter: {
+      cle: "gardien_es",
+      lang: "es",
+      mp4: "/videos/hopetsit-how-it-works-sitter-es.mp4",
+      poster: "/videos/hopetsit-how-it-works-sitter-es.jpg",
+      vtt: "/videos/hopetsit-how-it-works-sitter-es.vtt",
+      label: "Reproducir el vídeo: hazte cuidador en HoPetSit (66 segundos)",
+      captions: "Español",
+      sous: "Cuidador: del perfil al cobro, en 6 pasos.",
+    },
+    walker: {
+      cle: "promeneur_es",
+      lang: "es",
+      mp4: "/videos/hopetsit-how-it-works-walker-es.mp4",
+      poster: "/videos/hopetsit-how-it-works-walker-es.jpg",
+      vtt: "/videos/hopetsit-how-it-works-walker-es.vtt",
+      label: "Reproducir el vídeo: hazte paseador en HoPetSit (68 segundos)",
+      captions: "Español",
+      sous: "Paseador: del perfil al cobro, en 6 pasos.",
+    },
+  },
+  de: {
+    sitter: {
+      cle: "gardien_de",
+      lang: "de",
+      mp4: "/videos/hopetsit-how-it-works-sitter-de.mp4",
+      poster: "/videos/hopetsit-how-it-works-sitter-de.jpg",
+      vtt: "/videos/hopetsit-how-it-works-sitter-de.vtt",
+      label: "Video abspielen: Tiersitter werden mit HoPetSit (72 Sekunden)",
+      captions: "Deutsch",
+      sous: "Tiersitter: vom Profil bis zur Auszahlung.",
+    },
+    walker: {
+      cle: "promeneur_de",
+      lang: "de",
+      mp4: "/videos/hopetsit-how-it-works-walker-de.mp4",
+      poster: "/videos/hopetsit-how-it-works-walker-de.jpg",
+      vtt: "/videos/hopetsit-how-it-works-walker-de.vtt",
+      label: "Video abspielen: Gassigeher werden mit HoPetSit (77 Sekunden)",
+      captions: "Deutsch",
+      sous: "Gassigeher: vom Profil bis zur Auszahlung.",
+    },
+  },
+  it: {
+    sitter: {
+      cle: "gardien_it",
+      lang: "it",
+      mp4: "/videos/hopetsit-how-it-works-sitter-it.mp4",
+      poster: "/videos/hopetsit-how-it-works-sitter-it.jpg",
+      vtt: "/videos/hopetsit-how-it-works-sitter-it.vtt",
+      label: "Riproduci il video: diventa pet sitter su HoPetSit (65 secondi)",
+      captions: "Italiano",
+      sous: "Pet sitter: dal profilo al pagamento.",
+    },
+    walker: {
+      cle: "promeneur_it",
+      lang: "it",
+      mp4: "/videos/hopetsit-how-it-works-walker-it.mp4",
+      poster: "/videos/hopetsit-how-it-works-walker-it.jpg",
+      vtt: "/videos/hopetsit-how-it-works-walker-it.vtt",
+      label: "Riproduci il video: diventa dog walker su HoPetSit (70 secondi)",
+      captions: "Italiano",
+      sous: "Dog walker: dal profilo al pagamento.",
+    },
+  },
 };
 
-/** Les deux vidéos : côte à côte à partir de 640 px, l'une sous l'autre sur téléphone. */
-export function RoleVideos2312({ lang }: { lang: "fr" | "en" }) {
+// Légende de la vidéo du propriétaire quand les trois vidéos sont côte à côte (page « Comment ça marche »).
+const OWNER_SOUS_2312: Record<string, string> = {
+  fr: "Propriétaire : de la demande au paiement.",
+  en: "Pet owner: from request to payment.",
+  es: "Propietario: de la solicitud al pago.",
+  de: "Tierhalter: von der Anfrage bis zur Zahlung.",
+  it: "Proprietario: dalla richiesta al pagamento.",
+  pt: "Dono: do pedido ao pagamento.",
+  pl: "Właściciel: od zgłoszenia do płatności.",
+  ko: "반려인: 요청부터 결제까지.",
+  ja: "飼い主：依頼からお支払いまで",
+};
+
+/** Les deux vidéos d'une langue : côte à côte à partir de 640 px, l'une sous l'autre sur téléphone. Rien si la langue n'en a pas. */
+export function RoleVideos2312({ lang }: { lang: string }) {
   const p = ROLE_VIDEOS_2312[lang];
+  if (!p) return null;
   return (
     <div className="mt-6 grid gap-x-5 gap-y-6 sm:grid-cols-2" data-role-videos-2312={lang}>
       {(["sitter", "walker"] as const).map((r) => (
@@ -76,23 +158,17 @@ export function RoleVideos2312({ lang }: { lang: "fr" | "en" }) {
   );
 }
 
-// Légende de la vidéo du propriétaire quand les trois vidéos sont côte à côte (page « Comment ça marche »).
-const OWNER_SOUS_2312: Record<"fr" | "en", string> = {
-  fr: "Propriétaire : de la demande au paiement.",
-  en: "Pet owner: from request to payment.",
-};
-
 /** Page « Comment ça marche » (/how-it-works) — l'idée de Daniel du 23/12, « 3 vidéos côte à côte pour chacun des rôles »,
  *  à sa place : propriétaire, gardien, promeneur, côte à côte à partir de 768 px, l'une sous l'autre sur téléphone.
- *  Français et anglais : les trois. Autres langues : la vidéo du propriétaire seule (celle de la langue, l'anglaise à
- *  défaut), comme sur l'accueil. Les lecteurs sont recréés quand le visiteur change de langue (`key`). */
+ *  Si une langue n'a pas (encore) les vidéos des deux rôles : la vidéo du propriétaire seule (celle de la langue, l'anglaise
+ *  à défaut), comme sur l'accueil. Les lecteurs sont recréés quand le visiteur change de langue (`key`). */
 export function AllVideos2312({ lang }: { lang: string }) {
   const owner = HOW_VIDEOS_2312[lang] || HOW_VIDEOS_2312.en;
   if (!owner) return null;
-  if (lang !== "fr" && lang !== "en") return <Player2312 key={owner.lang} v={owner} className="mx-auto max-w-3xl" />;
   const p = ROLE_VIDEOS_2312[lang];
+  if (!p) return <Player2312 key={owner.lang} v={owner} className="mx-auto max-w-3xl" />;
   const items = [
-    { ton: "owner" as const, v: owner, sous: OWNER_SOUS_2312[lang], encre: "text-owner-dark" },
+    { ton: "owner" as const, v: owner, sous: OWNER_SOUS_2312[lang] || OWNER_SOUS_2312.en, encre: "text-owner-dark" },
     { ton: "sitter" as const, v: p.sitter, sous: p.sitter.sous, encre: "text-sitter-dark" },
     { ton: "walker" as const, v: p.walker, sous: p.walker.sous, encre: "text-walker-dark" },
   ];
