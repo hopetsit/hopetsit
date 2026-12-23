@@ -286,7 +286,15 @@ app.get('/__build', (req, res) => {
   res.type('text').send(`HoPetSit admin build ${ADMIN_BUILD}`);
 });
 // Sprint 8 step 5 — structured request logger (pino-http) with reqId + duration.
-app.use(pinoHttp({ logger, autoLogging: { ignore: (req) => req.url === '/health' } }));
+// 23/12/2026 (BOB) — plus aucun jeton dans ce journal : les en-têtes secrets (Authorization, Cookie, clés,
+// signatures) sont masqués par le `redact` du logger (utils/logger.js), et `serializers.req` masque les jetons que
+// porte l'adresse (paramètre ?token=, code de vérification, lien signé). Le reste de la ligne est inchangé.
+// Quoi et pourquoi : utils/logRedact2312.js. Test : tests/logRedact2312.test.js.
+app.use(pinoHttp({
+  logger,
+  serializers: { req: require('./utils/logRedact2312').maskRequest },
+  autoLogging: { ignore: (req) => req.url === '/health' },
+}));
 
 // Sprint 8 step 4 — Swagger UI is public in dev, protected by SWAGGER_AUTH_TOKEN in prod.
 const swaggerGuard = (req, res, next) => {
