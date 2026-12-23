@@ -83,6 +83,14 @@ export const HOW_VIDEOS_2312: Partial<Record<string, Video>> = {
     label: "Odtwórz wideo: jak działa HoPetSit (65 sekund)",
     captions: "Polski",
   },
+  ko: {
+    lang: "ko",
+    mp4: "/videos/hopetsit-how-it-works-ko.mp4",
+    poster: "/videos/hopetsit-how-it-works-ko.jpg",
+    vtt: "/videos/hopetsit-how-it-works-ko.vtt",
+    label: "영상 재생: HoPetSit 이용 방법 (65초)",
+    captions: "한국어",
+  },
 };
 
 /** Le bloc de l'accueil : choisit la vidéo de la langue (anglais à défaut). Le lecteur est RECRÉÉ quand la langue change

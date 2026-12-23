@@ -171,6 +171,28 @@ export const ROLE_VIDEOS_2312: Partial<Record<string, { sitter: Fiche; walker: F
       sous: "Wyprowadzacz: od profilu do wypłaty.",
     },
   },
+  ko: {
+    sitter: {
+      cle: "gardien_ko",
+      lang: "ko",
+      mp4: "/videos/hopetsit-how-it-works-sitter-ko.mp4",
+      poster: "/videos/hopetsit-how-it-works-sitter-ko.jpg",
+      vtt: "/videos/hopetsit-how-it-works-sitter-ko.vtt",
+      label: "영상 재생: HoPetSit 펫시터 되기 (72초)",
+      captions: "한국어",
+      sous: "펫시터: 프로필부터 정산까지, 6단계.",
+    },
+    walker: {
+      cle: "promeneur_ko",
+      lang: "ko",
+      mp4: "/videos/hopetsit-how-it-works-walker-ko.mp4",
+      poster: "/videos/hopetsit-how-it-works-walker-ko.jpg",
+      vtt: "/videos/hopetsit-how-it-works-walker-ko.vtt",
+      label: "영상 재생: HoPetSit 산책 도우미 되기 (78초)",
+      captions: "한국어",
+      sous: "산책 도우미: 프로필부터 정산까지, 6단계.",
+    },
+  },
 };
 
 // Légende de la vidéo du propriétaire quand les trois vidéos sont côte à côte (page « Comment ça marche »).
