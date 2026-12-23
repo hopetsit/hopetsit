@@ -182,5 +182,5 @@ describe('route GET /admin/money-audit (base en mémoire)', () => {
     expect((await get()).rules.find((x) => x.id === 'R11').count).toBe(0);
     const blind = await ledgerKeyIndexRule675({ collection: { indexes: async () => { throw new Error('hors ligne'); } } });
     expect(blind).toMatchObject({ count: 0, ok: false, checked: false });
-  });
+  }, 30000); // 24/12 (BOB) — retire puis repose un index : plus de 5 s quand le Mac est chargé (rouge vu dans un passage complet)
 });

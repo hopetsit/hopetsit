@@ -902,6 +902,12 @@ async function processPendingWithdrawals(source = 'scheduler') {
           // création de bénéficiaire alors que celle-ci était résolue.
           claimed.failureReason =
             `[${stamp()}] Virement Airwallex : ${(apiErr?.message || String(apiErr)).slice(0, 320)}`;
+          // 24/12 (FLO puis BOB, accord de Daniel) — refus CERTAIN d'Airwallex : ce n'est plus « attend le règlement ».
+          // Sans cela l'admin affichait encore « Attend le règlement Airwallex » et le prestataire « Virement prévu
+          // vers le … » avec l'ancienne date, et le refus restait presque invisible. Le retrait reste 'pending' (rien
+          // n'est perdu, il sera retenté), mais il se lit pour ce qu'il est : refusé, à regarder.
+          claimed.awaitingSettlement = false;
+          claimed.expectedSettlementAt = null;
           await claimed.save();
           trace.push(`${txRef} → virement ÉCHEC : ${(apiErr?.message || String(apiErr)).slice(0, 220)}`);
           logger.error(

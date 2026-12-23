@@ -221,12 +221,17 @@ describe('createPost — départ passé (vraie base)', () => {
   });
 
   test('renvoi après une coupure (même demande) → 409 DUPLICATE_REQUEST avec existingPostId, une seule annonce', async () => {
-    const body = { startDate: iso(40 * MIN), endDate: iso(100 * MIN) };
+    // 24/12 (BOB) — les deux envois doivent tomber le MÊME jour (heure universelle), comme le dit le cas. Entre 23 h 17 et
+    // 23 h 20 UTC, « dans 40 min » et « dans 43 min » encadraient minuit : le serveur y voit deux jours, donc deux demandes,
+    // et ce test rougissait trois minutes par jour. On décale alors le départ de 10 minutes.
+    const jour = (m) => iso(m * MIN).slice(0, 10);
+    const d0 = jour(40) === jour(43) ? 40 : 50;
+    const body = { startDate: iso(d0 * MIN), endDate: iso((d0 + 60) * MIN) };
     const first = await publish(body);
     expect(first.status).toHaveBeenCalledWith(201);
     const id = String(first.body.post.id || first.body.post._id);
     // « Dès que possible » recalculé au renvoi : quelques minutes plus tard, même jour.
-    const again = await publish({ startDate: iso(43 * MIN), endDate: iso(103 * MIN) });
+    const again = await publish({ startDate: iso((d0 + 3) * MIN), endDate: iso((d0 + 63) * MIN) });
     expect(again.status).toHaveBeenCalledWith(409);
     expect(again.body.code).toBe('DUPLICATE_REQUEST');
     expect(again.body.existingPostId).toBe(id);

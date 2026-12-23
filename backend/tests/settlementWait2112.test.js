@@ -434,3 +434,69 @@ test('GET /admin/wallets : une réservation de 160 € nets = 160 crédités, pa
   expect(m.credited).toBe(160);
   expect(m.withdrawn).toBe(160);
 });
+
+// ═══ 24/12/2026 (BOB, accord de Daniel : « fais-le », « il faut qu'Alex soit payé vers le 26 ») ═══════════════════
+describe('24/12 — la date prévue ne glisse plus le dernier jour', () => {
+  test('cas Alex, le matin du 26/12 : le virement est prévu ce soir, on lit toujours « 26/12 »', () => {
+    const now = new Date('2026-12-26T09:00:00Z');
+    const r = wait.expectedSettlement({ paidDates: [new Date('2026-12-16T21:12:28Z')], now, delayDays: 10 });
+    expect(r.at.toISOString()).toBe('2026-12-26T21:12:28.000Z');
+    expect(wait.shortDayFr(r.at)).toBe('26/12');
+  });
+  test('une heure avant : toujours le jour dit ; une heure APRÈS (solde encore court) : demain', () => {
+    const paid = [new Date('2026-12-16T21:12:28Z')];
+    expect(wait.expectedSettlement({ paidDates: paid, now: new Date('2026-12-26T20:12:28Z'), delayDays: 10 }).at.toISOString()).toBe('2026-12-26T21:12:28.000Z');
+    const apres = new Date('2026-12-26T22:12:28Z');
+    expect(wait.expectedSettlement({ paidDates: paid, now: apres, delayDays: 10 }).at.getTime()).toBe(apres.getTime() + DAY);
+  });
+  test('la date donnée par Airwallex reste prioritaire, même dans la journée', () => {
+    const now = new Date('2026-12-26T09:00:00Z');
+    const r = wait.expectedSettlement({ paidDates: [new Date('2026-12-16T21:12:28Z')], now, delayDays: 10, airwallexDate: '2026-12-26T15:00:00Z' });
+    expect(r).toMatchObject({ source: 'airwallex' });
+    expect(r.at.toISOString()).toBe('2026-12-26T15:00:00.000Z');
+  });
+});
+
+describe('24/12 — virements : le jour prévu et le refus certain', () => {
+  const { processPendingWithdrawals } = require('../src/services/walletService');
+
+  test('le jour prévu, quelques heures avant : aucun virement, et la date écrite reste celle du jour', async () => {
+    const u = await sitter();
+    const paidAt = new Date(Date.now() - 10 * DAY + 4 * 3600000); // réglé dans 4 heures
+    const tx = await paidThenWithdraw(u, { amount: 160, paidAt });
+    awx.balances = { EUR: 79.68 };
+    await processPendingWithdrawals('test');
+    expect(awx.transfers().length).toBe(0);
+    const t = await WT.findById(tx._id).lean();
+    expect(t).toMatchObject({ status: 'pending', awaitingSettlement: true });
+    expect(Math.abs(new Date(t.expectedSettlementAt) - (paidAt.getTime() + 10 * DAY))).toBeLessThan(1000); // pas « demain »
+    expect(t.failureReason).toContain(`prévu vers le ${wait.shortDayFr(new Date(paidAt.getTime() + 10 * DAY))}`);
+  });
+
+  test('refus CERTAIN d\'Airwallex (400) : le retrait reste à retenter, mais n\'est plus rangé « attend le règlement »', async () => {
+    const u = await sitter();
+    const tx = await paidThenWithdraw(u, { amount: 160, paidAt: SETTLED() });
+    await WT.updateOne({ _id: tx._id }, { $set: { awaitingSettlement: true, expectedSettlementAt: new Date(Date.now() - DAY), failureReason: '[x] Attend le règlement Airwallex — …' } });
+    awx.balances = { EUR: 500 };
+    awx.transferError = { status: 400, code: 'invalid_argument', message: 'beneficiary bank details are invalid' };
+    await processPendingWithdrawals('test');
+    expect(awx.transfers().length).toBe(1); // tenté une fois, refusé
+    const t = await WT.findById(tx._id).lean();
+    expect(t.status).toBe('pending');
+    expect(t.awaitingSettlement).toBe(false);
+    expect(t.expectedSettlementAt == null).toBe(true);
+    expect(t.failureReason).toMatch(/Virement Airwallex : .*beneficiary bank details are invalid/);
+    expect(t.failureReason).not.toContain('Attend le règlement');
+  });
+
+  test('« solde insuffisant » reste une ATTENTE, pas un refus (règle du 21/12 inchangée)', async () => {
+    const u = await sitter();
+    const tx = await paidThenWithdraw(u, { amount: 160, paidAt: SETTLED() });
+    awx.transferError = { status: 400, code: 'insufficient_fund', message: 'insufficient Wallet balance' };
+    await processPendingWithdrawals('test');
+    const t = await WT.findById(tx._id).lean();
+    expect(t).toMatchObject({ status: 'pending', awaitingSettlement: true });
+    expect(t.failureReason).toContain('Attend le règlement Airwallex');
+  });
+});
+

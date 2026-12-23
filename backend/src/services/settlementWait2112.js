@@ -14,8 +14,10 @@
  *   2. Date prévue d'un retrait = date de paiement des réservations qui ont crédité CE retrait
  *      (premier crédit arrivé, premier consommé) + délai. Si Airwallex donne sa propre date de
  *      règlement (financial_transactions, estimated_settled_at), c'est elle qui fait foi.
- *   3. Jamais dans le passé : au moins demain (une date dépassée alors que le solde manque encore,
- *      par exemple à cause de la réserve, devient « demain »).
+ *   3. Jamais dans le passé : une date DÉPASSÉE alors que le solde manque encore (par exemple à cause de la
+ *      réserve) devient « demain ». Une date encore à venir, même dans une heure, reste telle quelle
+ *      (24/12, accord de Daniel : le jour prévu, le prestataire lisait « vers le » lendemain alors que le
+ *      virement partait bien le jour dit).
  *   4. On ne vire jamais plus que le solde disponible connu, et les retraits partent dans l'ordre
  *      d'arrivée (le plus ancien d'abord).
  */
@@ -137,7 +139,7 @@ function dateFromPendingSettlements({ available, pending, needed, currency } = {
 }
 
 /**
- * Date prévue du virement. Toujours au moins demain.
+ * Date prévue du virement. Jamais dans le passé (règle 3).
  * @returns {{ at: Date, source: 'airwallex'|'estimate', basedOn: Date|null }}
  */
 function expectedSettlement({
@@ -158,7 +160,7 @@ function expectedSettlement({
     at = new Date(basedOn.getTime() + Number(delayDays) * DAY_MS);
     source = 'estimate';
   }
-  return { at: at < floor ? floor : at, source, basedOn };
+  return { at: at <= nowD ? floor : at, source, basedOn };
 }
 
 /** Raccourci : seulement la date. */

@@ -305,30 +305,9 @@ router.post('/refresh', requireAuth, refreshToken);
 // endpoint.
 router.post('/admin/login', adminLoginLimiter, adminLogin);
 
-// v21.1.1 — Diagnostic endpoint TEMPORAIRE pour debug "Invalid admin credentials".
-// Retourne juste si un admin existe en DB et avec quel email (sans password).
-// À retirer en v22 une fois le flow auth admin stable.
-router.get('/admin/diagnostic', async (req, res) => {
-  try {
-    const Admin = require('../models/Admin');
-    const admins = await Admin.find({}).select('email name updatedAt').lean();
-    res.json({
-      adminCount: admins.length,
-      admins: admins.map((a) => ({
-        email: a.email,
-        name: a.name,
-        updatedAt: a.updatedAt,
-      })),
-      seedEnvVarsPresent: {
-        ADMIN_SEED_EMAIL: !!process.env.ADMIN_SEED_EMAIL,
-        ADMIN_SEED_PASSWORD: !!process.env.ADMIN_SEED_PASSWORD,
-        ADMIN_SEED_EMAIL_value: process.env.ADMIN_SEED_EMAIL || null,
-      },
-    });
-  } catch (e) {
-    res.status(500).json({ error: e.message });
-  }
-});
+// 24/12/2026 (BOB, accord de Daniel) — l'adresse « /auth/admin/diagnostic » est RETIRÉE : marquée « temporaire » depuis la v21,
+// elle répondait sans connexion et donnait l'e-mail et le nom du compte admin. Elle n'était appelée par rien (app, site,
+// admin, scripts). Gardé par tests/adminDiagnostic2412.test.js.
 
 /**
  * @swagger
