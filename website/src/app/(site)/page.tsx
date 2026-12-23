@@ -14,8 +14,14 @@ import { ROLE_COLOR } from "@/lib/pawmapLegend";
 // « Envie de proposer tes services ? ») est dans components/home668/Hero668.tsx. Le formulaire reste ParisHeroForm (même
 // envoi, mêmes champs, mêmes repères de mesure), dans sa variante `v668`. Le reste de la page est inchangé.
 import { Hero668, Join668 } from "@/components/home668/Hero668";
+// 23/12/2026 (demande de Daniel : « mets en avant la connexion à son compte, mais que ce soit joli ») — sur téléphone une
+// pastille « Connexion » dans le bandeau du haut (Hero668, prop account), à partir de 640 px la bande « Déjà inscrit ? »
+// juste sous le haut de page. Images montrées à Daniel, validée le 23/12 (« Oui, publie-la »).
+import { Account2312 } from "@/components/home668/Account2312";
+import { n668 } from "@/lib/i18n/nav668";
 // 23/12/2026 (Daniel : « je valide les vidéos ») — la vidéo « comment ça marche », dans la langue du visiteur quand elle existe.
 import { HowVideo2312 } from "@/components/home668/HowVideo2312";
+import type { Lang } from "@/lib/i18n/langs";
 // 10/11 (LEO, ordres de Daniel « embellir la page d'accueil » + « les pages ne sont pas à jour dans les autres
 // langues ») — l'accueil est la MÊME dans les 9 langues : le formulaire de demande en premier écran partout
 // (avant : fr/en seulement, les 7 autres langues gardaient l'ancienne recherche), les services dont « Garde en
@@ -120,6 +126,8 @@ export default function HomePage() {
   // Bouton secondaire « gardien » : la page de recrutement de la langue quand elle existe, sinon l'inscription.
   const sitterHref = lang === "fr" ? "/devenir-petsitter" : lang === "en" ? "/become-a-pet-sitter" : "/signup";
   const appShots = screensPreviewFor(lang).slice(0, 3);
+  // 23/12 — la connexion mise en avant : le lien de l'accueil d'avant (bloc « tableau de bord », retiré le même jour).
+  const accountHref = logged ? "/dashboard" : "/login?redirect=%2Fdashboard";
 
   // 17/11 — 3 étapes, celles du parcours réel : publier (sans compte), recevoir les candidats et leur prix,
   // choisir et payer (argent versé après la garde).
@@ -150,7 +158,11 @@ export default function HomePage() {
            cheval (ParisHeroForm, variante 668), garanties vraies, puis « Envie de proposer tes services ? » (gardien,
            promeneur). Remplace l'ancien héros du 14/12 (accroche, H1 « Réserve… », 3 pastilles de confiance, formulaire
            étroit, bouton gardien, badges des stores — toujours dans la section « L'app et le site » —, scène du chiot). */}
-      <Hero668 lang={lang} prefill={prefill668} sitterHref={sitterHref} join={false} />
+      <Hero668 lang={lang} prefill={prefill668} sitterHref={sitterHref} join={false}
+        account={{ href: accountHref, label: n668(lang as Lang, logged ? "nav.account" : "nav.login"), track: logged ? "home_compte_ouvrir_tel" : "home_compte_connexion_tel" }} />
+
+      {/* ── 1 bis. « DÉJÀ INSCRIT ? » ── la connexion au compte, mise en avant (23/12). */}
+      <Account2312 t={t} logged={logged} href={accountHref} />
 
       {/* ── 2. L'APP ET LE SITE ── (23/12 : remontée en 2e position) 17/11 : « dans l'app HoPetSit ou sur hopetsit.com » — trois captures réelles de
            l'app (jeu validé de lib/screens : aucun membre identifiable) + les badges officiels des stores. */}
