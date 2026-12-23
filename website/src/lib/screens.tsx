@@ -14,6 +14,10 @@ export type ScreenShot = { src: string; alt: string; w?: number; h?: number };
 // 15/12/2026 (667, BOB, ordre de Daniel) — jeu refait avec l'app de la 667 : photos de profil, PawMap vivante, et la
 // capture dans la LANGUE du visiteur (6 jeux ; polonais, coréen et japonais voient l'anglais). Données de démonstration :
 // aucun vrai membre, aucune note inventée, photos libres de droits. Source : ~/hopetsit-social/preuves/captures_667.
+// 23/12/2026 (675, PAM pour BOB, demande de Daniel) — mêmes 4 écrans, mêmes 6 langues, refaits avec l'app de la 675
+// (accueil « À faire », candidats « Choisir », conversation avec « Réserver directement », nouvelle PawMap). Mêmes noms,
+// même format (WebP 768 × 1669) : seul le dossier change. Le jeu v667 reste en place. Source : ~/hopetsit-social/preuves/captures_675.
+const DIR_SCREENS = "/screens/v675";
 const W667 = 768;
 const H667 = 1669;
 const SETS_667 = ["fr", "en", "es", "de", "it", "pt"] as const;
@@ -32,12 +36,12 @@ const set667 = (lang: string): Set667 => ((SETS_667 as readonly string[]).includ
 /** Les 4 captures de la langue ; l'accueil du site montre les 3 premières, /download les 4. */
 export function screensPreviewFor(lang: string): ScreenShot[] {
   const l = set667(lang);
-  return FILES_667.map((f, i) => ({ src: `/screens/v667/${l}/${f}.webp`, alt: ALT_667[l][i], w: W667, h: H667 }));
+  return FILES_667.map((f, i) => ({ src: `${DIR_SCREENS}/${l}/${f}.webp`, alt: ALT_667[l][i], w: W667, h: H667 }));
 }
 
 /** Capture PawMap mise en avant (Paris, ou le Texas en anglais). */
 export function pawmapShotFor(lang: string): string {
-  return `/screens/v667/${set667(lang)}/04-pawmap.webp`;
+  return `${DIR_SCREENS}/${set667(lang)}/04-pawmap.webp`;
 }
 
 /** Cadre de téléphone sobre (bord sombre, coins très arrondis, ombre douce). */

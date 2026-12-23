@@ -71,8 +71,10 @@ function avant(lang, connected, path) {
   const ad = ["/demande", "/request"].includes(path);
   const out = [
     ["logo", "/"], ["nav_how", "/how-it-works"], ["nav_pricing", "/pricing"], ["nav_pawmap", connected ? "/map" : "/pawmap"],
-    ["nav_faq", "/faq"], ["Plus › nav_pawpoints", "/pawpoints-guide"], ["Plus › nav_contact", "/contact"], ["Plus › Boutique", "/boutique"],
+    ["nav_faq", "/faq"], ["Plus › nav_contact", "/contact"],
   ];
+  // 23/12/2026 (BOB, accord de Daniel : « Oui, raccourcis ») — « Plus › PawPoints » et « Plus › Boutique » ont quitté
+  // l'en-tête : ils sont vérifiés plus bas dans le pied de page, présent sur toutes les pages.
   if (connected) out.push(["Prénom → Mon espace", "/dashboard"], ["Se déconnecter (bouton)", "logout"], ["téléphone › Réservations", "/bookings"]);
   else {
     if (OLD_PUBLISH[lang]) out.push(["Devenir gardien", "/signup"]);
@@ -125,6 +127,14 @@ const ad = M.navModel668({ lang: "fr", role: null, pathname: "/demande", t }).di
 eq([ad.href, ad.stayOnForm], ["#publier", true], "page de pub : #publier");
 // Le pied de page importe toujours ces deux noms depuis ./Header.
 const footer = readFileSync(join(SITE, "src", "components", "Footer.tsx"), "utf8");
+// 23/12 — les 3 liens sortis de l'en-tête sont dans le pied de page : blocs fr et en + colonnes des 7 autres langues.
+for (const h of ["/pawpoints-guide", "/boutique", "/villes"]) ok((footer.match(new RegExp(`href: "${h}"`, "g")) || []).length >= 3, `pied de page : ${h} dans les blocs fr, en et les colonnes`);
+// Menu allégé : Découvrir = Comment ça marche, le service, Télécharger l'app ; plus de Boutique dans le modèle.
+for (const lang of LANGS) {
+  const mv = M.navModel668({ lang, role: null, pathname: "/pricing", t });
+  eq(mv.discover.map((i) => i.key), ["how", "publish", "download"], `Découvrir allégé (${lang})`);
+  ok(!("store" in mv), "plus de Boutique dans l'en-tête");
+}
 ok(/import \{ AD_PAGES_1011, stayOnForm1011 \} from "\.\/Header"/.test(footer), "Footer importe toujours ./Header");
 const header = readFileSync(join(SITE, "src", "components", "Header.tsx"), "utf8");
 ok(/export \{ AD_PAGES_1011, stayOnForm1011 \}/.test(header) && /export \{ Header668 as Header \}/.test(header), "Header.tsx réexporte Header, AD_PAGES_1011, stayOnForm1011");

@@ -72,18 +72,43 @@ function JoinCard({ href, title, text, img, imgW, imgH, bg, ring, accent, label,
   );
 }
 
-export function Hero668({ lang, prefill, sitterHref }: {
+/** « Envie de proposer tes services ? » : deux cartes, chacune entièrement cliquable (gardien, promeneur).
+ *  23/12/2026 — sorti de Hero668 pour que l'accueil le place plus bas (après l'app et les explications). */
+export function Join668({ lang, sitterHref }: { lang: Lang; sitterHref: string }) {
+  const sitterCard = sitterHref === "/signup" ? "/signup?role=sitter" : sitterHref;
+  return (
+    <section aria-labelledby="home668-join" className="px-3 pb-2 pt-9 sm:px-4 md:pt-14" data-home668-join-section="">
+      <div className="mx-auto max-w-[1240px]">
+        <h2 id="home668-join" className="text-balance text-center font-display text-[26px] font-extrabold leading-tight tracking-[-0.02em] text-[#2B1712] md:text-[40px]">
+          {typo(w668(lang, "home.join"), lang)}
+        </h2>
+        <div className="mt-5 grid gap-3 md:mt-8 md:grid-cols-2 md:gap-5">
+          <JoinCard href={sitterCard} title={w668(lang, "home.sitter")} text={w668(lang, "home.sitterText")}
+            img="/rex668/rex-house.webp" imgW={384} imgH={384} bg="#E7EFFF" ring="#C9D9FF" accent="#194AC1" label="home_gardien" testid="sitter" />
+          <JoinCard href="/signup?role=walker" title={w668(lang, "home.walker")} text={w668(lang, "home.walkerText")}
+            img="/rex/rex-promeneur.webp" imgW={360} imgH={370} bg="#E1F8EB" ring="#B9EBCF" accent="#056938" label="home_promeneur" testid="walker" />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function Hero668({ lang, prefill, sitterHref, join = true, account = null }: {
   lang: Lang;
   /** Compte connecté : e-mail et prénom proposés dans la fiche (jamais imposés). */
   prefill?: { email?: string; firstName?: string } | null;
   /** Parcours « Devenir gardien » existant de la langue (page de recrutement fr / en, sinon l'inscription). */
   sitterHref: string;
+  /** false : l'appelant place lui-même <Join668 /> plus bas dans la page (accueil du 23/12). */
+  join?: boolean;
+  /** 23/12 (Daniel : « mets en avant la connexion à son compte ») — téléphone seulement : pastille blanche dans le coin
+   *  libre du bandeau, à gauche de Rex (le formulaire fait deux écrans : plus bas, personne ne la verrait). À partir de
+   *  640 px c'est la bande <Account2312 /> sous la fiche qui prend le relais. */
+  account?: { href: string; label: string; track: string } | null;
 }) {
   const heroUi = useMemo(() => heroUi1011(lang), [lang]);
   const T = useMemo(() => texts668(lang), [lang]);
   const serverLang: "fr" | "en" = lang === "fr" ? "fr" : "en";
-  const sitterCard = sitterHref === "/signup" ? "/signup?role=sitter" : sitterHref;
-
   const trust: { icon: AppIconName; color: string; label: string }[] = [
     { icon: "shield-check", color: "#058547", label: w668(lang, "trust.verified") },
     { icon: "lock", color: "#C33110", label: w668(lang, "trust.payment") },
@@ -107,6 +132,19 @@ export function Hero668({ lang, prefill, sitterHref }: {
                 {typo(w668(lang, "home.subtitle"), lang)}
               </p>
             </div>
+            {account && (
+              <Link
+                href={account.href}
+                onClick={() => trackSiteEvent("cta_click", { label: account.track })}
+                data-home668-account=""
+                className="absolute bottom-[calc(22px+(min(29.4vw,124px)-34px)/2)] left-5 z-[1] inline-flex min-h-[46px] max-w-[calc(100%-min(44vw,186px)-46px)] items-center gap-2 rounded-full bg-white py-1 pl-1.5 pr-4 text-left text-[14.5px] font-extrabold leading-[1.15] text-[#2B1712] shadow-[0_10px_20px_-12px_rgba(60,12,2,0.95)] transition active:bg-[#FFF1E6] motion-reduce:transition-none sm:hidden"
+              >
+                <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full bg-[#FFE4D2]">
+                  <AppIcon name="profile" size={17} color="#C73210" />
+                </span>
+                <span className="min-w-0 text-balance">{typo(account.label, lang)}</span>
+              </Link>
+            )}
           </div>
 
           {/* ── Fiche de demande ── à cheval sur le bas du bandeau ; Rex et le chat posent leurs pattes sur son bord. */}
@@ -147,20 +185,7 @@ export function Hero668({ lang, prefill, sitterHref }: {
         </div>
       </section>
 
-      {/* ── Envie de proposer tes services ? ── deux cartes, chacune entièrement cliquable. */}
-      <section aria-labelledby="home668-join" className="px-3 pb-2 pt-9 sm:px-4 md:pt-14" data-home668-join-section="">
-        <div className="mx-auto max-w-[1240px]">
-          <h2 id="home668-join" className="text-balance text-center font-display text-[26px] font-extrabold leading-tight tracking-[-0.02em] text-[#2B1712] md:text-[40px]">
-            {typo(w668(lang, "home.join"), lang)}
-          </h2>
-          <div className="mt-5 grid gap-3 md:mt-8 md:grid-cols-2 md:gap-5">
-            <JoinCard href={sitterCard} title={w668(lang, "home.sitter")} text={w668(lang, "home.sitterText")}
-              img="/rex668/rex-house.webp" imgW={384} imgH={384} bg="#E7EFFF" ring="#C9D9FF" accent="#194AC1" label="home_gardien" testid="sitter" />
-            <JoinCard href="/signup?role=walker" title={w668(lang, "home.walker")} text={w668(lang, "home.walkerText")}
-              img="/rex/rex-promeneur.webp" imgW={360} imgH={370} bg="#E1F8EB" ring="#B9EBCF" accent="#056938" label="home_promeneur" testid="walker" />
-          </div>
-        </div>
-      </section>
+      {join && <Join668 lang={lang} sitterHref={sitterHref} />}
     </>
   );
 }

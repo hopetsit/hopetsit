@@ -94,7 +94,7 @@ export function Drawer668({ m, user, pathname, actions664 }: { m: Model668; user
             {m.discover.filter((it) => !(m.publishBar && it.key === "publish")).map((it) => <MenuLink668 key={it.key} item={it} current={cur(it)} onPick={pick} />)}
           </Group>
           <Group>
-            {[m.pricing, m.pawmap, m.store].map((it) => <MenuLink668 key={it.key} item={it} current={cur(it)} onPick={pick} />)}
+            {[m.pricing, m.pawmap].map((it) => <MenuLink668 key={it.key} item={it} current={cur(it)} onPick={pick} />)}
           </Group>
           {m.community.length > 0 && (
             <Group title={n668(lang, "nav.community")}>

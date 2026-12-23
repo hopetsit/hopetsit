@@ -9,6 +9,8 @@ import { useAuth } from "@/lib/useAuth";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import { usePathname } from "next/navigation";
 import { AD_PAGES_1011, stayOnForm1011 } from "./Header";
+// 23/12/2026 — « Les PawPoints » et « Boutique » ont quitté le menu du haut (accord de Daniel) : ils vivent ici.
+import { n668 } from "@/lib/i18n/nav668";
 import { FOOTER_CITIES, FOOTER_POSTS, FOOTER_CITY_TXT, footerCityName } from "@/lib/footerCities3110";
 
 // v402 — réseaux sociaux officiels HoPetSit (fournis par Daniel).
@@ -64,7 +66,8 @@ const BLOCKS: Record<"fr" | "en", {
 }> = {
   fr: {
     owner: { title: "Propriétaires", cta: "Publier ma demande", ctaHref: "/garde-animaux/paris", links: [
-      { href: "/how-it-works", label: "Comment ça marche" }, { href: "/pricing", label: "Tarifs" }, { href: "/pawmap", label: "PawMap" }, { href: "/posts", label: "Mes candidats" } ] },
+      { href: "/how-it-works", label: "Comment ça marche" }, { href: "/pricing", label: "Tarifs" }, { href: "/pawmap", label: "PawMap" }, { href: "/posts", label: "Mes candidats" },
+      { href: "/pawpoints-guide", label: n668("fr", "x.pawpointsGuide") }, { href: "/boutique", label: n668("fr", "nav.store") } ] },
     sitter: { title: "Gardiens et promeneurs", cta: "Devenir gardien", ctaHref: "/devenir-petsitter", links: [
       { href: "/blog/devenir-pet-sitter-combien-ca-rapporte", label: "Combien ça rapporte ?" }, { href: "/download", label: "Télécharger l'app" }, { href: "/villes", label: "Toutes les villes" } ] },
     brand: { title: "HoPetSit", links: [
@@ -74,7 +77,8 @@ const BLOCKS: Record<"fr" | "en", {
   },
   en: {
     owner: { title: "Pet owners", cta: "Post my request", ctaHref: "/pet-sitting/new-york", links: [
-      { href: "/how-it-works", label: "How it works" }, { href: "/pricing", label: "Pricing" }, { href: "/pawmap", label: "PawMap" }, { href: "/posts", label: "My candidates" } ] },
+      { href: "/how-it-works", label: "How it works" }, { href: "/pricing", label: "Pricing" }, { href: "/pawmap", label: "PawMap" }, { href: "/posts", label: "My candidates" },
+      { href: "/pawpoints-guide", label: n668("en", "x.pawpointsGuide") }, { href: "/boutique", label: n668("en", "nav.store") } ] },
     sitter: { title: "Sitters and walkers", cta: "Become a sitter", ctaHref: "/become-a-pet-sitter/new-york", links: [
       { href: "/become-a-pet-sitter/dallas", label: "Become a pet sitter in Dallas" }, { href: "/download", label: "Get the app" }, { href: "/villes", label: "All cities" } ] },
     brand: { title: "HoPetSit", links: [
@@ -101,6 +105,8 @@ export function Footer() {
         { href: "/pawmap",       label: t("nav_pawmap") },
         // v560 — hub des 152 pages villes (SEO).
         { href: "/villes",       label: t("footer_cities") },
+        { href: "/pawpoints-guide", label: n668(lang, "x.pawpointsGuide") },
+        { href: "/boutique",     label: n668(lang, "nav.store") },
       ],
     },
     {

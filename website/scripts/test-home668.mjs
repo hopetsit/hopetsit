@@ -8,7 +8,7 @@
 //   2. UN SEUL <h1> : dans Hero668.tsx ; aucun dans page.tsx ni ParisHeroForm.tsx.
 //   3. Mesure : chaque repère trackSiteEvent / once1011 d'AVANT (accueil + formulaire) est toujours dans le code.
 //   4. Liens d'AVANT (relevé du 18/12 sur l'accueil fr, 73 adresses) toujours dans la page ; sections d'AVANT toujours là.
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { SITE, LANGS, lib } from "./hooks667.mjs";
 
@@ -55,6 +55,43 @@ if (count(page, /<h1\b/g) || count(form, /<h1\b/g)) fail("un <h1> en trop dans p
 if (!/<Hero668\b/.test(page)) fail("page.tsx ne rend pas Hero668");
 ok("un seul <h1> (Hero668), aucun dans page.tsx ni ParisHeroForm.tsx");
 
+// ── 2 bis. 23/12/2026 — vidéo « comment ça marche » (une par langue) et connexion mise en avant ──
+// Vidéo : chaque langue déclarée a ses 3 fichiers dans public/videos (vidéo ≤ 5 Mo, image d'aperçu ≤ 250 Ko, sous-titres
+// WebVTT), rien n'est chargé avant l'appui (preload="none"), et l'accueil rend le bloc dans « Comment ça marche ».
+const video = src("components/home668/HowVideo2312.tsx");
+const videoLangs = [...video.matchAll(/^\s{2}([a-z]{2}): \{$/gm)].map((m) => m[1]);
+if (!videoLangs.length) fail("HowVideo2312 : aucune langue déclarée");
+for (const l of videoLangs) {
+  for (const [ext, max] of [["mp4", 5 * 1024 * 1024], ["jpg", 250 * 1024], ["vtt", 20 * 1024]]) {
+    const f = join(SITE, "public", "videos", `hopetsit-how-it-works-${l}.${ext}`);
+    if (!existsSync(f)) { fail(`vidéo ${l} : fichier absent public/videos/hopetsit-how-it-works-${l}.${ext}`); continue; }
+    if (statSync(f).size > max) fail(`vidéo ${l} : ${ext} trop lourd (${Math.round(statSync(f).size / 1024)} Ko)`);
+    if (!video.includes(`/videos/hopetsit-how-it-works-${l}.${ext}`)) fail(`vidéo ${l} : ${ext} non déclaré dans HowVideo2312`);
+  }
+  const vtt = join(SITE, "public", "videos", `hopetsit-how-it-works-${l}.vtt`);
+  if (existsSync(vtt) && !readFileSync(vtt, "utf8").startsWith("WEBVTT")) fail(`vidéo ${l} : sous-titres pas au format WebVTT`);
+}
+if (!/preload="none"/.test(video)) fail('HowVideo2312 : la vidéo doit rester preload="none" (aucun poids avant l\'appui)');
+if (!/<HowVideo2312 lang=\{lang\} \/>/.test(page) || page.indexOf("<HowVideo2312") < page.indexOf("data-home-steps-1711")) fail("page.tsx : la vidéo doit être rendue dans la section « Comment ça marche »");
+ok(`vidéo « comment ça marche » : ${videoLangs.join(", ")} — 3 fichiers par langue, rien de chargé avant l'appui`);
+// Connexion mise en avant (demande de Daniel, 23/12) : contrôlée dès qu'elle est branchée sur l'accueil — bande
+// « Déjà inscrit ? » à partir de 640 px, pastille dans le bandeau sur téléphone, même lien que l'accueil d'avant.
+const ACCOUNT_ON = /<Account2312\b/.test(page);
+if (ACCOUNT_ON) {
+  const band = src("components/home668/Account2312.tsx");
+  if (!/account=\{\{ href: accountHref/.test(page)) fail("page.tsx : la pastille de connexion du téléphone (Hero668 account=) n'est pas branchée");
+  if (!/"\/login\?redirect=%2Fdashboard"/.test(page) || !/"\/dashboard"/.test(page)) fail("page.tsx : lien de connexion attendu /login?redirect=%2Fdashboard (visiteur) ou /dashboard (connecté)");
+  if (!/className="hidden [^"]*sm:block/.test(band)) fail("Account2312 : la bande ne doit s'afficher qu'à partir de 640 px");
+  if (!/sm:hidden/.test(hero.slice(hero.indexOf("data-home668-account")))) fail("Hero668 : la pastille de connexion ne doit s'afficher que sous 640 px");
+  for (const k of ["signup_have", "home_dash_title", "home_dash_sub", "home_dash_cta_login", "home_dash_cta_open"]) {
+    const n = (src("lib/i18n/translations.ts").match(new RegExp(`\\b${k}:`, "g")) || []).length;
+    if (n < LANGS.length) fail(`connexion : clé « ${k} » présente dans ${n} langues sur ${LANGS.length}`);
+  }
+  ok("connexion mise en avant : bande (≥ 640 px) + pastille (téléphone), 5 clés présentes dans les 9 langues");
+} else {
+  console.log("(connexion mise en avant : pas branchée sur l'accueil — contrôles non exécutés)");
+}
+
 // ── 3. Mesure : repères d'AVANT ──
 const MEASURE_BEFORE = [
   // page.tsx (accueil d'avant)
@@ -78,11 +115,14 @@ ok(`mesure : ${MEASURE_BEFORE.length} repères d'avant toujours présents (+ hom
 // ── 4. Liens et sections (page rendue) ──
 const LINKS_BEFORE = ["/become-a-pet-sitter/dallas", "/blog/finding-a-pet-sitter-in-austin", "/blog/how-much-does-a-pet-sitter-cost-in-dallas", "/blog/what-is-cat-sitting", "/blog/what-is-dog-sitting", "/boutique", "/cgu", "/devenir-petsitter", "/devenir-petsitter/paris", "/download", "/faq",
   "/garde-animaux/boulogne-billancourt", "/garde-animaux/issy-les-moulineaux", "/garde-animaux/levallois-perret", "/garde-animaux/montreuil", "/garde-animaux/neuilly-sur-seine", "/garde-animaux/paris",
-  ...Array.from({ length: 20 }, (_, i) => `/garde-animaux/paris-${i + 1}`), "/garde-animaux/versailles", "/garde-animaux/vincennes", "/login?redirect=%2Fdashboard", "/pawmap",
+  ...Array.from({ length: 20 }, (_, i) => `/garde-animaux/paris-${i + 1}`), "/garde-animaux/versailles", "/garde-animaux/vincennes", "/pawmap",
   ...["arlington-tx", "atlanta", "austin", "boston", "chicago", "cincinnati", "columbus", "dallas", "decatur-ga", "denver", "detroit", "fort-worth", "frisco", "honolulu", "houston", "indianapolis", "los-angeles", "miami", "minneapolis", "naples-fl", "new-york", "phoenix", "plano", "san-francisco", "seattle"].map((c) => `/pet-sitting/${c}`),
-  "/pricing", "/signup", "/villes", "https://apps.apple.com/app/hopetsit/id6763645719", "https://play.google.com/store/apps/details?id=com.cardellihermanos.hopetsit"];
+  "/pricing", "/villes", "https://apps.apple.com/app/hopetsit/id6763645719", "https://play.google.com/store/apps/details?id=com.cardellihermanos.hopetsit"];
 // (la carte PawMap, chargée côté navigateur seulement, ajoutait leafletjs.com et openstreetmap.org/copyright : non comptés ici)
-const SECTIONS_BEFORE = ["data-home-trust-1711", "data-home-steps-1711", "data-home-services-1011", "data-home-stores-1011", "data-home-final-1011"];
+// 23/12/2026 (BOB, accord de Daniel : « Oui, raccourcis ») — accueil ramené à 7 sections : la section des services
+// (data-home-services-1011), la carte + le tableau de bord (liens /login?redirect=%2Fdashboard et /signup) et les produits
+// ont quitté l'accueil ; /boutique reste dans le pied de page.
+const SECTIONS_BEFORE = ["data-home-trust-1711", "data-home-steps-1711", "data-home-stores-1011", "data-home-final-1011"];
 const base = process.argv[2];
 if (base) {
   const before = bad;
@@ -97,6 +137,7 @@ if (base) {
   const secGone = SECTIONS_BEFORE.filter((s) => !main.includes(s));
   if (secGone.length) fail(`sections d'avant absentes : ${secGone.join(", ")}`);
   for (const s of ["data-home668-hero", "data-home668-join-section", 'data-testid="hero-form"', 'data-testid="hero-services-1011"', 'id="publier"', "/signup?role=walker"]) if (!main.includes(s)) fail(`page rendue : « ${s} » absent`);
+  if (ACCOUNT_ON) for (const s of ['data-home-account-2312="visitor"', "data-home668-account", "/login?redirect=%2Fdashboard"]) if (!main.includes(s) && !main.includes(s.replace(/&/g, "&amp;"))) fail(`page rendue : connexion « ${s} » absente`);
   if (bad === before) ok(`page rendue (${base}) : 1 <h1>, ${LINKS_BEFORE.length} liens d'avant présents, ${SECTIONS_BEFORE.length} sections d'avant + haut 668`);
 } else {
   console.log("(sans adresse : contrôles de la page rendue non exécutés — node scripts/test-home668.mjs http://localhost:3182)");

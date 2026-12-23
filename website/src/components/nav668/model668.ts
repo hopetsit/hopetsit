@@ -3,9 +3,11 @@
 // de l'ancien en-tête (AVANT) restent accessibles (APRÈS), pour un visiteur et pour les 3 rôles, dans les 9 langues.
 //
 // Rangement (maquettes 01 / 02 / 03 du paquet de Daniel) :
-//   Découvrir ▾ : Comment ça marche + les accès existants aux services (publier une demande / voir les demandes proches,
-//                 toutes les villes, le guide PawPoints) + Télécharger l'app (le SEUL accès de l'en-tête).
-//   Tarifs · PawMap (/pawmap visiteur, /map connecté) · Boutique
+//   Découvrir ▾ : Comment ça marche + l'accès au service (publier une demande / voir les demandes proches)
+//                 + Télécharger l'app (le SEUL accès de l'en-tête).
+//   Tarifs · PawMap (/pawmap visiteur, /map connecté)
+//   23/12/2026 (BOB, accord de Daniel : « Oui, raccourcis ») — menu allégé : « Toutes les villes », le guide PawPoints et
+//   la Boutique quittent l'en-tête et restent dans le pied de page (Footer.tsx), sur toutes les pages.
 //   Communauté ▾ (connecté seulement) : Mes amis, PawFamily, Mes PawPoints — pages web réelles. PawSpots et parrainage
 //                 n'ont pas de page web à eux (/paw-spot renvoie vers la boutique, le parrainage n'existe que dans
 //                 l'app) : aucun lien vide, donc absents.
@@ -40,7 +42,6 @@ export type Model668 = {
   discover: Item668[];
   pricing: Item668;
   pawmap: Item668;
-  store: Item668;
   /** Vide pour un visiteur. */
   community: Item668[];
   help: Item668[];
@@ -100,8 +101,6 @@ export function navModel668(o: { lang: Lang; role: AuthRole | null; pathname: st
   const discover: Item668[] = [
     { key: "how", href: "/how-it-works", label: n("nav.how"), icon: "route", color: C668.owner },
     service,
-    { key: "cities", href: "/villes", label: n("x.cities"), icon: "globe", color: C668.sitter },
-    { key: "pawpoints-guide", href: "/pawpoints-guide", label: n("x.pawpointsGuide"), icon: "coins", color: C668.walker },
     { key: "download", href: "/download", label: n("nav.download"), icon: "download", color: C668.owner },
   ];
 
@@ -118,7 +117,6 @@ export function navModel668(o: { lang: Lang; role: AuthRole | null; pathname: st
     pricing: { key: "pricing", href: "/pricing", label: n("nav.pricing"), icon: "wallet", color: C668.owner },
     // 25/09 (PawMap 584) — connecté : MA PawMap (/map) ; sans compte : la carte publique (/pawmap).
     pawmap: { key: "pawmap", href: role ? "/map" : "/pawmap", label: t("nav_pawmap") || "PawMap", icon: "pin", color: C668.owner, also: ["/pawmap", "/map"] },
-    store: { key: "store", href: "/boutique", label: n("nav.store"), icon: "shop", color: C668.pink },
     community,
     help: [
       { key: "faq", href: "/faq", label: n("nav.faq"), icon: "question", color: C668.sitter },
@@ -154,7 +152,7 @@ export function isCurrent668(item: Pick<Item668, "href" | "also">, pathname: str
 /** Tous les liens d'un modèle (pour le test AVANT / APRÈS). */
 export function allHrefs668(m: Model668): string[] {
   return [
-    ...m.discover, m.pricing, m.pawmap, m.store, ...m.community, ...m.help, ...m.offer,
+    ...m.discover, m.pricing, m.pawmap, ...m.community, ...m.help, ...m.offer,
     ...(m.account.length ? m.account : [m.login]),
   ].map((i) => i.href);
 }

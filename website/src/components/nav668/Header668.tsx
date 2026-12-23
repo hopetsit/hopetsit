@@ -106,7 +106,6 @@ export function Header668() {
           <TopMenu id="discover" label={n("nav.discover")} items={m.discover} pathname={pathname} />
           <TopLink item={m.pricing} pathname={pathname} />
           <TopLink item={m.pawmap} pathname={pathname} icon />
-          <TopLink item={m.store} pathname={pathname} icon />
           {m.community.length > 0 && <TopMenu id="community" label={n("nav.community")} items={m.community} pathname={pathname} />}
           <TopMenu id="help" label={n("nav.help")} items={m.help} pathname={pathname} />
         </nav>

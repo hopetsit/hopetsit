@@ -1,6 +1,5 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import Link from "@/components/SiteLink";
 import { useMemo } from "react";
 import StoreBadges from "@/components/StoreBadges";
@@ -9,18 +8,19 @@ import { PageTitle } from "@/components/PageTitle";
 import { Mascotte } from "@/components/Logo";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import { useAuth } from "@/lib/useAuth";
-import { pawmapShotFor, PhoneFrame, screensPreviewFor } from "@/lib/screens";
+import { screensPreviewFor } from "@/lib/screens";
 import { ROLE_COLOR } from "@/lib/pawmapLegend";
 // 18/12/2026 (HOME, refonte « Web 668 », maquette 01) — le HAUT de l'accueil (bandeau, fiche de demande, garanties,
 // « Envie de proposer tes services ? ») est dans components/home668/Hero668.tsx. Le formulaire reste ParisHeroForm (même
 // envoi, mêmes champs, mêmes repères de mesure), dans sa variante `v668`. Le reste de la page est inchangé.
-import { Hero668 } from "@/components/home668/Hero668";
+import { Hero668, Join668 } from "@/components/home668/Hero668";
+// 23/12/2026 (Daniel : « je valide les vidéos ») — la vidéo « comment ça marche », dans la langue du visiteur quand elle existe.
+import { HowVideo2312 } from "@/components/home668/HowVideo2312";
 // 10/11 (LEO, ordres de Daniel « embellir la page d'accueil » + « les pages ne sont pas à jour dans les autres
 // langues ») — l'accueil est la MÊME dans les 9 langues : le formulaire de demande en premier écran partout
 // (avant : fr/en seulement, les 7 autres langues gardaient l'ancienne recherche), les services dont « Garde en
 // journée », la pastille « Véhiculé », les villes. Textes nouveaux : src/lib/i18n/accueil1011.ts.
 import { a1011 } from "@/lib/i18n/accueil1011";
-import { k1011 } from "@/lib/i18n/conclure1011";
 // 17/11 (LEO, ordre de Daniel transmis par BOB : « améliore la page d'accueil et aussi l'arrière-plan ») — l'accueil
 // parle d'abord au PROPRIÉTAIRE : à quoi ça sert et pourquoi faire confiance dès le premier écran (faits VRAIS
 // seulement), un bouton secondaire pour les gardiens, « comment ça marche » en 3 étapes, les captures de l'app, un
@@ -28,6 +28,16 @@ import { k1011 } from "@/lib/i18n/conclure1011";
 // de globals.css). Formulaire du premier écran (ParisHeroForm, NEO) : inchangé. Liens des villes : inchangés.
 import { a1711 } from "@/lib/i18n/accueil1711";
 import { trackSiteEvent } from "@/components/SiteAnalytics";
+
+// 23/12/2026 (BOB, accord de Daniel : « Oui, raccourcis ») — accueil ramené de 13 à 7 sections. Mesure du 22/12 :
+// 1 085 mots, 16 écrans de téléphone, l'app seulement au 5e écran, 19 clics vers un store pour 1 190 visiteurs en 7 jours.
+// Ordre : 1 haut + formulaire · 2 l'app (captures + stores, remontée) · 3 les 4 garanties (compactes sur téléphone) ·
+// 4 comment ça marche · 5 « Envie de proposer tes services ? » · 6 villes + 3 questions · 7 appel final.
+// Retirés de l'accueil (les pages existent toujours) : « Quel service te faut-il ? » (déjà les 4 choix du formulaire),
+// la carte + le tableau de bord (→ /pawmap), « Trois façons d'utiliser » + les 4 produits (→ /pricing).
+// La vidéo de présentation (public/videos/hopetsit_presentation.mp4, juillet 2026) n'est plus affichée NULLE PART sur le
+// site : elle montre l'ancien logo, les anciens écrans et « Available now » sur Google Play seul. Le fichier reste en
+// place ; à refaire avec l'app actuelle avant de la remettre. Les liens des villes et la FAQ restent : Google s'en sert.
 
 // v562 — Refonte « minimaliste, pro, façon Apple » (Daniel, 13/09).
 // 24/09/2026 — LOT B (plan de LEO validé par Daniel « oui, valide tout ») :
@@ -39,20 +49,9 @@ import { trackSiteEvent } from "@/components/SiteAnalytics";
 //             abonnements + bande Premium → une seule grille, galerie de
 //             captures → /download), 8 écrans max sur téléphone.
 // Mêmes routes ; zéro emoji (icônes maison AppIcon) ; zéro gris.
-const PublicPawMap = dynamic(() => import("@/components/PublicPawMap"), {
-  ssr: false,
-  loading: () => (
-    <div className="flex h-[360px] items-center justify-center rounded-[28px] bg-[#FFEFE3] md:h-[420px]">
-      <span className="h-6 w-6 animate-spin rounded-full border-2 border-[#CF3A0B] border-t-transparent" />
-    </div>
-  ),
-});
-
 // Tuile de pattes du fond du héros (même dessin que le papier peint « à mon animal » de globals.css), en couleur
 // PLEINE #FFCCAD sur crème : pas d'opacité, donc jamais de gris.
 const PAWS_TILE = `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 220' fill='%23F3C7B8'><defs><g id='p'><g transform='scale(1.42) translate(-12 -12)'><path d='M12 11.2c-2.9 0-6.1 3.3-6.1 6.2 0 1.7 1.2 2.6 2.7 2.6 1.3 0 2.2-.7 3.4-.7 1.2 0 2.1.7 3.4.7 1.5 0 2.7-.9 2.7-2.6C18.1 14.5 14.9 11.2 12 11.2z'/><ellipse cx='4.9' cy='10.2' rx='1.8' ry='2.3'/><ellipse cx='9.2' cy='5.9' rx='1.9' ry='2.5'/><ellipse cx='14.8' cy='5.9' rx='1.9' ry='2.5'/><ellipse cx='19.1' cy='10.2' rx='1.8' ry='2.3'/></g></g></defs><use href='%23p' transform='translate(40 40) rotate(-20) scale(1.1)'/><use href='%23p' transform='translate(150 30) rotate(30) scale(.85)'/><use href='%23p' transform='translate(95 125) rotate(10)'/><use href='%23p' transform='translate(185 170) rotate(-35) scale(.9)'/><use href='%23p' transform='translate(30 185) rotate(45) scale(.75)'/><path transform='translate(200 95) scale(.55)' d='M0 12 C-14 2,-8 -12,0 -6 C8 -12,14 2,0 12z'/><path transform='translate(80 200) scale(.5) rotate(-15)' d='M0 12 C-14 2,-8 -12,0 -6 C8 -12,14 2,0 12z'/></svg>") 0 0 / 220px 220px repeat`;
-
-const PARIS: [number, number] = [48.8566, 2.3522];
 
 // 10/11 — même tuile de pattes, en orange PLEIN plus clair que la bande (jamais d'opacité), pour l'appel final.
 // 11/11/2026 (BOB, ordre de Daniel : « mets un plus beau arrière-plan sur la page d'accueil ») — fond du héros :
@@ -71,6 +70,9 @@ const HERO_BG_NEW_1111 = [
 ].join(", ");
 const PAWS_TILE_BAND = PAWS_TILE.replace("fill='%23F3C7B8'", "fill='%23B5230F'");
 
+// 23/12/2026 — GRAD est une couleur pleine depuis le 15/12 : elle se pose en `backgroundColor`. Posée en `backgroundImage`
+// (invalide), elle laissait les numéros 1-2-3 et le bouton « Publier ma demande » de « Comment ça marche » en blanc sur
+// crème, donc invisibles, sur le site en ligne (vu en regardant la page, corrigé).
 const GRAD = "#C73210";
 
 
@@ -109,12 +111,6 @@ export default function HomePage() {
     [logged, user],
   );
 
-  const roles = [
-    { key: "owner", icon: "paw" as AppIconName, color: ROLE_COLOR.owner, bg: "#FFEBDE", title: t("role_owner_title"), body: t("role_owner_body"), price: t("pricing_owner_price") },
-    { key: "sitter", icon: "home" as AppIconName, color: ROLE_COLOR.sitter, bg: "#E6EEFF", title: t("role_sitter_title"), body: t("role_sitter_body"), price: t("pricing_provider_price") },
-    { key: "walker", icon: "walker" as AppIconName, color: ROLE_COLOR.walker, bg: "#D9F8E6", title: t("role_walker_title"), body: t("role_walker_body"), price: t("pricing_provider_price") },
-  ] as const;
-
   const trustCards: { icon: AppIconName; color: string; bg: string; title: string; body: string }[] = [
     { icon: "shield-check", color: ROLE_COLOR.walker, bg: "#D9F8E6", title: a1711(lang, "c_id_title"), body: a1711(lang, "c_id_body") },
     { icon: "lock", color: ROLE_COLOR.owner, bg: "#FFEBDE", title: a1711(lang, "c_pay_title"), body: a1711(lang, "c_pay_body") },
@@ -124,31 +120,6 @@ export default function HomePage() {
   // Bouton secondaire « gardien » : la page de recrutement de la langue quand elle existe, sinon l'inscription.
   const sitterHref = lang === "fr" ? "/devenir-petsitter" : lang === "en" ? "/become-a-pet-sitter" : "/signup";
   const appShots = screensPreviewFor(lang).slice(0, 3);
-
-  // 10/11 — les 4 services du formulaire, présentés (mêmes noms, même ordre que dans l'app et le formulaire).
-  const services: { id: "garde" | "journee" | "promenade" | "visites"; icon: AppIconName; color: string; bg: string; title: string; desc: string }[] = [
-    { id: "garde", icon: "moon", color: ROLE_COLOR.sitter, bg: "#E6EEFF", title: a1011(lang, "svc_garde"), desc: a1011(lang, "svc_garde_desc") },
-    { id: "journee", icon: "sun", color: ROLE_COLOR.owner, bg: "#FFEBDE", title: a1011(lang, "svc_journee"), desc: a1011(lang, "svc_journee_desc") },
-    { id: "promenade", icon: "walker", color: ROLE_COLOR.walker, bg: "#D9F8E6", title: a1011(lang, "svc_promenade"), desc: a1011(lang, "svc_promenade_desc") },
-    { id: "visites", icon: "home", color: ROLE_COLOR.sitter, bg: "#E6EEFF", title: a1011(lang, "svc_visites"), desc: a1011(lang, "svc_visites_desc") },
-  ];
-
-  // 10/11 — ce que montre la carte d'un candidat (aucun nom, prix ni avis inventé : seulement les libellés).
-  const proofs: { icon: AppIconName; label: string }[] = [
-    { icon: "shield-check", label: t("trust_id_title") },
-    { icon: "coins", label: a1011(lang, "proof_price") },
-    { icon: "route", label: k1011(lang, "vehicle_badge") },
-    { icon: "clock", label: a1011(lang, "proof_cancel") },
-  ];
-
-  // 3 services + PawPremium dans UNE grille (fusion des sections « 3 apps »,
-  // « abonnements expliqués » et « bande PawPremium » de la v562).
-  const products = [
-    { name: "PetSitting", title: t("home_app1_title"), body: t("home_app1_body"), logo: "/pawboost_logo.svg", href: "/pawmap", cta: t("home_book_on_site"), dark: false },
-    { name: "PawFollow", title: t("home_app2_title"), body: t("home_app2_body"), logo: "/pawfollow_logo.svg", href: "/pricing", cta: `${t("home_discover")} PawFollow`, dark: false },
-    { name: "PawSpot", title: t("home_app3_title"), body: t("home_app3_body"), logo: "/pawspot_logo.svg", href: "/pawmap", cta: `${t("home_discover")} PawSpot`, dark: false },
-    { name: "PawPremium", title: t("home_pawpremium_title_short"), body: t("home_pawpremium_blurb"), logo: "/pawpremium_logo.svg", href: "/boutique", cta: `${t("home_discover")} PawPremium`, dark: true },
-  ] as const;
 
   // 17/11 — 3 étapes, celles du parcours réel : publier (sans compte), recevoir les candidats et leur prix,
   // choisir et payer (argent versé après la garde).
@@ -160,10 +131,7 @@ export default function HomePage() {
 
   const faq = Array.from({ length: 10 }, (_, i) => ({ q: t(`faq_q${i + 1}`), a: t(`faq_a${i + 1}`) }))
     .filter((x) => x.q && !x.q.startsWith("faq_"))
-    .slice(0, 4);
-
-  const pawmapShot = pawmapShotFor(lang);
-  const dashHref = logged ? "/dashboard" : "/login?redirect=%2Fdashboard";
+    .slice(0, 3);
 
   // 10/11 — bloc des villes : la colonne États-Unis reste en anglais pour un visiteur français (comme avant,
   // et c'est ce que lit Google) ; dans les 7 autres langues, les deux colonnes sont traduites.
@@ -182,104 +150,9 @@ export default function HomePage() {
            cheval (ParisHeroForm, variante 668), garanties vraies, puis « Envie de proposer tes services ? » (gardien,
            promeneur). Remplace l'ancien héros du 14/12 (accroche, H1 « Réserve… », 3 pastilles de confiance, formulaire
            étroit, bouton gardien, badges des stores — toujours dans la section « L'app et le site » —, scène du chiot). */}
-      <Hero668 lang={lang} prefill={prefill668} sitterHref={sitterHref} />
+      <Hero668 lang={lang} prefill={prefill668} sitterHref={sitterHref} join={false} />
 
-      {/* ── 2. CONFIANCE ── 17/11 : quatre faits vrais (badge sur les profils qui l'ont, paiement gardé, annulation
-           gratuite jusqu'à 72 h avant, messagerie). Aucun chiffre, aucun avis inventé. */}
-      <section className="py-10 md:py-16" data-home-trust-1711="">
-        <div className="mx-auto max-w-6xl px-4">
-          <Ornament />
-          <h2 className={h2}>{a1711(lang, "trust_title")}</h2>
-          <p className="mx-auto mt-3 max-w-2xl text-balance text-center text-base text-[#6A3825] md:text-lg">{a1711(lang, "trust_sub")}</p>
-          <ul className="mt-7 grid gap-3 sm:grid-cols-2 md:mt-10 lg:grid-cols-4 lg:gap-4">
-            {trustCards.map((c) => (
-              <li key={c.title} className="flex items-start gap-3.5 rounded-[20px] border border-[#FFD5BB] bg-white p-4 shadow-[0_14px_30px_-24px_rgba(229,55,21,0.45)] md:p-5 lg:block">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px]" style={{ background: c.bg }}>
-                  <AppIcon name={c.icon} size={22} color={c.color} />
-                </span>
-                <div className="min-w-0">
-                  <h3 className="font-display text-[16px] font-bold leading-snug tracking-[-0.01em] text-[#210702] lg:mt-4 lg:text-[17px]">{c.title}</h3>
-                  <p className="mt-1 text-[13.5px] leading-relaxed text-[#6A3825] lg:mt-1.5 lg:text-sm">{c.body}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      {/* ── 3. COMMENT ÇA MARCHE ── 17/11 : 3 étapes (avant : 4, dans un carrousel à faire glisser sur téléphone). */}
-      <section className="bg-white py-10 md:py-16" data-home-steps-1711="">
-        <div className="mx-auto max-w-5xl px-4">
-          <Ornament />
-          <h2 className={h2}>{t("nav_how")}</h2>
-          <ol className="mt-7 grid gap-3 md:mt-10 md:grid-cols-3 md:gap-4">
-            {steps.map((s) => (
-              <li key={s.n} className="relative flex items-start gap-4 rounded-[20px] border border-[#FFD5BB] bg-[#FFF5EB] p-4 md:block md:rounded-[24px] md:p-6">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] font-display text-lg font-bold text-white" style={{ backgroundImage: GRAD }}>{s.n}</span>
-                <div className="min-w-0">
-                  <h3 className="font-display text-[16px] font-bold leading-snug tracking-[-0.01em] text-[#210702] md:mt-4 md:text-lg">{s.title}</h3>
-                  <p className="mt-1 text-[13.5px] leading-relaxed text-[#6A3825] md:mt-1.5 md:text-sm">{s.body}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-          <div className="mx-auto mt-6 max-w-sm md:mt-8">
-            <button type="button" onClick={() => { trackSiteEvent("cta_click", { label: "home_etapes_publier" }); goToForm(); }} className="inline-flex min-h-[56px] w-full items-center justify-center gap-2.5 rounded-[18px] px-5 text-[16px] font-bold text-white transition hover:brightness-110" style={{ backgroundImage: GRAD }}>
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[10px] bg-white"><AppIcon name="megaphone" size={16} color="#CF3A0B" /></span>
-              {a1011(lang, "f_cta")}
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {/* ── 4. SERVICES ── 10/11 : les 4 services du formulaire, dont « Garde en journée ». Une carte = un
-           appui : le service est coché dans le formulaire du haut et la page y remonte. */}
-      <section className="py-10 md:py-16" data-home-services-1011="">
-        <div className="mx-auto max-w-6xl px-4">
-          <Ornament />
-          <h2 className={h2}>{a1011(lang, "services_title")}</h2>
-          <p className="mx-auto mt-3 max-w-2xl text-balance text-center text-base text-[#6A3825] md:text-lg">{a1011(lang, "services_sub")}</p>
-
-          <div className="mt-8 grid grid-cols-2 gap-3 md:mt-12 lg:grid-cols-4 lg:gap-4">
-            {services.map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                onClick={() => goToForm(s.id)}
-                data-home-svc-1011={s.id}
-                className="group flex h-full flex-col rounded-[22px] border border-[#FFD5BB] bg-white p-4 text-left transition hover:-translate-y-0.5 hover:border-owner hover:shadow-[0_18px_32px_-22px_rgba(229,55,21,0.55)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-owner md:p-6"
-              >
-                <span className="grid h-12 w-12 place-items-center rounded-[14px]" style={{ background: s.bg }}>
-                  <AppIcon name={s.icon} size={24} color={s.color} />
-                </span>
-                <span className="mt-3 block font-display text-[17px] font-bold leading-tight tracking-[-0.01em] text-[#210702] md:mt-4 md:text-xl">{s.title}</span>
-                <span className="mt-1.5 block text-[13px] leading-snug text-[#6A3825] md:text-[15px] md:leading-relaxed">{s.desc}</span>
-                <span className="mt-auto block pt-4">
-                  <span className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-[14px] px-3 text-sm font-bold text-white" style={{ backgroundImage: GRAD }}>
-                    {a1011(lang, "svc_pick")}
-                    <AppIcon name="arrow-right" size={15} color="#fff" />
-                  </span>
-                </span>
-              </button>
-            ))}
-          </div>
-
-          {/* Les preuves : ce qu'affiche chaque candidat avant qu'on le choisisse (dont « Véhiculé »). */}
-          <div className="mt-6 rounded-[22px] border border-[#FFD5BB] bg-white p-4 md:mt-8 md:p-5" data-home-proofs-1011="">
-            <p className="text-center text-[12px] font-bold uppercase tracking-[0.12em] text-owner">{a1011(lang, "cand_label")}</p>
-            <ul className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-3">
-              {proofs.map((p) => (
-                <li key={p.label} className="flex min-h-[52px] items-center gap-2.5 rounded-[14px] bg-[#FFEFE3] px-3 py-2 text-[13px] font-semibold leading-tight text-[#210702] md:text-sm">
-                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[10px] bg-white"><AppIcon name={p.icon} size={17} color="#CF3A0B" /></span>
-                  <span className="min-w-0">{p.label}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </section>
-
-      {/* ── 5. L'APP ET LE SITE ── 17/11 : « dans l'app HoPetSit ou sur hopetsit.com » — trois captures réelles de
+      {/* ── 2. L'APP ET LE SITE ── (23/12 : remontée en 2e position) 17/11 : « dans l'app HoPetSit ou sur hopetsit.com » — trois captures réelles de
            l'app (jeu validé de lib/screens : aucun membre identifiable) + les badges officiels des stores. */}
       <section className="bg-white py-10 md:py-16" data-home-stores-1011="" data-home-app-1711="">
         <div className="mx-auto max-w-5xl px-4 text-center">
@@ -299,135 +172,60 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ── 6. CARTE + TABLEAU DE BORD ── la vraie PawMap (sans compte) et le
-           tableau de bord web, mis en avant dès le 2e écran. */}
-      <section className="bg-white py-10 md:py-16">
+      {/* ── 3. CONFIANCE ── (23/12 : sur téléphone, 2 colonnes et les titres seuls) 17/11 : quatre faits vrais (badge sur les profils qui l'ont, paiement gardé, annulation
+           gratuite jusqu'à 72 h avant, messagerie). Aucun chiffre, aucun avis inventé. */}
+      <section className="py-10 md:py-16" data-home-trust-1711="">
         <div className="mx-auto max-w-6xl px-4">
           <Ornament />
-          <h2 className={h2}>
-            {t("home_map_dash_title")}
-          </h2>
-          <p className="mx-auto mt-3 max-w-2xl text-balance text-center text-base text-[#6A3825] md:text-lg">{t("home_map_dash_sub")}</p>
-
-          <div className="mt-10 grid gap-5 lg:grid-cols-[1.25fr_0.75fr]">
-            {/* La carte réelle : gardiens et promeneurs de Paris, floutés à ~1 km. */}
-            <div className="rounded-[32px] border border-[#FFD5BB] bg-white p-2">
-              <PublicPawMap center={PARIS} zoom={12} height="clamp(300px, 42vh, 460px)" compact />
-              <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-3">
-                <span className="inline-flex items-center gap-2 text-sm font-semibold text-[#210702]">
-                  <AppIcon name="map" size={18} color="#CF3A0B" />
-                  {t("home_map_caption")}
-                </span>
-                <span className="inline-flex items-center gap-1.5 text-xs text-[#6A3825]">
-                  <AppIcon name="lock" size={13} />
-                  {t("pawmap_public_privacy")}
-                </span>
-              </div>
-            </div>
-
-            {/* Le tableau de bord web : ce qu'on y fait, et le bouton. */}
-            <div className="hps-brand flex flex-col rounded-[32px] p-6 text-white md:p-8">
-              <div className="flex items-center gap-3">
-                <span className="grid h-11 w-11 place-items-center rounded-2xl bg-white"><AppIcon name="calendar" size={22} color="#E53715" /></span>
-                <h3 className="font-display text-xl font-bold tracking-[-0.02em]">{t("home_dash_title")}</h3>
-              </div>
-              <p className="mt-3 text-[16px] font-medium leading-relaxed text-white">{t("home_dash_sub")}</p>
-
-              {/* Aperçu « à faire aujourd'hui » (illustration du bloc réel du tableau de bord). */}
-              <div className="mt-5 hidden grid-cols-3 gap-2 sm:grid">
-                {([
-                  ["wallet", t("dash_today_to_pay"), ROLE_COLOR.owner],
-                  ["chat", t("dash_card_messages_title"), ROLE_COLOR.sitter],
-                  ["calendar", t("dash_today_next"), ROLE_COLOR.walker],
-                ] as [AppIconName, string, string][]).map(([icon, label, color]) => (
-                  <div key={label} className="rounded-2xl bg-[#FFF6EE] p-3 text-center">
-                    <span className="mx-auto grid h-9 w-9 place-items-center rounded-[12px]" style={{ background: color }}><AppIcon name={icon} size={18} color="#fff" /></span>
-                    <span className="mt-2 block text-[11.5px] font-semibold leading-tight text-[#210702]">{label}</span>
-                  </div>
-                ))}
-              </div>
-
-              <ul className="mb-6 mt-4 hidden space-y-2 text-[15px] font-medium text-white sm:block">
-                {[t("home_dash_l1"), t("home_dash_l2"), t("home_dash_l3")].map((l) => (
-                  <li key={l} className="flex items-start gap-2"><AppIcon name="check" size={17} color="#fff" className="mt-0.5 shrink-0" />{l}</li>
-                ))}
-              </ul>
-
-              <Link href={dashHref} className="mt-6 inline-flex min-h-[56px] items-center justify-center gap-2 rounded-full bg-white px-6 text-[15px] font-bold text-owner-dark transition hover:bg-[#FFF1E5] lg:mt-auto">
-                <span className="grid h-8 w-8 place-items-center rounded-full bg-[#FFE8D9]"><AppIcon name="profile" size={16} color="#CF3A0B" /></span>
-                {logged ? t("home_dash_cta_open") : t("home_dash_cta_login")}
-              </Link>
-              {!logged && (
-                <Link href="/signup" className="mt-3 text-center text-[15px] font-bold text-white hover:underline max-lg:inline-flex max-lg:min-h-[44px] max-lg:items-center max-lg:justify-center">
-                  {t("nav_signup")} →
-                </Link>
-              )}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── 5. TROIS RÔLES, UN COMPTE ── + les 4 produits (une seule grille). */}
-      <section className="py-10 md:py-16">
-        <div className="mx-auto max-w-6xl px-4">
-          <Ornament />
-          <h2 className={h2}>
-            {t("roles_title")}
-          </h2>
-          <div className="mt-8 grid gap-3 md:mt-12 md:grid-cols-3 md:gap-4">
-            {roles.map((r) => (
-              <div key={r.key} className="relative flex items-start gap-4 overflow-hidden rounded-[24px] border border-[#FFD5BB] bg-white p-5 md:block md:p-8">
-                <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1.5" style={{ background: r.color }} />
-                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px]" style={{ background: r.bg }}>
-                  <AppIcon name={r.icon} size={24} color={r.color} />
+          <h2 className={h2}>{a1711(lang, "trust_title")}</h2>
+          <p className="mx-auto mt-3 hidden max-w-2xl text-balance text-center text-base text-[#6A3825] sm:block md:text-lg">{a1711(lang, "trust_sub")}</p>
+          <ul className="mt-6 grid grid-cols-2 gap-2.5 sm:gap-3 md:mt-10 lg:grid-cols-4 lg:gap-4">
+            {trustCards.map((c) => (
+              <li key={c.title} className="rounded-[18px] border border-[#FFD5BB] bg-white p-3.5 shadow-[0_14px_30px_-24px_rgba(229,55,21,0.45)] sm:flex sm:items-start sm:gap-3.5 sm:rounded-[20px] sm:p-4 md:p-5 lg:block">
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px]" style={{ background: c.bg }}>
+                  <AppIcon name={c.icon} size={22} color={c.color} />
                 </span>
                 <div className="min-w-0">
-                  <h3 className="text-lg font-semibold text-[#210702] md:mt-5 md:text-xl">{r.title}</h3>
-                  <p className="mt-1 text-sm leading-relaxed text-[#6A3825] md:mt-2 md:text-[15px]">{r.body}</p>
-                  <p className="mt-2 text-sm font-semibold" style={{ color: r.color }}>{r.price}</p>
+                  <h3 className="mt-2.5 text-balance [overflow-wrap:anywhere] font-display text-[15px] font-bold leading-snug tracking-[-0.01em] text-[#210702] sm:mt-0 sm:text-[16px] lg:mt-4 lg:text-[17px]">{c.title}</h3>
+                  <p className="mt-1 hidden text-[13.5px] leading-relaxed text-[#6A3825] sm:block lg:mt-1.5 lg:text-sm">{c.body}</p>
                 </div>
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
+        </div>
+      </section>
 
-          <div className="mt-8 grid gap-2 md:mt-10 md:grid-cols-4 md:gap-3">
-            {products.map((p) => (
-              <Link
-                key={p.name}
-                href={p.href}
-                className={`flex items-center gap-3 rounded-[20px] p-3 transition hover:-translate-y-0.5 md:flex-col md:items-start md:rounded-[22px] md:p-6 ${p.dark ? "bg-[#210702] text-white" : "border border-[#FFD5BB] bg-white text-[#210702]"}`}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p.logo} alt="" width={44} height={44} className="h-10 w-10 shrink-0 md:h-11 md:w-11" />
-                <span className="min-w-0 flex-1 md:flex md:flex-1 md:flex-col">
-                  <span className={`block font-display text-base font-bold md:mt-3 ${p.dark ? "text-[#FFBB46]" : ""}`}>{p.name}</span>
-                  <span className={`block text-[11px] font-semibold uppercase tracking-wider ${p.dark ? "text-[#FFF5EC]" : "text-[#6A3825]"}`}>{p.title}</span>
-                  <span className={`mt-2 hidden text-sm leading-relaxed md:block ${p.dark ? "text-[#FFF5EC]" : "text-[#6A3825]"}`}>{p.body}</span>
-                  <span className={`mt-auto hidden items-center gap-1 pt-3 text-sm font-semibold md:inline-flex ${p.dark ? "text-[#FFBB46]" : "text-owner"}`}>
-                    {p.cta} <AppIcon name="arrow-right" size={14} />
-                  </span>
-                </span>
-                <AppIcon name="arrow-right" size={18} color={p.dark ? "#FFBB46" : "#CF3A0B"} className="shrink-0 md:hidden" />
-              </Link>
+      {/* ── 4. COMMENT ÇA MARCHE ── 17/11 : 3 étapes (avant : 4, dans un carrousel à faire glisser sur téléphone). */}
+      <section className="bg-white py-10 md:py-16" data-home-steps-1711="">
+        <div className="mx-auto max-w-5xl px-4">
+          <Ornament />
+          <h2 className={h2}>{t("nav_how")}</h2>
+          <HowVideo2312 lang={lang} />
+          <ol className="mt-7 grid gap-3 md:mt-10 md:grid-cols-3 md:gap-4">
+            {steps.map((s) => (
+              <li key={s.n} className="relative flex items-start gap-4 rounded-[20px] border border-[#FFD5BB] bg-[#FFF5EB] p-4 md:block md:rounded-[24px] md:p-6">
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] font-display text-lg font-bold text-white" style={{ backgroundColor: GRAD }}>{s.n}</span>
+                <div className="min-w-0">
+                  <h3 className="font-display text-[16px] font-bold leading-snug tracking-[-0.01em] text-[#210702] md:mt-4 md:text-lg">{s.title}</h3>
+                  <p className="mt-1 text-[13.5px] leading-relaxed text-[#6A3825] md:mt-1.5 md:text-sm">{s.body}</p>
+                </div>
+              </li>
             ))}
+          </ol>
+          <div className="mx-auto mt-6 max-w-sm md:mt-8">
+            <button type="button" onClick={() => { trackSiteEvent("cta_click", { label: "home_etapes_publier" }); goToForm(); }} className="inline-flex min-h-[56px] w-full items-center justify-center gap-2.5 rounded-[18px] px-5 text-[16px] font-bold text-white transition hover:brightness-110" style={{ backgroundColor: GRAD }}>
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[10px] bg-white"><AppIcon name="megaphone" size={16} color="#CF3A0B" /></span>
+              {a1011(lang, "f_cta")}
+            </button>
           </div>
         </div>
       </section>
 
-      {/* ── 6. VIDÉO ── */}
-      <section className="bg-white py-10 md:py-16"><div className="mx-auto max-w-4xl px-4">
-        <Ornament />
-        <h2 className="text-balance text-center font-display text-2xl font-bold tracking-[-0.02em] text-[#210702] md:text-4xl">
-          {t("video_title")}
-        </h2>
-        <div className="mt-6 overflow-hidden rounded-[24px] bg-black shadow-[0_0_0_2px_#210702,0_30px_60px_-30px_rgba(33,7,2,0.5)] md:mt-8">
-          <video controls playsInline preload="none" width={1920} height={1080} poster="/videos/hopetsit_presentation_poster.webp" className="block h-auto w-full">
-            <source src="/videos/hopetsit_presentation.mp4" type="video/mp4" />
-          </video>
-        </div>
-      </div></section>
+      {/* ── 5. GARDIENS ET PROMENEURS ── le bandeau « Envie de proposer tes services ? » (deux cartes), sorti du haut de
+           page le 23/12 pour passer après l'app et les explications. Remplace aussi « Trois façons d'utiliser HoPetSit ». */}
+      <Join668 lang={lang} sitterHref={sitterHref} />
 
-      {/* ── 8. VILLES ── v562 (Search Console 17/09) : liens directs vers les
+      {/* ── 6. VILLES ── v562 (Search Console 17/09) : liens directs vers les
           pages Paris / Île-de-France et USA (exploration Google). Rendu dans les
           deux langues quel que soit le choix de l'utilisateur. Contenu inchangé.
           13/10 (GUS) : + 9 villes US déjà en ligne, celles qui ont le plus
@@ -485,7 +283,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ── 9. FAQ ── 4 questions, le reste sur /faq. */}
+      {/* ── 6 bis. FAQ ── 3 questions (4 avant le 23/12), le reste sur /faq. */}
       <section className="bg-white py-10 md:py-16"><div className="mx-auto max-w-3xl px-4">
         <Ornament />
         <h2 className="text-balance text-center font-display text-2xl font-bold tracking-[-0.02em] text-[#210702] md:text-4xl">
@@ -505,7 +303,7 @@ export default function HomePage() {
         <p className="mt-4 text-center text-sm"><Link href="/faq" className={textLink}>{t("home_faq_more")} →</Link></p>
       </div></section>
 
-      {/* ── 10. APPEL FINAL ── 17/11 : pour le propriétaire d'abord (« Publier ma demande », qui ramène au
+      {/* ── 7. APPEL FINAL ── 17/11 : pour le propriétaire d'abord (« Publier ma demande », qui ramène au
            formulaire), bouton secondaire pour les gardiens. Plus de « gagnent dès le premier jour » (promesse de
            revenus interdite) ; le lien vers l'app est dans le bloc des captures et le pied de page. */}
       <section className="px-4 pb-12 pt-10 md:pb-20 md:pt-16" data-home-final-1011="" data-home-final-1711="">
