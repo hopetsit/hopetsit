@@ -416,6 +416,8 @@ const versionedRoutes = [
   // 04/10 (ZOE) — 1re vraie demande : qui a été prévenu, relance sans doublon
   // (simulation par défaut), villes écrites dans une langue étrangère (lecture seule).
   { path: '/admin/requests0410', mw: [], router: require('./routes/adminRequests0410') },
+  // 23/12 (BOB, ordre de Daniel : bug de devise d'une gardienne) — remettre la devise d'un profil (simulation par défaut, refus s'il y a de l'argent ou un engagement en cours).
+  { path: '/admin/currency2312', mw: [], router: require('./routes/adminCurrency2312') },
   // 663 (lot PUSH, 12/12) — trace des push (résultat Firebase par appareil, raison d'un push sauté). Lecture seule, requireAdmin dans le routeur.
   { path: '/admin/push-trace-663', mw: [], router: require('./routes/adminPushTrace663') },
   // 663 (consolidation) — écarts de montant à l'encaissement (alerte de FLO). Lecture seule, requireAdmin dans le routeur.
