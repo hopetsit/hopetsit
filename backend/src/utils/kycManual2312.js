@@ -26,7 +26,8 @@ const FIELDS = 'kycStatus kycPaidAt kycPaymentIntentId kycApplicantId kycProvide
 
 const MESSAGES = {
   not_paid: "Cette personne n'a ni payé ni commencé la vérification : aucune pièce n'a été contrôlée.",
-  no_session: "Cette personne a payé mais n'a jamais lancé la vérification : aucune pièce n'a été contrôlée.",
+  // Vaut pour une vérification payée comme pour une vérification offerte (17-30/11) : on ne dit donc pas « a payé ».
+  no_session: "Cette personne n'a jamais lancé la vérification : aucune pièce n'a été contrôlée.",
   // « Not Started » chez Didit = session créée, parcours pas commencé (on ne sait pas si la page s'est affichée).
   not_started: "La personne n'a pas commencé la vérification (Didit n'a reçu aucune pièce) : rien n'a été contrôlé.",
   in_progress: 'La vérification est en cours chez Didit : elle se validera toute seule si la personne va au bout.',

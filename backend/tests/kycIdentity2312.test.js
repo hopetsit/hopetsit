@@ -106,7 +106,8 @@ describe('avant de valider une identité à la main', () => {
   });
 
   test.each([
-    ['payée, vérification jamais lancée', { kycApplicantId: null }, null, 'no_session', /jamais lancé/],
+    ['payée, vérification jamais lancée', { kycApplicantId: null }, null, 'no_session', /^Cette personne n'a jamais lancé/],
+    ['vérification OFFERTE (novembre), jamais lancée : la phrase ne dit pas « a payé »', { kycApplicantId: null, kycPaidAt: null, kycPaymentIntentId: 'free_1711_1763400000000' }, null, 'no_session', /^Cette personne n'a jamais lancé/],
     ['ni payée ni commencée', { kycApplicantId: null, kycPaidAt: null, kycPaymentIntentId: null, kycStatus: 'none' }, null, 'not_paid', /ni payé/],
     ['en cours chez Didit', {}, 'In Progress', 'in_progress', /en cours/],
     ['en revue chez Didit', {}, 'In Review', 'in_review', /examine encore/],
