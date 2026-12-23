@@ -64,6 +64,7 @@ jest.mock('../src/utils/geocodeCity', () => ({
 const request = require('supertest');
 const mongoose = require('mongoose');
 const { MongoMemoryServer } = require('mongodb-memory-server');
+const { calme } = require('./helpers2312/calme');
 
 const H = 3600000;
 const inDays = (n) => new Date(Date.now() + n * 86400000);
@@ -238,10 +239,10 @@ describe('B. Argent : jamais une réservation payée libérée, jamais un paieme
   test('deux balayages EN MÊME TEMPS : libérée une seule fois, 2 notifications en tout', async () => {
     const h = await hold(44, S.sohane);
     await expire(h.bookingId);
-    const before = await Notification.countDocuments({});
+    const before = await calme(() => Notification.countDocuments({}));
     const [a, b] = await Promise.all([run(), run()]);
     expect(a.released.length + b.released.length).toBe(1);
-    expect(await Notification.countDocuments({})).toBe(before + 2);
+    expect(await calme(() => Notification.countDocuments({}))).toBe(before + 2);
     const a2 = await freshApp(h.appId);
     expect([a2.status, a2.bookingId || null]).toEqual(['pending', null]);
     expect((await Post.findById(h.post.id).lean()).reservedBy.bookingId || null).toBeNull();

@@ -247,7 +247,14 @@ describe('personne invitée à confirmer son badge', () => {
 
 describe('administration : qui inviter, et l’envoi', () => {
   const liste = (headers = ADMIN) => request(app).get('/admin/kyc-people/confirm-2312').set(headers);
-  const envoyer = (body, headers = ADMIN) => request(app).post('/admin/kyc-people/confirm-2312/send').set(headers).send(body);
+  // 23/12 (ZOE) — la route n'envoie rien la nuit : sans heure fixée, ces tests étaient rouges chaque soir. On juge « la nuit » à 13 h
+  // de Paris, le temps de l'appel seulement ; la vraie règle est gardée par le test « pas la nuit chez la personne ».
+  const envoyer = async (body, headers = ADMIN) => {
+    const rappel = require('../src/services/paymentReminder2910');
+    const vraie = rappel.isNight;
+    const jour = jest.spyOn(rappel, 'isNight').mockImplementation((zone) => vraie(zone, new Date('2026-12-28T12:00:00.000Z')));
+    try { return await request(app).post('/admin/kyc-people/confirm-2312/send').set(headers).send(body); } finally { jour.mockRestore(); }
+  };
   let ids;
   const monde = async () => {
     const S1 = session(); const S2 = session();

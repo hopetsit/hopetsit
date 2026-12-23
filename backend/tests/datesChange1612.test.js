@@ -55,6 +55,7 @@ const express = require('express');
 const request = require('supertest');
 const mongoose = require('mongoose');
 const { MongoMemoryServer } = require('mongodb-memory-server');
+const { calme } = require('./helpers2312/calme');
 
 const inDays = (n) => new Date(Date.now() + n * 86400000);
 const day = (n) => { const d = inDays(n); return `${d.toISOString().slice(0, 10)}T00:00:00.000Z`; };
@@ -135,7 +136,7 @@ test('propriétaire : dates changées puis candidat choisi → réservation au p
 
 test('admin set-dates : essai à blanc, puis réel — dates, animaux, prix ; personne prévenu', async () => {
   const { p, app1 } = await newPost(80, 80);
-  const before = await Notification.countDocuments({});
+  const before = await calme(() => Notification.countDocuments({}));
   const url = `/admin/requests0410/${p._id}/set-dates`;
   const b = { startDate: day(62).slice(0, 10), endDate: day(76).slice(0, 10), animalCount: 2 };
   const dry = await request(app).post(url).set(ADMIN).send(b).expect(200);

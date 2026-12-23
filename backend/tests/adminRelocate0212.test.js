@@ -33,8 +33,9 @@ async function seed() {
   const ownerId = new mongoose.Types.ObjectId(); const postId = new mongoose.Types.ObjectId();
   await db.collection('owners').insertOne({ _id: ownerId, name: 'Maria', email: 'maria@example.com', country: 'US', currency: 'USD', countryCode: '+1', city: 'Villeneuve-la-Garenne', location: { type: 'Point', coordinates: [2.3268, 48.927] } });
   await db.collection('posts').insertOne({ _id: postId, ownerId, postType: 'request', location: { city: 'Temecula', lat: 33.49, lng: -117.15, postalCode: '92390' } });
+  // 23/12 (ZOE) — metaLeadId est obligatoire et unique : sans lui, le 2e contact était refusé dès que l'index était prêt à temps.
   const leadId = String(new mongoose.Types.ObjectId());
-  await db.collection(require('../src/models/AdLead2210').collection.collectionName).insertOne({ _id: leadId, postId, city: 'Temecula', country: 'US', lat: 33.49, lng: -117.15, email: 'maria@example.com' });
+  await db.collection(require('../src/models/AdLead2210').collection.collectionName).insertOne({ _id: leadId, metaLeadId: leadId, postId, city: 'Temecula', country: 'US', lat: 33.49, lng: -117.15, email: 'maria@example.com' });
   return { db, ownerId, postId, leadId };
 }
 

@@ -66,6 +66,7 @@ const express = require('express');
 const request = require('supertest');
 const mongoose = require('mongoose');
 const { MongoMemoryServer } = require('mongodb-memory-server');
+const { calme } = require('./helpers2312/calme');
 
 const inDays = (n) => new Date(Date.now() + n * 86400000);
 const day = (n) => { const d = inDays(n); return `${d.toISOString().slice(0, 10)}T00:00:00.000Z`; };
@@ -182,6 +183,8 @@ describe('2. Recalcul admin des candidatures déjà faussées : reconnues, corri
     // Les e-mails « candidature reçue » des tests précédents doivent être partis AVANT de compter.
     expect(S.appEmailSpy).toHaveBeenCalled();
     await Promise.allSettled(S.appEmailSpy.mock.results.map((r) => r.value));
+    // 23/12 (ZOE) — la cloche part aussi sans être attendue (« demande publiée », « candidature reçue »).
+    await calme(async () => (await Notification.countDocuments({})) + MAILS.length + PUSHES.length);
     const before = { notif: await Notification.countDocuments({}), mails: MAILS.length, pushes: PUSHES.length };
     const runs = {};
     for (const p of [S.postTbd, S.postWalk, S.postOneDay, S.postGarde]) {

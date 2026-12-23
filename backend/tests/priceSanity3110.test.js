@@ -62,6 +62,7 @@ const express = require('express');
 const request = require('supertest');
 const mongoose = require('mongoose');
 const { MongoMemoryServer } = require('mongodb-memory-server');
+const { calme } = require('./helpers2312/calme');
 const engine = require('../src/utils/pricingEngine620');
 const rp = require('../src/services/applicationRepricing620');
 const sanity = require('../src/utils/priceSanity3110');
@@ -217,6 +218,8 @@ describe('3. Parcours réel (routes) : cas d\'Égly rejoué, aucun prix ni commi
     const ADMIN = { 'x-test-user': String(new mongoose.Types.ObjectId()), 'x-test-role': 'admin' };
     expect(S.appEmailSpy).toHaveBeenCalled();
     await Promise.allSettled(S.appEmailSpy.mock.results.map((r) => r.value));
+    // 23/12 (ZOE) — la cloche part aussi sans être attendue (« demande publiée », « candidature reçue »).
+    await calme(async () => (await Notification.countDocuments({})) + MAILS.length + PUSHES.length);
     const before = { n: await Notification.countDocuments({}), m: MAILS.length, p: PUSHES.length };
     const dry = await request(app).post(`/admin/reprice-620/posts/${ag.postId}?dryRun=1&silent=1&includeRejected=1`).set(ADMIN).send({}).expect(200);
     expect(dry.body.repriced).toEqual([String(ag._id)]);

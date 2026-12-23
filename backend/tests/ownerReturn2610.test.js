@@ -75,7 +75,17 @@ beforeAll(async () => {
 }, 60000);
 afterAll(async () => { await mongoose.disconnect(); if (mongo) await mongo.stop(); });
 
+// Pour vérifier que RIEN n'est écrit : on laisse un court délai. Pour vérifier que c'est écrit : `vuEcrit` attend l'écriture, 3 s au
+// plus (23/12, ZOE : `lastSeenAt` part sans être attendu, et 150 ms ne suffisaient pas quand le Mac est chargé).
 const settle = () => new Promise((r) => setTimeout(r, 150));
+const vuEcrit = async (id) => {
+  const fin = Date.now() + 3000;
+  for (;;) {
+    const { lastSeenAt } = await Owner.findById(id).lean(); // eslint-disable-line no-await-in-loop
+    if (lastSeenAt || Date.now() > fin) return lastSeenAt;
+    await new Promise((r) => setTimeout(r, 20)); // eslint-disable-line no-await-in-loop
+  }
+};
 
 describe('une session de script ne compte jamais comme un retour', () => {
   test('script puis vraie visite dans la même demi-heure : 2 sessions séparées, « vu » posé par la vraie seulement', async () => {
@@ -88,9 +98,8 @@ describe('une session de script ne compte jamais comme un retour', () => {
     expect((await Owner.findById(ids.claire).lean()).lastSeenAt || null).toBeNull();
     // 2) 10 min plus tard, Claire ouvre le site : NOUVELLE session réelle malgré le script
     const w = await recordActivity(req({ 'user-agent': UA_WEB, 'x-app-version': 'web' }), ids.claire, 'owner', t0 + 10 * 60000);
-    await settle();
     expect(w && w.origin).toBe('web');
-    const seen = (await Owner.findById(ids.claire).lean()).lastSeenAt;
+    const seen = await vuEcrit(ids.claire);
     expect(new Date(seen).getTime()).toBe(t0 + 10 * 60000);
     // 3) 1 h plus tard, un autre script : lastSeenAt NE BOUGE PAS
     await recordActivity(req({ 'user-agent': UA_PY }), ids.claire, 'owner', t0 + 70 * 60000);

@@ -49,6 +49,7 @@ const express = require('express');
 const request = require('supertest');
 const mongoose = require('mongoose');
 const { MongoMemoryServer } = require('mongodb-memory-server');
+const { suivreMailsCandidature } = require('./helpers2312/calme');
 
 
 
@@ -85,6 +86,7 @@ beforeAll(async () => {
   app.use(express.json());
   app.use('/posts', require('../src/routes/postRoutes'));
   app.use('/applications', require('../src/routes/applicationRoutes'));
+  S.mailsPartis = suivreMailsCandidature();
   const mk = async (extra) => {
     const p = await request(app).post('/posts').set(hdr(S.owner._id, 'owner')).send({
       body: 'Demande de test, zone test.', language: 'fr', animalCount: 1, location: LOC, petIds: [String(S.pet._id)],
@@ -225,6 +227,7 @@ describe('2511b — le propriétaire lit la vérité quand le tarif n\'est pas e
     const r = await apply(S.hourly, S.garde, 'sitter');
     expect(r.status).toBe(201);
     expect(r.body.application.pricing.stale).toBe(true); // ce que lit le site pour afficher « il manque ton prix par jour »
+    await S.mailsPartis(); // 23/12 (ZOE) — l'e-mail au propriétaire part sans être attendu
     await wait(900);
     const n = await bell(r.body.application.id || r.body.application._id);
     expect(n).toBeTruthy();
@@ -250,6 +253,7 @@ describe('2511b — le propriétaire lit la vérité quand le tarif n\'est pas e
     const r = await apply(S.daily, S.garde, 'sitter');
     expect(r.status).toBe(201);
     expect(r.body.application.pricing.stale).not.toBe(true);
+    await S.mailsPartis(); // 23/12 (ZOE) — l'e-mail au propriétaire part sans être attendu
     await wait(900);
     const n = await bell(r.body.application.id || r.body.application._id);
     expect(n.title).toBe('Nouveau candidat'); // 663 (FINITIONS) — titre court ; le rôle et le prénom passent dans le corps

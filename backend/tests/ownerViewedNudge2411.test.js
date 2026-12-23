@@ -95,6 +95,9 @@ beforeAll(async () => {
   const c = await request(app).post(`/conversations/start-by-sitter?ownerId=${S.owner._id}`).set(hdr(S.wrote._id, 'sitter')).send({ message: 'Bonjour, je suis Lilia.' });
   expect(c.status).toBeLessThan(300);
   await Application.updateMany({ postId: S.post.id }, { $set: { createdAt: new Date(DAY - 3 * 3600 * 1000) } });
+  // 23/12 (ZOE) — l'e-mail « Isabelle peut garder ton chat » part sans être attendu : sur un Mac chargé il arrivait après la remise
+  // à zéro et comptait comme un envoi du service testé. On attend qu'il soit parti, 10 s au plus.
+  for (let i = 0; i < 400 && !MAILS.some((x) => x.to === 'bob2411v+owner@example.test'); i += 1) await wait(25); // eslint-disable-line no-await-in-loop
   await wait(500);
   MAILS.length = 0;
 }, 180000);

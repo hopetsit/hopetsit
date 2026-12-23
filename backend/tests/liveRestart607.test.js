@@ -35,6 +35,12 @@ function post(user, body) {
   });
 }
 
+// 23/12 (ZOE) — les écritures partent sans être attendues : on attend que ce soit fait, 3 s au plus.
+const jusqua = async (vrai) => {
+  const fin = Date.now() + 3000;
+  while (!(await vrai()) && Date.now() < fin) await new Promise((r) => setTimeout(r, 20)); // eslint-disable-line no-await-in-loop
+};
+
 test('Balade en cours : un redémarrage du serveur ne la perd plus, +15 à la fin', async () => {
   const w = await Walker.create({ name: 'Walt Restart', email: 'walt607r@example.test', password: 'MotDePasse607!' });
   const user = { id: String(w._id), role: 'walker' };
@@ -48,6 +54,9 @@ test('Balade en cours : un redémarrage du serveur ne la perd plus, +15 à la fi
     expect(r.status).toBe(200);
   }
   nowSpy.mockRestore();
+  // La 1re écriture (début de la balade, tracé vide) doit être arrivée avant la suivante : dans la vraie vie 3 s les séparent, ici
+  // 0. Sur un Mac chargé elle arrivait après et effaçait le tracé (0 point au lieu de 12).
+  await jusqua(() => LiveSession.exists({ userId: String(w._id) }));
   const s = map.getLiveSession(String(w._id));
   s.startedAt -= 11 * 60000; // 11 minutes « écoulées »
   s.expiresAt = s.startedAt + 4 * 3600000;
@@ -99,6 +108,7 @@ test('une session déjà revenue en mémoire n\'est pas écrasée par la base', 
   await map.restoreLiveSessions();
   expect(map.getLiveSession(id).lat).toBe(3);
   map.clearLiveSession(id);
+  await jusqua(async () => !(await LiveSession.exists({ userId: id }))); // sinon le test suivant peut encore la lire
 });
 
 test('une session de plus de 24 h sans signal n\'est pas reprise', async () => {

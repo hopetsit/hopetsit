@@ -65,6 +65,7 @@ const express = require('express');
 const request = require('supertest');
 const mongoose = require('mongoose');
 const { MongoMemoryServer } = require('mongodb-memory-server');
+const { suivreMailsCandidature } = require('./helpers2312/calme');
 
 const inDays = (n) => new Date(Date.now() + n * 86400000);
 const day = (n) => { const d = inDays(n); return `${d.toISOString().slice(0, 10)}T00:00:00.000Z`; };
@@ -101,6 +102,7 @@ beforeAll(async () => {
   app.use(express.json());
   app.use('/posts', require('../src/routes/postRoutes'));
   app.use('/applications', require('../src/routes/applicationRoutes'));
+  S.mailsPartis = suivreMailsCandidature();
 }, 180000);
 afterAll(async () => { svc().stopApplicationEmailScheduler(); await mongoose.disconnect(); if (mongo) await mongo.stop(); }, 60000);
 
@@ -113,6 +115,8 @@ const apply = async (post, who, owner = S.owner, extra = {}) => {
   });
   if (r.status !== 201) console.log('apply →', r.status, JSON.stringify(r.body)); // eslint-disable-line no-console
   expect(r.status).toBe(201);
+  // 23/12 (ZOE) — l'e-mail au propriétaire part sans être attendu : on attend qu'il soit parti, au lieu de compter sur un délai.
+  await S.mailsPartis();
   await wait(400);
   return r.body.application;
 };

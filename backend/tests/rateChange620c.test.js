@@ -59,6 +59,7 @@ const express = require('express');
 const request = require('supertest');
 const mongoose = require('mongoose');
 const { MongoMemoryServer } = require('mongodb-memory-server');
+const { calme } = require('./helpers2312/calme');
 
 const inDays = (n) => new Date(Date.now() + n * 86400000);
 const day = (n) => { const d = inDays(n); return `${d.toISOString().slice(0, 10)}T00:00:00.000Z`; };
@@ -268,7 +269,7 @@ describe('5. promeneur : PUT /walkers/me/rates recalcule sa candidature « tarif
     // le promeneur retire son tarif ; sa candidature est « tarif à venir »
     await Walker.updateOne({ _id: S.walker._id }, { $set: { walkRates: [] } });
     await Application.updateOne({ _id: S.appWalker }, { $set: { 'pricing.stale': true, 'pricing.indicative': true, 'pricing.totalPrice': null, 'pricing.appliedRate': 0 } });
-    await wait(500);
+    await calme(() => Notification.countDocuments({}));
     await Notification.deleteMany({});
     const w = await request(app).put('/walkers/me/rates').set(hdr(S.walker._id, 'walker')).send({ walkRates: [{ durationMinutes: 30, basePrice: 12, currency: 'EUR' }] });
     if (w.status !== 200) console.log('walk rates →', w.status, JSON.stringify(w.body)); // eslint-disable-line no-console
@@ -290,5 +291,5 @@ describe('5. promeneur : PUT /walkers/me/rates recalcule sa candidature « tarif
     expect(w2.body.repricedApplications).toBeUndefined();
     await wait(300);
     expect(await Notification.countDocuments({})).toBe(2);
-  });
+  }, 60000);
 });
