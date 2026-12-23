@@ -14,7 +14,17 @@
 import { useRef, useState } from "react";
 import { trackSiteEvent } from "@/components/SiteAnalytics";
 
-type Video = { lang: string; mp4: string; poster: string; vtt: string; label: string; captions: string };
+// `cle` : nom de la vidéo pour la mesure et les contrôles quand il y en a plusieurs par langue (vidéos du gardien et du
+// promeneur, components/videos2312/RoleVideos2312.tsx) ; absent = la langue.
+export type Video2312 = { lang: string; mp4: string; poster: string; vtt: string; label: string; captions: string; cle?: string };
+type Video = Video2312;
+
+// Cadre et fond du lecteur à la couleur du rôle que montre la vidéo (mêmes teintes que les en-têtes : identite1412.css).
+const TONS_2312 = {
+  owner: { fond: "bg-[#C73210]", cadre: "shadow-[0_0_0_1.5px_#FFD5BB,0_24px_44px_-28px_rgba(124,47,12,0.6)]" },
+  sitter: { fond: "bg-[#215DEB]", cadre: "shadow-[0_0_0_1.5px_#C5D8FF,0_24px_44px_-28px_rgba(12,47,124,0.6)]" },
+  walker: { fond: "bg-[#078A3C]", cadre: "shadow-[0_0_0_1.5px_#BCEBCF,0_24px_44px_-28px_rgba(5,80,40,0.6)]" },
+} as const;
 
 export const HOW_VIDEOS_2312: Partial<Record<string, Video>> = {
   fr: {
@@ -75,22 +85,26 @@ export function HowVideo2312({ lang }: { lang: string }) {
   return <Player2312 key={v.lang} v={v} />;
 }
 
-function Player2312({ v }: { v: Video }) {
+/** Le lecteur : image d'aperçu puis vidéo au premier appui. Sans réglage, c'est celui de l'accueil (propriétaire, orange).
+ *  `ton` : couleur du rôle ; `className` : place dans la page ; `petit` : garde les coins de 20 px (deux lecteurs côte à côte). */
+export function Player2312({ v, ton = "owner", className = "mx-auto mt-7 max-w-3xl md:mt-10", petit = false }: { v: Video; ton?: keyof typeof TONS_2312; className?: string; petit?: boolean }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [on, setOn] = useState(false);
+  const cle = v.cle || v.lang;
+  const c = TONS_2312[ton];
 
   const start = () => {
-    trackSiteEvent("cta_click", { label: `lecture_video_${v.lang}` });
+    trackSiteEvent("cta_click", { label: `lecture_video_${cle}` });
     setOn(true);
     const el = ref.current;
     if (el) void el.play().catch(() => { /* lecture refusée : les commandes du lecteur sont affichées, un appui suffit */ });
   };
 
   return (
-    <div className="mx-auto mt-7 max-w-3xl md:mt-10" data-home-video-2312={v.lang}>
-      <div data-theme-keep="" className="relative aspect-video overflow-hidden rounded-[20px] bg-[#C73210] shadow-[0_0_0_1.5px_#FFD5BB,0_24px_44px_-28px_rgba(124,47,12,0.6)] md:rounded-[28px]">
+    <div className={className} data-home-video-2312={cle}>
+      <div data-theme-keep="" className={`relative aspect-video overflow-hidden rounded-[20px] ${c.fond} ${c.cadre} ${petit ? "" : "md:rounded-[28px]"}`}>
         <video ref={ref} preload="none" playsInline controls={on} tabIndex={on ? 0 : -1} aria-hidden={on ? undefined : true}
-          className={`absolute inset-0 h-full w-full bg-[#C73210] ${on ? "" : "invisible"}`}>
+          className={`absolute inset-0 h-full w-full ${c.fond} ${on ? "" : "invisible"}`}>
           <source src={v.mp4} type="video/mp4" />
           <track kind="captions" src={v.vtt} srcLang={v.lang} label={v.captions} />
         </video>
