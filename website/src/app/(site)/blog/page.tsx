@@ -198,6 +198,20 @@ const POSTS = [
     title: "年中無休・夜間の動物病院の選び方 : 東京で休日の急病に備える",
     excerpt: "動物病院の四つのタイプ、選ぶときの確認点、すぐ電話したい症状、シッターに渡すメモ。",
   },
+  // 23/12 (GUS, mercredi) — articles ko + ja de la semaine : la première rencontre avant de réserver
+  // (« 펫시터 », « 방문 펫시터 », « ペットシッター 東京 » — Search Console).
+  {
+    slug: "seoul-pet-sitter-first-meeting",
+    lang: "🇰🇷",
+    title: "펫시터 처음 부를 때 : 사전 만남에서 확인할 것과 집 준비",
+    excerpt: "예약 전 사전 만남에서 물어볼 질문, 아이 반응 보는 법, 방문 돌봄 전 집 준비, 첫 돌봄을 짧게 시작하는 방법.",
+  },
+  {
+    slug: "tokyo-pet-sitter-first-meeting",
+    lang: "🇯🇵",
+    title: "ペットシッターとの顔合わせ : 東京で初めて頼む前に確認すること",
+    excerpt: "予約前の顔合わせで聞くこと、見ておくこと、鍵の受け渡し、家で用意するメモ、最初は短い依頼から。",
+  },
   // 09/12 (GUS, mercredi) — articles ko + ja de la semaine, sujets choisis par la Search Console.
   {
     slug: "seoul-winter-dog-walk",

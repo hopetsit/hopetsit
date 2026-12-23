@@ -244,6 +244,13 @@ export default function ArticleTokyoPetSitterGuide() {
         ))}
       </ol>
       <p className="mt-6 leading-relaxed text-ink-muted">
+        初めて頼む方は、
+        <Link href="/blog/tokyo-pet-sitter-first-meeting" className="font-semibold text-owner underline">
+          ペットシッターとの顔合わせで確認すること
+        </Link>
+        もあわせてお読みください。
+      </p>
+      <p className="mt-6 leading-relaxed text-ink-muted">
         東京で犬や猫のお世話をする側になりたい方は、
         <Link href="/pet-sitter-japan/tokyo" className="font-semibold text-owner underline">
           東京でペットシッターとして活動する

@@ -228,7 +228,11 @@ export default function ArticleSeoulPetSitterGuide() {
         <Link href="/blog/seoul-lunar-new-year-pet-care" className="font-semibold text-owner underline">
           설 연휴 강아지·고양이 맡기기
         </Link>
-        에 정리했습니다.
+        에 정리했습니다. 펫시터를 처음 이용한다면{" "}
+        <Link href="/blog/seoul-pet-sitter-first-meeting" className="font-semibold text-owner underline">
+          사전 만남에서 확인할 것
+        </Link>
+        도 함께 읽어 보세요.
       </p>
 
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">

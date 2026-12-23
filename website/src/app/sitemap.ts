@@ -72,6 +72,9 @@ const PUBLIC_PATHS = [
   // 16/12 (GUS) — articles ko + ja de la semaine.
   "/blog/seoul-lunar-new-year-pet-care",
   "/blog/tokyo-holiday-night-vet-guide",
+  // 23/12 (GUS) — articles ko + ja de la semaine.
+  "/blog/seoul-pet-sitter-first-meeting",
+  "/blog/tokyo-pet-sitter-first-meeting",
   // 09/12 (GUS) — articles ko + ja de la semaine.
   "/blog/seoul-winter-dog-walk",
   "/blog/tokyo-dog-private-sitter",
