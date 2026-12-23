@@ -11,12 +11,26 @@
  * Le serveur est seul juge : droits (les deux personnes du fil), à qui de répondre, créneau passé, blocage, doubles
  * appuis (transitions conditionnelles). Coordonnées masquées dans le lieu et le message, comme dans le chat.
  * INTERRUPTEUR : PRE_MEET_667=on (ÉTEINT par défaut). Éteint : 404 PRE_MEET_OFF, aucun rappel, rien ne s'affiche.
+ *
+ * 23/12/2026 (BOB, accord de Daniel « Oui, sans build ») — RENCONTRE « CHEZ MOI ». Vente perdue le 22/12 : un propriétaire
+ * voulait montrer son chat chez lui, le lieu public était obligatoire. Le PROPRIÉTAIRE (lui seul) peut choisir son domicile :
+ * `placeKind: 'home'` + `homeAddress`. Le lieu affiché est « Chez Max » ; l'adresse n'entre dans la carte, le texte et la vue
+ * du prestataire QU'UNE FOIS la rencontre acceptée par les deux, et en ressort si elle est annulée ou déplacée.
+ * Les apps déjà installées lisent `placeLabel` : elles affichent donc l'adresse au bon moment, sans mise à jour.
+ * INTERRUPTEUR : MEET_HOME_2312=off (allumé par défaut). Éteint : 400 MEET_PLACE_REQUIRED comme avant.
  */
 const mongoose = require('mongoose');
 const logger = require('../utils/logger');
 const identity599 = require('../utils/conversationIdentity599');
 
 const enabled = () => String(process.env.PRE_MEET_667 || '').trim().toLowerCase() === 'on';
+const homeEnabled = () => String(process.env.MEET_HOME_2312 || '').trim().toLowerCase() !== 'off';
+const HOME = { fr: 'Chez {n}', en: "At {n}'s home", es: 'En casa de {n}', de: 'Bei {n} zu Hause', it: 'A casa di {n}', pt: 'Em casa de {n}', ko: '{n} 님 댁', ja: '{n}さんのご自宅', pl: 'W domu: {n}' };
+const HOME_NONAME = { fr: 'Chez le propriétaire', en: "At the owner's home", es: 'En casa del dueño', de: 'Beim Tierhalter zu Hause', it: 'A casa del proprietario', pt: 'Em casa do dono', ko: '보호자 댁', ja: '飼い主さんのご自宅', pl: 'W domu właściciela' };
+/** L'adresse du domicile est-elle visible de l'autre ? Seulement quand les deux sont d'accord (et après la rencontre). */
+const homeShown = (m) => m.placeKind === 'home' && !!m.homeAddress && ['ACCEPTED', 'COMPLETED'].includes(m.status);
+/** Le lieu tel que LES DEUX le lisent (carte du fil, anciennes apps, notifications). */
+const shownPlace = (m) => (homeShown(m) ? str(`${m.placeLabel} · ${m.homeAddress}`, 300) : m.placeLabel);
 const MIN = 60 * 1000; const HOUR = 60 * MIN; const DAY = 24 * HOUR;
 const MIN_LEAD = 15 * MIN; const MAX_AHEAD = 60 * DAY;
 const DURATIONS = [15, 30, 45, 60];
@@ -52,11 +66,26 @@ function readSlot(input, tz, now) {
   if (startAt.getTime() > now.getTime() + MAX_AHEAD) fail(400, 'MEET_DATE_FAR', 'Choose a date within 60 days.');
   const durationMin = DURATIONS.includes(Number(input.durationMin)) ? Number(input.durationMin) : 30;
   const { maskContactInfoInText } = require('../utils/phoneMask');
+  if (input.placeKind === 'home') {
+    // Domicile du propriétaire : jamais de point sur la carte, l'adresse reste à part (voir `homeShown`).
+    const homeAddress = str(maskContactInfoInText(str(input.homeAddress, 140)), 140);
+    if (homeAddress.length < 5) fail(400, 'MEET_ADDRESS_REQUIRED', 'Enter your address.');
+    return { startAt, durationMin, tz, placeLabel: str(input.homeLabel, 140) || HOME_NONAME.en, lat: null, lng: null, placeKind: 'home', homeAddress };
+  }
   const placeLabel = str(maskContactInfoInText(str(input.placeLabel, 140)), 140);
   if (!placeLabel) fail(400, 'MEET_PLACE_REQUIRED', 'Choose a public place.');
   const lat = Number(input.lat); const lng = Number(input.lng);
   const geo = input.lat != null && input.lng != null && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && !(lat === 0 && lng === 0);
-  return { startAt, durationMin, tz, placeLabel, lat: geo ? lat : null, lng: geo ? lng : null };
+  return { startAt, durationMin, tz, placeLabel, lat: geo ? lat : null, lng: geo ? lng : null, placeKind: '', homeAddress: '' };
+}
+
+/** « Chez Max », dans la langue du propriétaire. Demandé par un autre que lui, ou interrupteur éteint : lieu public exigé. */
+async function homeInput(input, side, ownerId) {
+  if (!input || input.placeKind !== 'home') return { ...(input || {}), placeKind: '' };
+  if (side !== 'owner' || !homeEnabled()) fail(400, 'MEET_PLACE_REQUIRED', 'Choose a public place.');
+  const [o, lang] = await Promise.all([require('../models/Owner').findById(ownerId).select('name').lean(), langOf('owner', ownerId)]);
+  const n = str(o && o.name, 60).split(' ')[0];
+  return { ...input, homeLabel: n ? (HOME[lang] || HOME.en).replace('{n}', n) : (HOME_NONAME[lang] || HOME_NONAME.en) };
 }
 
 // ───────────────────────────── qui est qui dans ce fil ─────────────────────────────
@@ -137,7 +166,9 @@ function view(m, side, now = new Date()) {
     status: m.active && OPEN.includes(m.status) && !open ? 'EXPIRED' : m.status,
     side, proposedBy: m.proposedBy, turn: open ? m.turn : '', providerRole: m.providerRole,
     startAt: new Date(m.startAt).toISOString(), endAt: new Date(end).toISOString(), durationMin: m.durationMin, tz: m.tz,
-    placeLabel: m.placeLabel, lat: m.lat, lng: m.lng, note: m.note || '',
+    // Domicile : le propriétaire lit toujours son adresse ; l'autre seulement une fois les deux d'accord.
+    placeLabel: shownPlace(m), lat: m.lat, lng: m.lng, note: m.note || '',
+    placeKind: m.placeKind || '', homeAddress: m.placeKind === 'home' && (side === 'owner' || homeShown(m)) ? m.homeAddress || '' : '',
     history: (m.history || []).slice(-6).map((h) => ({ startAt: h.startAt && new Date(h.startAt).toISOString(), placeLabel: h.placeLabel, by: h.by })),
     outcome: said, after: after || !!said,
     can: {
@@ -150,7 +181,7 @@ function view(m, side, now = new Date()) {
 /** Le minimum pour dessiner la carte, dans `metadata` du message (jamais de coordonnées personnelles). */
 const cardMeta = (m) => ({
   kind: KIND, meetId: String(m._id), status: m.status, turn: m.turn, proposedBy: m.proposedBy, providerRole: m.providerRole,
-  startAt: new Date(m.startAt).toISOString(), durationMin: m.durationMin, tz: m.tz, placeLabel: m.placeLabel, lat: m.lat, lng: m.lng,
+  startAt: new Date(m.startAt).toISOString(), durationMin: m.durationMin, tz: m.tz, placeLabel: shownPlace(m), lat: m.lat, lng: m.lng, placeKind: m.placeKind || '',
 });
 
 const langOf = (role, id) => require('./notificationSender').resolveRecipientLocale(role, String(id)).catch(() => null).then((l) => l || 'en');
@@ -184,7 +215,7 @@ async function nameThePlace(slot, side, parties) {
 function plainText(m, lang) {
   const t = PLAIN[lang] || PLAIN.en;
   const k = OPEN.includes(m.status) ? 'p' : (m.status === 'ACCEPTED' || m.status === 'COMPLETED' ? 'a' : 'x');
-  return t[k].replace('{w}', when(new Date(m.startAt), m.tz, lang)).replace('{l}', placeIn(m.placeLabel, lang));
+  return t[k].replace('{w}', when(new Date(m.startAt), m.tz, lang)).replace('{l}', placeIn(shownPlace(m), lang));
 }
 
 /** Crée ou met à jour LA carte du fil, puis prévient les deux écrans. */
@@ -263,7 +294,7 @@ async function propose(conversationId, user, input, now = new Date()) {
     await PreMeet.updateOne({ _id: cur._id, active: true }, { $set: { active: false, ...(OPEN.includes(cur.status) ? { status: 'EXPIRED' } : {}) } });
   }
   const tz = await timeZoneFor(ctx.context, ctx.parties);
-  const slot = await nameThePlace(readSlot(input || {}, tz, now), ctx.side, ctx.parties);
+  const slot = await nameThePlace(readSlot(await homeInput(input, ctx.side, ctx.parties.ownerId), tz, now), ctx.side, ctx.parties);
   const { maskContactInfoInText } = require('../utils/phoneMask');
   let m;
   try {
@@ -306,7 +337,13 @@ async function act(meetId, user, action, input = {}, now = new Date()) {
   else if (action === 'cancel') { set = { status: 'CANCELLED', turn: '', active: false, endedBy: side }; type = 'pre_meet_cancelled'; }
   else if (action === 'reschedule') {
     await assertAllowed({ parties: { ownerId: String(m.ownerId), providerId: String(m.providerId) }, side });
-    const slot = await nameThePlace(readSlot({ placeLabel: m.placeLabel, lat: m.lat, lng: m.lng, durationMin: m.durationMin, ...input }, m.tz, now), side, m);
+    // Lieu inchangé (seule l'heure bouge, y compris depuis une app qui renvoie le lieu affiché) : un domicile reste un domicile.
+    const typed = str(input.placeLabel, 300);
+    const samePlace = input.placeKind !== 'home' && (!typed || typed === m.placeLabel || typed === shownPlace(m));
+    const base = samePlace && m.placeKind === 'home'
+      ? { ...input, placeKind: 'home', homeAddress: m.homeAddress, homeLabel: m.placeLabel }
+      : await homeInput({ placeLabel: m.placeLabel, lat: m.lat, lng: m.lng, ...input }, side, m.ownerId);
+    const slot = await nameThePlace(readSlot({ durationMin: m.durationMin, ...base }, m.tz, now), side, m);
     set = { ...slot, status: 'RESCHEDULE_PROPOSED', turn: other(side), acceptedAt: null, reminders: { h24: null, h1: null, a30: null, a24: null, a48: null } };
     push = { history: { ...slot, by: side, at: now } }; type = 'pre_meet_rescheduled';
   } else { // outcome
@@ -452,4 +489,4 @@ function startPreMeetScheduler(opts = {}) {
 }
 const stopPreMeetScheduler = () => { if (timer) { clearInterval(timer); timer = null; } };
 
-module.exports = { enabled, MeetError, KIND, propose, act, forConversation, mine, view, dueStep, stopReason, tick, toInstant, plainText, startPreMeetScheduler, stopPreMeetScheduler };
+module.exports = { enabled, homeEnabled, shownPlace, MeetError, KIND, propose, act, forConversation, mine, view, dueStep, stopReason, tick, toInstant, plainText, startPreMeetScheduler, stopPreMeetScheduler };

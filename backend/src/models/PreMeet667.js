@@ -28,6 +28,10 @@ const schema = new mongoose.Schema({
   durationMin: { type: Number, default: 30 },
   tz: { type: String, default: 'Europe/Paris' },
   placeLabel: { type: String, default: '', maxlength: 140 },
+  // 23/12/2026 (BOB, « Oui, sans build » de Daniel) — rencontre CHEZ LE PROPRIÉTAIRE (chat, visite à domicile) : choisie par
+  // le propriétaire seul. `homeAddress` n'est jamais dans la carte ni dans la vue du prestataire avant l'accord des deux.
+  placeKind: { type: String, enum: ['', 'home'], default: '' },
+  homeAddress: { type: String, default: '', maxlength: 140 },
   lat: { type: Number, default: null },
   lng: { type: Number, default: null },
   note: { type: String, default: '', maxlength: 300 },

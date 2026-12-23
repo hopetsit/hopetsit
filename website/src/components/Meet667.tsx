@@ -4,7 +4,8 @@
 // (elle change sur place), proposer, répondre, déplacer, annuler, puis « Alors, cette rencontre ? » → réserver. Mêmes mots et
 // mêmes règles que l'app (frontend/lib/views/meet667/). Chargé seulement si le serveur dit oui (status.enabled).
 //   · aucun montant débité, rien de réservé ici ; « Réserver directement » reste toujours là pour le propriétaire ;
-//   · heures du LIEU (meet.tz), jamais celles de l'ordinateur ; lieu public, jamais une adresse personnelle.
+//   · heures du LIEU (meet.tz), jamais celles de l'ordinateur ; lieu public, ou — 23/12, vente perdue la veille — « Chez moi »
+//     pour le propriétaire seul : son adresse n'est montrée à l'autre qu'une fois la rencontre acceptée par les deux.
 import Link from "@/components/SiteLink";
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { AppIcon } from "@/components/AppIcon";
@@ -66,19 +67,27 @@ export function MeetSheet667({ lang, conversationId, conv, peer, move, onClose, 
   const [day, setDay] = useState(() => (was && !tooSoon667(was.day, was.time, tz) ? was.day : dayAt667(tz, new Date(), 1)));
   const [time, setTime] = useState(was?.time || "18:00");
   const [len, setLen] = useState(move && LENGTHS.includes(move.durationMin) ? move.durationMin : 30);
-  const [place, setPlace] = useState(move?.placeLabel || "");
+  // Domicile déplacé par le PROPRIÉTAIRE : le champ « lieu public » repart vide (il choisit). Par le prestataire : le lieu affiché
+  // reste tel quel, le serveur comprend que seule l'heure change et garde le domicile.
+  const [place, setPlace] = useState(move && !(conv.side === "owner" && move.placeKind === "home") ? move.placeLabel : "");
   const [point, setPoint] = useState<Place | null>(move && move.lat != null && move.lng != null ? { label: move.placeLabel, lat: move.lat, lng: move.lng } : null);
   const [near, setNear] = useState<Place[]>([]);
   const [note, setNote] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
+  const canHome = conv.side === "owner";
+  const [home, setHome] = useState(canHome && move?.placeKind === "home");
+  const [addr, setAddr] = useState(canHome ? move?.homeAddress || "" : "");
   // Lieux publics autour de chez moi (PawMap) : parcs d'abord. Aucune autorisation de position demandée, rien d'obligatoire.
   useEffect(() => {
     let alive = true;
     void (async () => {
       try {
-        const z = zoneOfProfile664(await getMyProfile());
+        const me = await getMyProfile();
+        const mine = String((me as { address?: unknown } | null)?.address || "").trim();
+        if (alive && canHome && mine) setAddr((a) => a || mine.slice(0, 140)); // proposée, modifiable, jamais envoyée sans « Chez moi »
+        const z = zoneOfProfile664(me);
         if (!z) return;
         const l = await getNearbyPois({ lat: z.lat, lng: z.lng, maxDistance: 4000, category: "park" });
         if (alive) setNear(l.filter((p) => p.title && p.location?.coordinates?.length === 2).slice(0, 3).map((p) => ({ label: p.title, lat: p.location.coordinates[1], lng: p.location.coordinates[0] })));
@@ -89,13 +98,15 @@ export function MeetSheet667({ lang, conversationId, conv, peer, move, onClose, 
   const now = new Date();
   async function send() {
     if (lock.current) return;
-    if (!place.trim()) { setErr(m667(lang, "err_place")); return; }
+    if (home && addr.trim().length < 5) { setErr(m667(lang, "err_address")); return; }
+    if (!home && !place.trim()) { setErr(m667(lang, "err_place")); return; }
     if (tooSoon667(day, time, tz)) { setErr(m667(lang, "err_past")); return; }
     if (day > dayAt667(tz, new Date(), 60)) { setErr(m667(lang, "err_far")); return; }
     lock.current = true; setBusy(true); setErr("");
     const at = point && point.label === place.trim() ? { lat: point.lat, lng: point.lng } : { lat: null, lng: null };
     try {
-      const body = { day, time, durationMin: len, placeLabel: place.trim(), ...at, ...(note.trim() && !move ? { note: note.trim() } : {}) };
+      const where = home ? { placeKind: "home", homeAddress: addr.trim() } : { placeLabel: place.trim(), ...at };
+      const body = { day, time, durationMin: len, ...where, ...(note.trim() && !move ? { note: note.trim() } : {}) };
       const r = move ? await actMeet667(move.id, "reschedule", body) : await proposeMeet667(conversationId, body);
       trackSiteEvent("cta_click", { label: move ? "rencontre_deplacee" : "rencontre_proposee" });
       onDone(parseMeet667(r.meet)); // verrou gardé : un 2e appui n'envoie rien
@@ -122,10 +133,19 @@ export function MeetSheet667({ lang, conversationId, conv, peer, move, onClose, 
       {otherZone667(now, tz) && <p className="mt-2 text-[14px] font-semibold text-ink-muted" data-meet-fuseau-667={tz}>{m667(lang, "tz_note", { time: meetClock667(now, tz, lang) })}</p>}
       <H icon="clock">{m667(lang, "duration")}</H>
       <div className="flex flex-wrap gap-2">{LENGTHS.map((n) => <button key={n} type="button" {...chip(len === n)} onClick={() => setLen(n)}>{durationText663(n, lang)}</button>)}</div>
-      <H icon="pin">{m667(lang, "place")}</H>
-      <input value={place} maxLength={140} placeholder={m667(lang, "place_hint")} aria-label={m667(lang, "place")} onChange={(e) => { setPlace(e.target.value); setErr(""); }} data-meet-lieu-667="" className="min-h-[50px] w-full rounded-[18px] border border-line bg-white px-4 text-[16px] font-semibold" />
-      {near.length > 0 && <div className="mt-2 flex flex-wrap gap-2">{near.map((p) => <button key={p.label} type="button" {...chip(place === p.label)} onClick={() => { setPlace(p.label); setPoint(p); setErr(""); }}>{p.label}</button>)}</div>}
-      <p className="mt-2 text-[14px] leading-snug text-ink-muted">{m667(lang, "place_safe")}</p>
+      <H icon="pin">{m667(lang, canHome ? "where" : "place")}</H>
+      {canHome && <div className="mb-2 flex flex-wrap gap-2" data-meet-ou-667={home ? "home" : "public"}>
+        <button type="button" {...chip(!home)} onClick={() => { setHome(false); setErr(""); }}>{m667(lang, "place_public")}</button>
+        <button type="button" {...chip(home)} onClick={() => { setHome(true); setErr(""); }} data-meet-chez-moi-667="">{m667(lang, "home_chip")}</button>
+      </div>}
+      {home ? <>
+        <input value={addr} maxLength={140} autoComplete="street-address" placeholder={m667(lang, "address_hint")} aria-label={m667(lang, "address")} onChange={(e) => { setAddr(e.target.value); setErr(""); }} data-meet-adresse-667="" className="min-h-[50px] w-full rounded-[18px] border border-line bg-white px-4 text-[16px] font-semibold" />
+        <p className="mt-2 text-[14px] font-semibold leading-snug" style={{ color: "var(--k-deep)" }} data-meet-adresse-note-667="">{m667(lang, "home_safe", { name: first })}</p>
+      </> : <>
+        <input value={place} maxLength={140} placeholder={m667(lang, "place_hint")} aria-label={m667(lang, "place")} onChange={(e) => { setPlace(e.target.value); setErr(""); }} data-meet-lieu-667="" className="min-h-[50px] w-full rounded-[18px] border border-line bg-white px-4 text-[16px] font-semibold" />
+        {near.length > 0 && <div className="mt-2 flex flex-wrap gap-2">{near.map((p) => <button key={p.label} type="button" {...chip(place === p.label)} onClick={() => { setPlace(p.label); setPoint(p); setErr(""); }}>{p.label}</button>)}</div>}
+        <p className="mt-2 text-[14px] leading-snug text-ink-muted">{m667(lang, "place_safe")}</p>
+      </>}
       {!move && <><H icon="chat">{m667(lang, "note")}</H><textarea value={note} maxLength={300} rows={2} placeholder={m667(lang, "note_hint")} aria-label={m667(lang, "note")} onChange={(e) => setNote(e.target.value)} className="w-full resize-none rounded-[18px] border border-line bg-white px-4 py-3 text-[16px]" /></>}
     </Sheet>
   );
@@ -204,6 +224,7 @@ export function MeetCard667({ lang, meet, conv, peer, thread = true, onChanged, 
           </div>
           {(!thread || follow) && <p className="mt-1 flex items-start gap-1.5 text-[14.5px] font-semibold text-ink"><AppIcon name="clock" size={16} color="var(--k-deep)" className="mt-0.5" />{when}</p>}
           {m.placeLabel && <p className="mt-1 flex items-start gap-1.5 text-[14.5px] font-semibold text-ink"><AppIcon name="pin" size={16} color="var(--k-deep)" className="mt-0.5" /><span className="min-w-0 break-words">{m.placeLabel}</span></p>}
+          {m.placeKind === "home" && isOpen667(m) && <p className="mt-1 text-[13.5px] font-semibold leading-snug" style={{ color: "var(--k-deep)" }} data-meet-adresse-cachee-667="">{owner ? m667(lang, "home_safe", { name: first }) : m667(lang, "home_wait")}</p>}
         </div>
         <Rex667 pose={follow ? "happy" : m.status === "ACCEPTED" && !thread ? "gps" : "heart"} size={84} className="shrink-0" />
       </div>

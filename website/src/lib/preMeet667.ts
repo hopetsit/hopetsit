@@ -14,6 +14,8 @@ export type MeetOutcome667 = "happened" | "postponed" | "not_happened" | "stop";
 export type PreMeet667 = {
   id: string; conversationId: string; status: string; side: MeetSide667 | ""; turn: string; proposedBy: string; providerRole: "sitter" | "walker";
   startAt: string; durationMin: number; tz: string; placeLabel: string; lat: number | null; lng: number | null; note: string;
+  /** 23/12 — « home » = chez le propriétaire. `homeAddress` : vide pour le prestataire tant que les deux n'ont pas accepté. */
+  placeKind: "" | "home"; homeAddress: string;
   history: { startAt: string; placeLabel: string; by: string }[]; outcome: string; after: boolean; can: Record<MeetAction667, boolean>;
   /** GET /pre-meet667/mine : l'autre personne (prénom, photo, compte, rôle). `outcome` ci-dessus = MA réponse, jamais la sienne. */
   otherName: string; otherPhoto: string; otherId: string; otherRole: string; petName: string;
@@ -35,7 +37,7 @@ export function parseMeet667(raw: unknown): PreMeet667 | null {
   const can = obj(r.can) || {};
   return {
     id, conversationId: str(r.conversationId), status: str(r.status).toUpperCase(), side: r.side === "owner" || r.side === "provider" ? r.side : "", turn: str(r.turn), proposedBy: str(r.proposedBy),
-    providerRole: r.providerRole === "walker" ? "walker" : "sitter", startAt, durationMin: num(r.durationMin) || 30, tz: str(r.tz), placeLabel: str(r.placeLabel), lat: num(r.lat), lng: num(r.lng), note: str(r.note),
+    providerRole: r.providerRole === "walker" ? "walker" : "sitter", startAt, durationMin: num(r.durationMin) || 30, tz: str(r.tz), placeLabel: str(r.placeLabel), lat: num(r.lat), lng: num(r.lng), note: str(r.note), placeKind: r.placeKind === "home" ? "home" : "", homeAddress: str(r.homeAddress),
     history: (Array.isArray(r.history) ? r.history : []).map((h) => obj(h) || {}).filter((h) => Number.isFinite(Date.parse(str(h.startAt)))).map((h) => ({ startAt: str(h.startAt), placeLabel: str(h.placeLabel), by: str(h.by) })),
     outcome: str(r.outcome), after: r.after === true,
     can: { accept: can.accept === true, decline: can.decline === true, cancel: can.cancel === true, reschedule: can.reschedule === true, outcome: can.outcome === true },
@@ -144,7 +146,7 @@ export function pickMeet667(all: PreMeet667[]): PreMeet667 | null {
 
 // ── refus du serveur : une phrase claire, jamais son anglais ──
 const ERR: Record<string, string> = {
-  MEET_DATE_INVALID: "err_date", MEET_DATE_PAST: "err_past", MEET_DATE_FAR: "err_far", MEET_PLACE_REQUIRED: "err_place", MEET_BLOCKED: "err_blocked", MEET_ALREADY_BOOKED: "err_booked", MEET_ALREADY_ACTIVE: "err_active",
+  MEET_DATE_INVALID: "err_date", MEET_DATE_PAST: "err_past", MEET_DATE_FAR: "err_far", MEET_PLACE_REQUIRED: "err_place", MEET_ADDRESS_REQUIRED: "err_address", MEET_BLOCKED: "err_blocked", MEET_ALREADY_BOOKED: "err_booked", MEET_ALREADY_ACTIVE: "err_active",
   MEET_EXPIRED: "err_expired", MEET_NOT_ALLOWED: "err_changed", MEET_CHANGED: "err_changed", MEET_BAD_ACTION: "err_changed", MEET_NOT_AVAILABLE: "err_unavailable", MEET_FORBIDDEN: "err_unavailable", MEET_NOT_FOUND: "err_unavailable", MEET_NO_CONVERSATION: "err_unavailable", PRE_MEET_OFF: "err_unavailable",
 };
 export function meetErr667(e: unknown, lang: string): string {
@@ -153,4 +155,4 @@ export function meetErr667(e: unknown, lang: string): string {
   return m667(lang, ERR[code] || "err_generic");
 }
 /** Lieu sur une carte (point choisi) ou recherche du nom : rien d'autre n'est envoyé. */
-export const routeHref667 = (m: PreMeet667): string => `https://www.google.com/maps/dir/?api=1&destination=${m.lat != null && m.lng != null ? `${m.lat},${m.lng}` : encodeURIComponent(m.placeLabel)}`;
+export const routeHref667 = (m: PreMeet667): string => `https://www.google.com/maps/dir/?api=1&destination=${m.lat != null && m.lng != null ? `${m.lat},${m.lng}` : encodeURIComponent(m.homeAddress || m.placeLabel)}`;
