@@ -1,9 +1,11 @@
 "use client";
 
 // 23/12/2026 (BOB, Daniel : « je valide les vidéos », « une seule vidéo propriétaire sur l'accueil ») — la vidéo
-// « comment ça marche » (56 s, vrais écrans de l'app 675, voix de synthèse), dans la section du même nom.
-// Une vidéo par LANGUE : le bloc ne s'affiche que si la vidéo existe dans la langue du visiteur (anglais pour
-// l'instant ; les autres langues gardent la page telle quelle). Fabrication : ~/hopetsit-social/video_comment_ca_marche.
+// « comment ça marche » (environ 1 minute, vrais écrans de l'app 675), dans la section du même nom.
+// Une vidéo par LANGUE, écrans et voix dans la langue : français, anglais, espagnol, allemand, italien, portugais
+// (Daniel, 23/12 : « t'as publié la vidéo dans toutes les langues ? », « Oui, télécharge » pour les voix naturelles
+// d'Apple, « je valide toutes les vidéos qui arrivent »). Polonais, coréen, japonais : la vidéo anglaise, comme pour
+// les captures de l'app (lib/screens.tsx). Fabrication : ~/hopetsit-social/video_comment_ca_marche (voix.py, rendre.py, web.py).
 // Poids : rien n'est chargé avant l'appui (preload="none") ; seule l'image d'aperçu l'est, et seulement quand le bloc
 // approche de l'écran (loading="lazy"). Le bouton « lecture » est dessiné DANS l'image ; le vrai bouton la recouvre.
 // L'appui lance la lecture dans le même geste (exigé par iPhone pour une vidéo avec du son).
@@ -12,38 +14,85 @@
 import { useRef, useState } from "react";
 import { trackSiteEvent } from "@/components/SiteAnalytics";
 
-type Video = { mp4: string; poster: string; vtt: string; label: string; captions: string };
+type Video = { lang: string; mp4: string; poster: string; vtt: string; label: string; captions: string };
 
 export const HOW_VIDEOS_2312: Partial<Record<string, Video>> = {
+  fr: {
+    lang: "fr",
+    mp4: "/videos/hopetsit-how-it-works-fr.mp4",
+    poster: "/videos/hopetsit-how-it-works-fr.jpg",
+    vtt: "/videos/hopetsit-how-it-works-fr.vtt",
+    label: "Lire la vidéo : comment marche HoPetSit (61 secondes)",
+    captions: "Français",
+  },
   en: {
+    lang: "en",
     mp4: "/videos/hopetsit-how-it-works-en.mp4",
     poster: "/videos/hopetsit-how-it-works-en.jpg",
     vtt: "/videos/hopetsit-how-it-works-en.vtt",
     label: "Play the video: how HoPetSit works (56 seconds)",
     captions: "English",
   },
+  es: {
+    lang: "es",
+    mp4: "/videos/hopetsit-how-it-works-es.mp4",
+    poster: "/videos/hopetsit-how-it-works-es.jpg",
+    vtt: "/videos/hopetsit-how-it-works-es.vtt",
+    label: "Reproducir el vídeo: cómo funciona HoPetSit (57 segundos)",
+    captions: "Español",
+  },
+  de: {
+    lang: "de",
+    mp4: "/videos/hopetsit-how-it-works-de.mp4",
+    poster: "/videos/hopetsit-how-it-works-de.jpg",
+    vtt: "/videos/hopetsit-how-it-works-de.vtt",
+    label: "Video abspielen: So funktioniert HoPetSit (66 Sekunden)",
+    captions: "Deutsch",
+  },
+  it: {
+    lang: "it",
+    mp4: "/videos/hopetsit-how-it-works-it.mp4",
+    poster: "/videos/hopetsit-how-it-works-it.jpg",
+    vtt: "/videos/hopetsit-how-it-works-it.vtt",
+    label: "Riproduci il video: come funziona HoPetSit (58 secondi)",
+    captions: "Italiano",
+  },
+  pt: {
+    lang: "pt",
+    mp4: "/videos/hopetsit-how-it-works-pt.mp4",
+    poster: "/videos/hopetsit-how-it-works-pt.jpg",
+    vtt: "/videos/hopetsit-how-it-works-pt.vtt",
+    label: "Reproduzir o vídeo: como funciona a HoPetSit (65 segundos)",
+    captions: "Português",
+  },
 };
 
+/** Le bloc de l'accueil : choisit la vidéo de la langue (anglais à défaut). Le lecteur est RECRÉÉ quand la langue change
+ *  (`key`) : sans cela, un visiteur qui change de langue garderait l'ancienne vidéo déjà chargée. */
 export function HowVideo2312({ lang }: { lang: string }) {
+  const v = HOW_VIDEOS_2312[lang] || HOW_VIDEOS_2312.en;
+  if (!v) return null;
+  return <Player2312 key={v.lang} v={v} />;
+}
+
+function Player2312({ v }: { v: Video }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [on, setOn] = useState(false);
-  const v = HOW_VIDEOS_2312[lang];
-  if (!v) return null;
 
   const start = () => {
-    trackSiteEvent("cta_click", { label: `lecture_video_${lang}` });
+    trackSiteEvent("cta_click", { label: `lecture_video_${v.lang}` });
     setOn(true);
     const el = ref.current;
     if (el) void el.play().catch(() => { /* lecture refusée : les commandes du lecteur sont affichées, un appui suffit */ });
   };
 
   return (
-    <div className="mx-auto mt-7 max-w-3xl md:mt-10" data-home-video-2312={lang}>
+    <div className="mx-auto mt-7 max-w-3xl md:mt-10" data-home-video-2312={v.lang}>
       <div data-theme-keep="" className="relative aspect-video overflow-hidden rounded-[20px] bg-[#C73210] shadow-[0_0_0_1.5px_#FFD5BB,0_24px_44px_-28px_rgba(124,47,12,0.6)] md:rounded-[28px]">
         <video ref={ref} preload="none" playsInline controls={on} tabIndex={on ? 0 : -1} aria-hidden={on ? undefined : true}
           className={`absolute inset-0 h-full w-full bg-[#C73210] ${on ? "" : "invisible"}`}>
           <source src={v.mp4} type="video/mp4" />
-          <track kind="captions" src={v.vtt} srcLang={lang} label={v.captions} />
+          <track kind="captions" src={v.vtt} srcLang={v.lang} label={v.captions} />
         </video>
         {!on && (
           <button type="button" onClick={start} aria-label={v.label} data-home-video-play=""
