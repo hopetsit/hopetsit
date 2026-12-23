@@ -289,8 +289,7 @@ async function createInvoiceForBooking(booking) {
   const issuerBilling = toBillingSnapshot(issuerInfo, snapshotAt);
   const customerBilling = toBillingSnapshot(customerInfo, snapshotAt);
 
-  const invoice = await Invoice.create({
-    invoiceNumber: await nextInvoiceNumber(),
+  const champs = {
     bookingId: booking._id,
     airwallexPaymentIntentId: booking.airwallexPaymentIntentId || '',
     ownerId: owner._id,
@@ -321,7 +320,28 @@ async function createInvoiceForBooking(booking) {
     extraPets: require('../utils/directPrice667').extraPetsView(booking.pricing), // 667 — supplément par animal
     status: 'paid',
     paidAt: booking.paidAt || new Date(),
-  });
+  };
+  // 23/12/2026 (BOB + ZOE, accord de Daniel) — une seule facture par réservation. La base refuse un 2e document pour la même
+  // réservation (index unique du modèle) et un numéro déjà pris : dans les deux cas on relit. Si la réservation a maintenant
+  // sa facture (l'autre appel a gagné), on la rend ; sinon c'est le numéro qui était pris, on en redemande un.
+  let invoice = null;
+  for (let essai = 0; !invoice; essai += 1) {
+    try {
+      // eslint-disable-next-line no-await-in-loop
+      invoice = await Invoice.create({ ...champs, invoiceNumber: await nextInvoiceNumber() });
+    } catch (e) {
+      if (!e || e.code !== 11000 || essai >= 9) throw e;
+      // eslint-disable-next-line no-await-in-loop
+      const deja = await Invoice.findOne({ bookingId: booking._id });
+      if (deja) {
+        logger.info(`[invoice] booking ${booking._id} already has invoice ${deja.invoiceNumber} (created at the same time)`);
+        return deja;
+      }
+      // Numéro pris par la facture d'une AUTRE réservation payée au même instant : courte attente au hasard, puis nouveau numéro.
+      // eslint-disable-next-line no-await-in-loop
+      await new Promise((r) => setTimeout(r, 10 + Math.random() * 40 * (essai + 1)));
+    }
+  }
 
   logger.info(
     `[invoice] created ${invoice.invoiceNumber} for booking ${booking._id} ` +

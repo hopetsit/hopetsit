@@ -102,4 +102,17 @@ const invoiceSchema = new mongoose.Schema(
 invoiceSchema.index({ ownerId: 1, issuedAt: -1 });
 invoiceSchema.index({ providerId: 1, issuedAt: -1 });
 
-module.exports = mongoose.model('Invoice', invoiceSchema);
+// 23/12/2026 (BOB, accord de Daniel : « Oui, corrige ») — UNE SEULE FACTURE PAR RÉSERVATION, garantie par la base.
+// Avant : « chercher puis créer » (invoiceController) sans rien d'unique sur la réservation : quand l'app confirmait le
+// paiement au même instant que l'appel d'Airwallex, les deux créaient chacun leur facture (39 fois sur 200 au banc de ZOE).
+// L'ancien index non unique { bookingId: 1 } n'est PAS touché (le remplacer sous le même nom ferait échouer le démarrage
+// des index) : l'unicité est un index À PART, en sens inverse. S'il existe déjà des doublons en base, cet index ne se
+// crée pas, le serveur démarre quand même (essayé sur une base en mémoire) et rien n'est effacé : l'état se lit par
+// GET /admin/invoices-2312 (utils/invoiceUnique2312).
+invoiceSchema.index({ bookingId: -1 }, { unique: true, name: 'bookingId_unique_2312' });
+
+const Invoice = mongoose.model('Invoice', invoiceSchema);
+// Un index qui ne se crée pas ne doit jamais passer inaperçu ni faire tomber le serveur.
+Invoice.on('index', (err) => { if (err) require('../utils/logger').warn(`[facture] index non créé : ${err.message}`); });
+
+module.exports = Invoice;

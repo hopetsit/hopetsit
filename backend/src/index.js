@@ -94,6 +94,9 @@ async function startServer() {
     await require('./scripts/fixCountryCurrency618').runFixCountryCurrency618(mongoose.connection.db, logger);
     await require('./scripts/fixCountryCurrency618').runFixNewYork618b(mongoose.connection.db, logger);
     await require('./scripts/fixCountryCurrency618').runFixUsEuro1712(mongoose.connection.db, logger);
+    // 23/12 (BOB, accord de Daniel) — une seule facture par réservation : l'index unique est posé par le modèle ; ici on le
+    // contrôle 20 s après le démarrage et on le crée s'il manque et qu'il n'y a aucun doublon. Jamais bloquant, rien n'est effacé.
+    setTimeout(() => { require('./utils/invoiceUnique2312').assurer(mongoose.connection.db, logger).catch(() => {}); }, 20000).unref();
     // 640 (BOB, 10/11, accord de Daniel) — position posée UNE fois sur la demande de São Paulo publiée sans position. Non bloquant, coupe-circuit FIX_REQUEST_COORDS_640=off.
     await require('./scripts/fixRequestCoords640').runFixRequestCoords640(mongoose.connection.db, logger);
     // v404 — charge les mots interdits admin (BannedWord) dans le service de

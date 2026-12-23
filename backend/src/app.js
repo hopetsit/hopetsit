@@ -467,6 +467,7 @@ const versionedRoutes = [
   { path: '/price-offer', mw: [sensitiveLimiter], router: require('./routes/priceOffer2211') },
   { path: '/admin/price-offers-2211', mw: [], router: require('./routes/adminPriceOffers2211') },
   { path: '/admin/pre-meet667', mw: [], router: require('./routes/adminPreMeet667') }, // 667 — rencontres gratuites (lecture seule)
+  { path: '/admin/invoices-2312', mw: [], router: require('./routes/adminInvoices2312') }, // 23/12 — une facture par réservation (lecture seule)
   { path: '/admin/presentation-videos-655', mw: [], router: require('./routes/adminPresentationVideos655') }, // 655 — vidéos de présentation (liste, masquer, effacer)
   { path: '/admin/pay-later-2211', mw: [], router: require('./routes/adminPayLater2211') }, // 2211 — lecture seule
   { path: '/admin/app-log-655', mw: [], router: require('./routes/appLog655').adminRouter }, // 655 — journal de l'app (lecture, « traité »)
