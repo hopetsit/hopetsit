@@ -62,6 +62,29 @@ function planFor(role, doc, target) {
   return set;
 }
 
+/**
+ * POST /admin/currency2312/rule  { proposed, lat, lng, country, countryCode, amounts }
+ * LECTURE SEULE, sans aucun compte : ce que la règle « la monnaie suit le pays » (utils/homeCurrency2312) répondrait pour
+ * ces valeurs. Sert à vérifier en production que la règle est bien en ligne et allumée, sans créer de compte de test.
+ */
+router.post('/rule', requireAdmin, (req, res) => {
+  try {
+    const hc = require('../utils/homeCurrency2312');
+    const b = req.body || {};
+    const n = (v) => (v === null || v === undefined || v === '' ? undefined : Number(v));
+    const location = Number.isFinite(n(b.lat)) && Number.isFinite(n(b.lng)) ? { lat: n(b.lat), lng: n(b.lng) } : null;
+    const acc = { location, country: b.country, countryCode: b.countryCode };
+    return res.json({
+      enabled: hc.enabled(),
+      home: hc.homeOf(acc),
+      decision: hc.guard({ proposed: b.proposed, ...acc, amounts: b.amounts === true, where: 'admin:rule' }),
+    });
+  } catch (error) {
+    logger.error('[adminCurrency2312] rule', error);
+    return res.status(500).json({ error: 'Impossible de lire la règle.' });
+  }
+});
+
 router.post('/:role/:id', requireAdmin, async (req, res) => {
   try {
     const role = String(req.params.role || '').toLowerCase();

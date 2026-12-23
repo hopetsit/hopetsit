@@ -377,6 +377,32 @@ const updateProfile = async (req, res) => {
       // No uniqueness check on mobile — email is the unique identifier.
     }
 
+    // 23/12/2026 (BOB, ordre de Daniel « Oui, règle tout ») — la monnaie suit le pays : une devise envoyée avec le
+    // profil qui contredit le lieu de vie du compte cède à celle du lieu (utils/homeCurrency2312). Jamais bloquant.
+    if (update.currency !== undefined) {
+      try {
+        let acc2312 = null;
+        for (const r of roleSearchOrder(req)) {
+          acc2312 = await ROLE_MODELS[r].findById(id)
+            .select('currency country countryCode location hourlyRate dailyRate weeklyRate monthlyRate visitRate extraPetRate walkRates servicePricing')
+            .lean().catch(() => null);
+          if (acc2312) break;
+        }
+        if (acc2312) {
+          const hc2312 = require('../utils/homeCurrency2312');
+          const g2312 = hc2312.guard({
+            proposed: update.currency,
+            location: update.location || (unsetLocation ? null : acc2312.location),
+            country: update.country !== undefined ? update.country : acc2312.country,
+            countryCode: update.countryCode !== undefined ? update.countryCode : acc2312.countryCode,
+            amounts: hc2312.hasAmounts(acc2312) || hc2312.hasAmounts(req.body),
+            where: `profile:${(req.user && req.user.role) || '?'}`,
+          });
+          if (g2312.changed) update.currency = g2312.currency;
+        }
+      } catch (_) { /* la devise envoyée est rangée comme avant */ }
+    }
+
     const updateOps = {};
     if (Object.keys(update).length > 0) {
       updateOps.$set = update;

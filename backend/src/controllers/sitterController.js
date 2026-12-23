@@ -1257,6 +1257,18 @@ const updateSitterProfile = async (req, res) => {
     if (currency !== undefined) {
       try {
         updateData.currency = normalizeCurrency(currency, { required: true });
+        // 23/12/2026 (BOB, ordre de Daniel « Oui, règle tout ») — la monnaie suit le pays : une devise choisie dans
+        // l'app qui contredit le lieu de vie du gardien cède à celle du lieu (utils/homeCurrency2312, ne lève jamais).
+        const hc2312 = require('../utils/homeCurrency2312');
+        const g2312 = hc2312.guard({
+          proposed: updateData.currency,
+          location: (location && typeof location === 'object' && hc2312.homeOf({ location }).byPoint) ? location : sitter.location,
+          country: country !== undefined ? country : sitter.country,
+          countryCode: countryCode !== undefined ? countryCode : sitter.countryCode,
+          amounts: hc2312.hasAmounts(sitter) || hc2312.hasAmounts(req.body),
+          where: 'profile:sitter',
+        });
+        if (g2312.changed) updateData.currency = g2312.currency;
       } catch (err) {
         return res.status(400).json({ error: err.message });
       }

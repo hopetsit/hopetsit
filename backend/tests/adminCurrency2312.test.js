@@ -151,3 +151,32 @@ test('entrées refusées : devise inconnue, rôle inconnu, id invalide, compte i
   expect((await call('sitter', s._id, { currency: 'EUR', dryRun: false }, {})).status).toBe(401);
   expect((await Sitter.findById(s._id).lean()).currency).toBe('USD');
 });
+
+// 23/12/2026 — POST /rule : lecture seule, sans aucun compte. Sert à vérifier en production que la règle « la monnaie
+// suit le pays » (utils/homeCurrency2312) est en ligne et allumée, sans créer de compte de test.
+test('POST /rule : ce que la règle répondrait pour ces valeurs (admin seulement, rien n’est écrit)', async () => {
+  const rule = (body, headers = ADMIN) => request(app).post('/admin/currency2312/rule').set(headers).send(body);
+  const s = await parisienneEnDollars();
+  const a = await rule({ proposed: 'USD', lat: 48.8566, lng: 2.3522, country: '', countryCode: '+33', amounts: true });
+  expect(a.status).toBe(200);
+  expect(a.body.enabled).toBe(true);
+  expect(a.body.home).toMatchObject({ currency: 'EUR', byPoint: 'EUR', byCountry: null, byDial: 'EUR' });
+  expect(a.body.decision).toMatchObject({ currency: 'EUR', changed: true, reason: 'point' });
+  const b = await rule({ proposed: 'USD', lat: 40.8518, lng: 14.2681, country: 'US', countryCode: '+1' });
+  expect(b.body.decision).toMatchObject({ currency: 'USD', changed: false, reason: 'conflict_point_country' });
+  const c = await rule({ proposed: 'KRW', lat: 48.8566, lng: 2.3522, country: 'FR', amounts: true });
+  expect(c.body.decision).toMatchObject({ currency: 'KRW', changed: false, reason: 'amounts_not_comparable' });
+  expect((await rule({})).body.decision).toMatchObject({ changed: false, reason: 'no_proposal' });
+  expect((await rule({ proposed: 'USD' }, { 'x-test-user': 'u1', 'x-test-role': 'sitter' })).status).toBe(403);
+  expect((await rule({ proposed: 'USD' }, {})).status).toBe(401);
+  expect((await Sitter.findById(s._id).lean()).currency).toBe('USD'); // aucun compte touché
+});
+
+test('POST /rule : interrupteur coupé, la règle le dit', async () => {
+  process.env.HOME_CURRENCY_2312 = 'off';
+  try {
+    const r = await request(app).post('/admin/currency2312/rule').set(ADMIN).send({ proposed: 'USD', lat: 48.8566, lng: 2.3522, country: 'FR' });
+    expect(r.body.enabled).toBe(false);
+    expect(r.body.decision).toMatchObject({ currency: 'USD', changed: false, reason: 'off' });
+  } finally { delete process.env.HOME_CURRENCY_2312; }
+});

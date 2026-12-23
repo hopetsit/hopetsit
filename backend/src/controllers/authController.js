@@ -451,6 +451,15 @@ const signup = async (req, res) => {
       ownerCurrency = normalizeCurrency(user.currency, { required: true });
       sitterCurrency = ownerCurrency;
     }
+    // 23/12/2026 (BOB, ordre de Daniel « Oui, règle tout ») — la monnaie suit le pays : la devise proposée par
+    // l'app (région du téléphone) cède à celle du lieu de vie quand il est connu sans ambiguïté
+    // (utils/homeCurrency2312 ; HOME_CURRENCY_2312=off pour couper). Les tarifs ne sont jamais convertis.
+    let currencyForced2312 = false;
+    {
+      const hc2312 = require('../utils/homeCurrency2312');
+      const g2312 = hc2312.guard({ proposed: ownerCurrency, location: location || user.location, country: user.country, countryCode, amounts: hc2312.hasAmounts(user), where: `signup:${role}` });
+      if (g2312.changed) { ownerCurrency = g2312.currency; sitterCurrency = g2312.currency; currencyForced2312 = true; }
+    }
 
     let weeklyRate;
     let monthlyRate;
@@ -691,7 +700,7 @@ const signup = async (req, res) => {
             .map((r) => ({
               durationMinutes: r.durationMinutes ?? r.duration,
               basePrice: r.basePrice ?? r.amount,
-              currency: r.currency || ownerCurrency, // 667 : jamais EUR par défaut
+              currency: currencyForced2312 ? ownerCurrency : (r.currency || ownerCurrency), // 667 : jamais EUR par défaut · 2312 : celle du lieu de vie
               enabled: r.enabled !== false,
             }))
             .filter((r) =>
@@ -1252,6 +1261,13 @@ const googleAuth = async (req, res) => {
     if (user && Object.prototype.hasOwnProperty.call(user, 'currency')) {
       baseCurrency = normalizeCurrency(user.currency, { required: true });
     }
+    // 23/12/2026 (BOB, ordre de Daniel « Oui, règle tout ») — la monnaie suit le pays, comme l'inscription par e-mail
+    // (utils/homeCurrency2312 ; HOME_CURRENCY_2312=off pour couper).
+    {
+      const hc2312 = require('../utils/homeCurrency2312');
+      const g2312 = hc2312.guard({ proposed: baseCurrency, location: location || (user && user.location), country: user && user.country, countryCode: user && user.countryCode, amounts: hc2312.hasAmounts(user), where: `social:${role}` });
+      if (g2312.changed) baseCurrency = g2312.currency;
+    }
 
     const baseFields = {
       name: displayName,
@@ -1595,6 +1611,13 @@ const appleAuth = async (req, res) => {
     let baseCurrency = socialSignupCurrency(user, DEFAULT_CURRENCY);
     if (user && Object.prototype.hasOwnProperty.call(user, 'currency')) {
       baseCurrency = normalizeCurrency(user.currency, { required: true });
+    }
+    // 23/12/2026 (BOB, ordre de Daniel « Oui, règle tout ») — la monnaie suit le pays, comme l'inscription par e-mail
+    // (utils/homeCurrency2312 ; HOME_CURRENCY_2312=off pour couper).
+    {
+      const hc2312 = require('../utils/homeCurrency2312');
+      const g2312 = hc2312.guard({ proposed: baseCurrency, location: location || (user && user.location), country: user && user.country, countryCode: user && user.countryCode, amounts: hc2312.hasAmounts(user), where: `social:${role}` });
+      if (g2312.changed) baseCurrency = g2312.currency;
     }
 
     const baseFields = {
