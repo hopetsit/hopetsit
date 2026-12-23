@@ -125,6 +125,11 @@ const sitterSchema = new mongoose.Schema(
     kycVerifiedAt: { type: Date, default: null },
     kycRejectionReason: { type: String, default: null },
     kycFreeRetries: { type: Number, default: 0 }, // 30/11 (BOB) — relances gratuites après un refus (utils/kycFree1711)
+    // 23/12/2026 (BOB, ordre de Daniel « Oui, lance-le ») — dernier état renvoyé par le prestataire de vérification
+    // (Didit : Not Started, In Progress, In Review, Approved, Declined…) et rappel « finis ta vérification » (une fois).
+    kycProviderStatus: { type: String, default: '' },
+    kycProviderStatusAt: { type: Date, default: null },
+    kycReminderAt: { type: Date, default: null },
     isStaff: { type: Boolean, default: false, index: true },
     // v560 — opt-out des e-mails de cycle de vie (lien de désabonnement).
     marketingOptOut: { type: Boolean, default: false },

@@ -225,6 +225,12 @@
     "emailSubject": "Pago confirmado — HoPetSit",
     "emailBody": "<p>Hemos recibido tu pago. Ahora completa tu verificación de identidad desde la aplicación.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Continuar verificación</a></p><p style=\"color:#666;font-size:12px;\">Si el botón no funciona, copia este enlace: {{emailLink}}</p>"
   },
+  "kyc_reminder_2312": {
+    "title": "Tu verificación de identidad te espera",
+    "body": "Ya has pagado: solo quedan 2 minutos. Una foto de tu documento, un selfie, y aparece tu insignia de verificado. Nada más que pagar.",
+    "emailSubject": "Te quedan 2 minutos para tu insignia de verificado — HoPetSit",
+    "emailBody": "<p>Has pagado tu verificación de identidad, pero todavía no está terminada. Son solo 2 minutos: una foto de tu documento y un selfie, desde la app. Nada más que pagar.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Continuar verificación</a></p>"
+  },
   "map_boost_activated": {
     "title": "Boost de mapa activado 🔥",
     "body": "Tu boost en el mapa está activo. Tu perfil destaca para los dueños cercanos.",

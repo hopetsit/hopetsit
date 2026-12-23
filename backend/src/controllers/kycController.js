@@ -367,6 +367,7 @@ const startVerification = async (req, res) => {
       try {
         let sessionId = null;
         let sessionUrl = null;
+        let providerStatus2312 = ''; // 23/12 — dernier état dit par Didit, gardé sur le profil (admin, rappel)
         // Les ids Persona commencent par 'inq_' → on les ignore, on ne
         // réutilise que les ids de session Didit (UUID).
         const storedId = user.kycApplicantId && !String(user.kycApplicantId).startsWith('inq_')
@@ -378,6 +379,7 @@ const startVerification = async (req, res) => {
             if (didit.isSessionReusable(existing?.status) && (existing?.session_url || existing?.url)) {
               sessionId = storedId;
               sessionUrl = existing.session_url || existing.url;
+              providerStatus2312 = String(existing.status || '');
               logger.info(`[kyc.start] Reusing Didit session ${sessionId} (${existing.status}).`);
             }
           } catch (e) {
@@ -392,6 +394,7 @@ const startVerification = async (req, res) => {
           });
           sessionId = session?.session_id || null;
           sessionUrl = session?.url || null;
+          providerStatus2312 = String(session?.status || 'Not Started');
         }
         if (!sessionId || !sessionUrl) {
           return res.status(502).json({
@@ -401,7 +404,7 @@ const startVerification = async (req, res) => {
         }
         await Model.updateOne(
           { _id: user._id },
-          { $set: { kycApplicantId: sessionId } },
+          { $set: { kycApplicantId: sessionId, ...(providerStatus2312 ? { kycProviderStatus: providerStatus2312, kycProviderStatusAt: new Date() } : {}) } },
         );
         user.kycApplicantId = sessionId;
         // Mêmes clés que le flux Persona → l'app publiée ouvre l'URL telle
@@ -695,6 +698,10 @@ const getStatus = async (req, res) => {
         logger.info(
           `[kyc.getStatus] poll didit for user=${user._id} sessionStatus=${diditStatus}`,
         );
+        // 23/12 — l'état dit par Didit est gardé sur le profil (admin : « pourquoi ce compte payé n'est pas vérifié »).
+        if (diditStatus && diditStatus !== user.kycProviderStatus) {
+          try { await Model.updateOne({ _id: user._id }, { $set: { kycProviderStatus: String(diditStatus), kycProviderStatusAt: new Date() } }); } catch (_) { /* jamais bloquant */ }
+        }
         const { newStatus, rejectionReason } = didit.mapStatus(diditStatus);
         if (newStatus && newStatus !== user.kycStatus) {
           const _dUpdate = {
@@ -1145,6 +1152,11 @@ const diditWebhook = async (req, res) => {
       logger.warn(`[didit.webhook] session mismatch user=${userId} stored=${user.kycApplicantId} got=${sessionId}`);
     }
 
+    // 23/12 — l'état dit par Didit est gardé sur le profil, pour la session en cours seulement (une vieille session
+    // abandonnée ne doit pas recouvrir l'état de la nouvelle). Sert à l'admin et au rappel, ne décide de rien.
+    if (diditStatus && (!user.kycApplicantId || user.kycApplicantId === sessionId)) {
+      try { await Model.updateOne({ _id: user._id }, { $set: { kycProviderStatus: String(diditStatus), kycProviderStatusAt: new Date() } }); } catch (_) { /* jamais bloquant */ }
+    }
     const { newStatus, rejectionReason } = didit.mapStatus(diditStatus);
     if (!newStatus || newStatus === user.kycStatus) {
       return res.status(200).json({ ok: true });

@@ -267,6 +267,12 @@
     "emailSubject": "お支払い確認 — HoPetSit",
     "emailBody": "<p>お支払いを確認しました。続けて、アプリから本人確認を完了してください。</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">本人確認を続ける</a></p><p style=\"color:#666;font-size:12px;\">ボタンが動作しない場合は、このリンクをコピーしてください: {{emailLink}}</p>"
   },
+  "kyc_reminder_2312": {
+    "title": "本人確認がまだ完了していません",
+    "body": "お支払いは済んでいます。あと2分で完了します：身分証の写真とセルフィーを送るだけで、プロフィールに認証バッジが表示されます。追加のお支払いはありません。",
+    "emailSubject": "認証バッジまであと2分 — HoPetSit",
+    "emailBody": "<p>本人確認の料金はお支払い済みですが、確認がまだ完了していません。アプリで身分証の写真とセルフィーを送るだけ、2分で終わります。追加のお支払いはありません。</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">本人確認を続ける</a></p>"
+  },
   "map_boost_activated": {
     "title": "マップブースト有効 🔥",
     "body": "マップブーストが有効になりました。近くの飼い主さんにプロフィールが目立って表示されます。",

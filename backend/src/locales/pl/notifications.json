@@ -267,6 +267,12 @@
     "emailSubject": "Płatność potwierdzona — HoPetSit",
     "emailBody": "<p>Otrzymaliśmy Twoją płatność. Teraz dokończ weryfikację tożsamości w aplikacji.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Kontynuuj weryfikację</a></p><p style=\"color:#666;font-size:12px;\">Jeśli przycisk nie działa, skopiuj ten link: {{emailLink}}</p>"
   },
+  "kyc_reminder_2312": {
+    "title": "Twoja weryfikacja tożsamości czeka",
+    "body": "Opłata już jest: zostały tylko 2 minuty. Zdjęcie dokumentu, selfie i zweryfikowana odznaka pojawi się w profilu. Nic więcej nie płacisz.",
+    "emailSubject": "Zostały 2 minuty do zweryfikowanej odznaki — HoPetSit",
+    "emailBody": "<p>Weryfikacja tożsamości jest opłacona, ale nie została jeszcze ukończona. To tylko 2 minuty: zdjęcie dokumentu i selfie, w aplikacji. Nic więcej nie płacisz.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Kontynuuj weryfikację</a></p>"
+  },
   "map_boost_activated": {
     "title": "Aktywowano wzmocnienie mapy 🔥",
     "body": "Twoje wzmocnienie mapy jest aktywne. Twój profil będzie widoczny dla właścicieli znajdujących się w pobliżu.",

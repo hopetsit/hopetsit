@@ -33,7 +33,8 @@ const plainEmail = (stored) => {
 };
 
 const FIELDS = 'name email city location.city coverageCity kycStatus kycPaidAt kycVerifiedAt '
-  + 'kycApplicantId kycPaymentIntentId kycPaidAmount kycPaidCurrency identityVerification.status identityVerification.reviewedAt';
+  + 'kycApplicantId kycPaymentIntentId kycPaidAmount kycPaidCurrency identityVerification.status identityVerification.reviewedAt '
+  + 'kycProviderStatus kycProviderStatusAt'; // 23/12 — dernier état dit par le prestataire de vérification
 
 router.get('/', requireAdmin, async (req, res) => {
   try {
@@ -59,6 +60,14 @@ router.get('/', requireAdmin, async (req, res) => {
       Owner.find({}).select('email').lean(), Sitter.find({}).select('email').lean(), Walker.find({}).select('email').lean(),
     ]);
     await require('../utils/kycAmount667').preload([...sitters, ...walkers]); // 667 — montants des anciens paiements, relus
+    // 23/12/2026 (BOB) — comptes payés, pas vérifiés, dont l'état chez le prestataire n'a jamais été gardé (session
+    // d'avant le 23/12) : on le lit en direct, pour 8 comptes au plus, sans rien écrire. Échec = état inconnu.
+    try {
+      const m2312 = require('../utils/kycManual2312');
+      const todo = [...sitters, ...walkers].filter((d) => d.kycPaidAt && d.kycStatus !== 'verified'
+        && !(d.identityVerification && d.identityVerification.status === 'verified') && d.kycApplicantId && !d.kycProviderStatus).slice(0, 8);
+      await Promise.all(todo.map(async (d) => { const r = await m2312.readState(d); if (r.providerStatus) d.kycProviderStatus = r.providerStatus; }));
+    } catch (_) { /* la liste s'affiche quand même */ }
     const now = new Date();
     const keyOf = (d) => String(plainEmail(d.email) || '').trim().toLowerCase() || `id:${d._id}`;
     const isInternal = (d) => isInternalEmail(plainEmail(d.email));
@@ -77,6 +86,56 @@ router.get('/', requireAdmin, async (req, res) => {
     const ts = (r) => new Date(r.verifiedAt || r.paidAt || 0).getTime();
     people.sort((a, b) => ts(b) - ts(a));
     return res.json({ generatedAt: now, summary: summarize(all, { now }), people });
+  } catch (e) {
+    return res.status(500).json({ error: e.message });
+  }
+});
+
+/**
+ * 23/12/2026 (BOB) — GET /admin/kyc-people/state-2312/:id : LECTURE SEULE. Où en est CE profil (gardien ou promeneur)
+ * chez le prestataire de vérification, lu en direct, et ce que la validation à la main répondrait aujourd'hui.
+ * N'écrit rien, ne renvoie ni nom, ni e-mail, ni identifiant de session.
+ */
+router.get('/state-2312/:id', requireAdmin, async (req, res) => {
+  try {
+    const id = String(req.params.id || '');
+    if (!/^[a-f0-9]{24}$/i.test(id)) return res.status(400).json({ error: 'Identifiant de profil invalide.' });
+    const m = require('../utils/kycManual2312');
+    let role = 'sitter';
+    let d = await Sitter.findById(id).select(m.FIELDS).lean();
+    if (!d) { role = 'walker'; d = await Walker.findById(id).select(m.FIELDS).lean(); }
+    if (!d) return res.status(404).json({ error: 'Profil introuvable.' });
+    const r = await m.readState(d);
+    const iv = d.identityVerification || {};
+    const verified = d.kycStatus === 'verified' || iv.status === 'verified';
+    return res.json({
+      generatedAt: new Date(),
+      role,
+      kycStatus: d.kycStatus || 'none',
+      verified,
+      // Badge posé par un administrateur (date de revue présente) alors que le prestataire n'a pas approuvé.
+      validatedByHand: verified && !!iv.reviewedAt && r.state !== 'approved',
+      state: r.state,
+      providerStatus: r.providerStatus,
+      source: r.source,
+      message: r.state === 'approved' ? 'Didit a approuvé cette vérification.' : m.messageFor(r.state),
+      // Ce que « Approuver » répondrait aujourd'hui pour ce profil : un avertissement à confirmer, ou rien.
+      wouldWarn: m.enabled() && !verified && !m.isManualUpload(d) && r.state !== 'approved',
+    });
+  } catch (e) {
+    return res.status(500).json({ error: e.message });
+  }
+});
+
+/**
+ * 23/12/2026 (BOB) — GET /admin/kyc-people/reminder-2312 : LECTURE SEULE. Ce que le rappel « finis ta vérification »
+ * (services/kycReminder2312) ferait au prochain passage : qui serait relancé, qui est écarté et pourquoi. N'envoie rien,
+ * n'écrit rien. Sert à vérifier en production que le rappel est en ligne.
+ */
+router.get('/reminder-2312', requireAdmin, async (req, res) => {
+  try {
+    const r = await require('../services/kycReminder2312').runKycReminders({ dryRun: true });
+    return res.json({ generatedAt: new Date(), ...r });
   } catch (e) {
     return res.status(500).json({ error: e.message });
   }

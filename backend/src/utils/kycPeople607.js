@@ -64,10 +64,17 @@ function personRow(d, role, { now = new Date(), isInternal = () => false } = {})
     ? (d.kycVerifiedAt || iv.reviewedAt || null)
     : null;
   let blocked = null;
+  // 23/12/2026 (BOB) — où en est la personne chez le prestataire (dernier état gardé sur le profil) : la page de
+  // l'admin dit POURQUOI un compte payé n'est pas vérifié avant qu'on le valide à la main.
+  const providerState = d.kycApplicantId ? require('../services/diditService').stateOf(d.kycProviderStatus) : null;
   if (paid && !verified) {
     const since = new Date(d.kycPaidAt).getTime();
     if (d.kycStatus === 'rejected') blocked = 'refusee';
     else if (!d.kycApplicantId && now.getTime() - since > STUCK_AFTER_MS) blocked = 'session_jamais_creee';
+    else if (providerState === 'declined') blocked = 'refusee';
+    else if (providerState === 'not_started') blocked = 'pas_commencee';
+    else if (providerState === 'in_review') blocked = 'en_revue';
+    else if (providerState === 'abandoned' || providerState === 'expired') blocked = 'abandonnee';
     else if (d.kycApplicantId && now.getTime() - since > 7 * 24 * 3600 * 1000) blocked = 'session_ouverte_sans_resultat';
     else blocked = 'en_cours';
   }
@@ -87,6 +94,7 @@ function personRow(d, role, { now = new Date(), isInternal = () => false } = {})
     paymentChannel: paymentChannelOf(d),
     kycStatus: d.kycStatus || 'none',
     providerSessionStarted: !!d.kycApplicantId,
+    providerState: providerState && providerState !== 'unknown' ? providerState : null,
     blocked,
     daysSincePayment: paid
       ? Math.floor((now.getTime() - new Date(d.kycPaidAt).getTime()) / 86400000)

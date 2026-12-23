@@ -206,6 +206,8 @@ async function startServer() {
     require('./services/boostSync2910').startBoostSyncScheduler();
     // 2910 (BOB, Daniel « qu'ils paient ») — relance de paiement : réservation choisie mais non payée → r1 +1 h, r2 +24 h. PAYMENT_REMINDER_2910=off pour couper.
     require('./services/paymentReminder2910').startPaymentReminderScheduler();
+    // 23/12/2026 (BOB, ordre de Daniel « Oui, lance-le ») — rappel « finis ta vérification d'identité » à qui a payé sans finir.
+    try { require('./services/kycReminder2312').startKycReminderScheduler(); } catch (e) { console.error('[kycReminder2312] start', e && e.message); }
     // 667 — rappels de la rencontre gratuite (−24 h, −1 h, +30 min, +24 h, +48 h). Muet tant que PRE_MEET_667 n'est pas « on ».
     require('./services/preMeet667').startPreMeetScheduler();
     // 1011 (BOB, constat ZOE) — les autres candidats restent en attente jusqu'au paiement, puis sont prévenus. SIBLINGS_KEEP_1011=off pour revenir à l'ancien comportement.

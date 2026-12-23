@@ -1683,6 +1683,20 @@ router.patch('/identity-verifications/:id', requireAdmin, async (req, res) => {
     // sources de vérité dans une seule requête atomique.
     const now = new Date();
     const isApprove = action === 'approve';
+    // 23/12/2026 (BOB, ordre de Daniel « Oui, lance-le ») — avant de donner le badge à la main, dire ce que le
+    // prestataire de vérification a répondu (rien envoyé, en cours, refusé…) : 409 IDENTITY_NOT_CHECKED tant que
+    // l'administrateur n'a pas confirmé (`confirmUnchecked: true`). Détail et interrupteur : utils/kycManual2312.
+    if (isApprove) {
+      try {
+        const g2312 = require('../utils/kycManual2312');
+        let target2312 = await Sitter.findById(req.params.id).select(g2312.FIELDS).lean();
+        if (!target2312) target2312 = await Walker.findById(req.params.id).select(g2312.FIELDS).lean();
+        const c2312 = target2312 ? await g2312.check(target2312, req.body || {}) : { ok: true };
+        if (!c2312.ok) return res.status(c2312.status).json(c2312.body);
+      } catch (e2312) {
+        logger.warn(`[admin/identity-verifications] contrôle 2312 impossible, approbation comme avant : ${e2312 && e2312.message}`);
+      }
+    }
     const update = {
       'identityVerification.status': isApprove ? 'verified' : 'rejected',
       'identityVerification.reviewedAt': now,

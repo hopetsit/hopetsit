@@ -123,6 +123,25 @@ function mapStatus(diditStatus) {
   return { newStatus: null, rejectionReason: null };
 }
 
+/**
+ * 23/12/2026 (BOB) — état LISIBLE d'une session, pour l'admin et le rappel : où en est la personne chez Didit.
+ * 'not_started' (page ouverte, rien envoyé) | 'in_progress' | 'in_review' | 'approved' | 'declined' | 'abandoned' |
+ * 'expired' | 'kyc_expired' (pièce approuvée puis périmée) | 'unknown' (statut vide ou jamais vu). Les 10 statuts de
+ * Didit (docs.didit.me/integration/verification-statuses) sont couverts. Ne change aucun compte (c'est mapStatus qui décide).
+ */
+function stateOf(diditStatus) {
+  const s = String(diditStatus || '').trim().toLowerCase();
+  if (s === 'not started') return 'not_started';
+  if (s === 'in progress' || s === 'awaiting user' || s === 'resubmitted') return 'in_progress';
+  if (s === 'in review') return 'in_review';
+  if (s === 'approved') return 'approved';
+  if (s === 'declined') return 'declined';
+  if (s === 'abandoned') return 'abandoned';
+  if (s === 'expired') return 'expired';
+  if (s === 'kyc expired') return 'kyc_expired';
+  return 'unknown';
+}
+
 /** Statuts pour lesquels une session existante est encore réutilisable. */
 const REUSABLE_STATUSES = new Set([
   'not started', 'in progress', 'awaiting user', 'resubmitted',
@@ -167,6 +186,7 @@ module.exports = {
   createSession,
   getSessionDecision,
   mapStatus,
+  stateOf,
   isSessionReusable,
   verifyWebhookSignature,
 };

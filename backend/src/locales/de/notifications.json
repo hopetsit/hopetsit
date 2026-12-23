@@ -225,6 +225,12 @@
     "emailSubject": "Zahlung bestätigt — HoPetSit",
     "emailBody": "<p>Wir haben deine Zahlung erhalten. Schließe jetzt deine Identitätsprüfung in der App ab.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Verifizierung fortsetzen</a></p><p style=\"color:#666;font-size:12px;\">Wenn der Button nicht funktioniert, kopiere diesen Link: {{emailLink}}</p>"
   },
+  "kyc_reminder_2312": {
+    "title": "Deine Identitätsprüfung wartet auf dich",
+    "body": "Schon bezahlt: nur noch 2 Minuten. Ein Foto deines Ausweises, ein Selfie, und dein Verifiziert-Abzeichen erscheint. Nichts weiter zu zahlen.",
+    "emailSubject": "Noch 2 Minuten bis zu deinem Verifiziert-Abzeichen — HoPetSit",
+    "emailBody": "<p>Du hast deine Identitätsprüfung bezahlt, aber sie ist noch nicht abgeschlossen. Es dauert nur 2 Minuten: ein Foto deines Ausweises und ein Selfie, in der App. Nichts weiter zu zahlen.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Verifizierung fortsetzen</a></p>"
+  },
   "map_boost_activated": {
     "title": "Karten-Boost aktiviert 🔥",
     "body": "Dein Karten-Boost ist aktiv. Dein Profil wird Besitzern in der Nähe hervorgehoben.",

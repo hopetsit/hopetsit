@@ -94,7 +94,7 @@ const NEW_REQUEST = new Set(['new_request_nearby', 'new_request_for_you', 'post_
 const REVIEW = new Set(['booking_completed', 'review_request_617']);
 const OTHER = new Set(['new_message', 'application_new', 'application_pricing_updated', 'application_service_changed',
   'price_offer_2211', 'post_published_617', 'post_dates_required', 'friend_request_received', 'family_invitation_received',
-  'live_tracking_request_received', 'kyc_rejected', 'kyc_payment_succeeded', 'owner_publish_nudge_2711',
+  'live_tracking_request_received', 'kyc_rejected', 'kyc_payment_succeeded', 'kyc_reminder_2312', 'owner_publish_nudge_2711',
   'app_update_675', 'app_update_668', 'app_update_664', 'app_update_0912', 'service_disputed', 'payout_failed']);
 const APP_TARGET = { app_update_675: 675, app_update_668: 668, app_update_664: 666, app_update_0912: 660 };
 // 667 — informations de fin de service : remplacées par la suivante du même dossier.
@@ -337,7 +337,7 @@ function decide664(n, ctx) {
     const lastMessageAt = Math.max(...[n.createdAt, n.updatedAt].map(toMs).filter(Number.isFinite), -Infinity);
     return Number.isFinite(lastMessageAt) && reads.some((x) => Number.isFinite(x) && x >= lastMessageAt) ? 'conversation_read' : null;
   }
-  if (t === 'kyc_rejected' || t === 'kyc_payment_succeeded') return ctx.me.kycVerified ? 'identity_verified' : null;
+  if (t === 'kyc_rejected' || t === 'kyc_payment_succeeded' || t === 'kyc_reminder_2312') return ctx.me.kycVerified ? 'identity_verified' : null;
   if (t === 'owner_publish_nudge_2711') {
     return Number.isFinite(toMs(ctx.me.lastPublishedAt)) && toMs(ctx.me.lastPublishedAt) > toMs(n.createdAt) ? 'published' : null;
   }
@@ -413,7 +413,7 @@ async function loadContext664(notifs, profiles, now) {
       }
     })(),
     (async () => {
-      if (!has('kyc_rejected', 'kyc_payment_succeeded', 'app_update_675', 'app_update_668', 'app_update_664', 'app_update_0912')) return;
+      if (!has('kyc_rejected', 'kyc_payment_succeeded', 'kyc_reminder_2312', 'app_update_675', 'app_update_668', 'app_update_664', 'app_update_0912')) return;
       const byRole = { owner: 'Owner', sitter: 'Sitter', walker: 'Walker' };
       const docs = await Promise.all(profiles.map((p) => M(byRole[p.role]).findById(p.id).select('kycStatus identityVerification.status fcmDevices.appBuild fcmDevices.at').lean()));
       let last = -Infinity;

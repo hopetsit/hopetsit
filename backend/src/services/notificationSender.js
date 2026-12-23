@@ -82,6 +82,7 @@ const EXACT_CATEGORY = {
   VISIT_REPORT: 'bookings', new_request_nearby: 'bookings',
   new_request_for_you: 'bookings', // 28/09 (NEO) — « Demander à <prénom> »
   wallet_credited: 'payments', kyc_payment_succeeded: 'payments', REFERRAL_CREDITED: 'payments',
+  kyc_reminder_2312: 'payments', // 23/12 — « finis ta vérification » à qui a payé sans finir (services/kycReminder2312)
   app_update_668: 'bookings',
   app_update_675: 'bookings', // 22/12 — « mets à jour » aux iPhone (1.70)
   app_update_664: 'bookings', // 13/12 — « mets à jour l'app »
