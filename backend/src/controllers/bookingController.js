@@ -1767,6 +1767,8 @@ const getMyBookings = async (req, res) => {
     const formattedBookings = await Promise.all(
       bookings.map((booking) => _formatBookingForUser(booking, userRole, ctx657)),
     );
+    // 24/12 (ZOE) — lieu de la garde : oublié par cet objet reconstruit à la main (utils/bookingPlace2412.js).
+    await require('../utils/bookingPlace2412').attachPlace2412(bookings, formattedBookings);
     if (page657) {
       const last = bookings[bookings.length - 1];
       return _respondMyBookings(res, bookings, formattedBookings, {
@@ -2177,6 +2179,7 @@ const getBookingDetail = async (req, res) => {
       return res.status(403).json({ error: 'You do not have access to this booking.' });
     }
     const formatted = await _formatBookingForUser(booking, userRole);
+    await require('../utils/bookingPlace2412').attachPlace2412([booking], [formatted]); // 24/12 — lieu de la garde
     // 661 — lieu + téléphones du jour J, seulement pour les deux parties d'une réservation payée (utils/meeting661.js).
     formatted.meeting661 = await require('../utils/meeting661').buildMeeting661(booking, { id: String(userId), role: userRole });
     return res.json({ booking: formatted, ...formatted });
@@ -5032,6 +5035,7 @@ const getBookingAgreement = async (req, res) => {
       updatedAt: sanitized.updatedAt,
     };
 
+    await require('../utils/bookingPlace2412').attachPlace2412([booking], [agreement]); // 24/12 — lieu de la garde
     res.json({ agreement });
   } catch (error) {
     logger.error('Get booking agreement error', error);

@@ -18,4 +18,5 @@ module.exports = {
   },
   // Sprint 8 step 7 — silence pino during tests to keep output clean.
   setupFiles: ['<rootDir>/tests/setup-env.js'],
+  setupFilesAfterEnv: ['<rootDir>/tests/setup-nettoyage2412.js'],
 };
