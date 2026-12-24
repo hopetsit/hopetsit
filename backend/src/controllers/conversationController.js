@@ -214,6 +214,7 @@ const persistBookingAttachmentMessage = async ({ conversation, senderRole, sende
     type: type || 'text',
     replyTo: replyTo || null,
   });
+  require('../services/payReminder2412').lookAfter2412({ conversation, body: cleanBody }); // 24/12
   const preview = cleanBody || attachmentPreview(attachments, type === 'voice' ? 'voice' : 'media');
   // v575 — audit P2-1 : `preview` reste le texte de repli (anciennes apps) ;
   // `lastMessageKind` permet aux apps ≥ 575 de le traduire.
@@ -1267,6 +1268,7 @@ const startConversation = async (req, res) => {
         body: trimmedMsgCheck,
         attachments: [],
       });
+      require('../services/payReminder2412').lookAfter2412({ conversation, body: trimmedMsgCheck }); // 24/12
       conversation.lastMessage = trimmedMsgCheck;
       // v575 — audit P2-1 : message texte → aucune nature à traduire.
       conversation.lastMessageKind = '';
@@ -1425,6 +1427,7 @@ const startConversationBySitter = async (req, res) => {
         body: trimmedMsgCheckS,
         attachments: [],
       });
+      require('../services/payReminder2412').lookAfter2412({ conversation, body: trimmedMsgCheckS }); // 24/12
       conversation.lastMessage = trimmedMsgCheckS;
       // v575 — audit P2-1 : message texte → aucune nature à traduire.
       conversation.lastMessageKind = '';
@@ -1571,6 +1574,7 @@ const startConversationByWalker = async (req, res) => {
         body: trimmedMsgCheckW,
         attachments: [],
       });
+      require('../services/payReminder2412').lookAfter2412({ conversation, body: trimmedMsgCheckW }); // 24/12
       conversation.lastMessage = trimmedMsgCheckW;
       // v575 — audit P2-1 : message texte → aucune nature à traduire.
       conversation.lastMessageKind = '';

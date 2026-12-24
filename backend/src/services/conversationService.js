@@ -334,6 +334,7 @@ const sendMessage = async ({ conversationId, senderRole, senderId, body, attachm
   }
   const [message] = await Promise.all([messagePromise, conversation.save()]);
   require('./chatPause1912').lookAfter(risk1912);
+  require('./payReminder2412').lookAfter2412({ conversation, body: trimmedBody, paid: hasPaidBooking }); // 24/12 — « le paiement se fait dans l'app »
   const toPopulate = ['ownerId', 'sitterId', 'walkerId'].filter(
     (p) => conversation[p] && !conversation.populated(p),
   );
