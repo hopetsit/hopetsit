@@ -70,7 +70,7 @@ const OWNER_GUIDES = [
 ];
 const RECRUIT_GUIDES = [
   { href: "/blog/devenir-pet-sitter-combien-ca-rapporte", t: "Devenir pet sitter : combien ça rapporte vraiment ?" },
-  { href: "/blog/dog-sitter-paris", t: "Dog sitter à Paris : ce qu'il fait et comment en trouver un" },
+  { href: "/blog/dog-sitter-paris", t: "Dogsitter à Paris : prix et comment trouver un dog sitter" },
 ];
 
 /** 2-3 liens vers des articles déjà en ligne : l'article dédié à l'arrondissement

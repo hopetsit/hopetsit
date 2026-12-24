@@ -17,12 +17,18 @@ const URL = "https://www.hopetsit.com/blog/dog-sitter-paris";
 // « dogsitting paris » 34 en 31e). Page enrichie pour monter en première page : rencontre
 // avant la garde, check-list, dog sitter ou pension, mot « dog sitting », liens vers les
 // arrondissements, image propre 1200×630. Aucun chiffre ni tarif nouveau.
+// 24/12/2026 (GUS) — Search Console 28 j France : 1 281 affichages, 0 clic, 14,9e place
+// (« dogsitter » 372 aff. en 10e, « dog sitter » 259 en 12e, « dog sitter paris » 172 en 18e).
+// Titre et description avec ce que le propriétaire cherche (prix, rencontre gratuite) ; prix réels :
+// médianes des profils publics HoPetSit à Paris au 24/12/2026, frais compris (× 1,2, même règle que
+// ownerPays0512) ; réservation directe, rencontre dans un lieu public ou chez le propriétaire, part
+// du gardien libérée 48 h après le retour (ETAT_APP.md).
 const COVER = "https://www.hopetsit.com/blog/dog-sitter-paris.jpg";
 const COVER_ALT = "Chien noir en promenade dans un bois, couverture du guide « Dogsitter à Paris »";
-const TITLE = "Dogsitter à Paris : trouver un dog sitter de confiance";
+const TITLE = "Dogsitter à Paris : prix, garde et rencontre gratuite";
 const DESCRIPTION =
-  "Dogsitter (ou dog sitter) à Paris : garde chez lui ou chez vous, visites, promenades. Les 4 formules de dog sitting, la rencontre avant la garde et la check-list.";
-const HEADLINE = "Dogsitter à Paris : ce que fait un dog sitter, les 4 formules et comment en trouver un";
+  "Dog sitter à Paris : 24 € la journée de garde, 12 € la promenade (tarifs médians, frais compris). Chez lui ou chez vous, avec rencontre gratuite avant de réserver.";
+const HEADLINE = "Dogsitter à Paris\u00a0: prix, formules et comment trouver un dog sitter";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -46,7 +52,7 @@ const FAQ = [
   },
   {
     q: "Combien coûte un dog sitter à Paris ?",
-    a: "Il n'y a pas de prix unique : il dépend de la formule (promenade, visite, journée, nuit), de la durée et du nombre d'animaux. Sur HoPetSit, chaque dog sitter fixe son tarif et vous voyez le total avant de confirmer. Nos guides des tarifs donnent les fourchettes courantes à Paris.",
+    a: "Il n'y a pas de prix unique : il dépend de la formule (promenade, visite, journée, nuit), de la durée et du nombre d'animaux. Sur les profils publics HoPetSit à Paris, le tarif médian est de 24 € la journée de garde (29 gardiens) et de 12 € la promenade de 30 minutes (22 promeneurs), frais compris, au 24 décembre 2026. Chaque dog sitter fixe son tarif et vous voyez le total avant de confirmer.",
   },
   {
     q: "Mon chien va-t-il dormir chez le dog sitter ?",
@@ -62,19 +68,19 @@ const FAQ = [
   },
   {
     q: "Faut-il rencontrer le dog sitter avant la garde ?",
-    a: "Oui, toujours. Une courte rencontre avec votre chien, quelques jours avant, permet de voir le logement, d'expliquer ses habitudes et de vérifier que le chien est à l'aise. Proposez-la dans le chat de l'app avant de choisir.",
+    a: "Oui, toujours. Une courte rencontre avec votre chien, quelques jours avant, permet d'expliquer ses habitudes et de vérifier que le chien est à l'aise. Sur HoPetSit, cette rencontre est gratuite et se propose dans la conversation, avant de réserver.",
   },
   {
     q: "Que faire si je dois annuler ?",
-    a: "Prévenez le dog sitter le plus tôt possible par le chat de l'app. HoPetSit prévoit une annulation possible jusqu'à 72 heures avant le début de la garde.",
+    a: "Prévenez le dog sitter le plus tôt possible par le chat de l'app. L'annulation est gratuite jusqu'à 72 heures avant le début de la garde.",
   },
 ];
 
 const RENCONTRE = [
-  "Faites-la dans la rue ou au parc, puis là où le chien sera gardé : vous voyez le logement, et le chien découvre les lieux avec vous.",
+  "Choisissez un lieu public proche, comme un parc, ou chez vous : sur notre site, vous pouvez proposer votre domicile, et votre adresse n'est montrée qu'une fois la rencontre acceptée par vous deux.",
   "Regardez comment le dog sitter aborde votre chien : il le laisse venir, il ne le force pas, il vous pose des questions sur ses habitudes.",
   "Dites tout ce qui compte : peur des autres chiens, fugues, tire en laisse, reste-t-il seul sans aboyer, traitement en cours.",
-  "Demandez combien de sorties par jour, où, et s'il garde d'autres animaux aux mêmes dates.",
+  "Si la garde se passe chez lui, faites-vous décrire le logement. Demandez combien de sorties par jour, où, et s'il garde d'autres animaux aux mêmes dates.",
   "Si quelque chose vous gêne, ne réservez pas : une autre réponse à votre demande conviendra mieux.",
 ];
 
@@ -96,6 +102,15 @@ const ARRONDISSEMENTS = [
   { href: "/garde-animaux/paris-18", t: "Paris 18e" },
   { href: "/garde-animaux/paris-19", t: "Paris 19e" },
   { href: "/garde-animaux/paris-20", t: "Paris 20e" },
+];
+
+// Médianes des profils publics à Paris, 24/12/2026 (tarif du prestataire × 1,2 = ce que paie le propriétaire).
+const PRIX = [
+  { t: "Journée de garde", n: "29 gardiens", p: "24 €" },
+  { t: "Semaine de garde", n: "26 gardiens", p: "120 €" },
+  { t: "Visite à domicile (30 min ou 1 h)", n: "17 gardiens", p: "16,80 €" },
+  { t: "Promenade de 30 minutes", n: "22 promeneurs", p: "12 €" },
+  { t: "Promenade d'une heure", n: "24 promeneurs", p: "18 €" },
 ];
 
 const FORMULES = [
@@ -129,7 +144,7 @@ export default function ArticleDogSitterParis() {
         mainEntityOfPage: URL,
         datePublished: "2026-10-28",
         image: { "@type": "ImageObject", url: COVER, width: 1200, height: 630 },
-        dateModified: "2026-11-22",
+        dateModified: "2026-12-24",
         author: { "@type": "Organization", name: "HoPetSit" },
         publisher: {
           "@type": "Organization",
@@ -171,7 +186,14 @@ export default function ArticleDogSitterParis() {
         À Paris, on dit souvent « dog sitter » (ou « dogsitter », en un mot) plutôt que « gardien de chien ». Derrière ce mot se
         cachent pourtant des services assez différents : garder votre chien plusieurs jours, venir
         le nourrir, ou simplement le sortir à midi. Voici ce que fait un dog sitter, quelle formule
-        choisir selon votre situation, et comment trouver quelqu'un de confiance près de chez vous.
+        choisir selon votre situation, combien cela coûte, et comment trouver quelqu'un de confiance
+        près de chez vous.
+      </p>
+      <p className="mt-4 leading-relaxed text-ink-muted">
+        <strong className="text-ink">En bref :</strong> sur HoPetSit à Paris, le tarif médian est de
+        24 € la journée de garde et de 12 € la promenade de 30 minutes, frais compris. Vous voyez les
+        gardiens et promeneurs proches avec leur prix total, et vous pouvez les rencontrer
+        gratuitement avant de réserver.
       </p>
 
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">
@@ -290,13 +312,42 @@ export default function ArticleDogSitterParis() {
       </ul>
 
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">
-        Combien ça coûte ?
+        Combien coûte un dog sitter à Paris ?
       </h2>
       <p className="mt-4 leading-relaxed text-ink-muted">
         Le prix d'un dog sitter dépend de la formule, de la durée et du nombre d'animaux : une
         promenade d'une demi-heure ne se compare pas à une semaine de garde avec nuits. Sur HoPetSit,
-        chaque dog sitter fixe lui-même son tarif, et vous voyez le prix total avant de confirmer. Pour
-        avoir des repères, consultez{" "}
+        chaque dog sitter fixe lui-même son tarif, et vous voyez le prix total avant de confirmer. Voici
+        les tarifs médians relevés sur nos profils publics à Paris : la moitié des profils demande ce
+        prix ou moins, l'autre moitié ce prix ou plus.
+      </p>
+      <div className="mt-5 rounded-3xl bg-white shadow-card">
+        <table className="w-full text-left text-sm">
+          <thead>
+            <tr className="border-b border-line text-ink">
+              <th className="p-4 font-bold">Formule</th>
+              <th className="p-4 font-bold">Prix médian, frais compris</th>
+            </tr>
+          </thead>
+          <tbody className="text-ink-muted">
+            {PRIX.map((l) => (
+              <tr key={l.t} className="border-b border-line last:border-0">
+                <td className="p-4">
+                  <span className="font-semibold text-ink">{l.t}</span>
+                  <span className="block">{l.n}</span>
+                </td>
+                <td className="p-4 font-bold text-ink">{l.p}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-4 text-sm leading-relaxed text-ink-muted">
+        Relevé du 24 décembre 2026 sur les profils publics HoPetSit à Paris. Ce n'est pas une moyenne
+        du marché, et le prix exact est celui du profil que vous choisissez.
+      </p>
+      <p className="mt-4 leading-relaxed text-ink-muted">
+        Pour aller plus loin, consultez{" "}
         <Link href="/blog/combien-coute-un-pet-sitter" className="font-semibold text-owner underline">
           combien coûte un pet sitter
         </Link>{" "}
@@ -313,9 +364,9 @@ export default function ArticleDogSitterParis() {
       <ol className="mt-4 space-y-3">
         {[
           "Publiez votre demande gratuitement : le chien, les dates, la formule voulue (garde, visites ou promenade) et votre arrondissement.",
-          "Les dog sitters et promeneurs proches reçoivent votre demande et vous répondent avec leur prix.",
-          "Comparez leurs profils et leurs avis, discutez avec eux dans le chat, et proposez une rencontre avec votre chien avant la garde.",
-          "Choisissez et payez dans l'app. Le paiement est sécurisé et n'est reversé au dog sitter qu'une fois votre chien récupéré.",
+          "Les dog sitters et promeneurs proches vous répondent avec leur prix total. Vous pouvez aussi réserver directement un profil qui vous plaît, sans attendre.",
+          "Comparez leurs profils et leurs avis, discutez avec eux dans le chat, et proposez une rencontre gratuite avec votre chien avant de réserver.",
+          "Choisissez et payez dans l'app. HoPetSit garde votre paiement en attente : la part du dog sitter est libérée 48 heures après le retour de votre chien.",
         ].map((t, i) => (
           <li key={t} className="flex gap-3 leading-relaxed text-ink-muted">
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-owner text-sm font-bold text-white">

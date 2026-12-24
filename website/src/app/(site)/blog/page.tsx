@@ -306,7 +306,7 @@ const POSTS = [
   {
     slug: "dog-sitter-paris",
     lang: "🇫🇷",
-    title: "Dog sitter à Paris : ce qu'il fait et comment en trouver un",
+    title: "Dogsitter à Paris : prix et comment trouver un dog sitter",
     excerpt:
       "Garde chez lui ou chez vous, visites, promenade : les 4 formules d'un dog sitter à Paris et comment choisir quelqu'un de confiance près de chez vous.",
   },

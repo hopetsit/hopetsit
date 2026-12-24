@@ -25,7 +25,7 @@ const GUIDES = [
   // 31/10 (GUS) — garde pendant les fêtes de fin d'année.
   { href: "/blog/faire-garder-son-animal-pendant-les-fetes-a-paris", t: "Faire garder son animal pendant les fêtes à Paris" },
   // 28/10 (GUS) — guide « dog sitter à Paris » (demande Search Console FR).
-  { href: "/blog/dog-sitter-paris", t: "Dog sitter à Paris : ce qu'il fait et comment en trouver un" },
+  { href: "/blog/dog-sitter-paris", t: "Dogsitter à Paris : prix et comment trouver un dog sitter" },
   // 16/10 (SAM) — saisonnier Toussaint 2026 (17/10 → 2/11), relié aux guides existants.
   { href: "/blog/garde-animaux-toussaint-paris", t: "Garde de chien et de chat pendant les vacances de la Toussaint à Paris" },
   { href: "/blog/faire-garder-son-chat-a-paris", t: "Faire garder son chat à Paris : visites à domicile ou pension ?" },
