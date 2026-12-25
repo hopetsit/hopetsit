@@ -189,16 +189,18 @@ const roleOf = (m, side) => (side === 'owner' ? 'owner' : m.providerRole);
 const idFor = (m, side) => String(side === 'owner' ? m.ownerId : m.providerId);
 
 // Texte lisible par une app ou un site qui ne connaît pas la carte.
+// 25/12 (BOB, Daniel « Oui, ajoute-le ») — l'adresse du site pour répondre : avant la 667 l'app n'a pas la carte et le texte du chat
+// n'y est pas cliquable, d'où une adresse courte, à taper (elle demande la connexion puis ouvre les messages).
 const PLAIN = {
-  fr: { p: 'Rencontre gratuite proposée : {w}, {l}. Mets HoPetSit à jour pour répondre ici.', a: 'Rencontre gratuite confirmée : {w}, {l}.', x: 'La rencontre gratuite n\'aura pas lieu.' },
-  en: { p: 'Free meet-up suggested: {w}, {l}. Update HoPetSit to answer here.', a: 'Free meet-up confirmed: {w}, {l}.', x: 'The free meet-up will not take place.' },
-  es: { p: 'Encuentro gratuito propuesto: {w}, {l}. Actualiza HoPetSit para responder aquí.', a: 'Encuentro gratuito confirmado: {w}, {l}.', x: 'El encuentro gratuito no tendrá lugar.' },
-  de: { p: 'Kostenloses Kennenlernen vorgeschlagen: {w}, {l}. Aktualisiere HoPetSit, um hier zu antworten.', a: 'Kostenloses Kennenlernen bestätigt: {w}, {l}.', x: 'Das kostenlose Kennenlernen findet nicht statt.' },
-  it: { p: 'Incontro gratuito proposto: {w}, {l}. Aggiorna HoPetSit per rispondere qui.', a: 'Incontro gratuito confermato: {w}, {l}.', x: 'L\'incontro gratuito non si terrà.' },
-  pt: { p: 'Encontro gratuito proposto: {w}, {l}. Atualiza o HoPetSit para responder aqui.', a: 'Encontro gratuito confirmado: {w}, {l}.', x: 'O encontro gratuito não vai acontecer.' },
-  ko: { p: '무료 만남 제안: {w}, {l}. 여기서 답하려면 HoPetSit을 업데이트하세요.', a: '무료 만남 확정: {w}, {l}.', x: '무료 만남은 진행되지 않아요.' },
-  ja: { p: '無料の顔合わせの提案：{w}、{l}。ここで返信するには HoPetSit を更新してください。', a: '無料の顔合わせが決まりました：{w}、{l}。', x: '無料の顔合わせは行われません。' },
-  pl: { p: 'Propozycja bezpłatnego spotkania: {w}, {l}. Zaktualizuj HoPetSit, aby tu odpowiedzieć.', a: 'Bezpłatne spotkanie potwierdzone: {w}, {l}.', x: 'Bezpłatne spotkanie się nie odbędzie.' },
+  fr: { p: 'Rencontre gratuite proposée : {w}, {l}. Pour répondre : hopetsit.com/chat, ou mets l\'app à jour.', a: 'Rencontre gratuite confirmée : {w}, {l}.', x: 'La rencontre gratuite n\'aura pas lieu.' },
+  en: { p: 'Free meet-up suggested: {w}, {l}. To answer: hopetsit.com/chat, or update the app.', a: 'Free meet-up confirmed: {w}, {l}.', x: 'The free meet-up will not take place.' },
+  es: { p: 'Encuentro gratuito propuesto: {w}, {l}. Para responder: hopetsit.com/chat, o actualiza la app.', a: 'Encuentro gratuito confirmado: {w}, {l}.', x: 'El encuentro gratuito no tendrá lugar.' },
+  de: { p: 'Kostenloses Kennenlernen vorgeschlagen: {w}, {l}. Zum Antworten: hopetsit.com/chat, oder aktualisiere die App.', a: 'Kostenloses Kennenlernen bestätigt: {w}, {l}.', x: 'Das kostenlose Kennenlernen findet nicht statt.' },
+  it: { p: 'Incontro gratuito proposto: {w}, {l}. Per rispondere: hopetsit.com/chat, oppure aggiorna l\'app.', a: 'Incontro gratuito confermato: {w}, {l}.', x: 'L\'incontro gratuito non si terrà.' },
+  pt: { p: 'Encontro gratuito proposto: {w}, {l}. Para responder: hopetsit.com/chat, ou atualiza a app.', a: 'Encontro gratuito confirmado: {w}, {l}.', x: 'O encontro gratuito não vai acontecer.' },
+  ko: { p: '무료 만남 제안: {w}, {l}. 답하려면 hopetsit.com/chat 에 접속하거나 앱을 업데이트하세요.', a: '무료 만남 확정: {w}, {l}.', x: '무료 만남은 진행되지 않아요.' },
+  ja: { p: '無料の顔合わせの提案：{w}、{l}。返信は hopetsit.com/chat から、またはアプリを更新してください。', a: '無料の顔合わせが決まりました：{w}、{l}。', x: '無料の顔合わせは行われません。' },
+  pl: { p: 'Propozycja bezpłatnego spotkania: {w}, {l}. Aby odpowiedzieć: hopetsit.com/chat, albo zaktualizuj aplikację.', a: 'Bezpłatne spotkanie potwierdzone: {w}, {l}.', x: 'Bezpłatne spotkanie się nie odbędzie.' },
 };
 // 19/12 — lieu de la carte sans nom propre : OpenStreetMap n'en connaît pas, notre base écrit « Unnamed ».
 const NO_NAME = /^(unnamed|unknown|sans nom)$/i;
