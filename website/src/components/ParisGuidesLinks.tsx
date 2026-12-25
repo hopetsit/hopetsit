@@ -28,10 +28,10 @@ const GUIDES = [
   { href: "/blog/dog-sitter-paris", t: "Dogsitter à Paris : prix et comment trouver un dog sitter" },
   // 16/10 (SAM) — saisonnier Toussaint 2026 (17/10 → 2/11), relié aux guides existants.
   { href: "/blog/garde-animaux-toussaint-paris", t: "Garde de chien et de chat pendant les vacances de la Toussaint à Paris" },
-  { href: "/blog/faire-garder-son-chat-a-paris", t: "Faire garder son chat à Paris : visites à domicile ou pension ?" },
+  { href: "/blog/faire-garder-son-chat-a-paris", t: "Garde de chat à Paris : cat sitter à domicile et prix" },
   { href: "/blog/promener-son-chien-a-paris", t: "Promener son chien à Paris : parcs, bois et bons plans" },
   { href: "/blog/chien-seul-toute-la-journee-paris", t: "Chien seul toute la journée à Paris : la promenade de midi" },
-  { href: "/blog/tarif-promeneur-de-chien-paris", t: "Promeneur de chien à Paris : combien coûte une promenade ?" },
+  { href: "/blog/tarif-promeneur-de-chien-paris", t: "Tarif d'un promeneur de chien à Paris : 30 min, 1 h, 2 h" },
   { href: "/blog/choisir-un-pet-sitter-de-confiance-a-paris", t: "Comment choisir un pet sitter de confiance à Paris" },
   { href: "/blog/faire-garder-son-chien-le-week-end-a-paris", t: "Faire garder son chien le week-end à Paris" },
   { href: "/blog/faire-garder-son-chien-pendant-les-vacances", t: "Faire garder son chien pendant les vacances" },

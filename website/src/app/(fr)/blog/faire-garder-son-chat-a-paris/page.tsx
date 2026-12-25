@@ -12,12 +12,16 @@ import ParisGuidesLinks from "@/components/ParisGuidesLinks";
 // 23/11/2026 (GUS) — Search Console 28 j France : 654 affichages, 0 clic ; « cat sitter »
 // 115 affichages en 11e place. La page parlait de cat sitter sans jamais dire ce que
 // c'est : définition ajoutée en tête (+ 2 questions de FAQ). Aucun chiffre nouveau.
+// 25/12/2026 (GUS) — Search Console 28 j France : 1 263 affichages, 2 clics, 23e place. La description
+// annonçait « visites 8-15 € » sans source, sous nos vrais prix : remplacé par les médianes des gardiens
+// parisiens qui acceptent les chats, relevées le 25/12/2026, frais compris (× 1,2). Tableau de prix,
+// rencontre gratuite, réservation directe et versement 48 h après la fin.
 const URL = "https://www.hopetsit.com/blog/faire-garder-son-chat-a-paris";
 const COVER = "https://www.hopetsit.com/blog/faire-garder-son-chat-a-paris.jpg";
 const COVER_ALT = "Chat gris dans un salon parisien, couverture du guide « Garde de chat à Paris »";
 const TITLE = "Garde de chat à Paris : cat sitter à domicile et prix";
 const DESC =
-  "Garde de chat à domicile à Paris : un cat sitter vient nourrir, câliner et changer la litière. Visites 8-15 €, garde complète, check-list avant de partir.";
+  "Garde de chat à domicile à Paris : visite à 16,80 € (tarif médian, frais compris) pour les repas et la litière. Rencontre gratuite avant de réserver.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -44,6 +48,13 @@ const CHECKLIST = [
   "Fenêtres et balcon : dites ce qui doit rester fermé. À Paris, les chutes depuis un balcon sont un vrai risque pour les chats.",
 ];
 
+// Médianes des profils publics à Paris qui acceptent les chats, 25/12/2026 (tarif × 1,2 = prix payé).
+const PRIX = [
+  { t: "Visite à domicile (30 min ou 1 h)", n: "14 gardiens", p: "16,80 €" },
+  { t: "Journée de garde", n: "22 gardiens", p: "24 €" },
+  { t: "Semaine de garde", n: "20 gardiens", p: "120 €" },
+];
+
 const FAQ = [
   {
     q: "Qu'est-ce qu'un cat sitter ?",
@@ -55,7 +66,7 @@ const FAQ = [
   },
   {
     q: "Combien coûte une visite pour chat à Paris ?",
-    a: "Comptez 8 à 15 € la visite (repas, litière, jeu et câlins). Deux visites par jour se négocient souvent en formule. Une garde complète chez un cat sitter coûte 15 à 25 € par jour.",
+    a: "Sur les profils publics HoPetSit à Paris qui acceptent les chats, le tarif médian est de 16,80 € la visite (14 gardiens) et de 24 € la journée de garde (22 gardiens), frais compris, au 25 décembre 2026. Chaque cat sitter fixe son tarif et vous voyez le prix total avant de confirmer.",
   },
   {
     q: "Vaut-il mieux déplacer le chat ou le laisser chez lui ?",
@@ -67,7 +78,7 @@ const FAQ = [
   },
   {
     q: "Comment faire confiance à un inconnu chez moi ?",
-    a: "Choisissez un profil avec identité vérifiée et avis de vraies réservations, échangez par chat avant, et faites une rencontre préalable. Sur HoPetSit, le paiement n'est débloqué qu'après le service.",
+    a: "Choisissez un profil avec identité vérifiée et avis de vraies réservations, échangez par chat avant, et faites une rencontre gratuite avant de réserver. HoPetSit garde votre paiement en attente : la part du cat sitter est libérée 48 heures après la fin de la garde.",
   },
 ];
 
@@ -82,7 +93,7 @@ export default function ArticleGarderChatParis() {
         url: URL,
         mainEntityOfPage: URL,
         image: { "@type": "ImageObject", url: COVER, width: 1200, height: 630 },
-        dateModified: "2026-11-23",
+        dateModified: "2026-12-25",
         inLanguage: "fr",
         author: { "@type": "Organization", name: "HoPetSit" },
         publisher: { "@type": "Organization", name: "HoPetSit", url: "https://www.hopetsit.com" },
@@ -162,8 +173,7 @@ export default function ArticleGarderChatParis() {
           <p className="mt-2 text-sm leading-relaxed text-ink-muted">
             Un cat sitter passe une à deux fois par jour : repas, eau fraîche,
             litière, jeu et câlins si votre chat est d'humeur. Il reste dans son
-            royaume, vous recevez photos et nouvelles à chaque passage. C'est la
-            formule préférée des vétérinaires comportementalistes.
+            royaume, vous recevez photos et nouvelles à chaque passage.
           </p>
         </div>
         <div className="rounded-3xl bg-white p-6 shadow-card">
@@ -176,6 +186,40 @@ export default function ArticleGarderChatParis() {
           </p>
         </div>
       </div>
+
+      <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">
+        Combien coûte la garde d&apos;un chat à Paris ?
+      </h2>
+      <p className="mt-4 leading-relaxed text-ink-muted">
+        Voici les tarifs médians des gardiens parisiens qui acceptent les chats : la moitié
+        demande ce prix ou moins, l&apos;autre moitié ce prix ou plus. Pour des visites, comptez le
+        nombre de passages : deux par jour pendant trois jours font six visites.
+      </p>
+      <div className="mt-5 rounded-3xl bg-white shadow-card">
+        <table className="w-full text-left text-sm">
+          <thead>
+            <tr className="border-b border-line text-ink">
+              <th className="p-4 font-bold">Formule</th>
+              <th className="p-4 font-bold">Prix médian, frais compris</th>
+            </tr>
+          </thead>
+          <tbody className="text-ink-muted">
+            {PRIX.map((l) => (
+              <tr key={l.t} className="border-b border-line last:border-0">
+                <td className="p-4">
+                  <span className="font-semibold text-ink">{l.t}</span>
+                  <span className="block">{l.n}</span>
+                </td>
+                <td className="p-4 font-bold text-ink">{l.p}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-4 text-sm leading-relaxed text-ink-muted">
+        Relevé du 25 décembre 2026 sur les profils publics HoPetSit à Paris. Ce n&apos;est pas une
+        moyenne du marché, et le prix exact est celui du profil que vous choisissez.
+      </p>
 
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">Comment se passe une visite de cat sitter</h2>
       <p className="mt-4 leading-relaxed text-ink-muted">
@@ -192,7 +236,9 @@ export default function ArticleGarderChatParis() {
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">La check-list avant de partir</h2>
       <p className="mt-4 leading-relaxed text-ink-muted">
         Préparez ces points avec votre cat sitter, idéalement lors d&apos;une
-        rencontre chez vous quelques jours avant le départ :
+        rencontre gratuite avant de réserver. Sur notre site, vous pouvez la proposer
+        chez vous : votre adresse n&apos;est montrée qu&apos;une fois la rencontre
+        acceptée par vous deux.
       </p>
       <ul className="mt-4 space-y-2">
         {CHECKLIST.map((item) => (
@@ -229,6 +275,14 @@ export default function ArticleGarderChatParis() {
           pet sitter à Paris
         </Link>{" "}
         réunit les 20 arrondissements et les communes voisines.
+      </p>
+
+      <p className="mt-6 leading-relaxed text-ink-muted">
+        Vous connaissez déjà vos dates ?{" "}
+        <Link href="/garde-animaux/paris#publier" className="font-semibold text-owner underline">
+          Publiez votre demande gratuitement
+        </Link>{" "}
+        : les cat sitters proches vous répondent avec leur prix total.
       </p>
 
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">Questions fréquentes</h2>

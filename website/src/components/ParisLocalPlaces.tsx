@@ -65,7 +65,7 @@ const ARR_GUIDE: Record<number, { href: string; t: string }> = {
 const OWNER_GUIDES = [
   { href: "/blog/choisir-un-pet-sitter-de-confiance-a-paris", t: "Comment choisir un pet sitter de confiance à Paris" },
   { href: "/blog/combien-coute-un-pet-sitter", t: "Combien coûte un pet sitter ? Tarifs garde chien et chat" },
-  { href: "/blog/faire-garder-son-chat-a-paris", t: "Faire garder son chat à Paris : visites à domicile ou pension ?" },
+  { href: "/blog/faire-garder-son-chat-a-paris", t: "Garde de chat à Paris : cat sitter à domicile et prix" },
   { href: "/blog/promener-son-chien-a-paris", t: "Promener son chien à Paris : parcs, bois et bons plans" },
 ];
 const RECRUIT_GUIDES = [

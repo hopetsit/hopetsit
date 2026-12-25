@@ -483,14 +483,14 @@ const POSTS = [
   {
     slug: "tarif-promeneur-de-chien-paris",
     lang: "🇫🇷",
-    title: "Promeneur de chien à Paris : tarif d'une promenade en 2026",
+    title: "Tarif d'un promeneur de chien à Paris : 30 min, 1 h, 2 h",
     excerpt:
-      "12 à 20 € la balade, forfaits dégressifs : les prix réels à Paris et comment vérifier que la balade a vraiment eu lieu.",
+      "12 € les 30 minutes, 18 € l'heure : les tarifs médians à Paris, frais compris, et comment bien choisir son promeneur.",
   },
   {
     slug: "faire-garder-son-chat-a-paris",
     lang: "🇫🇷",
-    title: "Faire garder son chat à Paris : visites à domicile ou pension ?",
+    title: "Garde de chat à Paris : cat sitter à domicile et prix",
     excerpt:
       "Votre chat déteste bouger — et il a raison. Visites à domicile, prix et check-list pour partir l'esprit tranquille.",
   },

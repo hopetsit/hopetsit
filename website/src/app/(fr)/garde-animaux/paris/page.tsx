@@ -124,8 +124,8 @@ export default function GardeAnimauxParisPage() {
         <ul className="mt-3 space-y-2 text-sm font-semibold">
           {[
             ["/blog/dog-sitter-paris", "Dogsitter à Paris : prix et comment trouver un dog sitter"],
-            ["/blog/tarif-promeneur-de-chien-paris", "Promeneur de chien à Paris : combien coûte une promenade ?"],
-            ["/blog/faire-garder-son-chat-a-paris", "Faire garder son chat à Paris : visites ou pension ?"],
+            ["/blog/tarif-promeneur-de-chien-paris", "Tarif d'un promeneur de chien à Paris : 30 min, 1 h, 2 h"],
+            ["/blog/faire-garder-son-chat-a-paris", "Garde de chat à Paris : cat sitter à domicile et prix"],
             ["/blog/faire-garder-son-animal-pendant-les-fetes-a-paris", "🎄 Noël et jour de l'an : faire garder son chien ou son chat"],
           ].map(([href, label]) => (
             <li key={href}>

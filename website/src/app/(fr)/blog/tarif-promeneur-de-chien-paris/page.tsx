@@ -10,12 +10,17 @@ import ParisGuidesLinks from "@/components/ParisGuidesLinks";
 // 21e à la 16e place ; elle restait très courte. Enrichie pour monter en première page :
 // ce que fait un promeneur, déroulé d'une promenade, solo ou groupe, comment choisir,
 // check-list, règles de Paris, liens, image propre 1200×630. Aucun tarif ni chiffre nouveau.
+// 25/12/2026 (GUS) — Search Console 28 j France : 800 affichages, 0 clic, alors que les requêtes de prix
+// sont en 5e-7e place (« promeneur de chien tarif » 61 aff. en 6e, « tarif promenade chien » 37 en 7e).
+// Le prix passe dans le titre et la description. Les fourchettes sans source (12-20 €, balade partagée,
+// forfait −20 à −30 %) sont remplacées par les médianes des profils publics HoPetSit à Paris du 25/12/2026,
+// frais compris (× 1,2, même règle que ownerPays0512). Réservation directe, rencontre gratuite, 48 h.
 const URL = "https://www.hopetsit.com/blog/tarif-promeneur-de-chien-paris";
 const COVER = "https://www.hopetsit.com/blog/tarif-promeneur-de-chien-paris.jpg";
 const COVER_ALT = "Chien roux souriant devant un massif de fleurs, couverture du guide « Promeneur de chien à Paris »";
-const TITLE = "Promeneur de chien à Paris : tarif d'une promenade en 2026";
+const TITLE = "Tarif promeneur de chien à Paris : 12 € les 30 min, 18 € l'heure";
 const DESCRIPTION =
-  "Trouver un promeneur de chien à Paris et savoir combien coûte une balade de 30 min à 1 h : forfaits à la semaine, ce qui fait varier le tarif et comment payer en sécurité.";
+  "Prix d'une promenade de chien à Paris : 12 € les 30 min, 18 € l'heure, 36 € les 2 h (tarifs médians, frais compris). Rencontre gratuite avant de réserver.";
 
 export const metadata: Metadata = {
   // 09/11 (GUS) — Search Console 28 j : « promeneur de chien paris » 70 affichages (21e place),
@@ -38,11 +43,11 @@ export const metadata: Metadata = {
 const FAQ = [
   {
     q: "Quel est le prix d'une promenade de chien à Paris ?",
-    a: "Comptez 12 à 20 € pour une balade de 30 minutes à 1 heure dans Paris intra-muros. Les promenades en solo (votre chien uniquement) se situent en haut de fourchette, les balades partagées en bas.",
+    a: "Sur les profils publics HoPetSit à Paris, le tarif médian est de 12 € la promenade de 30 minutes (22 promeneurs), 18 € l'heure (24 promeneurs) et 36 € les 2 heures (21 promeneurs), frais compris, au 25 décembre 2026. Chaque promeneur fixe son tarif et vous voyez le prix total avant de confirmer.",
   },
   {
     q: "Existe-t-il des forfaits à la semaine ?",
-    a: "Oui — la plupart des promeneurs proposent des forfaits 3 ou 5 balades par semaine, avec 20 à 30 % de réduction par balade. C'est la formule des maîtres qui travaillent en présentiel.",
+    a: "Sur HoPetSit, les tarifs affichés sont ceux d'une promenade. Pour des sorties régulières, indiquez dans votre demande les jours et l'heure souhaités, puis parlez du prix dans la conversation avant de réserver.",
   },
   {
     q: "Le promeneur vient-il chercher le chien chez moi ?",
@@ -66,6 +71,20 @@ const FAQ = [
   },
 ];
 
+// Médianes des profils publics à Paris, 25/12/2026 (tarif du promeneur × 1,2 = ce que paie le propriétaire).
+const PRIX = [
+  { t: "Promenade de 30 minutes", n: "22 promeneurs", p: "12 €" },
+  { t: "Promenade d'une heure", n: "24 promeneurs", p: "18 €" },
+  { t: "Promenade de 2 heures", n: "21 promeneurs", p: "36 €" },
+];
+
+const VARIER = [
+  "La durée : une demi-heure suffit souvent pour la sortie de midi, un chien sportif a besoin de plus.",
+  "Le nombre de chiens : un deuxième animal peut coûter un supplément, indiqué sur le profil.",
+  "La régularité : pour plusieurs sorties par semaine, parlez du prix dans la conversation.",
+  "Le chien lui-même : un chiot, un chien réactif ou très puissant demande plus d'attention.",
+];
+
 const DEROULE = [
   "Le promeneur arrive à l'heure convenue et récupère votre chien chez vous (ou vous le lui remettez en bas de l'immeuble).",
   "Il l'équipe avec son harnais ou son collier habituel et part pour la durée prévue : tour du quartier, square ou parc ouvert aux chiens.",
@@ -80,7 +99,7 @@ const CHOISIR = [
   "Demandez où il va : un promeneur du quartier connaît les squares ouverts aux chiens et les rues calmes.",
   "Parlez du caractère de votre chien : tire en laisse, réactif avec ses congénères, peur du bruit, fugueur. Un bon promeneur pose ces questions lui-même.",
   "Lisez les avis des autres maîtres sur son profil et regardez depuis quand il est inscrit.",
-  "Faites une première promenade à l'essai avant de vous engager sur un forfait à la semaine.",
+  "Faites une première promenade à l'essai avant de prévoir plusieurs sorties par semaine.",
 ];
 
 const CHECKLIST = [
@@ -102,7 +121,7 @@ export default function ArticleTarifPromeneurParis() {
         inLanguage: "fr-FR",
         mainEntityOfPage: URL,
         datePublished: "2026-09-27",
-        dateModified: "2026-11-24",
+        dateModified: "2026-12-25",
         image: { "@type": "ImageObject", url: COVER, width: 1200, height: 630 },
         author: { "@type": "Organization", name: "HoPetSit" },
         publisher: {
@@ -129,7 +148,7 @@ export default function ArticleTarifPromeneurParis() {
       <header className="hps-head">
         <p>Guide tarifs · Paris · 2026</p>
         <h1>
-        Promeneur de chien à Paris&nbsp;: combien coûte une promenade&nbsp;?
+        Promeneur de chien à Paris&nbsp;: tarif d&apos;une promenade de 30&nbsp;min, 1&nbsp;h ou 2&nbsp;h
       </h1>
       </header>
       <Image
@@ -144,8 +163,14 @@ export default function ArticleTarifPromeneurParis() {
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">
         Journées longues au bureau, imprévus, canicule : faire promener son
         chien à Paris est devenu un vrai service du quotidien. Voici les prix
-        réellement pratiqués en 2026, et comment éviter les mauvaises
+        relevés sur nos profils parisiens, et comment éviter les mauvaises
         surprises.
+      </p>
+      <p className="mt-4 leading-relaxed text-ink-muted">
+        <strong className="text-ink">En bref :</strong> à Paris, une promenade coûte 12&nbsp;€ les
+        30&nbsp;minutes, 18&nbsp;€ l&apos;heure et 36&nbsp;€ les 2&nbsp;heures (tarifs médians sur
+        HoPetSit, frais compris). Vous voyez les promeneurs proches avec leur prix total, et vous
+        pouvez les rencontrer gratuitement avant de réserver.
       </p>
 
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">
@@ -193,41 +218,52 @@ export default function ArticleTarifPromeneurParis() {
         En promenade solo, le promeneur ne sort que votre chien : il va à son rythme et lui
         accorde toute son attention. C'est le bon choix pour un chiot, un chien âgé, craintif ou
         qui s'entend mal avec les autres. En promenade partagée, votre chien sort avec un ou
-        plusieurs autres chiens : c'est moins cher, et les chiens sociables y trouvent des copains
-        de jeu. Demandez toujours combien de chiens sont sortis ensemble, et faites un essai avant
+        plusieurs autres chiens : les chiens sociables y trouvent des copains de jeu. Demandez toujours combien de chiens sont sortis ensemble, et faites un essai avant
         de choisir.
       </p>
 
-      <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">Les tarifs parisiens</h2>
-      <div className="mt-5 overflow-x-auto rounded-3xl bg-white shadow-card">
+      <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">
+        Quel est le tarif d&apos;une promenade de chien à Paris ?
+      </h2>
+      <p className="mt-4 leading-relaxed text-ink-muted">
+        Voici les tarifs médians relevés sur nos profils publics à Paris : la moitié des promeneurs
+        demande ce prix ou moins, l&apos;autre moitié ce prix ou plus.
+      </p>
+      <div className="mt-5 rounded-3xl bg-white shadow-card">
         <table className="w-full text-left text-sm">
           <thead>
             <tr className="border-b border-line text-ink">
-              <th className="p-4 font-bold">Formule</th>
-              <th className="p-4 font-bold">Prix constaté</th>
+              <th className="p-4 font-bold">Promenade</th>
+              <th className="p-4 font-bold">Prix médian, frais compris</th>
             </tr>
           </thead>
           <tbody className="text-ink-muted">
-            <tr className="border-b border-line">
-              <td className="p-4 font-semibold text-ink">Balade partagée (30-45 min)</td>
-              <td className="p-4">12 – 15 €</td>
-            </tr>
-            <tr className="border-b border-line">
-              <td className="p-4 font-semibold text-ink">Balade solo (30 min – 1 h)</td>
-              <td className="p-4">15 – 20 €</td>
-            </tr>
-            <tr>
-              <td className="p-4 font-semibold text-ink">Forfait 5 balades/semaine</td>
-              <td className="p-4">−20 à −30 % par balade</td>
-            </tr>
+            {PRIX.map((l) => (
+              <tr key={l.t} className="border-b border-line last:border-0">
+                <td className="p-4">
+                  <span className="font-semibold text-ink">{l.t}</span>
+                  <span className="block">{l.n}</span>
+                </td>
+                <td className="p-4 font-bold text-ink">{l.p}</td>
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>
-      <p className="mt-4 text-sm text-ink-muted">
-        Sur HoPetSit, chaque promeneur fixe librement son tarif — vous comparez
-        les profils de votre quartier, leurs avis et leurs prix avant de
-        réserver.
+      <p className="mt-4 text-sm leading-relaxed text-ink-muted">
+        Relevé du 25 décembre 2026 sur les profils publics HoPetSit à Paris. Ce n&apos;est pas une
+        moyenne du marché : chaque promeneur fixe librement son tarif, et le prix exact est celui du
+        profil que vous choisissez.
       </p>
+      <h3 className="mt-8 font-bold text-ink">Ce qui fait varier le prix</h3>
+      <ul className="mt-3 space-y-2">
+        {VARIER.map((x) => (
+          <li key={x} className="flex gap-2 leading-relaxed text-ink-muted">
+            <span aria-hidden="true" className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-owner" />
+            <span>{x}</span>
+          </li>
+        ))}
+      </ul>
       <p className="mt-4 text-sm text-ink-muted">
         Dans le{" "}
         <Link href="/garde-animaux/paris-1" className="font-semibold text-owner underline">
@@ -302,9 +338,9 @@ export default function ArticleTarifPromeneurParis() {
       <ol className="mt-4 space-y-3">
         {[
           "Publiez votre demande gratuitement : le chien, les jours et l'heure de la promenade, votre arrondissement.",
-          "Les promeneurs proches reçoivent votre demande et vous répondent avec leur prix.",
-          "Comparez leurs profils et leurs avis, discutez dans le chat et proposez une première rencontre avec votre chien.",
-          "Choisissez et payez dans l'app : le paiement est sécurisé, et vous suivez la promenade en direct sur la carte.",
+          "Les promeneurs proches vous répondent avec leur prix total. Vous pouvez aussi réserver directement un profil qui vous plaît, sans attendre.",
+          "Comparez leurs profils et leurs avis, discutez dans le chat et proposez une rencontre gratuite avec votre chien avant de réserver.",
+          "Choisissez et payez dans l'app. HoPetSit garde votre paiement en attente : la part du promeneur est libérée 48 heures après le retour de votre chien.",
         ].map((t, i) => (
           <li key={t} className="flex gap-3 leading-relaxed text-ink-muted">
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-owner text-sm font-bold text-white">
@@ -314,6 +350,14 @@ export default function ArticleTarifPromeneurParis() {
           </li>
         ))}
       </ol>
+
+      <p className="mt-6 leading-relaxed text-ink-muted">
+        Vous savez déjà quand votre chien doit sortir ?{" "}
+        <Link href="/garde-animaux/paris#publier" className="font-semibold text-owner underline">
+          Publiez votre demande gratuitement
+        </Link>{" "}
+        : les promeneurs proches vous répondent avec leur prix total.
+      </p>
 
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">Questions fréquentes</h2>
       <div className="mt-6 space-y-4">
