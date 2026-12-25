@@ -70,5 +70,17 @@ router.get('/', requireAdmin, async (req, res) => {
   }
 });
 
+// 25/12 (BOB, Daniel « Oui, corrige-les ») — POST /admin/pre-meet667/text-2512 { ids, apply } : texte des cartes en attente. À blanc par défaut.
+router.post('/text-2512', requireAdmin, express.json(), async (req, res) => {
+  const { ids, apply } = req.body || {};
+  if (!Array.isArray(ids) || !ids.length || ids.length > 5 || !ids.every((i) => typeof i === 'string' && /^[a-f0-9]{24}$/i.test(i))) return res.status(400).json({ error: '1 à 5 identifiants de rencontre.' });
+  try {
+    return res.json({ applied: apply === true, items: await require('../services/preMeet667').refreshText2512(ids, { apply: apply === true }) });
+  } catch (e) {
+    logger.error('[admin/pre-meet667/text-2512]', e);
+    return res.status(500).json({ error: 'Unable to update the text.' });
+  }
+});
+
 module.exports = router;
 module.exports.summarize = summarize;

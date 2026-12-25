@@ -482,6 +482,31 @@ async function tick(now = new Date()) {
   return rep;
 }
 
+/**
+ * 25/12 (BOB, Daniel « Oui, corrige-les ») — réécrit le texte d'une carte DÉJÀ envoyée avec la formule d'aujourd'hui, pour les seules
+ * rencontres désignées et encore en attente. Rien d'autre ne bouge : ni la date, ni le « non lu », ni une notification.
+ * Essai à blanc sauf `apply`.
+ */
+async function refreshText2512(ids, { apply = false } = {}) {
+  const Message = require('../models/Message'); const Conversation = require('../models/Conversation');
+  const out = [];
+  for (const id of ids) {
+    const m = await require('../models/PreMeet667').findById(id).lean();
+    const msg = m && m.messageId ? await Message.findById(m.messageId).select('body deletedAt').lean() : null;
+    if (!m || !msg || msg.deletedAt || !m.turn || !OPEN.includes(m.status) || new Date(m.startAt) <= new Date()) { out.push({ id, skipped: true }); continue; }
+    const after = plainText(m, await langOf(roleOf(m, m.turn), idFor(m, m.turn)));
+    const row = { id, before: msg.body, after, changed: msg.body !== after, applied: false };
+    if (apply && row.changed) {
+      const w = await Message.updateOne({ _id: msg._id, body: msg.body }, { $set: { body: after } }, { timestamps: false });
+      row.applied = w.modifiedCount === 1;
+      // L'aperçu de la liste, seulement s'il montre encore ce message.
+      if (row.applied) await Conversation.updateOne({ _id: m.conversationId, lastMessage: msg.body }, { $set: { lastMessage: after } }, { timestamps: false });
+    }
+    out.push(row);
+  }
+  return out;
+}
+
 let timer = null; let busy = false;
 function startPreMeetScheduler(opts = {}) {
   if (timer) return;
@@ -491,4 +516,4 @@ function startPreMeetScheduler(opts = {}) {
 }
 const stopPreMeetScheduler = () => { if (timer) { clearInterval(timer); timer = null; } };
 
-module.exports = { enabled, homeEnabled, shownPlace, MeetError, KIND, propose, act, forConversation, mine, view, dueStep, stopReason, tick, toInstant, plainText, startPreMeetScheduler, stopPreMeetScheduler };
+module.exports = { enabled, homeEnabled, shownPlace, MeetError, KIND, propose, act, forConversation, mine, view, dueStep, stopReason, tick, toInstant, plainText, refreshText2512, startPreMeetScheduler, stopPreMeetScheduler };
