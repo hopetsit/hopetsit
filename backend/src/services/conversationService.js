@@ -292,7 +292,8 @@ const sendMessage = async ({ conversationId, senderRole, senderId, body, attachm
   const withPhoneMask = hasPaidBooking
     ? trimmedBody
     : maskPhonesInText(trimmedBody);
-  const emailMasked = maskEmailsInText(withPhoneMask);
+  // 25/12 — lien extérieur masqué, faux « HoPetSit Support » refusé (services/chatGuard2512.js).
+  const emailMasked = maskEmailsInText(await require('./chatGuard2512').guardText2512({ body: withPhoneMask, senderId }));
   // v23.1.319 — Daniel : auto-modération gros mots/menaces (multilingue). On
   // masque insultes (***) et menaces dans le corps du message avant stockage.
   const effectiveBody = require('./textModerationService').moderateText(emailMasked).clean;
@@ -484,7 +485,7 @@ const cleanFirstMessage669 = async ({ text, senderRole, senderId, conversation }
   const raw = typeof text === 'string' ? text.trim() : '';
   if (!raw) return '';
   const paid = await hasValidPaidBooking(normalizeId(conversation.ownerId), normalizeId(conversation.sitterId), normalizeId(conversation.walkerId));
-  const clean = require('./textModerationService').moderateText(maskEmailsInText(paid ? raw : maskPhonesInText(raw))).clean;
+  const clean = require('./textModerationService').moderateText(maskEmailsInText(await require('./chatGuard2512').guardText2512({ body: paid ? raw : maskPhonesInText(raw), senderId }))).clean;
   const risk = { senderRole, senderId, conversationId: conversation._id, body: raw, paid };
   await require('./chatPause1912').guardBefore(risk);
   require('./chatPause1912').lookAfter(risk);

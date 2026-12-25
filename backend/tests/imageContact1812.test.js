@@ -7,10 +7,10 @@ describe('decide (18/12, affiches avec coordonnées)', () => {
     expect(decide({ text: `${POSTER} 0612345678`, senderRole: 'sitter' }).action).toBe('bloquer');
     expect(decide({ text: `${POSTER} Contact: exemple @gmail.com`, senderRole: 'walker' }).action).toBe('bloquer');
   });
-  test('QR code Instagram, même sans texte : bloquer ; QR quelconque : ok', () => {
+  test('QR code Instagram, même sans texte : bloquer ; QR vers un autre site : retenue (25/12)', () => {
     expect(decide({ qr: 'https://www.instagram.com/exemple?utm_source=qr', senderRole: 'sitter' }).action).toBe('bloquer');
     expect(decide({ qr: 'https://wa.me/33612345678', senderRole: 'sitter' }).action).toBe('bloquer');
-    expect(decide({ qr: 'https://croquettes.example/lot/42', senderRole: 'sitter' }).action).toBe('ok');
+    expect(decide({ qr: 'https://croquettes.example/lot/42', senderRole: 'sitter' }).action).toBe('retenir');
   });
   test('médaille, document, propriétaire : photo retenue, compte jamais bloqué', () => {
     expect(decide({ text: 'REX 06 12 34 56 78', senderRole: 'sitter' }).action).toBe('retenir');

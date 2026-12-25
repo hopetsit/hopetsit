@@ -24,15 +24,15 @@ const TEXTS = {
     pl: 'Konto zablokowane: udostępnianie telefonu, e-maila lub mediów społecznościowych na zdjęciu jest w HoPetSit zabronione. Pomyłka? Napisz na contact@hopetsit.com.',
   },
   retenir: {
-    fr: 'Photo non envoyée : on y voit un téléphone, un e-mail ou un réseau social. Cache-le et renvoie la photo.',
-    en: 'Photo not sent: it shows a phone number, email or social account. Hide it and send the photo again.',
-    es: 'Foto no enviada: se ve un teléfono, un correo o una red social. Ocúltalo y vuelve a enviarla.',
-    de: 'Foto nicht gesendet: Darauf ist eine Telefonnummer, E-Mail oder ein soziales Netzwerk zu sehen. Verdecke es und sende das Foto erneut.',
-    it: 'Foto non inviata: si vede un telefono, un’e-mail o un social. Nascondilo e invia di nuovo la foto.',
-    pt: 'Foto não enviada: vê-se um telefone, e-mail ou rede social. Esconde-o e envia a foto de novo.',
-    ko: '사진이 전송되지 않았습니다. 전화번호, 이메일 또는 SNS가 보입니다. 가린 후 다시 보내 주세요.',
-    ja: '写真は送信されませんでした。電話番号、メール、またはSNSが写っています。隠してからもう一度送ってください。',
-    pl: 'Zdjęcie nie zostało wysłane: widać na nim telefon, e-mail lub media społecznościowe. Zasłoń je i wyślij ponownie.',
+    fr: 'Photo non envoyée : on y voit un téléphone, un e-mail, un lien ou un réseau social. Cache-le et renvoie la photo.',
+    en: 'Photo not sent: it shows a phone number, email, link or social account. Hide it and send the photo again.',
+    es: 'Foto no enviada: se ve un teléfono, un correo, un enlace o una red social. Ocúltalo y vuelve a enviarla.',
+    de: 'Foto nicht gesendet: Darauf ist eine Telefonnummer, E-Mail, ein Link oder ein soziales Netzwerk zu sehen. Verdecke es und sende das Foto erneut.',
+    it: 'Foto non inviata: si vede un telefono, un’e-mail, un link o un social. Nascondilo e invia di nuovo la foto.',
+    pt: 'Foto não enviada: vê-se um telefone, e-mail, link ou rede social. Esconde-o e envia a foto de novo.',
+    ko: '사진이 전송되지 않았습니다. 전화번호, 이메일, 링크 또는 SNS가 보입니다. 가린 후 다시 보내 주세요.',
+    ja: '写真は送信されませんでした。電話番号、メール、リンク、またはSNSが写っています。隠してからもう一度送ってください。',
+    pl: 'Zdjęcie nie zostało wysłane: widać na nim telefon, e-mail, link lub media społecznościowe. Zasłoń je i wyślij ponownie.',
   },
 };
 
@@ -49,7 +49,7 @@ async function alreadyPaid(conversation) {
 
 const ROLE_FR = { sitter: 'gardien', walker: 'promeneur', owner: 'propriétaire' };
 const CONTACT_FR = { telephone_ou_email: 'un téléphone ou un e-mail', reseau_social: 'un réseau social', qr_reseau_social: 'un QR code de réseau social',
-  qr_contact: 'un QR code de contact', pseudo_probable: 'un pseudo probable' };
+  qr_contact: 'un QR code de contact', pseudo_probable: 'un pseudo probable', lien_qr: 'un QR code vers un autre site' };
 
 /**
  * 22/12/2026 (BOB, accord de Daniel : « Oui, ajoute l'alerte ») — e-mail à Daniel à CHAQUE blocage automatique d'un compte.

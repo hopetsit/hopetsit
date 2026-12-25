@@ -203,7 +203,7 @@ const persistBookingAttachmentMessage = async ({ conversation, senderRole, sende
   const blocked = await require('../services/blockService').personsBlocked671(ownerId, providerId);
   if (blocked) throw new HttpError(403, 'Messaging is disabled because one user has been blocked.');
   const cleanBody = typeof body === 'string'
-    ? require('../services/textModerationService').moderateText(body.trim()).clean
+    ? require('../services/textModerationService').moderateText(await require('../services/chatGuard2512').guardText2512({ body: body.trim(), senderId })).clean // 25/12
     : '';
   const message = await Message.create({
     conversationId: conversation._id,
@@ -664,6 +664,7 @@ const sendFriendMessage = async ({
   if (typeof body === 'string' && body && !(await require('../services/blockService').friendThreadOpen671(conversation, senderIds))) {
     body = require('../utils/phoneMask').maskContactInfoInText(body);
   }
+  body = await require('../services/chatGuard2512').guardText2512({ body, senderId }); // 25/12 — liens et faux HoPetSit
   const msg = await Message.create({
     conversationId: conversation._id,
     senderId,

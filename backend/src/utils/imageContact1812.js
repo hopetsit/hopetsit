@@ -15,6 +15,9 @@
  */
 
 const { maskContactInfoInText, MASK } = require('./phoneMask');
+const { maskLinks2512 } = require('./chatLinks2512');
+
+const linksOn2512 = () => String(process.env.CHAT_LINKS_2512 || '').trim().toLowerCase() !== 'off';
 
 const POSTER_WORDS = 8;
 const SOCIAL_URL = /(?:instagram\.com|instagr\.am|facebook\.com|fb\.me|m\.me|wa\.me|whatsapp\.com|t\.me|telegram\.me|tiktok\.com|snapchat\.com|linktr\.ee)\//i;
@@ -32,6 +35,9 @@ function findContacts(text, qr) {
   if (!found.length && /(?:^|\s)[a-z]{3,}(?:_[a-z]{2,})+(?=\s|$)/i.test(String(text || ''))) found.push('pseudo_probable');
   if (qr && SOCIAL_URL.test(qr)) found.push('qr_reseau_social');
   else if (qr && CONTACT_URL.test(qr)) found.push('qr_contact');
+  // 25/12 (BOB, Daniel : « Oui, bloque ») — QR code vers un site extérieur (faux « HoPetSit Support » du 11/12). La photo est
+  // retenue, jamais le compte bloqué pour lui seul : la médaille d'un collier peut porter un tel QR code.
+  else if (qr && linksOn2512() && maskLinks2512(String(qr)) !== String(qr)) found.push('lien_qr');
   return found;
 }
 
@@ -41,7 +47,7 @@ function decide({ text = '', qr = '', senderRole = '' } = {}) {
   const provider = senderRole === 'sitter' || senderRole === 'walker';
   if (!provider) return { action: 'retenir', contacts };
   if (contacts.some((c) => c.startsWith('qr_'))) return { action: 'bloquer', contacts };
-  if (contacts.every((c) => c === 'pseudo_probable')) return { action: 'retenir', contacts };
+  if (contacts.every((c) => c === 'pseudo_probable' || c === 'lien_qr')) return { action: 'retenir', contacts };
   if (DOCUMENT.test(text)) return { action: 'retenir', contacts };
   return { action: wordCount(text) >= POSTER_WORDS ? 'bloquer' : 'retenir', contacts };
 }
