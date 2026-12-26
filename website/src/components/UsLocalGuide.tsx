@@ -72,6 +72,20 @@ const GUIDES: Record<string, Guide> = {
         { q: "Do I need a car to pet sit in San Francisco?", a: "No. Most walks happen within a few blocks of the owner's home. Set your service area to what you can reach on foot, by bike or by Muni." },
       ],
     },
+    // 26/12/2026 (GUS) — la pub propriétaires USA tourne à San Francisco par quartier depuis le 23/12
+    // (Noe Valley, Pacific Heights / Marina). Search Console 28 j USA : /pet-sitting/san-francisco
+    // 1 019 affichages, 1 clic, 25e place (« dog sitter san francisco » 24e, « dog sitter mission »
+    // 25e). La page ne citait ses quartiers que dans une liste. Même remède que Seattle (06/12) :
+    // un paragraphe vrai par quartier (logement, lieux de promenade publics), aucun chiffre,
+    // aucun avis, aucun tarif. Les règles de laisse changent selon le lieu : on renvoie aux panneaux.
+    areas: [
+      { name: "Noe Valley", note: "Noe Valley is a neighborhood of Victorian houses and flats on steep streets, with 24th Street as its main strip. Dog sitters here often walk the quieter side streets or head to the dog play area at Upper Noe Recreation Center; Upper Douglass Dog Park, at the top of the hill, can be closed on some days and after rain, so check the sign first. Tell your dog sitter if your dog is slow on hills, and say whether your home has stairs to climb with an older pet." },
+      { name: "Pacific Heights", note: "Pacific Heights mixes large homes with apartment buildings, on some of the steepest blocks in the city. Alta Plaza Park and Lafayette Park both have an off-leash area, and both sit on a hill. For cats in Pacific Heights apartments, a cat sitter usually comes once or twice a day for food, water, the litter box and some play. In a building with a doorman or an entry code, put the details in your request." },
+      { name: "the Marina and Cow Hollow", note: "The Marina is flat, which makes it easy on older and short-legged dogs. Dog walkers here use the Marina Green and the path toward Crissy Field; leash rules change from one stretch to the next, so follow the posted signs. Many homes are flats and apartments with no yard: a midday walk matters on workdays. Street parking is tight, so a pet sitter who lives close enough to come on foot is the simplest choice." },
+      { name: "the Mission and Bernal Heights", note: "The Mission is one of the sunniest parts of the city when the west side is in fog. Mission Dolores Park has marked off-leash areas, and Bernal Heights Park is a hilltop loop where many local dogs get their morning run. Tell your pet sitter whether your dog may go off leash there or should stay leashed, and which entrance you normally use." },
+      { name: "the Richmond and the Sunset", note: "The Richmond and the Sunset sit on either side of Golden Gate Park, which has several dog play areas, with Ocean Beach at the end of the avenues. It is often foggy and windy: leave a towel by the door for your sitter. Beach rules for dogs vary by section and season, so ask your dog sitter to check the signs before letting your dog run." },
+      { name: "SoMa and Mission Bay", note: "SoMa and Mission Bay are mostly newer apartment and condo buildings: many dogs here have no yard at all, so a dog walker for a midday break is the usual request. Leave the front-desk or key-fob instructions in your request, and name your pet sitter in advance if the building asks for it. For cats, drop-in visits keep the routine going while you travel." },
+    ],
   },
   dallas: {
     // 12/12/2026 (GUS) — même constat que Seattle pour /become-a-pet-sitter/dallas (pub gardiens

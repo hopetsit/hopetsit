@@ -198,8 +198,11 @@ const COPY: Record<RecruitLang, Copy> = {
     // place sans clic ; le titre nomme aussi les chats (pet sitting + dog sitter gardés).
     metaTitle: (c) => (usGuide(c.slug, "en") ? `Dog & Cat Sitters in ${usPlace2711(c)}: Pet Sitting Near You` : `Dog Sitting & Pet Sitters in ${usPlace2711(c)}: Book a Local Sitter`),
     // 08/12 (GUS) — villes avec bloc « garde de nuit / vacances » (Seattle) : la description le dit.
+    // 26/12 (GUS) — San Francisco : la description nomme les quartiers décrits sur la page (pub propriétaires du 23/12).
     metaDescription: (c) =>
-      usGuide(c.slug, "en")?.stays
+      c.slug === "san-francisco"
+        ? "Dog & cat sitters near you in San Francisco: Noe Valley, Pacific Heights, the Marina, the Mission. Post your request free and pay only when you book."
+        : usGuide(c.slug, "en")?.stays
         ? `Dog & cat sitters near you in ${usPlace2711(c)}: overnight stays, pet visits and vacation care at home. Post your request free and pay only when you book.`
         : `Dog sitters and cat sitters near you in ${usPlace2711(c)}. Each sitter sets their own price. Post your request free and pay only when you book.`,
   },
