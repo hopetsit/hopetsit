@@ -12,6 +12,7 @@ import OwnerPageEngagement from "@/components/OwnerPageEngagement";
 import UsLocalGuide, { usFaq, usGuide } from "@/components/UsLocalGuide";
 import CityDistricts3110 from "@/components/CityDistricts3110";
 import FrOwnerBlocks0711 from "@/components/FrOwnerBlocks0711";
+import { ownerFaq2712 } from "@/components/ParisOwnerFaq2712";
 import type { RecruitCity, RecruitLang } from "@/lib/recruit-cities";
 import { cityMedian } from "@/lib/recruit-cities";
 import { ownerPays0512 } from "@/lib/providerRates"; // 05/12 — médiane frais compris
@@ -143,11 +144,19 @@ const COPY: Record<RecruitLang, Copy> = {
     // dans l'adresse). Titre et description les disent ; « pet sitter » et « garde de chien » restent.
     // Arrondissements de Paris inchangés (leurs requêtes sont « pet sitter », 28e place).
     metaTitle: (c) =>
-      parisEntry(c.slug)
+      // 27/12 (GUS) — 16e et 17e (zones de la pub propriétaires) : les mots cherchés en tête (« pet sitter
+      // paris 16 », « dog sitter paris 16 ») ; les 18 autres arrondissements gardent l'ancien titre (témoin).
+      c.slug === "paris-16" || c.slug === "paris-17"
+        ? `Pet sitter à ${c.name} : dog sitter, garde de chat`
+        : parisEntry(c.slug)
         ? `Garde de chien et chat à ${c.name} : pet sitters près de chez toi`
         : `Garde d'animaux à ${c.name} : pet sitter, garde de chien et de chat`,
     metaDescription: (c) =>
-      parisEntry(c.slug)
+      c.slug === "paris-16"
+        ? "Pet sitter à Paris 16e : Auteuil, Passy, La Muette, Porte Dauphine. Garde de chien, visites de chat, promenades. Rencontre gratuite, prix total affiché."
+        : c.slug === "paris-17"
+        ? "Pet sitter à Paris 17e : Ternes, Batignolles, Épinettes, Plaine-Monceau. Garde de chien, visites de chat, promenades. Rencontre gratuite, prix total affiché."
+        : parisEntry(c.slug)
         ? `Pet sitters à ${c.name} : garde de chien à domicile, visites de chat, promenades. Chaque gardien fixe son prix. Demande gratuite, tu paies à la réservation.`
         : `Garde d'animaux à ${c.name} : pet sitters et dog sitters pour la garde de chien à domicile, les visites de chat et les promenades. Demande gratuite, tu paies à la réservation.`,
   },
@@ -554,7 +563,7 @@ export default function OwnerCityPage({
   const copy = COPY[city.lang];
   // v562 — arrondissement de Paris : contenu local réel à la place des blocs génériques.
   const paris = city.lang === "fr" && !!parisEntry(city.slug);
-  const faq = paris ? parisFaq(city.slug, "owner") : [...copy.faq(city), ...usFaq(city.slug, city.lang, "owner")];
+  const faq = paris ? parisFaq(city.slug, "owner") : [...(city.lang === "fr" ? ownerFaq2712(city.slug) : []), ...copy.faq(city), ...usFaq(city.slug, city.lang, "owner")];
   const heading = h1 ?? (paris ? `Pet sitter ${city.name} : garde et promenade` : copy.h1(city));
   const jsonLd = {
     "@context": "https://schema.org",

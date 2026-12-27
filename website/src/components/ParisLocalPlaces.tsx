@@ -1,5 +1,6 @@
 import Link from "@/components/SiteLink";
 import PLACES from "@/lib/paris-places.json";
+import { ownerFaq2712 } from "@/components/ParisOwnerFaq2712";
 
 // v562 — SEO Paris (Search Console 17/09 : les 20 arrondissements « détectés, non
 // indexés » ; 21 phrases sur 27 identiques d'une page à l'autre). Daniel : « au
@@ -142,7 +143,8 @@ export function parisFaq(slug: string, mode: Mode): { q: string; a: string }[] {
   const parks = e.places.filter((p) => p.cat === "dogpark");
   const nearest = vets[0];
   const neighbourParks = e.neighbours.flatMap((v) => (DATA[`paris-${v}`]?.places || []).filter((p) => p.cat === "dogpark").map((p) => `${p.title} (${ord(v)})`));
-  const faq: { q: string; a: string }[] = [];
+  // 27/12 (GUS) — 16e et 17e, côté propriétaire : les vraies questions de garde passent avant les lieux.
+  const faq: { q: string; a: string }[] = mode === "owner" ? [...ownerFaq2712(slug)] : [];
   faq.push({
     q: mode === "owner" ? `Quel vétérinaire est le plus proche dans le ${a} ?` : `Vers quel vétérinaire orienter un propriétaire du ${a} en urgence ?`,
     a: nearest
