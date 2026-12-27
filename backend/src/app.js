@@ -87,6 +87,12 @@ const app = express();
 // (Render LB) et utilise l'IP du vrai client en aval pour le bucket
 // rate-limit. C'est CRITIQUE pour express-rate-limit fonctionnel.
 app.set('trust proxy', 1);
+// 27/12/2026 (BOB, ordre de Daniel « corrige que tout soit nickel ») — mesuré en ligne : avec `trust proxy = 1`,
+// req.ip était l'adresse du RELAIS de l'hébergeur (Cloudflare), pas celle de la personne : les limites « par adresse »
+// étaient étalées sur plusieurs compteurs et partagées entre inconnus. Ce middleware pose dans req.ip l'adresse du
+// client dite par le relais (CF-Connecting-IP, refusé par le relais quand c'est le client qui l'envoie), seulement
+// quand la demande arrive bien par ce relais. Détail et mesure : utils/clientIp2712. Coupe-circuit : CLIENT_IP_2712=off.
+app.use(require('./utils/clientIp2712').clientIpMiddleware2712);
 
 // Configure helmet with CSP + HSTS strict.
 app.use(helmet({

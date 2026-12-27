@@ -62,9 +62,9 @@ const createOneTimeToken = async (req, res) => {
       userId: id,
       role,
       expiresAt,
-      issuedFromIp:
-        (req.headers['x-forwarded-for'] || req.ip || '').split(',')[0].trim() ||
-        undefined,
+      // 27/12/2026 — req.ip (adresse du client posée par utils/clientIp2712) ; avant : la 1re entrée de
+      // X-Forwarded-For, que le client peut écrire lui-même.
+      issuedFromIp: String(req.ip || '').slice(0, 64) || undefined,
       issuedUserAgent: req.headers['user-agent']
         ? String(req.headers['user-agent']).slice(0, 256)
         : undefined,

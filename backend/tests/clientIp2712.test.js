@@ -23,7 +23,8 @@ beforeAll(async () => {
   await mongoose.connect(mongo.getUri());
   app = require('../src/app');
 }, 120000);
-afterAll(async () => { await mongoose.disconnect(); if (mongo) await mongo.stop(); }, 60000);
+afterAll(async () => { delete process.env.CLIENT_IP_2712; await mongoose.disconnect(); if (mongo) await mongo.stop(); }, 60000);
+beforeEach(() => { delete process.env.CLIENT_IP_2712; });
 
 describe('classer une adresse', () => {
   test.each([
@@ -52,7 +53,11 @@ describe('route de contrôle /admin/client-ip-2712', () => {
     expect(r.body.cfConnectingIp).toEqual({ ip: CLIENT, kind: 'publique' });
     expect(r.body.trueClientIp).toBeNull();
     expect(r.body.cfRay).toBe(true);
-    expect(r.body.retained).toEqual(expect.objectContaining({ ip: expect.any(String), kind: expect.any(String) }));
+    // L'adresse RETENUE est celle du client ; avant la correction, c'était celle du relais.
+    expect(r.body.retained).toEqual({ ip: CLIENT, kind: 'publique' });
+    expect(r.body.before).toEqual({ ip: RELAIS, kind: 'relais' });
+    expect(r.body.source).toBe('relais');
+    expect(r.body.agrees).toBe(true);
   });
   test('une chaîne démesurée ou illisible ne casse rien (12 entrées au plus, adresses tronquées)', async () => {
     const r = await diag({ 'X-Forwarded-For': Array.from({ length: 40 }, (_, i) => `198.51.100.${i}`).concat(['n\'importe quoi', RELAIS6]).join(', ') });
@@ -60,5 +65,93 @@ describe('route de contrôle /admin/client-ip-2712', () => {
     expect(r.body.forwardedFor).toHaveLength(12);
     expect(r.body.forwardedFor[11]).toEqual({ ip: RELAIS6, kind: 'relais' });
     expect(r.body.forwardedFor[10].kind).toBe('illisible');
+  });
+});
+
+// ───────────────────────── la règle : resolveClientIp ─────────────────────────
+const fake = ({ socket = '10.20.0.7', xff = '', cf = '' } = {}) => ({ socket: { remoteAddress: socket }, headers: { ...(xff ? { 'x-forwarded-for': xff } : {}), ...(cf ? { 'cf-connecting-ip': cf } : {}) } });
+const FAUX = '198.51.100.78';
+describe('retrouver l\'adresse de la personne (mesuré en ligne le 27/12 : connexion privée, chaîne « client, relais », CF-Connecting-IP = client)', () => {
+  test.each([
+    ['cas mesuré en ligne', { xff: `${CLIENT}, ${RELAIS}`, cf: CLIENT }, CLIENT, 'relais'],
+    ['client en IPv6, relais en IPv6', { xff: `2001:db8:7::9, ${RELAIS6}`, cf: '2001:db8:7::9' }, '2001:db8:7::9', 'relais'],
+    ['le client ajoute un faux X-Forwarded-For : il arrive À GAUCHE, on ne le croit pas', { xff: `${FAUX}, ${CLIENT}, ${RELAIS}`, cf: CLIENT }, CLIENT, 'relais'],
+    ['deux relais internes privés après Cloudflare', { xff: `${CLIENT}, ${RELAIS}, 10.9.8.7`, cf: CLIENT }, CLIENT, 'relais'],
+    ['connexion notée « ::ffff:10.x » (IPv4 dans IPv6)', { socket: '::ffff:10.20.0.7', xff: `${CLIENT}, ${RELAIS}`, cf: CLIENT }, CLIENT, 'relais'],
+    ['le client est lui-même chez Cloudflare (Worker) et ajoute un faux X-Forwarded-For : on garde l\'adresse dite par le relais', { xff: `${FAUX}, 172.68.9.9, ${RELAIS}`, cf: '172.68.9.9' }, '172.68.9.9', 'relais'],
+    ['relais sans CF-Connecting-IP : on garde le relais (comme avant)', { xff: `${CLIENT}, ${RELAIS}` }, RELAIS, 'chaîne'],
+    ['CF-Connecting-IP illisible : on garde le relais', { xff: `${CLIENT}, ${RELAIS}`, cf: 'pas une adresse' }, RELAIS, 'chaîne'],
+    ['CF-Connecting-IP à deux adresses : on garde le relais', { xff: `${CLIENT}, ${RELAIS}`, cf: `${FAUX}, ${CLIENT}` }, RELAIS, 'chaîne'],
+    ['la demande n\'arrive PAS par Cloudflare : un CF-Connecting-IP n\'est jamais cru', { xff: `${FAUX}, ${CLIENT}`, cf: FAUX }, CLIENT, 'chaîne'],
+    ['connexion directe depuis une adresse publique : ni X-Forwarded-For ni CF-Connecting-IP ne sont crus', { socket: CLIENT, xff: `${FAUX}, ${RELAIS}`, cf: FAUX }, CLIENT, 'chaîne'],
+    ['connexion directe depuis un relais Cloudflare sans relais interne : CF-Connecting-IP cru', { socket: RELAIS, cf: CLIENT }, CLIENT, 'relais'],
+    ['aucun en-tête : l\'adresse de la connexion', { socket: '10.20.0.7' }, '10.20.0.7', 'chaîne'],
+    ['chaîne entièrement privée (banc local) : la plus lointaine', { xff: '192.168.1.5, 10.0.0.2' }, '192.168.1.5', 'chaîne'],
+    ['entrée illisible dans la chaîne : on s\'arrête avant', { xff: `${CLIENT}, n'importe quoi, 10.0.0.2` }, '10.0.0.2', 'chaîne'],
+    ['une seule adresse dans X-Forwarded-For (tests, relais simple) : inchangé', { xff: '203.0.113.77' }, '203.0.113.77', 'chaîne'],
+  ])('%s', (_, input, ip, source) => { expect(ipx.resolveClientIp(fake(input))).toEqual({ ip, source }); });
+  test('ne plante jamais : demande vide, sans connexion, en-têtes en tableau', () => {
+    expect(ipx.resolveClientIp({})).toEqual({ ip: '', source: 'chaîne' });
+    expect(ipx.resolveClientIp({ headers: { 'x-forwarded-for': [CLIENT, RELAIS], 'cf-connecting-ip': [CLIENT] }, socket: { remoteAddress: '10.0.0.1' } })).toEqual({ ip: CLIENT, source: 'relais' });
+    const next = jest.fn(); ipx.clientIpMiddleware2712({}, {}, next); expect(next).toHaveBeenCalledTimes(1);
+  });
+});
+
+// ───────────────────────── l'effet sur les limites : une personne = un compteur ─────────────────────────
+let n = 0;
+const client = () => { n += 1; return `203.0.113.${100 + n}`; };
+const relay = (k) => `172.71.${20 + k}.9`;
+const login = (c, r, extra = '') => request(app).post('/api/v1/auth/admin/login').set('X-Forwarded-For', `${extra}${c}, ${r}`).set('CF-Connecting-IP', c).send({ email: 'personne@adresse2712.test', password: 'faux-mot-de-passe' });
+const remaining = async (c, r) => Number((await request(app).get('/api/v1/admin/stats').set('X-Forwarded-For', `${c}, ${r}`).set('CF-Connecting-IP', c)).headers['ratelimit-remaining']);
+
+describe('limites par adresse : elles suivent la PERSONNE, plus le relais', () => {
+  test('la même personne par 3 relais différents : UN seul compteur (avant : trois, 596 / 599 / 492 relevés en ligne)', async () => {
+    const c = client();
+    expect(await remaining(c, relay(1))).toBe(599);
+    expect(await remaining(c, relay(2))).toBe(598);
+    expect(await remaining(c, relay(3))).toBe(597);
+  });
+  test('connexion admin (3 essais par 15 minutes) : changer de relais ne redonne pas d\'essais', async () => {
+    const c = client();
+    const st = [(await login(c, relay(1))).status, (await login(c, relay(2))).status, (await login(c, relay(3))).status, (await login(c, relay(4))).status];
+    expect(st.slice(0, 3)).not.toContain(429);
+    expect(st[3]).toBe(429);
+  });
+  test('deux personnes derrière le MÊME relais ne se bloquent plus : l\'une épuise ses essais, l\'autre garde les siens', async () => {
+    const a = client(); const b = client(); const r = relay(5);
+    for (let i = 0; i < 4; i += 1) await login(a, r); // eslint-disable-line no-await-in-loop
+    expect((await login(a, r)).status).toBe(429);
+    expect((await login(b, r)).status).not.toBe(429);
+  });
+  test('un faux X-Forwarded-For ajouté par le client ne donne pas un compteur neuf', async () => {
+    const c = client(); const r = relay(6);
+    const st = [];
+    for (let i = 0; i < 4; i += 1) st.push((await login(c, r, `198.51.100.${i + 1}, `)).status); // eslint-disable-line no-await-in-loop
+    expect(st[3]).toBe(429);
+  });
+  test('sans relais Cloudflare devant, un CF-Connecting-IP inventé ne donne pas un compteur neuf', async () => {
+    const c = client();
+    const st = [];
+    for (let i = 0; i < 4; i += 1) st.push((await request(app).post('/api/v1/auth/admin/login').set('X-Forwarded-For', c).set('CF-Connecting-IP', `198.51.100.${50 + i}`).send({ email: 'x@adresse2712.test', password: 'faux' })).status); // eslint-disable-line no-await-in-loop
+    expect(st[3]).toBe(429);
+  });
+});
+
+describe('coupe-circuit', () => {
+  test('CLIENT_IP_2712=off : l\'adresse retenue redevient celle du relais, comme avant', async () => {
+    process.env.CLIENT_IP_2712 = 'off';
+    const r = await diag({ 'X-Forwarded-For': `${CLIENT}, ${RELAIS}`, 'CF-Connecting-IP': CLIENT });
+    expect(r.body.retained).toEqual({ ip: RELAIS, kind: 'relais' });
+    expect(r.body.source).toBeNull();
+  });
+});
+
+describe('plus aucune lecture directe de X-Forwarded-For dans le serveur', () => {
+  test('seul utils/clientIp2712 lit l\'en-tête ; le reste passe par req.ip', () => {
+    const fs = require('fs'); const path = require('path');
+    const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : (e.name.endsWith('.js') ? [path.join(d, e.name)] : [])));
+    const src = path.join(__dirname, '..', 'src');
+    const hits = walk(src).filter((f) => /headers\[['"](x-forwarded-for|cf-connecting-ip|true-client-ip|x-real-ip)['"]\]/i.test(fs.readFileSync(f, 'utf8'))).map((f) => path.relative(src, f));
+    expect(hits).toEqual([]);
   });
 });
