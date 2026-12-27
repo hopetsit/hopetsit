@@ -979,7 +979,7 @@ const updateProfilePicture = async (req, res) => {
       },
     });
   } catch (error) {
-    logger.error('Update profile picture error', error);
+    logger.error({ err: error }, 'Update profile picture error'); // 27/12/2026 — la raison s'écrit enfin au journal
     if (error.message && error.message.includes('Cloudinary')) {
       return res.status(502).json({ error: 'Media service is unavailable. Please try again later.' });
     }

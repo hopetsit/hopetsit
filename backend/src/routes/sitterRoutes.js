@@ -21,24 +21,17 @@ const { requireAuth, requireRole, optionalAuth } = require('../middleware/auth')
 
 const router = express.Router();
 
-// v23.1 part 127 — Phase 3 audit P3-13 : whitelist mime + cap 5 MB.
-// Avant : un sitter pouvait uploader un PDF / audio / exe comme pièce
-// d'identité, ce qui encombrait Cloudinary et passait au modérateur
-// admin un fichier non-image illisible. Maintenant : image jpeg/png/webp
-// uniquement, max 5 MB.
-const _imageMimeFilter = (req, file, cb) => {
-  const ok = ['image/jpeg', 'image/png', 'image/webp'].includes(file.mimetype);
-  if (!ok) {
-    return cb(new Error('Only JPEG, PNG or WebP images are allowed.'));
-  }
-  return cb(null, true);
-};
+// v23.1 part 127 — Phase 3 audit P3-13 : images JPEG / PNG / WebP uniquement, 5 Mo au plus.
+// 27/12/2026 (BOB, ordre de Daniel « Oui, corrige ») — le format se contrôle sur le CONTENU du
+// fichier, après multer (utils/imageContent2712), et plus sur le type annoncé : l'app Android
+// envoie un JPEG valable étiqueté « image/heic » quand la photo d'origine s'appelait .heic, et
+// l'ancien filtre le refusait par une erreur ordinaire → 500 « Internal server error ».
+const { realImageOnly } = require('../utils/imageContent2712');
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: {
-    fileSize: 5 * 1024 * 1024, // 5 MB (image d'identité, suffit)
+    fileSize: 5 * 1024 * 1024, // 5 MB
   },
-  fileFilter: _imageMimeFilter,
 });
 
 /**
@@ -350,7 +343,7 @@ router.put('/me/profile', requireAuth, requireRole('sitter'), updateSitterProfil
  *       403:
  *         description: Only sitters can access this endpoint
  */
-router.put('/me/avatar', requireAuth, requireRole('sitter'), upload.single('avatar'), updateSitterAvatar);
+router.put('/me/avatar', requireAuth, requireRole('sitter'), upload.single('avatar'), realImageOnly, updateSitterAvatar);
 
 /**
  * @swagger

@@ -490,7 +490,8 @@ router.put('/me/card', requireAuth, requireRole('owner', 'sitter', 'walker'), up
  *       401:
  *         description: Unauthorized
  */
-router.put('/me/profile-picture', requireAuth, upload.single('avatar'), updateProfilePicture);
+// 27/12/2026 (BOB) — format jugé sur le contenu (utils/imageContent2712) : un JPEG nommé .heic par Android passe.
+router.put('/me/profile-picture', requireAuth, upload.single('avatar'), require('../utils/imageContent2712').realImageOnly, updateProfilePicture);
 
 /**
  * @swagger
