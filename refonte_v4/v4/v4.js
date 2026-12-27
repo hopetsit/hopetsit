@@ -37,7 +37,7 @@
     autres: 'M4 6h16M4 12h16M4 18h10'
   };
   var GROUPS = [
-    ['pilotage', 'Pilotage', ['dashboard', 'requests1610', 'rdv667', 'owners', 'chat', 'payouts', 'reviews', 'ownerwhy', 'queue']],
+    ['pilotage', 'Pilotage', ['dashboard', 'requests1610', 'rdv667', 'owners', 'chat', 'msg2712', 'payouts', 'reviews', 'ownerwhy', 'queue']],
     ['membres', 'Membres', ['activity', 'deletions', 'blocked', 'identity', 'pets']],
     ['prestations', 'Prestations', ['bookings', 'handovers', 'annonces']],
     ['finances', 'Finances', ['payments', 'wallets', '@withdrawals', 'iban', 'boosts', 'pawfollow', 'pawpremium', 'invoices', 'accounting']],
@@ -48,7 +48,7 @@
   ];
   var Q = {
     dashboard: 'Que dois-je surveiller aujourd\'hui ?', requests1610: 'À quelle étape chaque demande s\'arrête-t-elle ?',
-    rdv667: 'Qui doit confirmer la rencontre gratuite ?', owners: 'Qui vient de rejoindre HoPetSit ?',
+    rdv667: 'Qui doit confirmer la rencontre gratuite ?', msg2712: 'À qui veux-tu écrire, à cette personne seule ?', owners: 'Qui vient de rejoindre HoPetSit ?',
     chat: 'Quelles conversations demandent une intervention ?', payouts: 'Quelle somme revient à HoPetSit après les frais connus ?',
     reviews: 'Quels avis influencent le classement ?', ownerwhy: 'Pourquoi la réservation n\'a-t-elle pas abouti ?',
     queue: 'Quels problèmes ont besoin de mon intervention ?', activity: 'Quand chaque membre est-il revenu ?',

@@ -718,5 +718,11 @@
   "handover_code_sent_672": {
     "title": "Otrzymano kod przekazania",
     "body": "{{otherName}} przesyła ci kod w waszej rozmowie. Jedno dotknięcie, by potwierdzić."
+  },
+  "admin_private_2712": {
+    "title": "💬 Wiadomość od HoPetSit",
+    "body": "{{text}}",
+    "emailSubject": "Wiadomość od HoPetSit",
+    "emailBody": "<p style=\"white-space:pre-line\">{{text}}</p>"
   }
 }

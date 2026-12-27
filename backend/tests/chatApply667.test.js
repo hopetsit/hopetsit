@@ -122,7 +122,10 @@ describe('667 — « Postuler » dans la conversation', () => {
       serviceType: 'day_care', petNames: ['Hélios'], serviceLocation: 'at_owner', placeChosen667: false, animalTypes: ['dog'], others: 0,
     });
     expect(r.body.context.slot).toMatchObject({ startDay: ymd(3), endDay: ymd(3) });
-    expect(JSON.stringify(r.body)).not.toMatch(/-35|-30/); // jamais de position
+    // 27/12 (BOB) — le contrôle cherchait « -30 » partout et tombait sur la date « 2026-12-30 » (rouge 3 jours avant chaque 30) :
+    // on cherche la position comme elle sortirait en JSON (:-35, [-30, ,-35), plus dans les dates.
+    expect(JSON.stringify(r.body)).not.toMatch(/[:[,]-3[05]\b/); // jamais de position
+    expect(JSON.stringify({ lat: -35, c: [-30, -35] })).toMatch(/[:[,]-3[05]\b/); // le contrôle voit bien une position
     expect((await ctx(conv, S.owner, 'owner')).body.context).toBeNull();
   });
 

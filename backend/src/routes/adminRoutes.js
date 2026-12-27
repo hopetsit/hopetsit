@@ -4028,6 +4028,9 @@ router.post('/conversations/:id/messages', requireAdmin, async (req, res) => {
   }
 });
 
+// 27/12/2026 (BOB, Daniel : « écris à Alex seul… crée-moi un onglet ») — message PRIVÉ de HoPetSit à UNE personne.
+router.use('/private-message-2712', require('./adminPrivateMessage2712'));
+
 // 669 — demandes d'aide du chat : celles qui attendent, et « Classer ».
 router.get('/chat-help-669', requireAdmin, async (req, res) => {
   try { res.json({ items: await require('../services/chatHelp669').listOpen() }); } catch (e) { logger.error('[admin/chat-help-669]', e); res.status(500).json({ error: e.message }); }

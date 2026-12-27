@@ -718,5 +718,11 @@
   "handover_code_sent_672": {
     "title": "인계 코드 도착",
     "body": "{{otherName}}님이 대화방으로 코드를 보냈어요. 한 번 눌러 확인하세요."
+  },
+  "admin_private_2712": {
+    "title": "💬 HoPetSit 메시지",
+    "body": "{{text}}",
+    "emailSubject": "HoPetSit에서 보낸 메시지",
+    "emailBody": "<p style=\"white-space:pre-line\">{{text}}</p>"
   }
 }

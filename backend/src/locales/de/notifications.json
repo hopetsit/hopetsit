@@ -718,5 +718,11 @@
   "handover_code_sent_672": {
     "title": "Übergabecode erhalten",
     "body": "{{otherName}} hat dir den Code in eurem Chat geschickt. Ein Tippen zum Bestätigen."
+  },
+  "admin_private_2712": {
+    "title": "💬 Nachricht von HoPetSit",
+    "body": "{{text}}",
+    "emailSubject": "Eine Nachricht von HoPetSit",
+    "emailBody": "<p style=\"white-space:pre-line\">{{text}}</p>"
   }
 }

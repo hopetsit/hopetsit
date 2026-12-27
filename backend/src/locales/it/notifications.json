@@ -718,5 +718,11 @@
   "handover_code_sent_672": {
     "title": "Codice di consegna ricevuto",
     "body": "{{otherName}} ti ha inviato il codice nella vostra chat. Un tocco per confermare."
+  },
+  "admin_private_2712": {
+    "title": "💬 Messaggio da HoPetSit",
+    "body": "{{text}}",
+    "emailSubject": "Un messaggio da HoPetSit",
+    "emailBody": "<p style=\"white-space:pre-line\">{{text}}</p>"
   }
 }

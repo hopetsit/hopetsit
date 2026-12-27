@@ -2033,6 +2033,7 @@ input[type="file"] { font-size: 13px; color: var(--ink-2); }
       <div class="nav-item active" data-page="dashboard" onclick="showPage('dashboard', this)"><span class="nav-icon">📊</span> <span data-i18n="nav_dashboard">Tableau de bord</span></div>
       <div class="nav-item" data-page="requests1610" onclick="showPage('requests1610', this)"><span class="nav-icon">📨</span> <span>Demandes publiées</span></div>
       <div class="nav-item" data-page="rdv667" onclick="showPage('rdv667', this)"><span class="nav-icon">🤝</span> <span>Rendez-vous</span></div>
+      <div class="nav-item" data-page="msg2712" onclick="showPage('msg2712', this)"><span class="nav-icon">✉️</span> <span>Message privé</span></div>
       <div class="nav-item" data-page="owners" onclick="showPage('owners', this)"><span class="nav-icon">👥</span> <span>Utilisateurs et inscriptions</span></div>
       <div class="nav-item" data-page="chat" onclick="showPage('chat', this)"><span class="nav-icon">💬</span> <span data-i18n="nav_chat">Chat et messages</span></div>
       <div class="nav-item" data-page="payouts" onclick="showPage('payouts', this)"><span class="nav-icon">💰</span> <span>Revenus et commission</span></div>
@@ -2209,6 +2210,7 @@ input[type="file"] { font-size: 13px; color: var(--ink-2); }
       <!-- 16/10 (ADA, demande de Daniel) — « Demandes publiées » : suivre d'un coup d'œil, chaque matin. Lecture seule. -->
       <!-- 17/12 (BOB, Daniel : « rajouter dans l'admin les rdv ») — rencontres gratuites avant de réserver. Lecture seule. Rendu par rdvRender(). -->
       <div id="page-rdv667" class="page"><div id="rdv667" class="v6"></div></div>
+      <div id="page-msg2712" class="page"><div id="msg2712" class="v6"></div></div>
       <div id="page-requests1610" class="page">
         <div class="rq-wrap">
           <div id="v6-rq-head" class="v6"></div>
@@ -5113,6 +5115,7 @@ function showPage(name, el) {
   if (name === 'requests1610') { if (!RQ.fromTile) RQ.focus = null; RQ.fromTile = false; rqLoad(); } // 01/11 (ADA) — focus seulement depuis la tuile
   if (name === 'bookings') loadBookings();
   if (name === 'rdv667') { try { rdvLoad(); } catch (_) {} }
+  if (name === 'msg2712') { try { pm27Load(); } catch (_) {} }
   if (name === 'sitters') loadSitters();
   if (name === 'owners') { loadOwners(); up18Load(); }
   if (name === 'walkers') loadWalkers();
@@ -17268,6 +17271,93 @@ try { a11Hero(); } catch (_) {}
   })();
   </script>
 
+  <script>
+  /* 27/12/2026 (BOB, Daniel : « écris à Alex seul, je devrais avoir cette possibilité dans l'admin, crée-moi un onglet ») —
+     MESSAGE PRIVÉ à UNE personne. POST /admin/private-message-2712 : cloche de l'app + notification sur le téléphone,
+     e-mail seulement si la case est cochée. Personne d'autre ne le voit. */
+  (function () {
+    var PM = window.PM27 = { results: null, pick: null, items: null, err: '', busy: false };
+    var ROLE = { owner: 'propriétaire', sitter: 'gardien', walker: 'promeneur' };
+    var H = function (s) { return escapeHtml(String(s == null ? '' : s)); };
+    var $ = function (id) { return document.getElementById(id); };
+    var FIELD = 'width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #F1DFD0;border-radius:10px;font:inherit;background:#FFFFFF;color:inherit';
+    function build() {
+      var el = $('msg2712'); if (!el || el.getAttribute('data-built')) return;
+      el.setAttribute('data-built', '1');
+      el.innerHTML = '<div class="v6-head"><div><h1 class="v6-h1"><span>Message privé</span></h1></div></div>'
+        + '<div class="v6-note" style="margin:0 0 14px"><span>Écris à une seule personne. Elle reçoit une notification sur son téléphone et retrouve le message dans la cloche de l\'app. Personne d\'autre ne le voit. Pour répondre, elle écrit à contact@hopetsit.com.</span></div>'
+        + '<div class="v6-box"><div class="v6-box-h"><h3><span>1. Choisis la personne</span></h3></div><div style="padding:0 16px 14px">'
+        + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px"><input id="pm27-q" type="search" placeholder="Nom ou e-mail" style="' + FIELD + ';flex:1;min-width:200px;width:auto" oninput="this.defaultValue=this.value" onkeydown="if(event.key===\'Enter\')pm27Search()"><button type="button" class="v6-btn" onclick="pm27Search()"><span>Chercher</span></button></div>'
+        + '<div id="pm27-results"></div></div></div>'
+        + '<div class="v6-box"><div class="v6-box-h"><h3><span>2. Écris ton message</span></h3><small id="pm27-count" data-no-i18n>0 / 600</small></div><div style="padding:0 16px 16px">'
+        + '<div id="pm27-who" style="margin:0 0 10px"></div>'
+        + '<textarea id="pm27-text" maxlength="600" rows="6" placeholder="Ton message" style="' + FIELD + ';resize:vertical" oninput="pm27Count()"></textarea>'
+        + '<label style="display:flex;gap:8px;align-items:center;margin:10px 0 12px;cursor:pointer"><input id="pm27-mail" type="checkbox"> <span>Envoyer aussi par e-mail</span></label>'
+        + '<button type="button" class="v6-btn" id="pm27-send" onclick="pm27Send()"><span>Envoyer à cette personne seule</span></button>'
+        + '<div id="pm27-done" style="margin-top:12px"></div></div></div>'
+        + '<div class="v6-box"><div class="v6-box-h"><h3><span>Derniers messages envoyés</span></h3></div><div id="pm27-list" style="padding:0 16px 16px"></div></div>';
+    }
+    window.pm27Count = function () { var t = $('pm27-text'), c = $('pm27-count'); if (t && c) c.textContent = t.value.length + ' / 600'; };
+    var phone = function (u) { return u && u.devices ? '<span>app installée</span>' : '<span>aucun téléphone connu</span>'; };
+    function who() {
+      var w = $('pm27-who'); if (!w) return;
+      w.innerHTML = PM.pick
+        ? '<span>Pour</span> <b data-no-i18n>' + H(PM.pick.name || '—') + '</b> <span data-no-i18n>(' + H(ROLE[PM.pick.role] || PM.pick.role) + ')</span> · ' + phone(PM.pick)
+        : '<span>Aucune personne choisie.</span>';
+    }
+    function results() {
+      var r = $('pm27-results'); if (!r) return;
+      if (PM.err) { r.innerHTML = '<div class="sv-empty"><span>Recherche impossible pour le moment.</span></div>'; return; }
+      if (!PM.results) { r.innerHTML = ''; return; }
+      if (!PM.results.length) { r.innerHTML = '<div class="sv-empty"><span>Personne ne correspond.</span></div>'; return; }
+      r.innerHTML = PM.results.map(function (u, i) {
+        var on = PM.pick && PM.pick._id === u._id && PM.pick.role === u.role;
+        return '<button type="button" onclick="pm27Pick(' + i + ')" aria-pressed="' + (on ? 'true' : 'false') + '" style="display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;margin:0 0 6px;padding:10px 12px;border-radius:10px;cursor:pointer;font:inherit;color:inherit;border:1px solid ' + (on ? '#E8622C' : '#F1DFD0') + ';background:' + (on ? '#FFF1E8' : '#FFFFFF') + '">'
+          + '<span><b data-no-i18n>' + H(u.name || '—') + '</b> <span data-no-i18n>· ' + H(ROLE[u.role] || u.role) + '</span><br><small data-no-i18n>' + H(u.email || '') + '</small></span><small>' + phone(u) + '</small></button>';
+      }).join('');
+    }
+    function list() {
+      var l = $('pm27-list'); if (!l) return;
+      if (!PM.items) { l.innerHTML = '<div class="sv-empty"><span>Chargement…</span></div>'; return; }
+      if (!PM.items.length) { l.innerHTML = '<div class="sv-empty"><span>Aucun message envoyé pour l\'instant.</span></div>'; return; }
+      l.innerHTML = PM.items.map(function (m) {
+        var d = new Date(m.createdAt), when = isNaN(d) ? '' : d.toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+        var state = m.push === 'failed' ? '<span>envoi échoué</span>' : (m.push === 'sent' ? '<span>notification partie sur le téléphone</span>' : '<span>dans la cloche de l\'app seulement</span>');
+        return '<div style="padding:10px 0;border-bottom:1px solid #F1DFD0"><div><b data-no-i18n>' + H(m.name || '—') + '</b> <span data-no-i18n>· ' + H(ROLE[m.role] || m.role) + ' · ' + H(when) + '</span> · ' + state + (m.withEmail ? ' · <span>e-mail demandé</span>' : '') + '</div>'
+          + '<div data-no-i18n style="white-space:pre-line;margin-top:4px">' + H(m.text) + '</div></div>';
+      }).join('');
+    }
+    async function load() {
+      try { var d = await api('/admin/private-message-2712'); PM.items = d.items || []; } catch (e) { PM.items = PM.items || []; }
+      list();
+    }
+    window.pm27Search = async function () {
+      var q = (($('pm27-q') || {}).value || '').trim();
+      PM.err = '';
+      if (q.length < 2) { PM.results = null; results(); return; }
+      try { var d = await api('/admin/users/search?q=' + encodeURIComponent(q)); PM.results = (d.results || []).slice(0, 30); } catch (e) { PM.err = 'x'; }
+      results();
+    };
+    window.pm27Pick = function (i) { PM.pick = (PM.results && PM.results[i]) || null; results(); who(); };
+    window.pm27Send = async function () {
+      var t = (($('pm27-text') || {}).value || '').trim(), done = $('pm27-done');
+      var say = function (ok, html) { if (done) done.innerHTML = '<div class="' + (ok ? 'v6-note' : 'v6-alert') + '" style="cursor:default">' + html + '</div>'; };
+      if (!PM.pick) return say(false, '<span>Choisis d\'abord la personne.</span>');
+      if (!t) return say(false, '<span>Écris ton message.</span>');
+      if (PM.busy) return;
+      if (!confirm('Envoyer ce message à ' + (PM.pick.name || 'cette personne') + ', et à personne d\'autre ?')) return;
+      PM.busy = true;
+      try {
+        var key = 'pm27-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+        var r = await api('/admin/private-message-2712', 'POST', { role: PM.pick.role, userId: String(PM.pick._id), text: t, withEmail: !!($('pm27-mail') || {}).checked, key: key });
+        say(true, r.push === 'sent' ? '<span>Message envoyé : la notification est partie sur son téléphone.</span>' : '<span>Message envoyé : il est dans la cloche de son app. Aucune notification n\'est partie sur un téléphone.</span>');
+        $('pm27-text').value = ''; pm27Count(); load();
+      } catch (e) { say(false, '<span>Envoi impossible.</span> <span data-no-i18n>' + H((e && e.message) || '') + '</span>'); }
+      PM.busy = false;
+    };
+    window.pm27Load = function () { build(); who(); results(); list(); load(); };
+  })();
+  </script>
   <!--V4_2112_START-->
   <!-- Refonte admin V4 (ADA, 21/12/2026). GÉNÉRÉ par refonte_v4/v4/injecter.py à partir de v4.css et v4.js :
        modifier ces deux fichiers puis relancer le script, ne pas éditer ce bloc à la main. -->
@@ -17613,7 +17703,7 @@ body.v4 .v4-kpi .v > span[data-no-i18n] { white-space: nowrap; }
     autres: 'M4 6h16M4 12h16M4 18h10'
   };
   var GROUPS = [
-    ['pilotage', 'Pilotage', ['dashboard', 'requests1610', 'rdv667', 'owners', 'chat', 'payouts', 'reviews', 'ownerwhy', 'queue']],
+    ['pilotage', 'Pilotage', ['dashboard', 'requests1610', 'rdv667', 'owners', 'chat', 'msg2712', 'payouts', 'reviews', 'ownerwhy', 'queue']],
     ['membres', 'Membres', ['activity', 'deletions', 'blocked', 'identity', 'pets']],
     ['prestations', 'Prestations', ['bookings', 'handovers', 'annonces']],
     ['finances', 'Finances', ['payments', 'wallets', '@withdrawals', 'iban', 'boosts', 'pawfollow', 'pawpremium', 'invoices', 'accounting']],
@@ -17624,7 +17714,7 @@ body.v4 .v4-kpi .v > span[data-no-i18n] { white-space: nowrap; }
   ];
   var Q = {
     dashboard: 'Que dois-je surveiller aujourd\'hui ?', requests1610: 'À quelle étape chaque demande s\'arrête-t-elle ?',
-    rdv667: 'Qui doit confirmer la rencontre gratuite ?', owners: 'Qui vient de rejoindre HoPetSit ?',
+    rdv667: 'Qui doit confirmer la rencontre gratuite ?', msg2712: 'À qui veux-tu écrire, à cette personne seule ?', owners: 'Qui vient de rejoindre HoPetSit ?',
     chat: 'Quelles conversations demandent une intervention ?', payouts: 'Quelle somme revient à HoPetSit après les frais connus ?',
     reviews: 'Quels avis influencent le classement ?', ownerwhy: 'Pourquoi la réservation n\'a-t-elle pas abouti ?',
     queue: 'Quels problèmes ont besoin de mon intervention ?', activity: 'Quand chaque membre est-il revenu ?',

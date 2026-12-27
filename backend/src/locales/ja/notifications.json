@@ -718,5 +718,11 @@
   "handover_code_sent_672": {
     "title": "お預けコードが届きました",
     "body": "{{otherName}}さんがトークでコードを送りました。ワンタップで確認できます。"
+  },
+  "admin_private_2712": {
+    "title": "💬 HoPetSit からのメッセージ",
+    "body": "{{text}}",
+    "emailSubject": "HoPetSit からのメッセージ",
+    "emailBody": "<p style=\"white-space:pre-line\">{{text}}</p>"
   }
 }
