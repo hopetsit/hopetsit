@@ -68,13 +68,44 @@ const adminLoginLimiter = rateLimit({
 // v23.1 part 128 — Phase 4 audit P4-20 : rate-limit pour le namespace
 // /admin/* entier. Si le token admin fuit (XSS, etc.), au moins
 // l'attaquant ne peut pas spammer 1000 deletes/s.
-const adminLimiter = rateLimit({
+const adminActionLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: 120, // 2 actions/sec en moyenne, suffit pour le panel admin légitime
   standardHeaders: true,
   legacyHeaders: false,
   handler: jsonResponse('Too many admin requests. Slow down.'),
 });
+
+// 27/12/2026 (BOB, ordre de Daniel « Oui, corrige » — capture « Une partie de la page n'a pas pu être lue (30) …
+// Too many requests » sur son tableau de bord) — LES LECTURES DE L'ADMIN NE MANGENT PLUS LE QUOTA DES ACTIONS.
+// Les 120 demandes par minute et par adresse comptaient TOUT /admin/*. Mesuré au banc sur la page publiée : 61 lectures
+// à l'ouverture, 28 par minute sans rien toucher, 25 par « Actualiser », 23 au retour sur le tableau de bord — et les
+// scripts des agents, sur le même Mac, comptent dans le même total. Ouvrir, actualiser et changer de page dans la
+// même minute suffisait à vider des chiffres de la page.
+// Désormais :
+//   - les LECTURES (GET / HEAD) ont leur compteur : 600 par minute et par adresse ;
+//   - tout le reste (POST / PUT / PATCH / DELETE : supprimer, envoyer, modifier, rembourser…) GARDE les 120 par
+//     minute, inchangés : c'est la protection d'origine (jeton volé → pas de rafale de suppressions) ;
+//   - quelques lectures RESTENT dans les 120 : coordonnées bancaires (…/iban), exports en bloc (/export/…) et celles
+//     qui interrogent le prestataire de paiement (solde, bénéficiaires).
+// Même réponse 429, même texte. Coupe-circuit sans republier : ADMIN_READ_LIMIT_2712=off (tout repasse par les 120,
+// comme avant). Plafond réglable : ADMIN_READ_LIMIT_2712_MAX (600 par défaut).
+const ADMIN_READ_MAX_2712 = (() => { const n = parseInt(process.env.ADMIN_READ_LIMIT_2712_MAX, 10); return Number.isInteger(n) && n > 0 ? n : 600; })();
+const adminReadLimiter2712 = rateLimit({
+  windowMs: 60 * 1000,
+  max: ADMIN_READ_MAX_2712,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: jsonResponse('Too many admin requests. Slow down.'),
+});
+const adminReadLimitEnabled2712 = () => String(process.env.ADMIN_READ_LIMIT_2712 || '').trim().toLowerCase() !== 'off';
+// Chemins relatifs à /admin (le limiteur est monté sur ce préfixe).
+const ADMIN_SENSITIVE_GET_2712 = [/\/iban\/?$/i, /\/export\//i, /\/(platform-balance|company-balance|list-beneficiaries)\/?$/i];
+const adminLimiter = (req, res, next) => {
+  const isRead = req.method === 'GET' || req.method === 'HEAD';
+  if (!isRead || !adminReadLimitEnabled2712() || ADMIN_SENSITIVE_GET_2712.some((rx) => rx.test(req.path))) return adminActionLimiter(req, res, next);
+  return adminReadLimiter2712(req, res, next);
+};
 
 // 657 (07/12/2026, trouvé au banc, tranché par BOB) — LES LECTURES NE MANGENT PLUS LE QUOTA DES PAIEMENTS.
 // `sensitiveLimiter` est UN seul compteur (20 appels / minute / adresse IP) partagé par TOUS les routeurs où il est
@@ -134,4 +165,8 @@ module.exports = {
   sensitiveLimiter,
   adminLoginLimiter,
   adminLimiter,
+  adminActionLimiter,
+  adminReadLimiter2712,
+  ADMIN_READ_MAX_2712,
+  ADMIN_SENSITIVE_GET_2712,
 };
