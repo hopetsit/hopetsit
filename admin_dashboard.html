@@ -1980,23 +1980,70 @@ input[type="file"] { font-size: 13px; color: var(--ink-2); }
 <body>
 
 <!-- LOGIN -->
+<style id="login-2712">
+/* 27/12/2026 (BOB) — écran de connexion v2. Tons chauds, aucun gris. */
+#login-screen .login-card { padding: 0 0 26px; width: 430px; max-width: 94vw; }
+.lg27-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 22px 40px 18px; background: linear-gradient(180deg, #FFF3EA 0%, #FFFFFF 100%); border-bottom: 1px solid #F8E4D8; }
+.lg27-logo { height: 46px; width: auto; display: block; }
+.lg27-logo-txt { font-weight: 800; font-size: 26px; color: #2A1510; }
+.lg27-badge { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #B92425; background: #FFE6DA; border-radius: 999px; padding: 6px 12px; white-space: nowrap; }
+.lg27-hello { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 40px 10px; }
+.lg27-h1 { font-family: var(--font-title, inherit); font-weight: 800; font-size: 25px; line-height: 1.15; color: var(--text); letter-spacing: -.01em; }
+.lg27-hello .login-sub { margin: 6px 0 0; padding: 0; }
+.lg27-rex { width: 76px; height: 76px; object-fit: contain; flex: none; }
+.lg27-eye { display: block; margin: -8px 40px 14px auto; background: none; border: 0; padding: 4px 0; font: inherit; font-size: 12.5px; font-weight: 600; color: #B92425; cursor: pointer; }
+.lg27-eye:hover { text-decoration: underline; }
+.login-card > .login-btn[disabled] { opacity: .5; cursor: not-allowed; filter: none; box-shadow: none; }
+#login-error:empty { display: none; }
+#login-error { margin: 14px 40px 0; padding: 12px 14px; border-radius: 14px; background: #FFF0EC; border: 1px solid #F8CFC4; color: #9E2414; font-size: 13.5px; line-height: 1.45; text-align: left; }
+#login-error.ok { background: #EAF8EF; border-color: #BFE8CC; color: #12683A; }
+#login-error b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lg27-adv { margin: 16px 40px 0; font-size: 12.5px; color: var(--text-muted); }
+.lg27-adv summary { cursor: pointer; font-weight: 600; list-style: none; }
+.lg27-adv summary::-webkit-details-marker { display: none; }
+.lg27-adv summary::before { content: '⚙︎  '; }
+.lg27-adv .login-label { margin-top: 10px; }
+.lg27-adv .login-input { width: 100%; margin-bottom: 0; }
+.lg27-foot { margin: 14px 40px 0; font-size: 12px; color: var(--text-muted); text-align: center; }
+@media (max-width: 760px) {
+  .lg27-top { padding: 18px 24px 14px; } .lg27-hello { padding: 16px 24px 8px; } .lg27-eye { margin-right: 24px; }
+  #login-error, .lg27-adv, .lg27-foot { margin-left: 24px; margin-right: 24px; }
+  .lg27-logo { height: 38px; } .lg27-rex { width: 60px; height: 60px; }
+}
+</style>
 <div id="login-screen">
   <form class="login-card" id="login-form" autocomplete="on"
         onsubmit="event.preventDefault(); login(); return false;"
         action="javascript:void(0)">
-    <div class="login-logo">🐾 HoPetSit</div>
-    <div class="login-sub" data-i18n="login_sub">Admin Dashboard · Restricted Access</div>
-    <label class="login-label" for="api-url" data-i18n="backend_url">Backend URL</label>
-    <input id="api-url" class="login-input" type="url" autocomplete="url" name="url" placeholder="https://your-api.onrender.com" value=""/>
+    <!-- 27/12/2026 (BOB, Daniel : « améliore cette page, mets mon logo ») — logo officiel, Rex, réglages techniques repliés. -->
+    <div class="lg27-top">
+      <img class="lg27-logo" src="/admin-assets/logo.png" alt="HoPetSit" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
+      <div class="lg27-logo-txt" style="display:none">HoPetSit</div>
+      <div class="lg27-badge"><span>Administration</span></div>
+    </div>
+    <div class="lg27-hello">
+      <div>
+        <div class="lg27-h1"><span>Bon retour !</span></div>
+        <div class="login-sub" data-i18n="login_sub">Admin Dashboard · Restricted Access</div>
+      </div>
+      <img class="lg27-rex" src="/admin-assets/rex.png" alt="" onerror="this.style.display='none'">
+    </div>
     <label class="login-label" for="admin-email" data-i18n="admin_email">Admin Email</label>
     <input id="admin-email" class="login-input" type="email" autocomplete="username" name="email" placeholder="admin@hopetsit.local"/>
     <label class="login-label" for="admin-secret" data-i18n="admin_password">Admin Password</label>
     <input id="admin-secret" class="login-input" type="password" autocomplete="current-password" name="password" placeholder="Mot de passe admin"/>
+    <button type="button" class="lg27-eye" id="lg27-eye" onclick="lg27Eye()"><span>Afficher le mot de passe</span></button>
     <!-- 10/10/2026 (BOB) — Daniel : « la case sauvegarder mes infos ». Seul l'e-mail (et l'URL, déjà
          mémorisée) est gardé dans ce navigateur ; le mot de passe n'est jamais enregistré. -->
     <label class="login-remember" for="login-remember"><input type="checkbox" id="login-remember" checked/> <span data-i18n="login_remember">Se souvenir de mon e-mail sur cet ordinateur</span></label>
-    <button type="submit" class="login-btn" data-i18n="access_dashboard">Access Dashboard →</button>
-    <div class="login-error" id="login-error"></div>
+    <button type="submit" class="login-btn" id="login-submit" data-i18n="access_dashboard">Access Dashboard →</button>
+    <div class="login-error" id="login-error" role="alert" aria-live="polite"></div>
+    <details class="lg27-adv">
+      <summary><span>Réglages avancés</span></summary>
+      <label class="login-label" for="api-url" data-i18n="backend_url">Backend URL</label>
+      <input id="api-url" class="login-input" type="url" autocomplete="url" name="url" placeholder="https://your-api.onrender.com" value=""/>
+    </details>
+    <div class="lg27-foot"><span>Pour protéger ton admin : 3 essais de connexion par quart d'heure.</span></div>
   </form>
 </div>
 
@@ -4158,7 +4205,22 @@ async function login() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password }),
     });
-    if (!r.ok) throw new Error('Identifiants admin invalides.');
+    // 27/12/2026 (BOB, Daniel bloqué : « je n'arrive pas à me connecter ») — la limite de 3 essais par 15 minutes répond 429 :
+    // on le dit, avec un compte à rebours et le bouton éteint, au lieu de « identifiants invalides » (qui poussait à réessayer).
+    if (r.status === 429) {
+      let s = 0;
+      try { const j = await r.json(); s = parseInt(j && j.retryAfter, 10) || 0; } catch (_) { /* réponse sans détail */ }
+      if (!s) s = parseInt(r.headers.get('Retry-After'), 10) || 900;
+      lg27Wait(s, 'Trop d\'essais de connexion.');
+      return;
+    }
+    if (r.status >= 500) throw new Error('Le serveur ne répond pas pour le moment. Réessaie dans une minute.');
+    if (!r.ok) {
+      // Mauvais identifiants : on dit combien d'essais il reste (en-tête RateLimit-Remaining du serveur).
+      const left = parseInt(r.headers.get('RateLimit-Remaining'), 10);
+      if (left === 0) { lg27Wait(parseInt(r.headers.get('RateLimit-Reset'), 10) || 900, 'Identifiants admin invalides, et c\'était le dernier essai.'); return; }
+      throw new Error('Identifiants admin invalides.' + (left > 0 ? ' Il te reste ' + left + (left > 1 ? ' essais' : ' essai') + ' avant 15 minutes d\'attente.' : ''));
+    }
     const data = await r.json();
     if (!data.token) throw new Error('Aucun token reçu du serveur.');
     try {
@@ -4177,7 +4239,50 @@ function logout() {
   document.getElementById('app').style.display = 'none';
 }
 
-function showLoginError(msg) { document.getElementById('login-error').textContent = msg; }
+function showLoginError(msg, ok) { const e = document.getElementById('login-error'); if (!e) return; e.classList.toggle('ok', !!ok); e.textContent = msg || ''; }
+
+// 27/12/2026 (BOB) — écran de connexion v2.
+function lg27Eye() {
+  const i = document.getElementById('admin-secret'), b = document.getElementById('lg27-eye'); if (!i) return;
+  const show = i.type === 'password'; i.type = show ? 'text' : 'password';
+  if (b) b.innerHTML = '<span>' + (show ? 'Masquer le mot de passe' : 'Afficher le mot de passe') + '</span>';
+}
+// Limite atteinte : compte à rebours, bouton éteint jusqu'à la fin (réessayer avant ne sert à rien).
+let _lg27Timer = null;
+function lg27Wait(seconds, why) {
+  const btn = document.getElementById('login-submit'), e = document.getElementById('login-error');
+  const end = Date.now() + Math.max(1, Math.min(parseInt(seconds, 10) || 900, 3600)) * 1000;
+  if (_lg27Timer) clearInterval(_lg27Timer);
+  const tick = () => {
+    const s = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+    if (s <= 0) {
+      clearInterval(_lg27Timer); _lg27Timer = null; if (btn) btn.disabled = false;
+      showLoginError('C\'est bon, tu peux réessayer. Fais un seul essai, sans te presser.', true); return;
+    }
+    if (btn) btn.disabled = true;
+    if (e) {
+      e.classList.remove('ok');
+      e.innerHTML = '<span>' + why + '</span> <span>Tu pourras réessayer dans</span> <b data-no-i18n>' + Math.floor(s / 60) + ' min ' + String(s % 60).padStart(2, '0') + ' s</b>. <span>Inutile de réessayer avant.</span>';
+    }
+  };
+  tick(); _lg27Timer = setInterval(tick, 1000);
+}
+// Serveur occupé (429) ou en redémarrage (5xx) à l'ouverture : la session est GARDÉE et on réessaie tout seul.
+function lg27Resume(url, token, n) {
+  showLoginError('Le serveur est occupé. Ta session est gardée : nouvel essai dans quelques secondes…', true);
+  setTimeout(async () => {
+    try {
+      const r = await fetch(`${url}/admin/stats`, { headers: { 'Authorization': `Bearer ${token}` } });
+      if (r.ok) { showLoginError(''); _enterApp(url, token); return; }
+      if (r.status === 401 || r.status === 403) {
+        localStorage.removeItem(LS_TOKEN_KEY); localStorage.removeItem(LS_URL_KEY);
+        showLoginError('Ta session a expiré. Connecte-toi de nouveau.'); return;
+      }
+    } catch (_) { /* réseau : on réessaie */ }
+    if (n < 6) lg27Resume(url, token, n + 1);
+    else showLoginError('Le serveur ne répond pas pour le moment. Recharge la page dans une minute : ta session est gardée.');
+  }, Math.min(3000 * n, 12000));
+}
 
 // ── API HELPER ────────────────────────────────────────────────────────────────
 // v23.1 part 90 — quand le back-end renvoie un body JSON {error, details, ...}
@@ -4260,9 +4365,13 @@ window.addEventListener('DOMContentLoaded', async () => {
     });
     if (r.ok) {
       _enterApp(savedUrl, savedToken);
-    } else {
+    } else if (r.status === 401 || r.status === 403) {
       localStorage.removeItem(LS_TOKEN_KEY);
       localStorage.removeItem(LS_URL_KEY);
+    } else {
+      // 27/12/2026 (BOB) — avant, TOUT refus effaçait la session, même un serveur occupé (429) ou en redémarrage (5xx) :
+      // Daniel se retrouvait déconnecté sans avoir rien fait, puis bloqué par la limite des connexions.
+      lg27Resume(savedUrl, savedToken, 1);
     }
   } catch (_) {
     // Network error — leave user on login screen; values stay in localStorage.
