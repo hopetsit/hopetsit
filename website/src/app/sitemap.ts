@@ -31,6 +31,10 @@ const PUBLIC_PATHS = [
   "/remboursement",
   // v531 — SEO : blog + pages villes (contenu statique indexable).
   "/blog",
+  // 2026-W52 (marketing hebdo, dimanche) — vétérinaire de garde fêtes Paris (propriétaires) + San
+  // Francisco (propriétaires, rotation USA, semaine 52 mod 8 = 4).
+  "/blog/veterinaire-de-garde-paris-fetes",
+  "/blog/finding-a-pet-sitter-in-san-francisco",
   // 2026-W52 (Bob, décision hebdo) — comparatif pension canine vs pet sitter à domicile, Paris.
   "/blog/pension-canine-ou-pet-sitter-paris",
   // 2026-W51 (marketing hebdo) — recrutement Paris 19e + Los Angeles (rotation USA, semaine 51 mod 8 = 3).

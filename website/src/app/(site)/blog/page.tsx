@@ -18,6 +18,22 @@ export const metadata: Metadata = {
 };
 
 const POSTS = [
+  // 2026-W52 (marketing hebdo, dimanche) — semaine paire = propriétaires : vétérinaire de garde
+  // pendant les fêtes à Paris + San Francisco (rotation USA du 29/11/2026, semaine 52 mod 8 = 4).
+  {
+    slug: "veterinaire-de-garde-paris-fetes",
+    lang: "🇫🇷",
+    title: "Vétérinaire de garde à Paris pendant les fêtes : qui appeler en urgence",
+    excerpt:
+      "Entre Noël et le jour de l'An, de nombreux cabinets parisiens ferment ou réduisent leurs horaires. Comment trouver un vétérinaire de garde, préparer son animal et ce qu'il faut laisser à son pet sitter.",
+  },
+  {
+    slug: "finding-a-pet-sitter-in-san-francisco",
+    lang: "🇺🇸",
+    title: "Finding a Pet Sitter in San Francisco: A Guide for Owners",
+    excerpt:
+      "In-home sitting vs drop-in visits vs boarding, the hills and the fog, questions to ask at a meet-and-greet, and how secure in-app payment works in San Francisco.",
+  },
   // 2026-W52 (Bob, décision hebdo) — comparatif pension canine vs pet sitter à domicile, Paris
   // (consigne permanente de Daniel « comparatifs pet sitter vs pension Paris/Dallas », jamais fait).
   {

@@ -8,6 +8,8 @@ import Link from "@/components/SiteLink";
 // pas vers eux. Ce bloc relie les 7 guides entre eux depuis chaque article.
 // Ne pas y ajouter de nouvelle page : uniquement des articles déjà en ligne.
 const GUIDES = [
+  // 2026-W52 (marketing hebdo, dimanche) — vétérinaire de garde pendant les fêtes à Paris.
+  { href: "/blog/veterinaire-de-garde-paris-fetes", t: "Vétérinaire de garde à Paris pendant les fêtes : qui appeler" },
   // 2026-W52 (Bob) — pension canine ou pet sitter à domicile, comparatif Paris.
   { href: "/blog/pension-canine-ou-pet-sitter-paris", t: "Pension canine ou pet sitter à domicile à Paris : comment choisir ?" },
   // 2026-W50 (marketing hebdo) — promener son chien en hiver à Paris.
