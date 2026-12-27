@@ -12,47 +12,47 @@ export const DATES_REQUIRED_0611: Record<Lang, D> = {
   fr: {
     hint: "Les gardiens te répondent avec un prix précis seulement si tu donnes tes dates.",
     walk_required: "Indique la date et l'heure de la balade.",
-    dates_fail: "Ta demande est publiée, mais tes dates n'ont pas été enregistrées : pose-les depuis « Voir ma demande ».",
+    dates_fail: "Ta demande est bien enregistrée, mais pas tes dates : tu pourras les poser en ouvrant ta demande.",
   },
   en: {
     hint: "Sitters reply with an exact price only if you give your dates.",
     walk_required: "Enter the date and time of the walk.",
-    dates_fail: "Your request is live, but your dates weren't saved: set them from “See my request”.",
+    dates_fail: "Your request is saved, but your dates weren't: you can set them when you open your request.",
   },
   es: {
     hint: "Los cuidadores te responden con un precio exacto solo si indicas tus fechas.",
     walk_required: "Indica la fecha y la hora del paseo.",
-    dates_fail: "Tu solicitud está publicada, pero tus fechas no se guardaron: indícalas desde «Ver mi solicitud».",
+    dates_fail: "Tu solicitud está guardada, pero tus fechas no: podrás indicarlas al abrir tu solicitud.",
   },
   de: {
     hint: "Tiersitter antworten nur mit einem genauen Preis, wenn du deine Daten angibst.",
     walk_required: "Gib Datum und Uhrzeit des Spaziergangs an.",
-    dates_fail: "Deine Anfrage ist online, aber deine Daten wurden nicht gespeichert: trage sie unter „Meine Anfrage ansehen“ ein.",
+    dates_fail: "Deine Anfrage ist gespeichert, deine Daten aber nicht: Du kannst sie eintragen, wenn du deine Anfrage öffnest.",
   },
   it: {
     hint: "I pet sitter ti rispondono con un prezzo preciso solo se indichi le tue date.",
     walk_required: "Indica la data e l'ora della passeggiata.",
-    dates_fail: "La tua richiesta è pubblicata, ma le date non sono state salvate: inseriscile da «Vedi la mia richiesta».",
+    dates_fail: "La tua richiesta è salvata, ma le date no: potrai inserirle aprendo la tua richiesta.",
   },
   pt: {
     hint: "Os cuidadores respondem com um preço exato apenas se indicares as tuas datas.",
     walk_required: "Indica a data e a hora do passeio.",
-    dates_fail: "O teu pedido está publicado, mas as datas não foram guardadas: define-as em «Ver o meu pedido».",
+    dates_fail: "O teu pedido está guardado, mas as datas não: podes defini-las ao abrir o teu pedido.",
   },
   ko: {
     hint: "날짜를 알려주셔야 돌보미가 정확한 가격으로 답할 수 있어요.",
     walk_required: "산책 날짜와 시간을 입력해 주세요.",
-    dates_fail: "요청은 게시되었지만 날짜가 저장되지 않았어요. ‘내 요청 보기’에서 날짜를 설정해 주세요.",
+    dates_fail: "요청은 저장됐지만 날짜는 저장되지 않았어요. 요청을 열어 날짜를 설정해 주세요.",
   },
   ja: {
     hint: "日程を入力すると、シッターから正確な料金で返事が届きます。",
     walk_required: "散歩の日付と時間を入力してください。",
-    dates_fail: "リクエストは公開されましたが、日程は保存されませんでした。「リクエストを見る」から設定してください。",
+    dates_fail: "リクエストは保存されましたが、日程は保存されませんでした。リクエストを開いて設定してください。",
   },
   pl: {
     hint: "Opiekunowie odpowiedzą z dokładną ceną tylko, jeśli podasz swoje daty.",
     walk_required: "Podaj datę i godzinę spaceru.",
-    dates_fail: "Twoje ogłoszenie jest opublikowane, ale daty nie zostały zapisane: ustaw je w „Zobacz moje ogłoszenie”.",
+    dates_fail: "Twoje ogłoszenie jest zapisane, ale daty nie: ustawisz je po otwarciu ogłoszenia.",
   },
 };
 

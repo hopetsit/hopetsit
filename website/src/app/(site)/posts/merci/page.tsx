@@ -13,6 +13,15 @@
 // Succès → /posts/confirmer?l=<leadId> (« Ta demande est en ligne ! » + « Voir ma demande »,
 // qui ouvre la session sans mot de passe). /posts est en noindex (middleware).
 // Règle des hooks : tous les hooks AVANT le premier return.
+//
+// 27/12/2026 (ordre écrit de Daniel « app obligatoire » ; relevé de ZOE) — depuis ce jour, l'appui sur ce bouton
+// CONFIRME la demande mais ne la met plus en ligne : elle est enregistrée, hors ligne, et passe en ligne à
+// l'ouverture de l'app (backend/src/utils/appOnly2712.js). La page ne dit donc plus « publie », « publiée tout de
+// suite » ni « rien à installer » : elle dit « confirme », puis « ouvre l'app (gratuite) », avec les mêmes mots que
+// l'écran suivant (lib/i18n/app2712.ts) et que l'e-mail « un clic pour confirmer ta demande ». Bouton
+// (`merci_busy`) et conditions (`merci_terms`) ont leurs propres textes : ceux de /posts/confirmer disent
+// « Publication… » et « En publiant ». Mesure : `merci_attend_app_2712` quand le serveur répond
+// `appRequired` (demande en attente de l'app) ; `merci_publie` reste le repère d'une demande réellement en ligne.
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -38,9 +47,9 @@ function txt1011(ui: Lang, base: "fr" | "en") {
     emailLabel: g("merci_email_label"),
     emailPh: ui === "fr" ? EMAIL_PH_1011.fr : EMAIL_PH_1011.en,
     cta: g("merci_cta"),
-    busy: g("conf_busy"),
+    busy: g("merci_busy"),
     free: g("merci_free"),
-    terms: g("conf_terms"),
+    terms: g("merci_terms"),
     termsLink: g("conf_terms_link"),
     termsAfter: g("conf_terms_after"),
     pendingTitle: g("merci_pending_title"),
@@ -131,10 +140,12 @@ export default function MerciLeadPage() {
         body: JSON.stringify({ email: value, city }),
       });
       const text = await res.text();
-      let data: { leadId?: string; postId?: string | null; pending?: boolean; code?: string; error?: string } = {};
+      let data: { leadId?: string; postId?: string | null; pending?: boolean; appRequired?: boolean; code?: string; error?: string } = {};
       try { data = text ? JSON.parse(text) : {}; } catch { data = {}; }
       if (res.status === 200 && data.leadId) {
-        trackSiteEvent("cta_click", { label: "merci_publie" });
+        // 2712 — « merci_publie » = demande réellement en ligne ; confirmée mais en attente de l'app : repère à part
+        // (même partage que « lead_attend_app_2712 » / « lead_confirme » sur /posts/confirmer).
+        trackSiteEvent("cta_click", { label: data.appRequired ? "merci_attend_app_2712" : "merci_publie" });
         setStatus("done");
         const qs = new URLSearchParams({ l: data.leadId, utm_source: "meta", utm_medium: "paid", utm_campaign: campaign, utm_content: "merci_ok" });
         window.location.href = `/posts/confirmer?${qs.toString()}`;

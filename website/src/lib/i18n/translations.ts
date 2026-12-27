@@ -1509,7 +1509,7 @@ export const t: Bundle = {
     how_title:          "Comment fonctionne HoPetSit",
     how_sub:            "Que tu aies un animal ou que tu veuilles en garder, c'est pareil : simple, sécurisé, transparent.",
     how_step1_title:    "Publie ta demande",
-    how_step1_body:     "Service, dates, ville, e-mail : 1 minute, sans mot de passe. Les gardiens près de chez toi sont prévenus tout de suite.",
+    how_step1_body:     "Service, dates, ville, e-mail : 1 minute, sans mot de passe. Les gardiens près de chez toi sont prévenus dès que tu ouvres l'app HoPetSit (gratuite).",
     how_step2_title:    "Trouvez ou soyez trouvé",
     how_step2_body:     "Les propriétaires parcourent les prestataires près de chez eux ou publient une demande. Les prestataires voient les nouvelles demandes en temps réel.",
     how_step3_title:    "Réservez et payez",

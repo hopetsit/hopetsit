@@ -93,7 +93,7 @@ export default function GardeAnimauxParisPage() {
         <>
           <ParisHeroForm
             city={PARIS.name}
-            lead="Des gardiens vérifiés près de chez toi te répondent avec leur prix. Sans compte, tout de suite."
+            lead="Des gardiens vérifiés près de chez toi te répondent avec leur prix, dans l'app HoPetSit (gratuite)."
             note="Gratuit · sans compte · tu choisis et tu paies ensuite, annulation gratuite jusqu'à 72 h avant"
             lang="fr"
             country="FR"

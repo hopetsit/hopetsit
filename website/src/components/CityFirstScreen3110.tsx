@@ -24,7 +24,7 @@ export const CITY_FORM_MIN_SITTERS = 3;
 
 const TXT = {
   fr: {
-    lead: (c: string) => `Des gardiens vérifiés près de chez toi à ${c} te répondent avec leur prix. Sans compte, tout de suite.`,
+    lead: (c: string) => `Des gardiens vérifiés près de chez toi à ${c} te répondent avec leur prix, dans l'app HoPetSit (gratuite).`,
     note: "Gratuit · sans compte · tu choisis et tu paies ensuite, annulation gratuite jusqu'à 72 h avant",
     few_title: (c: string) => `Il manque encore des gardiens actifs à ${c} : sois parmi les premiers.`,
     few_body: "Tu gardes des animaux près de chez toi ? Inscris-toi, fixe tes tarifs, et reçois les demandes du quartier en premier.",
@@ -32,7 +32,7 @@ const TXT = {
     few_owner: "Tu cherches un gardien ? Publie ta demande quand même →",
   },
   en: {
-    lead: (c: string) => `Trusted pet sitters near you in ${c} reply with their price. No account, posted right away.`,
+    lead: (c: string) => `Trusted pet sitters near you in ${c} reply with their price, in the free HoPetSit app.`,
     note: "Free · no account · you choose and pay later, free cancellation up to 72 h before",
     few_title: (c: string) => `${c} still needs active sitters: be one of the first.`,
     few_body: "You look after pets near you? Sign up, set your rates, and get the neighbourhood's requests first.",

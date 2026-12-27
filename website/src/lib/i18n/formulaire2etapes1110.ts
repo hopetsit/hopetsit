@@ -15,7 +15,7 @@ type D = Record<string, string>;
 export const FORM_2_ETAPES: Record<Lang, D> = {
   fr: {
     title: "Publier ma demande — gratuit",
-    sub: "2 minutes. Les gardiens et promeneurs de ta ville sont prévenus tout de suite.",
+    sub: "2 minutes. Les gardiens et promeneurs de ta ville sont prévenus dès que tu ouvres l'app HoPetSit (gratuite).",
     step_of: "Étape {n} sur 2",
     body_label: "Ta demande, en une phrase",
     body_ph: "Ex. : garder mon chat 5 jours pendant les vacances",
@@ -29,7 +29,7 @@ export const FORM_2_ETAPES: Record<Lang, D> = {
   },
   en: {
     title: "Post my request — free",
-    sub: "2 minutes. Sitters and walkers in your city are notified right away.",
+    sub: "2 minutes. Sitters and walkers in your city are notified as soon as you open the free HoPetSit app.",
     step_of: "Step {n} of 2",
     body_label: "Your request, in one sentence",
     body_ph: "E.g.: look after my cat for 5 days during the holidays",
@@ -43,7 +43,7 @@ export const FORM_2_ETAPES: Record<Lang, D> = {
   },
   es: {
     title: "Publicar mi solicitud — gratis",
-    sub: "2 minutos. Los cuidadores y paseadores de tu ciudad reciben el aviso al instante.",
+    sub: "2 minutos. Los cuidadores y paseadores de tu ciudad reciben el aviso en cuanto abras la app HoPetSit (gratis).",
     step_of: "Paso {n} de 2",
     body_label: "Tu solicitud, en una frase",
     body_ph: "Ej.: cuidar a mi gato 5 días durante las vacaciones",
@@ -57,7 +57,7 @@ export const FORM_2_ETAPES: Record<Lang, D> = {
   },
   de: {
     title: "Meine Anfrage veröffentlichen — kostenlos",
-    sub: "2 Minuten. Tiersitter und Gassigeher in deiner Stadt werden sofort benachrichtigt.",
+    sub: "2 Minuten. Tiersitter und Gassigeher in deiner Stadt werden benachrichtigt, sobald du die kostenlose HoPetSit-App öffnest.",
     step_of: "Schritt {n} von 2",
     body_label: "Deine Anfrage in einem Satz",
     body_ph: "Z. B.: meine Katze 5 Tage im Urlaub betreuen",
@@ -71,7 +71,7 @@ export const FORM_2_ETAPES: Record<Lang, D> = {
   },
   it: {
     title: "Pubblica la mia richiesta — gratis",
-    sub: "2 minuti. I pet sitter e i dog walker della tua città vengono avvisati subito.",
+    sub: "2 minuti. I pet sitter e i dog walker della tua città vengono avvisati appena apri l'app HoPetSit (gratis).",
     step_of: "Passo {n} di 2",
     body_label: "La tua richiesta, in una frase",
     body_ph: "Es.: badare al mio gatto per 5 giorni durante le vacanze",
@@ -85,7 +85,7 @@ export const FORM_2_ETAPES: Record<Lang, D> = {
   },
   pt: {
     title: "Publicar o meu pedido — grátis",
-    sub: "2 minutos. Os pet sitters e passeadores da tua cidade são avisados de imediato.",
+    sub: "2 minutos. Os pet sitters e passeadores da tua cidade são avisados assim que abrires a app HoPetSit (grátis).",
     step_of: "Passo {n} de 2",
     body_label: "O teu pedido, numa frase",
     body_ph: "Ex.: cuidar do meu gato 5 dias durante as férias",
@@ -99,7 +99,7 @@ export const FORM_2_ETAPES: Record<Lang, D> = {
   },
   ko: {
     title: "내 요청 올리기 — 무료",
-    sub: "2분이면 충분해요. 내 도시의 펫시터와 산책 도우미에게 바로 알림이 갑니다.",
+    sub: "2분이면 충분해요. 무료 HoPetSit 앱을 열면 내 도시의 펫시터와 산책 도우미에게 알림이 갑니다.",
     step_of: "{n}/2 단계",
     body_label: "요청 내용을 한 문장으로",
     body_ph: "예: 휴가 동안 5일간 고양이 돌봄",
@@ -113,7 +113,7 @@ export const FORM_2_ETAPES: Record<Lang, D> = {
   },
   ja: {
     title: "リクエストを投稿 — 無料",
-    sub: "2分で完了。あなたの街のペットシッターと散歩代行者にすぐ通知されます。",
+    sub: "2分で完了。無料のHoPetSitアプリを開くと、あなたの街のペットシッターと散歩代行者に通知されます。",
     step_of: "ステップ {n} / 2",
     body_label: "リクエストをひとことで",
     body_ph: "例：休暇中の5日間、猫のお世話",
@@ -127,7 +127,7 @@ export const FORM_2_ETAPES: Record<Lang, D> = {
   },
   pl: {
     title: "Opublikuj moją prośbę — za darmo",
-    sub: "2 minuty. Opiekunowie i wyprowadzacze psów w Twoim mieście dostają powiadomienie od razu.",
+    sub: "2 minuty. Opiekunowie i wyprowadzacze psów w Twoim mieście dostają powiadomienie, gdy tylko otworzysz bezpłatną aplikację HoPetSit.",
     step_of: "Krok {n} z 2",
     body_label: "Twoja prośba w jednym zdaniu",
     body_ph: "Np.: opieka nad moim kotem przez 5 dni w czasie urlopu",
