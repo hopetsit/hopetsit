@@ -4030,6 +4030,8 @@ router.post('/conversations/:id/messages', requireAdmin, async (req, res) => {
 
 // 27/12/2026 (BOB, Daniel : « écris à Alex seul… crée-moi un onglet ») — message PRIVÉ de HoPetSit à UNE personne.
 router.use('/private-message-2712', require('./adminPrivateMessage2712'));
+// 27/12/2026 — contrôle de l'adresse du client vue par le serveur (lecture seule, admin).
+router.use('/client-ip-2712', require('./adminClientIp2712'));
 
 // 669 — demandes d'aide du chat : celles qui attendent, et « Classer ».
 router.get('/chat-help-669', requireAdmin, async (req, res) => {
