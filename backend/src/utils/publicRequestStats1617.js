@@ -80,6 +80,7 @@ function mongoFilter(now) {
   return {
     postType: 'request', hidden: { $ne: true }, status: { $ne: 'closed' },
     'reservedBy.bookingId': { $in: [null] },
+    ...require('../services/stillLooking2712').feedFilter(), // 2712 — jamais une demande retirée des listes pour silence du propriétaire (services/stillLooking2712)
     $and: [
       { $or: require('./openRequest1111').dateOpenOr(now) }, // 11/11 — même règle que le feed
       { $or: [{ createdAt: { $gte: since } }, { startDate: { $gte: now } }, { endDate: { $gte: now } }] },

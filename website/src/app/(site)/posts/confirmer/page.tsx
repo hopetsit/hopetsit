@@ -27,6 +27,7 @@ import { g1011 } from "@/lib/i18n/langues1011";
 import type { Lang } from "@/lib/i18n/langs";
 import { Rex667 } from "@/components/Kit667";
 import { AppIcon } from "@/components/AppIcon";
+import { AppRequired2712 } from "@/components/AppRequired2712";
 
 /** Dates proposées d'après le choix « quand » de la pub (même règle que le serveur, utils/adLeadDates2310). */
 function datesFromQuand0611(quand: string): { start: string; end: string } {
@@ -87,6 +88,9 @@ export default function ConfirmLeadPage() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [done, setDone] = useState<{ postId: string | null; notified?: number } | null>(null);
+  // 2712 (ordre de Daniel « app obligatoire ») — demande enregistrée mais hors ligne : écran « ouvre l'app ».
+  const [appReq, setAppReq] = useState<{ link?: string } | null>(null);
+  const appAuto = useRef(false);
   // 23/10 (BOB, accord de Daniel) — `next` : cible interne (ex. /application/<id>) demandée par
   // le bouton d'un e-mail (candidature, réservation, message). Si la demande est déjà en ligne,
   // on ouvre la session sans mot de passe et on y va tout seul, sans clic.
@@ -126,8 +130,18 @@ export default function ConfirmLeadPage() {
       .catch(() => setGone(true));
   }, []);
 
+  // 2712 — demande déjà enregistrée qui attend l'app : on ouvre la session (même appel, sans effet de bord : rien
+  // n'est mis en ligne depuis un navigateur) pour que « Ouvrir l'app » connecte la personne, puis on montre l'écran.
   useEffect(() => {
-    if (!lead || !lead.confirmed || !next || auto.current) return;
+    if (!lead || !lead.appPending || appAuto.current) return;
+    appAuto.current = true;
+    confirmAdLead(id)
+      .then((r) => setAppReq({ link: r.appLink }))
+      .catch(() => setAppReq({}));
+  }, [lead, id]);
+
+  useEffect(() => {
+    if (!lead || !lead.confirmed || lead.appPending || !next || auto.current) return;
     auto.current = true;
     setOpening(true);
     confirmAdLead(id)
@@ -157,7 +171,8 @@ export default function ConfirmLeadPage() {
     setErr("");
     try {
       const r = await confirmAdLead(id, needsLieu ? (lieu || undefined) : undefined);
-      trackSiteEvent("cta_click", { label: "lead_confirme" });
+      // 2712 (ZOE) — « lead_confirme » = demande réellement en ligne ; en attente de l'app : repère à part.
+      trackSiteEvent("cta_click", { label: r.appRequired ? "lead_attend_app_2712" : "lead_confirme" });
       // 0611 — les dates posées ici partent par la même route que l'éditeur de la page des candidats
       // (PATCH /posts/:id), avec la session que la confirmation vient d'ouvrir. Jamais bloquant.
       if (r.postId) {
@@ -171,7 +186,8 @@ export default function ConfirmLeadPage() {
           trackSiteEvent("cta_click", { label: "lead_dates_echec" });
         }
       }
-      setDone({ postId: r.postId, notified: r.notified });
+      if (r.appRequired) setAppReq({ link: r.appLink });
+      else setDone({ postId: r.postId, notified: r.notified });
       try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch { /* ignore */ }
     } catch {
       setErr(t.err);
@@ -200,6 +216,15 @@ export default function ConfirmLeadPage() {
   const card = "mx-auto w-full max-w-md rounded-[24px] bg-white p-5 shadow-sm sm:p-7";
   const bigBtn = "flex min-h-[52px] w-full items-center justify-center rounded-full bg-owner px-6 text-base font-bold text-white transition hover:bg-owner-dark disabled:opacity-60";
 
+  if (appReq) {
+    return (
+      <main className="min-h-[70vh] bg-[#FFF5EB] px-4 py-10">
+        <AppRequired2712 lang={lang} appLink={appReq.link} where="confirmer" />
+        {datesWarn && <p role="alert" className="mx-auto mt-3 max-w-md rounded-xl bg-owner-light px-3 py-2 text-center text-sm font-semibold text-owner-dark">{datesWarn}</p>}
+      </main>
+    );
+  }
+
   if (gone) {
     return (
       <main className="min-h-[70vh] bg-[#FFF5EB] px-4 py-10">
@@ -212,7 +237,7 @@ export default function ConfirmLeadPage() {
     );
   }
 
-  if (!lead || opening) {
+  if (!lead || opening || lead.appPending) {
     return <main className="min-h-[70vh] bg-[#FFF5EB] px-4 py-10"><div className={`${card} h-64 animate-pulse`} /></main>;
   }
 

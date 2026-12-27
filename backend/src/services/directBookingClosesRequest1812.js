@@ -66,7 +66,9 @@ async function onDirectBookingPaid(booking) {
     if (await Post.exists({ 'reservedBy.bookingId': booking._id })) return null;
     const { identityIds } = require('../utils/conversationIdentity599');
     const owners = [...await identityIds(idOf(booking.ownerId))];
-    const posts = await Post.find({ ownerId: { $in: owners }, postType: 'request', hidden: { $ne: true }, status: { $ne: 'closed' }, 'reservedBy.bookingId': { $in: [null] } })
+    // 27/12 (ZOE) — une demande qui attend encore l'app compte aussi : sinon elle passait en ligne à l'ouverture de
+    // l'app alors que la garde est déjà réservée et payée en direct.
+    const posts = await Post.find({ ownerId: { $in: owners }, postType: 'request', $or: [{ hidden: { $ne: true } }, require('../utils/appOnly2712').waitingFilter()], status: { $ne: 'closed' }, 'reservedBy.bookingId': { $in: [null] } })
       .select('serviceTypes startDate endDate startDay endDay petIds createdAt').limit(50).lean();
     const post = matchRequest(booking, posts);
     if (!post) return null;

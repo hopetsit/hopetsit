@@ -5,6 +5,7 @@ import Link from "@/components/SiteLink";
 import { trackSiteEvent } from "@/components/SiteAnalytics";
 import { EstimateLine620 } from "@/components/DateMode620";
 import { ApiError, publishSiteLead } from "@/lib/api";
+import { AppRequired2712 } from "@/components/AppRequired2712";
 // 661 (prompt de Daniel du 09/12, §5) — « Prix de la prestation » : même calcul et mêmes mots que l'app.
 import { fixedPriceFields661, money661 } from "@/lib/ownerPrice661";
 import { x661 } from "@/lib/i18n/prix661";
@@ -123,8 +124,8 @@ const TXT = {
     done_existing: "Ta demande était déjà en ligne : la voici.",
     done_link: "Voir ma demande", done_mail: "Un e-mail te permet de revenir ici sans mot de passe.",
     pending_title: "Encore un clic : vérifie ta boîte mail",
-    pending_body: "Tu as déjà un compte HoPetSit avec cette adresse. Pour publier ta demande et prévenir les gardiens, clique sur le bouton de l'e-mail que tu viens de recevoir.",
-    pending_body_new: "On vient de t'envoyer un e-mail. Clique sur « Confirmer et publier » : ton adresse est vérifiée, ta demande est publiée et les gardiens près de chez toi sont prévenus.",
+    pending_body: "Tu as déjà un compte HoPetSit avec cette adresse. Pour confirmer ta demande, clique sur le bouton de l'e-mail que tu viens de recevoir. Elle passe en ligne dès que tu ouvres l'app HoPetSit (gratuite).",
+    pending_body_new: "On vient de t'envoyer un e-mail. Clique sur son bouton : ton adresse est vérifiée. Ta demande passe en ligne, et les gardiens près de chez toi sont prévenus, dès que tu ouvres l'app HoPetSit (gratuite).",
     pending_note: "Rien n'est publié tant que tu n'as pas cliqué. Pas d'e-mail ? Regarde les indésirables, ou connecte-toi avec ton mot de passe.",
     done_by_email: "Cette adresse a déjà un compte HoPetSit. Pour ouvrir ta demande, clique sur le lien de l'e-mail « ta demande est en ligne » (il ouvre ton espace sans mot de passe), ou connecte-toi.",
     done_login: "Me connecter",
@@ -145,8 +146,8 @@ const TXT = {
     done_existing: "Your request was already live: here it is.",
     done_link: "See my request", done_mail: "An email lets you come back here without a password.",
     pending_title: "One more click: check your inbox",
-    pending_body: "You already have a HoPetSit account with this address. To publish your request and notify sitters, click the button in the email you just received.",
-    pending_body_new: "We just sent you an email. Click “Confirm and publish”: your address is verified, your request goes live and sitters near you are notified.",
+    pending_body: "You already have a HoPetSit account with this address. To confirm your request, click the button in the email you just received. It goes online as soon as you open the free HoPetSit app.",
+    pending_body_new: "We just sent you an email. Click its button: your address is verified. Your request goes online, and sitters near you are notified, as soon as you open the free HoPetSit app.",
     pending_note: "Nothing is published until you click. No email? Check your spam folder, or sign in with your password.",
     done_by_email: "This address already has a HoPetSit account. To open your request, click the link in the “your request is live” email (it opens your space without a password), or sign in.",
     done_login: "Sign in",
@@ -160,6 +161,8 @@ export type HeroLeadResult0811 = {
   id: string; email: string; pending: boolean; existing: boolean; postId: string | null; codeSent: boolean; sessionOpened: boolean; notified?: number;
   /** 1711 — envoi fait AVEC la preuve « e-mail d'abord » : la demande est déjà publiée, la session ouverte. */
   proven?: boolean; published?: boolean; link?: string; smsConsent?: boolean; accountCreated?: boolean;
+  /** 2712 (ordre de Daniel « app obligatoire ») — demande enregistrée mais hors ligne tant que l'app n'est pas ouverte. */
+  appRequired?: boolean; appLink?: string;
   /** 652 — demande de promenade : l'écran de fin parle de « promeneurs » au lieu de « gardiens ». */
   walk?: boolean;
   /** 663 (FINITIONS) — heure de départ envoyée (« HH:MM ») ; créneau réellement enregistré, relu après la publication
@@ -337,7 +340,7 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
   const [busy, setBusy] = useState(false);
   const [started, setStarted] = useState(false);
   const [touched, setTouched] = useState(false);
-  const [done, setDone] = useState<{ notified?: number; existing: boolean; sessionOpened: boolean; pending?: boolean; fixed661?: { amount: number; currency: string } | null; slot663?: string; shifted663?: boolean } | null>(null);
+  const [done, setDone] = useState<{ appRequired?: boolean; appLink?: string; notified?: number; existing: boolean; sessionOpened: boolean; pending?: boolean; fixed661?: { amount: number; currency: string } | null; slot663?: string; shifted663?: boolean } | null>(null);
   // 663 (FINITIONS) — refus du serveur « départ déjà passé » : la correction s'affiche sous l'heure ; `asap` = l'heure
   // « dès que possible » proposée par le serveur (son horloge fait foi), null si elle n'a pas été donnée.
   const [pastSrv663, setPastSrv663] = useState<{ asap: Date | null } | null>(null);
@@ -506,10 +509,12 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
         // 0811 — la page /demande affiche le champ « code reçu par e-mail » à la place des écrans ci-dessous.
         onLead({ id: r.id, email: em, pending: !!r.pending, existing: r.existing, postId: r.postId ?? null, codeSent: (r as { code?: boolean }).code === true, sessionOpened: r.sessionOpened, notified: r.notified, walk: isWalk, fixed661, sent661: price661.budget ? { amount: price661.budget, currency: money1011.code } : null,
           ...(sentTime663 ? { timeFrom663: sentTime663 } : {}), ...(saved663.slot ? { slot663: saved663.slot, shifted663: saved663.shifted } : {}),
+          ...(r.appRequired === true ? { appRequired: true, appLink: r.appLink } : {}),
           ...(emailProof && r.sessionOpened ? { proven: true, published: r.published === true, link: r.link, smsConsent: r.smsConsent === true, accountCreated: r.accountCreated === true } : {}) });
         return;
       }
-      setDone({ notified: r.notified, existing: r.existing, sessionOpened: r.sessionOpened, pending: !!r.pending, fixed661, ...(saved663.slot ? { slot663: saved663.slot, shifted663: saved663.shifted } : {}) });
+      if (r.appRequired === true) trackSiteEvent("cta_click", { label: "hero_form_attend_app_2712" });
+      setDone({ notified: r.notified, existing: r.existing, sessionOpened: r.sessionOpened, pending: !!r.pending, fixed661, ...(r.appRequired === true ? { appRequired: true, appLink: r.appLink } : {}), ...(saved663.slot ? { slot663: saved663.slot, shifted663: saved663.shifted } : {}) });
     } catch (e) {
       const code = e instanceof ApiError && e.details && typeof e.details === "object" ? String((e.details as { code?: string }).code || "") : "";
       if (emailProof && onProofFail) onProofFail(code); // 1711 — la page parente réaffiche le formulaire (la preuve reste valable 60 min)
@@ -614,6 +619,10 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
         <p className="mt-3 text-[13px] leading-snug" style={{ color: "#6A3825" }}>{t.pending_note}</p>
       </div>
     );
+  }
+  // 2712 (ordre de Daniel « app obligatoire ») — demande enregistrée mais hors ligne : « Dernière étape : ouvre l'app ».
+  if (done && done.appRequired) {
+    return <div ref={doneRef} className="mt-3 scroll-mt-24"><AppRequired2712 lang={L} appLink={done.appLink} /></div>;
   }
   if (done) {
     return (

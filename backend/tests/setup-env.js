@@ -7,6 +7,11 @@ process.env.JWT_SECRET = 'test_jwt_secret_'.padEnd(64, 'x');
 // (AD_LEAD_ACCOUNT_AT_CLICK_1711). Les suites écrites avant le 17/11 décrivent l'ancien comportement (compte créé
 // dès le brouillon) : elles tournent éteintes. Le mode allumé et la valeur par défaut sont testés dans emailFirst1711.
 if (process.env.AD_LEAD_ACCOUNT_AT_CLICK_1711 === undefined) process.env.AD_LEAD_ACCOUNT_AT_CLICK_1711 = 'off';
+// 27/12/2026 (SAM, ordre de Daniel « app obligatoire ») — en PRODUCTION, une demande créée depuis le site attend
+// l'ouverture de l'app (APP_ONLY_PUBLISH_2712, allumé par défaut). Les suites écrites avant le 27/12 décrivent l'ancien
+// comportement (un clic dans le navigateur publie tout de suite) : elles tournent éteintes. La règle allumée et sa
+// valeur par défaut sont testées dans appOnly2712.test.js (qui efface cette variable avant chaque test).
+if (process.env.APP_ONLY_PUBLISH_2712 === undefined) process.env.APP_ONLY_PUBLISH_2712 = 'off';
 
 // 23/12/2026 (ZOE) — une écoute « port libre au hasard, sans adresse » (celle de request(app) et du choix de port de la base en
 // mémoire) écoute sur 127.0.0.1 PRÉCISÉMENT. Sur « toutes les adresses », macOS peut donner un port déjà tenu sur 127.0.0.1 par

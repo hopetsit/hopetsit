@@ -18,6 +18,7 @@ import { f2 } from "@/lib/i18n/formulaire2etapes1110";
 import { locationComplete, locationOptions, locationToSend, p587, type ServiceLocation } from "@/lib/i18n/publish587";
 // 1617 (LEO, 16/10) — « N gardiens prévenus » / « aucun : partage » + refus de doublon.
 import PublishedConfirmation1617, { type PublishedInfo } from "@/components/PublishedConfirmation1617";
+import { AppRequired2712 } from "@/components/AppRequired2712";
 // 661 (prompt de Daniel du 09/12, §5) — « Prix de la prestation » : même calcul et mêmes mots que l'app.
 import { fixedPriceFields661 } from "@/lib/ownerPrice661";
 import { x661 } from "@/lib/i18n/prix661";
@@ -235,6 +236,7 @@ export default function CreatePostPage() {
   const [details, setDetails] = useState(false);
   // 1617 — écran de confirmation (N prévenus réels) et demande existante (409).
   const [published, setPublished] = useState<PublishedInfo | null>(null);
+  const [appReq2712, setAppReq2712] = useState(false);
   const [dupId, setDupId] = useState<string | null>(null);
   const etape2Started = useRef(false);
   // 652 — oublis de l'étape 1, dans l'ordre de l'écran. `tried652` = « Continuer » (ou « Publier ») a été appuyé ;
@@ -735,6 +737,13 @@ export default function CreatePostPage() {
       : await createPostWithMeta(input);
     try { window.localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
     netUncertain663.current = false;
+    // 2712 (ordre de Daniel « app obligatoire ») — demande ENREGISTRÉE mais hors ligne : « Dernière étape : ouvre l'app ».
+    if (meta.appRequired) {
+      trackSiteEvent("cta_click", { label: fromGuest ? "pub_attend_app_2712" : "pub_attend_app_membre_2712" });
+      setAppReq2712(true);
+      try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch { /* ignore */ }
+      return;
+    }
     trackSiteEvent("cta_click", { label: fromGuest ? "pub_publiee" : "pub_publiee_membre" });
     if (target) trackSiteEvent("cta_click", { label: "pub_pour_prestataire" });
     const walk = services.length > 0 && services.every((s) => s === "dog_walking");
@@ -948,6 +957,10 @@ export default function CreatePostPage() {
     try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch { /* ignore */ }
   }
 
+  // 2712 — demande enregistrée, en attente de l'app (après tous les hooks).
+  if (appReq2712) {
+    return <main className="min-h-[70vh] bg-[#FFF5EB] px-4 py-8"><AppRequired2712 lang={lang} /></main>;
+  }
   // 1617 — demande publiée : écran de confirmation (après tous les hooks).
   if (published) {
     return <PublishedConfirmation1617 info={published} lang={lang} />;

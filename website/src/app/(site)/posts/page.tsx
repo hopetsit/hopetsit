@@ -34,6 +34,7 @@ import {
   postId,
 } from "@/lib/api";
 import { AppIcon, type AppIconName } from "@/components/AppIcon";
+import { AppRequired2712 } from "@/components/AppRequired2712";
 import { l0512 } from "@/lib/i18n/leo0512";
 import { trackSiteEvent } from "@/components/SiteAnalytics";
 import { dateSpan0512, sortByKm0512, viewerPoint0512 } from "@/lib/postsFeed0512";
@@ -222,6 +223,11 @@ export default function PostsPage() {
             );
           })}
         </ul>
+      )}
+
+      {/* 2712 (ordre de Daniel « app obligatoire ») — une demande créée sur le site attend l'ouverture de l'app. */}
+      {isOwner && posts.some((p) => p.appPending2712 === true) && (
+        <div className="mt-6" data-testid="posts-app-pending-2712"><AppRequired2712 lang={lang} compact where="liste" /></div>
       )}
 
       {isOwner && <div className="mt-8 space-y-4">

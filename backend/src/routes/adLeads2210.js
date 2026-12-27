@@ -264,11 +264,23 @@ router.get('/:id', async (req, res) => {
   if (!ID_RE.test(req.params.id)) return res.status(404).json({ error: 'not_found' });
   const lead = await AdLead.findById(req.params.id).lean();
   if (!lead) return res.status(404).json({ error: 'not_found' });
+  // 27/12/2026 (SAM, ordre de Daniel « app obligatoire ») — `appPending` : la demande est enregistrée mais attend l'app.
+  // Et pour l'APP seulement : un brouillon avec ses dates est dit « confirmé », pour que l'app 647 → 675 (qui renvoie
+  // au navigateur tant que `confirmed` est faux) le publie elle-même par POST /:id/confirm. Le lien porte le secret de
+  // l'e-mail : le tenir prouve la boîte, comme le clic d'aujourd'hui.
+  const appOnly2712 = require('../utils/appOnly2712');
+  let appPending = false;
+  if (lead.postId) {
+    try { appPending = appOnly2712.isWaiting(await require('../models/Post').findById(lead.postId).select('hidden hiddenWhy2712').lean()); } catch (_) { appPending = false; }
+  }
+  const fromApp2712 = appOnly2712.enabled() && appOnly2712.originOf(req) === 'app';
+  const draftReady2712 = fromApp2712 && !lead.postId && lead.pendingConfirm === true && !!require('../utils/adLeadDates2310').datesFor(lead);
   return res.json({
     firstName: lead.firstName, city: lead.city, lang: lead.lang,
     service: lead.service, animal: lead.animal, quand: lead.quand,
-    confirmed: !!lead.confirmedAt,
+    confirmed: !!lead.confirmedAt || draftReady2712,
     ...(lead.postId ? { postId: String(lead.postId) } : {}),
+    ...(appPending ? { appPending: true } : {}),
   });
 });
 
@@ -376,7 +388,11 @@ async function sendConfirmEmail(lead, variant = 'new') {
   const src = lead.source === 'site' ? 'site' : 'meta';
   const campaign = lead.campaign || (lead.country === 'US' ? 'nyc_leads' : 'paris_leads');
   const content = variant === 'reminder' ? 'rappel' : 'confirme';
-  const link = `${BASE_URL}/posts/confirmer?l=${lead._id}&utm_source=${src}&utm_medium=${src === 'meta' ? 'paid' : 'email'}&utm_campaign=${encodeURIComponent(campaign)}&utm_content=${content}`;
+  // 27/12/2026 (SAM, ordre de Daniel « app obligatoire ») — le bouton passe par /app/demande : sur un téléphone où l'app
+  // est installée, c'est l'APP qui s'ouvre et publie la demande ; sinon la page du site renvoie vers /posts/confirmer
+  // (mêmes paramètres) comme avant. APP_ONLY_PUBLISH_2712=off → lien d'avant.
+  const page2712 = require('../utils/appOnly2712').enabled() ? '/app/demande' : '/posts/confirmer';
+  const link = `${BASE_URL}${page2712}?l=${lead._id}&utm_source=${src}&utm_medium=${src === 'meta' ? 'paid' : 'email'}&utm_campaign=${encodeURIComponent(campaign)}&utm_content=${content}`;
   const p = lead.firstName || '';
   const fr = lead.lang !== 'en';
   // 0511 (BOB, ordre de Daniel « fais tout ce qui est possible ») — textes réécrits en langage simple
@@ -413,12 +429,42 @@ async function sendConfirmEmail(lead, variant = 'new') {
       ? `${hello}\n\nMerci pour ta demande sur HoPetSit ! Elle est bien enregistrée. Pour que les gardiens la voient, il nous faut juste une chose : que tu nous confirmes que cette adresse e-mail est bien la tienne.\n\nPour ça, il n'y a qu'un seul geste à faire : appuyer sur le bouton ci-dessous.\n\n${cta} : ${link}\n\n${steps}\n\n${free} Et si tu réserves : tu paies par carte sur une page simple, l'argent est gardé par HoPetSit et n'est versé au gardien qu'après la garde, annulation gratuite jusqu'à 72 h avant.\n\n${help}\n\n${sign}`
       : `${hello}\n\nThanks for your request on HoPetSit! It is saved. For sitters to see it, we just need one thing: that you confirm this email address is yours.\n\nFor that, there is only one thing to do: press the button below.\n\n${cta}: ${link}\n\n${steps}\n\n${free} And if you book: you pay by card on one simple page, HoPetSit holds the money and only pays the sitter after the stay, free cancellation up to 72 h before.\n\n${help}\n\n${sign}`;
   }
+  // 27/12/2026 (SAM, ordre de Daniel « app obligatoire » ; contrôle de ZOE) — la demande ne passe en ligne qu'à
+  // l'ouverture de l'app : l'e-mail ne promet plus « rien à installer » ni « un clic pour publier ».
+  if (require('../utils/appOnly2712').enabled()) ({ subject, text, cta } = appOnlyWording2712({ subject, text, cta, fr }));
   const html = confirmEmailHtml({ text, link, cta });
   await sendEmail(lead.email, subject, text, html);
   if (variant === 'reminder') lead.confirmReminderAt = new Date();
   else lead.confirmEmailAt = new Date();
   await lead.save();
   return true;
+}
+
+/** 2712 — mêmes e-mails « confirme », mots accordés à la règle « app obligatoire » (fr / en). Pur. */
+function appOnlyWording2712({ subject, text, cta, fr }) {
+  const swap = (s, pairs) => pairs.reduce((acc, [a, b]) => acc.split(a).join(b), String(s || ''));
+  const pairs = fr ? [
+    ['Confirmer et publier', 'Confirmer ma demande'],
+    ['Publier ma demande', 'Confirmer ma demande'],
+    ['un clic pour publier ta demande', 'un clic pour confirmer ta demande'],
+    ['Un clic pour publier ta demande', 'Un clic pour confirmer ta demande'],
+    ['ta demande pour la publier', 'ta demande'],
+    ['il n\'y a qu\'un seul geste à faire : appuyer sur le bouton ci-dessous.', 'commence par appuyer sur le bouton ci-dessous. Ensuite, ouvre l\'app HoPetSit : c\'est elle qui met ta demande en ligne.'],
+    ['Ensuite, tout se fait tout seul :\n1. Ta demande est publiée.', 'Ensuite :\n1. Tu ouvres l\'app HoPetSit (gratuite) : ta demande passe en ligne.'],
+    ['et tu les reçois par e-mail.', 'et tu les reçois dans l\'app.'],
+    ['Rien à installer, rien à payer pour publier ta demande.', 'Rien à payer pour publier ta demande. L\'app est gratuite.'],
+  ] : [
+    ['Confirm and publish', 'Confirm my request'],
+    ['Publish my request', 'Confirm my request'],
+    ['one click to publish your request', 'one click to confirm your request'],
+    ['One click to publish your request', 'One click to confirm your request'],
+    ['your request to publish it', 'your request'],
+    ['there is only one thing to do: press the button below.', 'start by pressing the button below. Then open the HoPetSit app: it is the app that puts your request online.'],
+    ['Then everything happens by itself:\n1. Your request is published.', 'Then:\n1. You open the HoPetSit app (free): your request goes online.'],
+    ['and you get them by email.', 'and you get them in the app.'],
+    ['Nothing to install, nothing to pay to publish your request.', 'Nothing to pay to publish your request. The app is free.'],
+  ];
+  return { subject: swap(subject, pairs), text: swap(text, pairs), cta: swap(cta, pairs) };
 }
 
 /**
@@ -453,7 +499,12 @@ async function draftLead(lead, { variant = 'new' } = {}) {
  * Publie la demande d'un contact (compte propriétaire créé ou repris, demande par createPost = mêmes règles
  * et mêmes alertes aux gardiens). Renvoie { owner, postId, notified, status, body } ; status ≠ 200 = createPost a refusé.
  */
-async function publishLead(lead, lieu, { proven = false } = {}) {
+async function publishLead(lead, lieu, { proven = false, origin = '' } = {}) {
+  // 27/12/2026 (SAM, « app obligatoire ») — `origin` = d'où vient la VRAIE requête ('app' | 'web' | 'script') : une
+  // demande confirmée depuis le site est enregistrée hors ligne et attend l'app (utils/appOnly2712). Sans `origin`
+  // (nos scripts) : comme avant. Renvoie aussi `appRequired` (vrai tant que la demande attend l'app).
+  const appOnly2712 = require('../utils/appOnly2712');
+  let appRequired = false;
   // 1. Compte propriétaire : existant (marqué pub) ou créé NON vérifié (3110 : ensureLeadOwner).
   const owner = await ensureLeadOwner(lead, { proven });
 
@@ -465,10 +516,12 @@ async function publishLead(lead, lieu, { proven = false } = {}) {
     const { createPost } = require('../controllers/postController');
     const out = await callController(createPost, {
       user: { id: owner._id.toString(), role: 'owner' }, body: postInputFor(lead, lieu),
+      origin2712: origin || 'script', lead2712: true,
     });
     if (out.status === 201) {
       postId = out.body.post && (out.body.post.id || out.body.post._id);
       notified = out.body.notified;
+      appRequired = out.body.appRequired === true;
       ownerPriceFixed = !!(out.body.post && out.body.post.ownerPriceFixed === true); // 661 — marqueur RÉELLEMENT posé
     } else if (out.status === 409) {
       postId = out.body.existingPostId || out.body.postId || null;
@@ -481,9 +534,23 @@ async function publishLead(lead, lieu, { proven = false } = {}) {
     lead.confirmedAt = lead.confirmedAt || new Date();
     lead.pendingConfirm = false; // 3110 — le brouillon est publié
     await lead.save();
+    // 2712 — e-mail « dernière étape : ouvre l'app », une fois, avec le lien qui ouvre l'app déjà connectée.
+    if (appRequired && postId) { try { void require('../services/appOnlyMail2712').sendOpenApp({ post: { _id: postId }, owner, lead }); } catch (_) { /* jamais bloquant */ } }
+  }
+  // 2712 — la demande (nouvelle ou déjà enregistrée) attend-elle encore l'app ? L'app qui arrive ici la met en ligne.
+  if (postId && mongoose.isValidObjectId(String(postId))) {
+    try {
+      if (origin === 'app') {
+        const done = await appOnly2712.activateOwner(owner._id, { via: 'lien de la demande' });
+        const mine = done.find((d) => d.postId === String(postId));
+        if (mine) { appRequired = false; if (mine.notified !== null && mine.notified !== undefined) notified = mine.notified; }
+      } else if (!appRequired) {
+        appRequired = appOnly2712.isWaiting(await require('../models/Post').findById(postId).select('hidden hiddenWhy2712').lean());
+      }
+    } catch (_) { /* jamais bloquant */ }
   }
   const dates = require('../utils/adLeadDates2310').datesFor(lead);
-  return { owner, postId: postId ? String(postId) : null, notified, status: 200, dates: dates ? dates.source : null, ownerPriceFixed };
+  return { owner, postId: postId ? String(postId) : null, notified, status: 200, dates: dates ? dates.source : null, ownerPriceFixed, appRequired };
 }
 
 router.post('/:id/confirm', async (req, res) => {
@@ -495,11 +562,12 @@ router.post('/:id/confirm', async (req, res) => {
     noteLieuGiven(req.body, lead);
     const hadPost0611 = !!lead.postId;
     // 30/11 (ZOE) — un vrai clic du lien de l'e-mail prouve la boîte (même règle que plus bas) ; un script, non.
-    const proven650 = require('../utils/ownerReturn2610').isRealOrigin(require('../utils/ownerReturn2610').classifyOrigin(req));
-    const r = await publishLead(lead, lieu, { proven: proven650 });
+    const origin2712 = require('../utils/ownerReturn2610').classifyOrigin(req);
+    const proven650 = require('../utils/ownerReturn2610').isRealOrigin(origin2712);
+    const r = await publishLead(lead, lieu, { proven: proven650, origin: origin2712 });
     if (r.status !== 200) return res.status(r.status).json(r.body);
     // 0611 (SAM) — Meta Conversions API : « Lead » quand la demande vient d'être publiée (jamais au 2e clic). Jamais bloquant.
-    if (!hadPost0611 && r.postId) { try { void require('../services/metaCapi0611').leadPublished(lead, req); } catch (_) { /* jamais bloquant */ } }
+    if (!hadPost0611 && r.postId && !r.appRequired) { try { void require('../services/metaCapi0611').leadPublished(lead, req); } catch (_) { /* jamais bloquant */ } }
     // 27/10 (SAM, décision de Daniel) — le lien n'existe QUE dans nos e-mails : un clic venu d'un
     // vrai navigateur ou de l'app PROUVE la boîte → compte vérifié (3 profils) + emailProvenAt.
     // Nos scripts (X-HPS-Script, Python, navigateur sans tête) ne prouvent rien.
@@ -516,6 +584,8 @@ router.post('/:id/confirm', async (req, res) => {
       user: { id: r.owner._id.toString(), name: r.owner.name, email: r.owner.email, role: 'owner' },
       postId: r.postId,
       ...(r.notified === undefined || r.notified === null ? {} : { notified: r.notified }),
+      // 2712 — demande enregistrée mais hors ligne : le site affiche « Dernière étape : ouvre l'app ».
+      ...(r.appRequired ? { appRequired: true, appLink: require('../services/appOnlyMail2712').appLinkFor(lead) } : {}),
     });
   } catch (e) {
     logger.error('[adLeads2210] confirm failed', e);

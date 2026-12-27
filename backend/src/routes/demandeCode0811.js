@@ -74,8 +74,26 @@ const T = {
   },
 };
 
+// 27/12/2026 (SAM, ordre de Daniel « app obligatoire » ; contrôle de ZOE) — le code CONFIRME la demande ; c'est
+// l'ouverture de l'app qui la met en ligne. Mots accordés quand la règle est allumée (utils/appOnly2712).
+const T2712 = {
+  fr: {
+    intro: 'Ta demande de garde est prête. Pour la confirmer, reviens sur la page hopetsit.com que tu viens de quitter et tape ce code :',
+    cta: 'Confirmer ma demande',
+    then: 'Ensuite, ouvre l\'app HoPetSit (gratuite) : ta demande passe en ligne, les gardiens près de chez toi sont prévenus, ils te proposent leur prix, et tu choisis. Rien à payer pour publier.',
+    foot: 'Si tu n\'as rien demandé, ignore cet e-mail : rien ne sera mis en ligne.',
+  },
+  en: {
+    intro: 'Your pet-sitting request is ready. To confirm it, go back to the hopetsit.com page you just left and type this code:',
+    cta: 'Confirm my request',
+    then: 'Then open the HoPetSit app (free): your request goes online, sitters near you are notified, they send you their price, and you choose. Nothing to pay to publish.',
+    foot: 'If you did not ask for this, ignore this email: nothing will go online.',
+  },
+};
+
 function buildCodeMail(lead, code, link) {
-  const t = lead.lang === 'en' ? T.en : T.fr;
+  const base = lead.lang === 'en' ? T.en : T.fr;
+  const t = require('../utils/appOnly2712').enabled() ? { ...base, ...(lead.lang === 'en' ? T2712.en : T2712.fr) } : base;
   const p = String(lead.firstName || '').trim().split(/\s+/)[0] || '';
   const subject = t.subject(p, code);
   const text = `${t.hi(p)}\n\n${t.intro}\n\n${code}\n\n${t.valid}\n\n${t.or}\n${t.cta} : ${link}\n\n${t.then}\n\n${t.foot}`;
@@ -100,7 +118,9 @@ function buildCodeMail(lead, code, link) {
 function confirmLink(lead) {
   const { BASE_URL } = require('../utils/emailLinkBuilder');
   const campaign = lead.campaign || (lead.country === 'US' ? 'nyc_owners' : 'paris_owners');
-  return `${BASE_URL}/posts/confirmer?l=${lead._id}&utm_source=site&utm_medium=email&utm_campaign=${encodeURIComponent(campaign)}&utm_content=code`;
+  // 27/12/2026 (SAM, « app obligatoire ») — même bascule que l'e-mail « confirme » : /app/demande ouvre l'app si elle est là.
+  const page2712 = require('../utils/appOnly2712').enabled() ? '/app/demande' : '/posts/confirmer';
+  return `${BASE_URL}${page2712}?l=${lead._id}&utm_source=site&utm_medium=email&utm_campaign=${encodeURIComponent(campaign)}&utm_content=code`;
 }
 
 /**
@@ -150,12 +170,15 @@ async function publishProven(lead, req, lieu, proofSource) {
   const email = String(lead.email).toLowerCase();
   const { publishLead } = require('./adLeads2210');
   const hadPost = !!lead.postId;
-  const r = await publishLead(lead, lieu, { proven: true }); // 30/11 (ZOE) — ici la boîte est prouvée
+  // 27/12/2026 (SAM, ordre de Daniel « app obligatoire ») — l'origine de la requête suit la demande : prouvée depuis le
+  // SITE, elle est enregistrée hors ligne et attend l'app (`appRequired`) ; depuis l'APP, elle est en ligne tout de suite.
+  const origin2712 = require('../utils/ownerReturn2610').classifyOrigin(req);
+  const r = await publishLead(lead, lieu, { proven: true, origin: origin2712 }); // 30/11 (ZOE) — ici la boîte est prouvée
   if (r.status !== 200) return { status: r.status, body: r.body };
   const { markVerifiedAcrossRoles, signAuthToken } = require('../controllers/authController');
   await markVerifiedAcrossRoles(email, proofSource);
   if (!lead.clickedAt) await AdLead.updateOne({ _id: lead._id, clickedAt: null }, { $set: { clickedAt: new Date() } });
-  if (!hadPost && r.postId) { try { void require('../services/metaCapi0611').leadPublished(lead, req); } catch (_) { /* jamais bloquant */ } }
+  if (!hadPost && r.postId && !r.appRequired) { try { void require('../services/metaCapi0611').leadPublished(lead, req); } catch (_) { /* jamais bloquant */ } }
 
   // Lien « voir mes candidats » : le même que dans nos e-mails (signé par leadOwnerEmailLink ; pour un contact de
   // la pub : /posts/confirmer?l=…&next=/posts, qui ouvre la session sans mot de passe).
@@ -172,7 +195,10 @@ async function publishProven(lead, req, lieu, proofSource) {
       token: signAuthToken({ id: r.owner._id.toString(), role: 'owner' }),
       user: { id: r.owner._id.toString(), name: r.owner.name, email: r.owner.email, role: 'owner' },
       postId: r.postId,
-      published: !hadPost && !!r.postId,
+      published: !hadPost && !!r.postId && !r.appRequired,
+      // 2712 — demande enregistrée, hors ligne tant que l'app n'a pas été ouverte : le site affiche « Dernière étape :
+      // ouvre l'app » avec ce lien (la boîte est prouvée ici : le lien de l'e-mail peut être rendu à la page).
+      ...(r.appRequired ? { appRequired: true, appLink: require('../services/appOnlyMail2712').appLinkFor(lead) } : {}),
       ...(r.notified === undefined || r.notified === null ? {} : { notified: r.notified }),
       ...(r.ownerPriceFixed === true ? { ownerPriceFixed: true } : {}), // 661 — le site dit « ils postulent à ton prix »
       ...(link ? { link } : {}),

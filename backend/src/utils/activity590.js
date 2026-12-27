@@ -55,6 +55,9 @@ async function recordActivity(req, userId, role, now = Date.now()) {
   const origin = classifyOrigin(req);
   const real = isRealOrigin(origin);
   if (real) touchLastSeen(id, now).catch(() => {});
+  // 27/12/2026 (SAM, ordre de Daniel « app obligatoire ») — une requête venue de l'APP met en ligne les demandes que
+  // cette personne a commencées sur le site (utils/appOnly2712). Coût nul si rien n'attend ; jamais bloquant.
+  if (origin === 'app') { try { require('./appOnly2712').onAppActivity(id); } catch (_) { /* jamais bloquant */ } }
   const key = real ? id : `${id}:script`;
   const last = _seen.get(key);
   _seen.set(key, now);

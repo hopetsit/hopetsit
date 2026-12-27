@@ -7,6 +7,7 @@ import { trackSiteEvent } from "@/components/SiteAnalytics";
 import { ParisHeroForm, type HeroLeadResult0811, type ProofRefusal1711 } from "@/components/ParisHeroForm";
 import { ApiError, checkDemandeCode0811, emailFirstCheck1711, emailFirstSend1711, saveDemandeSmsConsent1011, sendDemandeCode0811 } from "@/lib/api";
 import { dm } from "@/lib/i18n/demande0811";
+import { AppRequired2712 } from "@/components/AppRequired2712";
 // 661 — « ils postulent à ton prix » quand le serveur a posé le prix fixé.
 import { x661 } from "@/lib/i18n/prix661";
 import { money661 } from "@/lib/ownerPrice661";
@@ -59,7 +60,7 @@ export default function DemandeFlow0811({ lang, defaultCity }: { lang: Lang; def
   const [err, setErr] = useState("");
   const [info, setInfo] = useState("");
   const [wait, setWait] = useState(0);
-  const [done, setDone] = useState<{ postId: string | null; notified?: number; link: string; published: boolean; sms: boolean; walk?: boolean; fixed661?: { amount: number; currency: string } | null; slot663?: string; shifted663?: boolean } | null>(null);
+  const [done, setDone] = useState<{ appRequired?: boolean; appLink?: string; postId: string | null; notified?: number; link: string; published: boolean; sms: boolean; walk?: boolean; fixed661?: { amount: number; currency: string } | null; slot663?: string; shifted663?: boolean } | null>(null);
   const [leadId, setLeadId] = useState(""); // 1711 — identifiant du contact pour l'accord SMS (les deux parcours)
   // 1011 — accord SMS facultatif (affiché seulement si le serveur renvoie smsConsent: true ; case DÉCOCHÉE par défaut).
   const [smsPhone, setSmsPhone] = useState("");
@@ -200,7 +201,8 @@ export default function DemandeFlow0811({ lang, defaultCity }: { lang: Lang; def
       if (r.accountCreated) trackSiteEvent("cta_click", { label: "signup_compte_cree" });
       setLeadId(r.id);
       setPend(null);
-      setDone({ postId: r.postId, notified: r.notified, link: r.link || "/posts", published: r.published === true, sms: r.smsConsent === true, walk: r.walk === true, fixed661: r.fixed661 || null, slot663: r.slot663, shifted663: r.shifted663 });
+      if (r.appRequired) trackSiteEvent("cta_click", { label: "demande_attend_app_2712", eventId: r.id });
+      setDone({ ...(r.appRequired ? { appRequired: true, appLink: r.appLink } : {}), postId: r.postId, notified: r.notified, link: r.link || "/posts", published: r.published === true, sms: r.smsConsent === true, walk: r.walk === true, fixed661: r.fixed661 || null, slot663: r.slot663, shifted663: r.shifted663 });
       if (r.smsConsent === true) trackSiteEvent("cta_click", { label: "demande_sms_vu" });
       return;
     }
@@ -241,7 +243,8 @@ export default function DemandeFlow0811({ lang, defaultCity }: { lang: Lang; def
       // 663 (FINITIONS) — promenade avec une heure : la demande vient d'être publiée par le code, on relit le créneau
       // RÉELLEMENT enregistré (le serveur recale un départ arrivé avec quelques minutes de retard).
       const saved663 = lead.walk === true && lead.timeFrom663 && r.published && r.postId ? await readSavedSlot663(r.postId, lead.timeFrom663, lang) : { slot: "", shifted: false };
-      setDone({ postId: r.postId, notified: r.notified, link: r.link || "/posts", published: r.published, sms: r.smsConsent === true, walk: lead.walk === true, fixed661: r.ownerPriceFixed === true && lead.sent661 ? lead.sent661 : null, ...(saved663.slot ? { slot663: saved663.slot, shifted663: saved663.shifted } : {}) });
+      if (r.appRequired) trackSiteEvent("cta_click", { label: "demande_attend_app_2712", eventId: lead.id });
+      setDone({ ...(r.appRequired ? { appRequired: true, appLink: r.appLink } : {}), postId: r.postId, notified: r.notified, link: r.link || "/posts", published: r.published, sms: r.smsConsent === true, walk: lead.walk === true, fixed661: r.ownerPriceFixed === true && lead.sent661 ? lead.sent661 : null, ...(saved663.slot ? { slot663: saved663.slot, shifted663: saved663.shifted } : {}) });
       if (r.smsConsent === true) trackSiteEvent("cta_click", { label: "demande_sms_vu" });
     } catch (e) {
       const d = e instanceof ApiError && e.details && typeof e.details === "object" ? (e.details as { code?: string; left?: number }) : {};
@@ -282,6 +285,10 @@ export default function DemandeFlow0811({ lang, defaultCity }: { lang: Lang; def
   const card = "mt-4 scroll-mt-24 rounded-3xl bg-white p-5 md:mx-auto md:max-w-md";
   const bigBtn = "mt-4 block w-full rounded-full bg-owner px-6 py-4 text-center text-lg font-extrabold text-white shadow-card disabled:opacity-70";
 
+  // 2712 (ordre de Daniel « app obligatoire ») — demande enregistrée mais hors ligne : « Dernière étape : ouvre l'app ».
+  if (done && done.appRequired) {
+    return <div ref={topRef}><AppRequired2712 lang={lang} appLink={done.appLink} /></div>;
+  }
   if (done) {
     return (
       <div ref={topRef} className={card} style={{ boxShadow: "0 0 0 2px #077A38, 0 14px 30px -18px rgba(33,7,2,.5)" }} data-testid="demande-done-0811">

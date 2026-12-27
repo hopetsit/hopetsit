@@ -277,6 +277,7 @@ async function openRequests667({ viewerId, viewerRole, myOids, otherOids, now })
   const posts = await Post.find({
     ownerId: { $in: otherOids }, postType: 'request', hidden: { $ne: true }, status: { $ne: 'closed' },
     'reservedBy.bookingId': { $in: [null] },
+    ...require('./stillLooking2712').feedFilter(), // 2712 — jamais une demande retirée des listes pour silence
     $or: require('../utils/openRequest1111').dateOpenOr(now), // même règle que les listes des prestataires
   }).sort({ startDate: 1, createdAt: -1 }).limit(10).lean();
   if (!posts.length) return [];

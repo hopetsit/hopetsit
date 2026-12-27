@@ -705,7 +705,12 @@ const createApplication = async (req, res) => {
     if (normalizedPostId) {
       try {
         const target = await require('../models/Post').findById(normalizedPostId)
-          .select('status reservedBy').lean();
+          .select('status reservedBy hidden').lean();
+        // 27/12/2026 (SAM, contrôle de ZOE) — demande hors ligne (elle attend l'ouverture de l'app, ou la modération
+        // l'a masquée) : personne ne peut y postuler.
+        if (target && target.hidden === true) {
+          return res.status(404).json({ error: 'This request is not available.', code: 'POST_UNAVAILABLE' });
+        }
         if (target && (target.status === 'closed' || (target.reservedBy && target.reservedBy.bookingId))) {
           return res.status(409).json({
             error: 'This request has already been booked.',
@@ -1030,6 +1035,11 @@ const listApplications = async (req, res) => {
     };
     const ordered = userRole === 'owner' ? applications.slice().sort((x, y) => boosted(y) - boosted(x)) : applications;
 
+    // 27/12 (LEO pour SAM, Daniel : « Oui, sur le site ») — côté propriétaire, le dernier message de chaque candidat
+    // (`providerMessage`, services/candMsg2712.js) est lu PENDANT la suite : lecture groupée, jamais bloquante, ne
+    // rejette jamais. CAND_MSG_2712=off → champ absent.
+    const candMsg2712 = userRole === 'owner' && userId ? require('../services/candMsg2712').read2712(ordered, userId) : null;
+
     // 3110 (FLO, alerte prix de BOB) — côté propriétaire, un total suspect est marqué
     // `pricing.priceToConfirm` (+ raison et libellé « prix à confirmer par le gardien ») ;
     // l'acceptation le refuse (409 PRICE_TO_CONFIRM). Aucun prix stocké n'est modifié.
@@ -1116,6 +1126,8 @@ const listApplications = async (req, res) => {
       // liste blanche des champs, + distanceKm655 calculée sur le point affiché — ZOE 05/12).
       // Pas de try/catch silencieux : en cas d'erreur, 500 plutôt qu'une position exacte.
       out = await require('../services/ownerCandidateView655').applyOwnerView(out, ordered);
+      // 27/12 — `providerMessage` posé en dernier (champ de la candidature, hors de la carte en liste blanche).
+      if (candMsg2712) out = require('../services/candMsg2712').attach2712(out, await candMsg2712);
     }
     res.json({ applications: out });
   } catch (error) {

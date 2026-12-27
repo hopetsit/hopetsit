@@ -38,6 +38,9 @@ import { g1011 } from "@/lib/i18n/langues1011";
 import { markCandidatesViewed } from "@/lib/candidatesView2610";
 // 21/12 (LEO, contrat BOB « Qu'est-ce qui vous retient ? ») — carte en tête des candidats, montrée si le serveur le demande.
 import { HesitationCard2112 } from "@/components/HesitationCard2112";
+// 27/12 (LEO pour SAM, Daniel : « Oui, sur le site ») — le dernier message du candidat sur sa carte + « Répondre » sur place.
+import { CandMessage2712 } from "@/components/CandMessage2712";
+import { providerMessageOf2712, sendToProvider2712 } from "@/lib/candMsg2712";
 import { dateModeOf620 } from "@/lib/services620";
 // 2810 (SAM) — repères de l'entonnoir « candidats vus → choisir → payer » (aucune donnée perso).
 import { trackSiteEvent } from "@/components/SiteAnalytics";
@@ -135,6 +138,8 @@ export function PostCandidates1610({
   const [rejectedNow, setRejectedNow] = useState<Record<string, boolean>>({});
   // 2610 — conversation en cours d'ouverture (« Écrire à … »).
   const [writingId, setWritingId] = useState<string | null>(null);
+  // 27/12 — « Répondre » sous le dernier message du candidat : conversation de la réponse, par carte.
+  const [replySent, setReplySent] = useState<Record<string, string>>({});
   const sectionRef = useRef<HTMLElement | null>(null);
   const focusRef = useRef<HTMLLIElement | null>(null);
   // 620 — la demande telle qu'elle est (ses dates peuvent être posées ici même).
@@ -316,6 +321,21 @@ export function PostCandidates1610({
       setErrors((er) => ({ ...er, [id]: msg }));
     } finally {
       setBusyId(null);
+    }
+  }
+
+  /** 27/12 — « Répondre » sous le dernier message du candidat : l'envoi de la page des candidats (lib/candMsg2712),
+   *  sans quitter la page. */
+  async function replySend2712(a: ApplicationItem, text: string): Promise<string> {
+    const id = applicationId(a);
+    const { role, who } = applicationProvider(a);
+    try {
+      const conv = await sendToProvider2712({ role, providerId: String(who?.id || who?._id || ""), text, conversationId: replySent[id] || providerMessageOf2712(a)?.conversationId });
+      setReplySent((m) => ({ ...m, [id]: conv }));
+      return conv;
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) router.replace("/login?redirect=/posts");
+      throw e;
     }
   }
 
@@ -624,6 +644,12 @@ export function PostCandidates1610({
               {a.description && a.description.trim() && (
                 <p className="mt-2 line-clamp-4 whitespace-pre-wrap text-[15px] leading-snug" style={{ color: "#210702" }}>{quote667(a.description.trim(), lang)}</p>
               )}
+
+              {/* 27/12 — le dernier message du candidat et « Répondre » juste dessous. Pas de message → rien n'est monté. */}
+              {(() => {
+                const pm = a.status === "pending" || accepted ? providerMessageOf2712(a) : null;
+                return pm ? <CandMessage2712 message={pm} name={firstName} role={role === "walker" ? "walker" : "sitter"} className="mt-3" onSend={(text) => replySend2712(a, text)} /> : null;
+              })()}
 
               <div className="mt-auto pt-3">
                 {(a.status === "pending" || accepted) && (

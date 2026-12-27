@@ -91,14 +91,18 @@ router.post('/confirm', async (req, res) => {
     if (lead.postId && lead.ownerId) {
       const owner = await Owner.findById(lead.ownerId);
       if (owner) {
-        return res.status(200).json({ leadId: String(lead._id), postId: String(lead.postId), existing: true, ...sessionFor(owner) });
+        // 2712 — la demande attend peut-être encore l'app : la page le dit au lieu d'écrire « en ligne ».
+        let waits2712 = false;
+        try { waits2712 = require('../utils/appOnly2712').isWaiting(await require('../models/Post').findById(lead.postId).select('hidden hiddenWhy2712').lean()); } catch (_) { waits2712 = false; }
+        return res.status(200).json({ leadId: String(lead._id), postId: String(lead.postId), existing: true, ...sessionFor(owner), ...(waits2712 ? { appRequired: true, appLink: require('../services/appOnlyMail2712').appLinkFor(lead) } : {}) });
       }
     }
 
-    const r = await publishLead(lead, lead.lieu === 'at_sitter' ? 'at_sitter' : 'at_owner'); // 1011 — lieu choisi dans le formulaire
+    // 27/12/2026 (SAM, « app obligatoire ») — même règle que partout : confirmée depuis le site, la demande attend l'app.
+    const r = await publishLead(lead, lead.lieu === 'at_sitter' ? 'at_sitter' : 'at_owner', { origin }); // 1011 — lieu choisi dans le formulaire
     if (r.status !== 200) return res.status(r.status).json(r.body);
     // 0611 (SAM) — Meta Conversions API : « Lead » (demande publiée depuis la page merci). Jamais bloquant.
-    if (r.postId) { try { void require('../services/metaCapi0611').leadPublished(lead, req); } catch (_) { /* jamais bloquant */ } }
+    if (r.postId && !r.appRequired) { try { void require('../services/metaCapi0611').leadPublished(lead, req); } catch (_) { /* jamais bloquant */ } }
 
     // Décision de Daniel (05/11) : pour un contact Meta, l'appui sur ce bouton vaut confirmation de la boîte.
     const { markVerifiedAcrossRoles } = require('../controllers/authController');
@@ -112,6 +116,7 @@ router.post('/confirm', async (req, res) => {
       postId: r.postId,
       existing: false,
       ...sessionFor(r.owner),
+      ...(r.appRequired ? { appRequired: true, appLink: require('../services/appOnlyMail2712').appLinkFor(lead) } : {}),
       ...(r.notified === undefined || r.notified === null ? {} : { notified: r.notified }),
     });
   } catch (e) {

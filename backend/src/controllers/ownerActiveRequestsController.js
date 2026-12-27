@@ -77,6 +77,7 @@ const getOwnerActiveRequests = async (req, res) => {
       postType: 'request',
       hidden: { $ne: true },
       status: { $ne: 'closed' },
+      ...require('../services/stillLooking2712').feedFilter(), // 2712 — jamais une demande retirée des listes pour silence du propriétaire (services/stillLooking2712)
     })
       .sort({ createdAt: -1 })
       .limit(50)

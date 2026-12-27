@@ -69,7 +69,9 @@ function fingerprint({ services, city, startDate, endDate }) {
 
 /** Vrai si la demande existante peut encore recevoir des candidatures (mêmes règles que openRequestFilter). */
 function isStillOpen(p, now = new Date()) {
-  if (!p || p.hidden === true || p.status === 'closed') return false;
+  // 27/12 (ZOE) — une demande qui attend l'app (hidden + hiddenWhy2712 'app') compte comme « la même demande » :
+  // sinon le même formulaire envoyé deux fois depuis le site créait deux demandes en attente.
+  if (!p || (p.hidden === true && !(p.hiddenWhy2712 === 'app' && !p.bannedAt)) || p.status === 'closed') return false;
   if (p.reservedBy && p.reservedBy.bookingId) return false;
   const end = p.endDate ? new Date(p.endDate) : null;
   const start = p.startDate ? new Date(p.startDate) : null;
@@ -87,9 +89,10 @@ async function findOpenDuplicate({ ownerId, services, city, startDate, endDate, 
   const wanted = fingerprint({ services, city, startDate, endDate });
   const mine = { startDate, dayOnly: dayOnly === true || dayOnly === false ? dayOnly : null, timeFrom: timeFrom || '' };
   const rows = await Post.find({
-    ownerId, postType: 'request', hidden: { $ne: true }, status: { $ne: 'closed' },
+    ownerId, postType: 'request', status: { $ne: 'closed' },
+    $or: [{ hidden: { $ne: true } }, { hidden: true, hiddenWhy2712: 'app', bannedAt: { $in: [null] } }],
     'reservedBy.bookingId': { $in: [null] },
-  }).select('_id location serviceTypes startDate endDate hidden status reservedBy dayOnly timeFrom').sort({ createdAt: -1 }).limit(50).lean();
+  }).select('_id location serviceTypes startDate endDate hidden hiddenWhy2712 bannedAt status reservedBy dayOnly timeFrom').sort({ createdAt: -1 }).limit(50).lean();
   for (const p of rows) {
     if (!isStillOpen(p, now)) continue;
     const fp = fingerprint({ services: p.serviceTypes, city: cityOfPost(p), startDate: p.startDate, endDate: p.endDate });

@@ -83,6 +83,9 @@ import { c3110 } from "@/lib/i18n/cand3110";
 import { markCandidatesViewed } from "@/lib/candidatesView2610";
 // 21/12 (LEO, contrat BOB « Qu'est-ce qui vous retient ? ») — carte en tête des candidats, montrée si le serveur le demande.
 import { HesitationCard2112 } from "@/components/HesitationCard2112";
+// 27/12 (LEO pour SAM, Daniel : « Oui, sur le site ») — le dernier message du candidat sur sa carte + « Répondre » sur place.
+import { CandMessage2712 } from "@/components/CandMessage2712";
+import { providerMessageOf2712, sendToProvider2712 } from "@/lib/candMsg2712";
 import { MagicLinkBox0611 } from "@/components/MagicLinkBox0611";
 import { trackSiteEvent } from "@/components/SiteAnalytics";
 import {
@@ -120,7 +123,6 @@ import {
   postId as postIdOf,
   proposeApplicationPrice,
   respondToApplication,
-  sendMessage as sendChatMessage,
   startProviderConversation,
   markProviderViewed0512,
   videoOf0512,
@@ -213,6 +215,8 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
   const [askText, setAskText] = useState("");
   const [askBusy, setAskBusy] = useState(false);
   const [askSent, setAskSent] = useState<Record<string, string>>({});
+  // 27/12 — « Répondre » sous le dernier message du candidat : conversation de la réponse, par carte (même envoi que la question).
+  const [replySent, setReplySent] = useState<Record<string, string>>({});
   // 667 — après « Changer mes dates » : l'ancien et le nouveau prix de chaque candidat (nouveaux prix lus au serveur).
   const [waitKind, setWaitKind] = useState<"processing" | "unknown">("processing");
   const [datesNote, setDatesNote] = useState<string[]>([]);
@@ -293,6 +297,16 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
     seenRef.current = viewPostId;
     trackSiteEvent("cta_click", { label: "cand_vus" });
   }, [viewPostId]);
+
+  // 27/12 — repère « cand_msg_vus » : une fois par page, quand au moins une carte montre le dernier message d'un candidat.
+  const msgSeenRef = useRef(false);
+  useEffect(() => {
+    if (msgSeenRef.current || loading) return;
+    const withMsg = items.filter((a) => (a.status === "pending" || a.status === "accepted") && providerMessageOf2712(a));
+    if (!withMsg.length) return;
+    msgSeenRef.current = true;
+    trackSiteEvent("cta_click", { label: withMsg.some((a) => providerMessageOf2712(a)?.unread) ? "cand_msg_vus_non_lu" : "cand_msg_vus" });
+  }, [items, loading]);
 
   // Encart carte : dès qu'une intention est là, on monte le Drop-in Airwallex dans la page ;
   // après 7 s sans encart, on propose la page de paiement sécurisée (même intention).
@@ -581,6 +595,27 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
     window.setTimeout(() => { try { askRef.current?.focus({ preventScroll: true }); } catch { /* sans focus */ } }, 60);
   }
 
+  /** 27/12 — la conversation déjà connue pour ce candidat : celle d'un envoi de cette visite, sinon celle de son message. */
+  function convOf2712(a: ApplicationItem): string {
+    const id = applicationId(a);
+    return askSent[id] || replySent[id] || providerMessageOf2712(a)?.conversationId || "";
+  }
+
+  /** 27/12 — « Répondre » sous le dernier message du candidat : le même envoi que la question, sans quitter la page. */
+  async function replySend2712(a: ApplicationItem, text: string): Promise<string> {
+    const id = applicationId(a);
+    const { role, who } = applicationProvider(a);
+    const providerId = String(who?.id || who?._id || "");
+    try {
+      const conv = await sendToProvider2712({ role, providerId, text, conversationId: convOf2712(a) });
+      setReplySent((m) => ({ ...m, [id]: conv }));
+      return conv;
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) router.replace(`/login?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+      throw e;
+    }
+  }
+
   /** 05/11 — envoie la question : conversation créée ou retrouvée (même route que l'app), puis le message
    *  (notification habituelle du prestataire : push + e-mail différé). La réponse arrive au propriétaire par e-mail. */
   async function askSend(a: ApplicationItem) {
@@ -594,9 +629,8 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
     setErrors((er) => ({ ...er, [id]: "" }));
     trackSiteEvent("cta_click", { label: "cand_question_envoyer" });
     try {
-      const conv = askSent[id] || (await startProviderConversation(role, providerId));
-      if (!conv) throw new Error("conversation");
-      await sendChatMessage(conv, text);
+      // 27/12 — un seul envoi pour la page (lib/candMsg2712) : la question d'ici et la réponse sous le message du candidat.
+      const conv = await sendToProvider2712({ role, providerId, text, conversationId: convOf2712(a) });
       setAskSent((m) => ({ ...m, [id]: conv }));
       setAskId(null);
       setAskText("");
@@ -1332,6 +1366,12 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                     </button>
                     {pid && (role === "sitter" || role === "walker") && <FavHeart0512 id={pid} role={role} name={firstName} where="ligne" size={44} quiet className="shrink-0" />}
                   </div>
+                  {/* 27/12 — le dernier message du candidat, visible même ligne repliée, et « Répondre » juste dessous.
+                      Pas de message → rien n'est monté : la carte ne change pas. */}
+                  {(() => {
+                    const pm = providerMessageOf2712(a);
+                    return pm ? <CandMessage2712 message={pm} name={firstName} role={role} className="mt-3" onSend={(text) => replySend2712(a, text)} /> : null;
+                  })()}
                   {open && (
                   <div id={`cand-body-${id}`} data-cand-body-0512="">
                   <div className="mt-3 flex flex-wrap items-center gap-1" data-cand-badges-0512="">

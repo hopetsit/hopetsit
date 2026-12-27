@@ -219,6 +219,10 @@ async function startServer() {
     require('./services/payLater2211').startPayLaterScheduler();
     // 3110 (ADA, ordre de Daniel 31/10) — contacts pub en brouillon : UN rappel « confirme ta demande » à +24 h.
     require('./services/adLeadConfirmReminder3110').startAdLeadConfirmReminderScheduler();
+    // 27/12/2026 (SAM, ordre de Daniel « app obligatoire ») — demande commencée sur le site : UN rappel « ouvre l'app » à +24 h.
+    try { require('./services/appOnlyMail2712').startAppOnlyReminderScheduler(); } catch (e) { console.error('[appOnlyMail2712] start', e && e.message); }
+    // 27/12/2026 (SAM, « 1 oui » de Daniel) — propriétaires muets : « Tu cherches toujours ? » puis demande retirée des listes.
+    try { require('./services/stillLooking2712').startStillLookingScheduler(); } catch (e) { console.error('[stillLooking2712] start', e && e.message); }
   } catch (error) {
     logger.error('Failed to start server', error);
     process.exit(1);

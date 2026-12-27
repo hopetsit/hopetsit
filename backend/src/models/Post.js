@@ -231,6 +231,25 @@ const postSchema = new mongoose.Schema(
     closedAt: { type: Date, default: null, index: true },
     closedReason: { type: String, default: '' },
 
+    // 27/12/2026 (SAM, ordre écrit de Daniel : « on commence par l'app obligatoire, et s'il commence par hasard par le
+    // site il faut finir sur l'app sinon ce n'est pas validé ») — une demande créée depuis le SITE est enregistrée
+    // mais reste hors ligne (`hidden: true`, `hiddenWhy2712: 'app'`) : aucun gardien prévenu, absente de toutes les
+    // listes. Elle passe en ligne à la première requête faite par l'APP avec ce compte (utils/appOnly2712.js).
+    // `hiddenWhy2712` distingue ce cas d'une demande masquée par la modération (jamais remise en ligne ici).
+    hiddenWhy2712: { type: String, default: '', index: true },
+    appPending2712At: { type: Date, default: null },
+    appActivated2712At: { type: Date, default: null },
+    appMail2712At: { type: Date, default: null }, // e-mail « dernière étape : ouvre l'app » (une fois)
+    appRemind2712At: { type: Date, default: null }, // UN rappel
+    // 27/12/2026 (SAM, « 1 oui » de Daniel) — propriétaire muet : après 3 jours sans réponse aux gardiens, question
+    // « Tu cherches toujours ? » (silentAsked2712At) ; sans réponse sous 48 h la demande est retirée des listes des
+    // gardiens (silentMasked2712At) SANS toucher à `hidden` : le propriétaire et les candidats déjà là gardent tout.
+    // Remise en ligne : « Oui » de l'e-mail, ou un message à un candidat (services/stillLooking2712.js).
+    silentAsked2712At: { type: Date, default: null },
+    silentMasked2712At: { type: Date, default: null, index: true },
+    silentAnswer2712: { type: String, default: '' }, // 'yes' | 'no' | 'replied'
+    silentAnswer2712At: { type: Date, default: null },
+
     // Session v17.1 — reservation marker. Set when the owner accepts an
     // Application for this post (respondToApplication) and a Booking is
     // created. Cleared when the resulting booking is cancelled. Frontend

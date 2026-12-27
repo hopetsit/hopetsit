@@ -56,6 +56,11 @@ const langFor = async (req, app) => {
   return lang;
 };
 
+// 27/12/2026 (SAM, « 1 oui » de Daniel ; contrôle de ZOE) — page de réponse à « Tu cherches toujours ? » (lien signé de
+// l'e-mail, sans connexion). Montée ICI, sous /price-offer, parce que c'est le seul préfixe (avec /sitter-free) où app.js
+// accepte l'origine « null » que certains navigateurs envoient avec le formulaire. AVANT '/:token'.
+router.use('/muets-2712', require('../services/stillLooking2712').router);
+
 router.get('/:token', async (req, res) => {
   try {
     const svc = require('../services/priceOffer2211');

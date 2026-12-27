@@ -331,7 +331,7 @@ router.post('/site', async (req, res) => {
     const sameBox = { email: new RegExp(`^${cLocal.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\+[^@]*)?@${cDomain.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') };
     const prev = await AdLead.findOne({ ...sameBox, postId: { $ne: null } }).sort({ createdAt: -1 });
     if (prev && prev.ownerId) {
-      const post = await Post.findById(prev.postId).select('status').lean();
+      const post = await Post.findById(prev.postId).select('status hidden hiddenWhy2712 bannedAt').lean();
       const owner = post && post.status !== 'closed' ? await Owner.findById(prev.ownerId) : null;
       // 31/10 16 h 40 (ZOE) — JAMAIS de jeton de session pour un compte qui existe déjà : la seule
       // donnée fournie ici est une adresse e-mail (connue de tous), elle ne prouve rien. La session ne
@@ -343,7 +343,9 @@ router.post('/site', async (req, res) => {
         if (out.status === 200) return res.status(200).json({ id: prev._id, existing: true, city: prev.city || '', country: prev.country || '', ...out.body });
       }
       // 30/11 (ZOE) — jamais `_id` (secret du lien de l'e-mail) à qui n'a pas prouvé la boîte : `publicId`.
-      if (owner) return res.status(200).json({ id: await AdLead.pageIdOf(prev), postId: String(prev.postId), existing: true, session: 'email' });
+      // 27/12 (ZOE) — la demande déjà enregistrée attend encore l'app : le site le dit (« Dernière étape : ouvre l'app »)
+      // au lieu d'écrire « en ligne ». Pas de lien secret ici : la boîte n'est pas prouvée.
+      if (owner) return res.status(200).json({ id: await AdLead.pageIdOf(prev), postId: String(prev.postId), existing: true, session: 'email', ...(require('../utils/appOnly2712').isWaiting(post) ? { appRequired: true } : {}) });
     }
 
     // 3110 (ADA, ordre de Daniel) — un brouillon encore en attente de confirmation pour la même boîte (< 24 h) :

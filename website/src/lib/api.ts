@@ -214,6 +214,8 @@ export type AdLeadSummary = {
   service: "garde" | "promenade" | "visites"; animal: "chien" | "chat" | "autre";
   quand: "bientot" | "fetes" | "plus_tard"; confirmed: boolean;
   postId?: string; // 23/10 : présent quand la demande est déjà en ligne (publiée par le suivi)
+  /** 2712 (ordre de Daniel « app obligatoire ») — la demande est enregistrée mais attend l'ouverture de l'app. */
+  appPending?: boolean;
 };
 export async function getAdLead(id: string): Promise<AdLeadSummary> {
   return request<AdLeadSummary>(`/ad-leads/${encodeURIComponent(id)}`);
@@ -248,7 +250,7 @@ export async function publishSiteLead(input: SiteLeadInput) {
   // 31/10 16 h 40 (ZOE) — le serveur ne renvoie un jeton QUE pour un compte créé par cet appel ; un compte
   // déjà existant (ou un contact déjà publié) répond { session: "email" } : la session s'ouvre par le lien
   // de l'e-mail ou par la connexion normale, jamais sur la seule saisie d'une adresse e-mail.
-  const data = await request<{ id: string; postId: string | null; token?: string; user?: AuthUser; notified?: number; existing: boolean; session?: "email"; pending?: boolean; published?: boolean; link?: string; smsConsent?: boolean; accountCreated?: boolean; ownerPriceFixed?: boolean }>(
+  const data = await request<{ id: string; postId: string | null; token?: string; user?: AuthUser; notified?: number; existing: boolean; session?: "email"; pending?: boolean; published?: boolean; appRequired?: boolean; appLink?: string; link?: string; smsConsent?: boolean; accountCreated?: boolean; ownerPriceFixed?: boolean }>(
     "/ad-leads/site",
     { method: "POST", body: JSON.stringify(input) },
   );
@@ -345,7 +347,7 @@ export async function sendDemandeCode0811(id: string) {
   return request<{ ok: boolean; sent: boolean; retryAfter: number }>("/ad-leads/code/send", { method: "POST", body: JSON.stringify({ id }) });
 }
 export async function checkDemandeCode0811(id: string, code: string) {
-  const data = await request<{ token: string; user: AuthUser; postId: string | null; published: boolean; notified?: number; link?: string; smsConsent?: boolean; ownerPriceFixed?: boolean }>(
+  const data = await request<{ token: string; user: AuthUser; postId: string | null; published: boolean; notified?: number; link?: string; smsConsent?: boolean; ownerPriceFixed?: boolean; appRequired?: boolean; appLink?: string }>(
     "/ad-leads/code/check",
     { method: "POST", body: JSON.stringify({ id, code }) },
   );
@@ -360,7 +362,8 @@ export async function saveDemandeSmsConsent1011(id: string, phone: string) {
 }
 
 export async function confirmAdLead(id: string, lieu?: "at_owner" | "at_sitter") {
-  const data = await request<{ token: string; user: AuthUser; postId: string | null; notified?: number }>(
+  // 2712 — `appRequired` : demande enregistrée mais hors ligne tant que l'app n'a pas été ouverte (`appLink` l'ouvre).
+  const data = await request<{ token: string; user: AuthUser; postId: string | null; notified?: number; appRequired?: boolean; appLink?: string }>(
     `/ad-leads/${encodeURIComponent(id)}/confirm`,
     { method: "POST", body: JSON.stringify(lieu ? { lieu } : {}) },
   );
@@ -2450,6 +2453,8 @@ export type PostPet = {
 export type RequestPost = {
   id?: string;
   _id?: string;
+  /** 2712 — vrai pour une demande créée sur le site qui attend l'ouverture de l'app (lue par son propriétaire). */
+  appPending2712?: boolean;
   body?: string;
   notes?: string;
   serviceTypes?: string[];
@@ -2575,18 +2580,21 @@ export async function createPost(input: CreatePostInput): Promise<RequestPost> {
 // 1617 (LEO, 16/10) — la réponse 201 porte aussi `notified` (nombre RÉEL de
 // gardiens/promeneurs prévenus, registre 612) et `alertRadiusKm` (rayon réel,
 // jamais « 100 » en dur côté site). Même appel que createPost.
-export type CreatedPostMeta = { post: RequestPost; notified: number | null; alertRadiusKm: number | null };
-function postMeta(raw: { post?: RequestPost; notified?: unknown; alertRadiusKm?: unknown } & RequestPost): CreatedPostMeta {
+// 2712 (ordre de Daniel « app obligatoire ») — `appRequired` : la demande est ENREGISTRÉE mais hors ligne ; elle passe
+// en ligne à l'ouverture de l'app avec ce compte (aucun gardien prévenu avant).
+export type CreatedPostMeta = { post: RequestPost; notified: number | null; alertRadiusKm: number | null; appRequired: boolean };
+function postMeta(raw: { post?: RequestPost; notified?: unknown; alertRadiusKm?: unknown; appRequired?: unknown } & RequestPost): CreatedPostMeta {
   const n = Number(raw.notified);
   const km = Number(raw.alertRadiusKm);
   return {
     post: (raw.post as RequestPost) || (raw as RequestPost),
     notified: Number.isFinite(n) ? n : null,
     alertRadiusKm: Number.isFinite(km) && km > 0 ? km : null,
+    appRequired: raw.appRequired === true,
   };
 }
 export async function createPostWithMeta(input: CreatePostInput): Promise<CreatedPostMeta> {
-  const raw = await request<{ post?: RequestPost; notified?: unknown; alertRadiusKm?: unknown } & RequestPost>("/posts", {
+  const raw = await request<{ post?: RequestPost; notified?: unknown; alertRadiusKm?: unknown; appRequired?: unknown } & RequestPost>("/posts", {
     method: "POST",
     body: JSON.stringify(input),
   });
@@ -2632,7 +2640,7 @@ export async function createPostWithMediaMeta(input: CreatePostInput, files: Fil
   if (input.location?.city) fd.append("location", JSON.stringify(input.location));
   if (input.targetProvider) fd.append("targetProvider", JSON.stringify(input.targetProvider));
   files.forEach((f) => fd.append("photos", f));
-  const raw = await request<{ post?: RequestPost; notified?: unknown; alertRadiusKm?: unknown } & RequestPost>("/posts/with-media", {
+  const raw = await request<{ post?: RequestPost; notified?: unknown; alertRadiusKm?: unknown; appRequired?: unknown } & RequestPost>("/posts/with-media", {
     method: "POST",
     body: fd,
   });

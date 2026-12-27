@@ -117,6 +117,7 @@ async function openRequestsNear663({ user, role, since, point }) {
     status: { $ne: 'closed' },
     'reservedBy.bookingId': { $in: [null] },
     createdAt: { $gte: since },
+    ...require('../services/stillLooking2712').feedFilter(), // 2712 — jamais une demande retirée des listes pour silence du propriétaire (services/stillLooking2712)
   };
   const open1111 = require('../utils/openRequest1111');
   if (open1111.enabled()) filter.$or = open1111.dateOpenOr(new Date());
@@ -188,6 +189,7 @@ router.get('/new-requests', requireAuth, async (req, res) => {
       hidden: { $ne: true },
       status: { $ne: 'closed' },
       'reservedBy.bookingId': { $in: [null] },
+      ...require('../services/stillLooking2712').feedFilter(), // 2712 — jamais une demande retirée des listes pour silence du propriétaire (services/stillLooking2712)
     };
     const open1111 = require('../utils/openRequest1111');
     if (open1111.enabled()) filter.$or = open1111.dateOpenOr(new Date());

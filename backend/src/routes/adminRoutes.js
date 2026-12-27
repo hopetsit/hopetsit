@@ -3426,6 +3426,7 @@ router.post('/posts/:id/ban', requireAdmin, async (req, res) => {
     p.moderationNote = (String(p.moderationNote || '') + '\n' + new Date().toISOString().slice(0, 16) + ' masquée : ' + String(reason).trim().slice(0, 300)).trim().slice(-1000);
 
     p.hidden = true;
+    p.hiddenWhy2712 = ''; // 2712 — masquée par la modération : l'ouverture de l'app ne la remettra JAMAIS en ligne
     p.bannedAt = new Date();
     p.bannedBy = req.user?.email || req.user?.id || 'admin';
     p.bannedReason = String(reason).slice(0, 500);
@@ -3447,6 +3448,12 @@ router.post('/posts/:id/unban', requireAdmin, async (req, res) => {
     if (reason.length < 3) return res.status(400).json({ error: 'Raison obligatoire.', code: 'REASON_REQUIRED' });
     const p = await Post.findById(req.params.id);
     if (!p) return res.status(404).json({ error: 'Post not found.' });
+    // 2712 (ordre de Daniel « app obligatoire ») — demande qui ATTEND l'app (jamais masquée par la modération) : la
+    // remettre en ligne depuis l'admin = la publier vraiment, gardiens prévenus (utils/appOnly2712).
+    if (require('../utils/appOnly2712').isWaiting(p)) {
+      const done = await require('../utils/appOnly2712').activateOwner(String(p.ownerId), { via: 'admin' });
+      return res.json({ ok: true, postId: p._id.toString(), appActivated: done.length });
+    }
     p.moderationNote = (String(p.moderationNote || '') + '\n' + new Date().toISOString().slice(0, 16) + ' remise en ligne : ' + reason.slice(0, 300)).trim().slice(-1000);
     p.hidden = false;
     p.bannedAt = null;

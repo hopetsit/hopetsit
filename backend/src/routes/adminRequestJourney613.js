@@ -301,6 +301,8 @@ async function journeys(posts, { now = new Date(), detail = false } = {}) {
       applyMaxKm: DIST.maxKm(), // 16/10 (Daniel) : 200 km
       visibility,
       hidden: p.hidden === true,
+      // 2712 — propriétaire muet : question posée / demande retirée des listes des gardiens / réponse (null = rien).
+      silent2712: (p.silentAsked2712At || p.silentMasked2712At || p.silentAnswer2712) ? { askedAt: p.silentAsked2712At || null, maskedAt: p.silentMasked2712At || null, answer: p.silentAnswer2712 || '' } : null,
       status,
       color,
       stages: {
@@ -387,7 +389,7 @@ async function journeys(posts, { now = new Date(), detail = false } = {}) {
   return out;
 }
 
-const POST_FIELDS = 'ownerId postType location serviceTypes startDate endDate walkDurationMinutes createdAt hidden bannedAt status closedAt reservedBy'
+const POST_FIELDS = 'silentAsked2712At silentMasked2712At silentAnswer2712 ownerId postType location serviceTypes startDate endDate walkDurationMinutes createdAt hidden bannedAt status closedAt reservedBy'
   + ' dateMode visitsPerDay animalTypes animalCount budget budgetCurrency' // 620 (ZOE, relevé ADA)
   + ' timeFrom timeTo ownerNoCar foodProvided'; // 09/11 (ADA) — précisions du formulaire (horaires, propriétaire sans voiture), lecture seule
 
@@ -464,6 +466,27 @@ async function directBookings1612({ now = new Date(), tz = 'Europe/Paris' } = {}
   return out;
 }
 const safeDirect1612 = async (o) => { try { return await directBookings1612(o); } catch (e) { logger.warn(`[admin/requests613] réservations directes : ${e && e.message}`); return null; } };
+
+// 27/12/2026 (SAM, ordres de Daniel) — LECTURE SEULE : demandes qui attendent l'app (« app obligatoire ») et propriétaires
+// muets (« Tu cherches toujours ? ») : compteurs + ce que ferait le prochain passage. Aucun nom, aucune adresse.
+router.get('/suivi-2712', requireAdmin, async (req, res) => {
+  try {
+    const { Post } = M();
+    const appOnly = require('../utils/appOnly2712');
+    const since7 = new Date(Date.now() - 7 * 86400000);
+    const [waitingApp, activated7, held7] = await Promise.all([
+      Post.countDocuments({ hidden: true, hiddenWhy2712: 'app', status: { $ne: 'closed' } }),
+      Post.countDocuments({ appActivated2712At: { $gte: since7 } }),
+      Post.countDocuments({ appPending2712At: { $gte: since7 } }),
+    ]);
+    return res.json({
+      appOnly: { enabled: appOnly.enabled(), waitingApp, last7d: { startedOnSite: held7, putOnlineByApp: activated7 } },
+      stillLooking: await require('../services/stillLooking2712').stats(),
+    });
+  } catch (e) {
+    return res.status(500).json({ error: 'Unable to read.' });
+  }
+});
 
 router.get('/live', requireAdmin, async (req, res) => {
   try {

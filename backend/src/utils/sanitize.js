@@ -576,6 +576,9 @@ const sanitizePost = (postDoc, opts) => {
     post.ownerId = post.ownerId.toString();
   }
   post.postType = postDoc.postType || 'request';
+  // 27/12/2026 (SAM, « app obligatoire ») — vrai seulement pour une demande créée sur le site qui attend l'app
+  // (lue par son propriétaire : elle est absente des listes de tout le monde d'autre).
+  post.appPending2712 = postDoc.hidden === true && postDoc.hiddenWhy2712 === 'app' && !postDoc.bannedAt;
   if (Array.isArray(postDoc.images)) {
     post.images = postDoc.images.map((image) => ({
       url: image.url || '',

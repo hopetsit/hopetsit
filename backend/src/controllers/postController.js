@@ -29,6 +29,31 @@ async function hideOwnPostsForProviders(req, allPosts) {
     (post) => !selfIds.has(String((post.ownerId && post.ownerId._id) || post.ownerId)),
   );
 }
+/**
+ * 27/12/2026 (contrôle de ZOE) — UNE PUBLICATION MASQUÉE PAR LA MODÉRATION NE SORT PLUS DANS LES LISTES.
+ *
+ * Constat : `GET /posts` (listPosts) et `GET /posts/media` (getMediaPosts) n'écartaient jamais `hidden: true`. Une
+ * publication masquée par la modération (admin : POST /admin/posts/:id/ban → `hidden`, `bannedAt`) restait servie aux
+ * gardiens et aux promeneurs. L'app 675 lit ces deux routes : `utils/feed_merge655.dart` affiche la liste brute de
+ * `/posts` tant que `/posts/requests` n'est pas arrivé, ou s'il échoue. Les autres listes (getRequestPosts,
+ * getNearbyRequestPosts, getPublicRequestPosts) filtraient déjà `hidden: { $ne: true }`.
+ *
+ * Règle : condition Mongo à ranger sous `$and` (jamais d'écrasement d'un `$or` de l'appelant).
+ *   · lecteur gardien, promeneur, sans rôle ou sans compte → jamais une publication `hidden: true` ;
+ *   · lecteur PROPRIÉTAIRE → jamais celles des autres ; les SIENNES restent lisibles, masquées ou non. L'app construit
+ *     « Mes annonces » avec `GET /posts` et `GET /posts/media` appelés SANS `ownerId`, puis trie sur le téléphone
+ *     (my_posts_screen.dart) : un filtre posé seulement sur `?ownerId=` lui aurait retiré ses publications masquées.
+ *
+ * Rangée DANS ce fichier exprès : publier postController.js suffit, aucun autre fichier à emporter. Test :
+ * tests/moderatedLists2712.test.js. Pur.
+ */
+function moderationReaderFilter2712(req) {
+  const visible = { hidden: { $ne: true } };
+  const u = req && req.user;
+  const me = u && u.role === 'owner' && u.id ? String(u.id) : '';
+  // Un identifiant que Mongo refuserait de lire (500 sur toute la liste) ne donne jamais droit à l'exception.
+  return /^[a-f0-9]{24}$/i.test(me) ? { $or: [visible, { ownerId: me }] } : visible;
+}
 const { sanitizePost } = require('../utils/sanitize');
 const { isOwnerSitterInteractionBlocked } = require('../services/blockService');
 const { uploadMedia } = require('../services/cloudinary');
@@ -209,6 +234,20 @@ const resolveMediaPostType = ({ rawPostType, startDate, endDate, serviceTypes, h
 // onDone: (bilan) => … }. Sans `opts`, comportement strictement inchangé.
 // 613 §9 (ZOE) — lance la diffusion et attend seulement le nombre réel de
 // personnes prévenues (réservations faites), [ms] au plus ; null sinon.
+/**
+ * 27/12/2026 (SAM, ordre de Daniel « app obligatoire ») — doublon d'une demande qui ATTEND l'app, renvoyé depuis le
+ * site : réponse « enregistrée, ouvre l'app » (même forme qu'une création), sinon null. Ne lève jamais.
+ */
+const heldTwin2712 = async (req, existingPostId) => {
+  try {
+    const appOnly2712 = require('../utils/appOnly2712');
+    if (!existingPostId || !appOnly2712.mustWait(req)) return null;
+    const twin = await Post.findById(existingPostId).populate('ownerId');
+    if (!appOnly2712.isWaiting(twin)) return null;
+    return { post: sanitizePost(twin, { exact: true, self: true }), appRequired: true, existing: true };
+  } catch (_) { return null; }
+};
+
 const awaitNotifiedCount613 = (start, ms = 4000) => new Promise((resolve) => {
   let settled = false;
   const finish = (v) => { if (!settled) { settled = true; resolve(v); } };
@@ -731,7 +770,13 @@ const createPost = async (req, res) => {
         startDate: postPayload.startDate, endDate: postPayload.endDate,
         dayOnly: postPayload.dayOnly, timeFrom: postPayload.timeFrom, // 663 (G1) — deux heures distinctes = deux demandes
       });
-      if (twin) return res.status(409).json(dup1617.duplicateResponse(owner, twin.existingPostId));
+      if (twin) {
+        // 2712 (« app obligatoire ») — la même demande, déjà enregistrée, attend encore l'app : le site réaffiche
+        // « Dernière étape : ouvre l'app » au lieu de « déjà en ligne » (elle ne l'est pas).
+        const held2712 = await heldTwin2712(req, twin.existingPostId);
+        if (held2712) return res.status(201).json(held2712);
+        return res.status(409).json(dup1617.duplicateResponse(owner, twin.existingPostId));
+      }
     }
 
     // Sprint 4 step 6 — auto-translate body to all supported locales.
@@ -760,11 +805,32 @@ const createPost = async (req, res) => {
         startDate: postPayload.startDate, endDate: postPayload.endDate,
         dayOnly: postPayload.dayOnly, timeFrom: postPayload.timeFrom,
       });
-      if (twin) return res.status(409).json(dup1617.duplicateResponse(owner, twin.existingPostId));
+      if (twin) {
+        // 2712 (« app obligatoire ») — la même demande, déjà enregistrée, attend encore l'app : le site réaffiche
+        // « Dernière étape : ouvre l'app » au lieu de « déjà en ligne » (elle ne l'est pas).
+        const held2712 = await heldTwin2712(req, twin.existingPostId);
+        if (held2712) return res.status(201).json(held2712);
+        return res.status(409).json(dup1617.duplicateResponse(owner, twin.existingPostId));
+      }
     }
+    // 27/12/2026 (SAM, ordre écrit de Daniel « app obligatoire ») — demande créée depuis le SITE : enregistrée mais
+    // hors ligne jusqu'à l'ouverture de l'app avec ce compte (utils/appOnly2712). Aucun gardien prévenu ici.
+    const appOnly2712 = require('../utils/appOnly2712');
+    const waitsApp2712 = appOnly2712.mustWait(req);
+    if (waitsApp2712) Object.assign(postPayload, appOnly2712.holdFields());
     const newPost = await Post.create(postPayload);
 
     await newPost.populate('ownerId');
+    if (waitsApp2712) {
+      await appOnly2712.register(ownerId);
+      // (demande venue d'un contact du site : l'e-mail part de publishLead, avec le lien qui ouvre l'app connectée)
+      if (!req.lead2712) { try { void require('../services/appOnlyMail2712').sendOpenApp({ post: newPost, owner }); } catch (_) { /* jamais bloquant */ } }
+      return res.status(201).json({
+        post: sanitizePost(newPost, { exact: true, self: true }),
+        appRequired: true,
+        alertRadiusKm: require('../services/requestAlert612').ALERT_RADIUS_KM,
+      });
+    }
 
     // v22.1 — Bug 13a : notifier les sitters/walkers locaux qu'une nouvelle
     // demande est disponible (push + in-app + badge). Async fire-and-forget,
@@ -799,6 +865,22 @@ const listPosts = async (req, res) => {
     const isOwn655 = await require('../utils/petCard655').ownerReaderFn655(req);
     const { ownerId } = req.query;
     const filter = ownerId ? { ownerId } : { ownerId: { $ne: null } };
+    // 27/12/2026 (SAM, contrôle de ZOE) — cette liste n'avait aucun filtre : pour tout lecteur AUTRE que le propriétaire
+    // qui lit les siennes (« Mes annonces », GET /posts/my), jamais une demande qui attend l'app (utils/appOnly2712)
+    // ni une demande retirée des listes pour silence (services/stillLooking2712). L'app lit cette route chez les gardiens.
+    // Un propriétaire garde TOUJOURS les siennes, avec ou sans `ownerId` : l'app construit « Mes annonces » avec cette
+    // route appelée sans paramètre, puis trie sur le téléphone (constat de la session « modération » du 27/12).
+    const me2712 = req.user && req.user.role === 'owner' && /^[a-f0-9]{24}$/i.test(String(req.user.id || '')) ? String(req.user.id) : '';
+    const others2712 = [{ $nor: [{ hidden: true, hiddenWhy2712: require('../utils/appOnly2712').WHY }] }];
+    { const quiet = require('../services/stillLooking2712').feedFilter(); if (Object.keys(quiet).length) others2712.push(quiet); }
+    const mine2712 = me2712 ? [{ $or: [{ ownerId: me2712 }, { $and: others2712 }] }] : others2712;
+    // 27/12/2026 (contrôle de ZOE) — jamais non plus une demande masquée par la MODÉRATION (`hidden` + `bannedAt`, admin :
+    // POST /admin/posts/:id/ban) pour un lecteur autre que son propriétaire : cette liste n'écartait pas `hidden`. Un
+    // propriétaire garde les SIENNES, avec ou sans `ownerId` (l'app construit « Mes annonces » avec cette route appelée
+    // sans paramètre). Posé À PART des filtres « app obligatoire » et « silence » (utils/appOnly2712,
+    // services/stillLooking2712), qui restent tels quels. Règle : moderationReaderFilter2712, en haut de ce fichier.
+    filter.$and = [...(filter.$and || []), moderationReaderFilter2712(req)]; // en AJOUT : l'ordre des filtres ne compte pas
+    filter.$and = [...(filter.$and || []), ...mine2712]; // 2712 (SAM) — « attend l'app » et « silence », propriétaire exempté pour les siennes
     const posts = await Post.find(filter).sort({ createdAt: -1 }).populate('ownerId');
 
     // Safety filter: never return posts without a valid ownerId
@@ -1012,7 +1094,13 @@ const getMediaPosts = async (req, res) => {
     if (ownerId) {
       filter.ownerId = ownerId;
     }
-    
+    // 27/12/2026 (contrôle de ZOE) — même trou que listPosts : cette liste n'écartait jamais `hidden`, une photo masquée
+    // par la modération restait servie à tout le monde (l'app la charge pour les 3 profils). Jamais pour un autre
+    // lecteur ; son propriétaire garde les siennes (« Mes annonces » de l'app lit cette route). Règle :
+    // moderationReaderFilter2712, en haut de ce fichier. Les deux cas de SAM ne concernent pas une photo (jamais
+    // « en attente de l'app »).
+    filter.$and = [...(filter.$and || []), moderationReaderFilter2712(req)]; // en AJOUT : l'ordre des filtres ne compte pas
+
     const posts = await Post.find(filter).sort({ createdAt: -1 }).populate('ownerId');
     let visiblePosts = posts.filter((post) => !!post.ownerId);
     // v573 — un gardien/promeneur ne voit pas (et ne peut donc pas se proposer
@@ -1127,7 +1215,7 @@ const getPublicRequestPosts = async (req, res) => {
     const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 30));
     // 16/10/2026 (ADA) — mêmes règles que le feed : ni masquée, ni réservée,
     // ni dont la prestation est passée.
-    const posts = await Post.find({ postType: 'request', hidden: { $ne: true }, status: { $ne: 'closed' }, ...openRequestFilter() })
+    const posts = await Post.find({ postType: 'request', hidden: { $ne: true }, status: { $ne: 'closed' }, ...openRequestFilter(), ...require('../services/stillLooking2712').feedFilter() }) // 2712 — jamais une demande retirée des listes pour silence du propriétaire (services/stillLooking2712)
       .sort({ createdAt: -1 })
       .limit(limit)
       .populate('ownerId', 'name avatar')
@@ -1199,6 +1287,9 @@ const getRequestPosts = async (req, res) => {
     // status est absent sur les anciennes annonces → toujours affichées ; seules
     // celles fermées par completeBooking sont masquées.
     const filter = { postType: 'request', hidden: { $ne: true }, status: { $ne: 'closed' } };
+    // 2712 — jamais une demande retirée des listes pour silence du propriétaire (services/stillLooking2712) :
+    // filtre posé pour un gardien ou un promeneur ; le propriétaire, lui, voit toujours toutes les siennes.
+    if (!req.user || req.user.role === 'sitter' || req.user.role === 'walker') Object.assign(filter, require('../services/stillLooking2712').feedFilter());
     if (ownerId) {
       filter.ownerId = ownerId;
       // 11/11/2026 (BOB, ordre de Daniel) — un gardien ou un promeneur qui regarde les annonces d'UN
@@ -1522,7 +1613,7 @@ const getNearbyRequestPosts = async (req, res) => {
     // v23.1.288 — exclure les annonces 'closed' (service terminé) des feeds.
     // status est absent sur les anciennes annonces → toujours affichées ; seules
     // celles fermées par completeBooking sont masquées.
-    const filter = { postType: 'request', hidden: { $ne: true }, status: { $ne: 'closed' } };
+    const filter = { postType: 'request', hidden: { $ne: true }, status: { $ne: 'closed' }, ...require('../services/stillLooking2712').feedFilter() }; // 2712 — jamais une demande retirée des listes pour silence du propriétaire (services/stillLooking2712)
     // v591 — audit du 26/09 : une annonce déjà réservée restait proposée comme
     // libre sur la PawMap (l'accueil, lui, affiche le badge « réservé »).
     filter['reservedBy.bookingId'] = { $in: [null] };
@@ -2324,16 +2415,37 @@ const createPostWithMedia = async (req, res) => {
         startDate: postPayload.startDate, endDate: postPayload.endDate,
         dayOnly: postPayload.dayOnly, timeFrom: postPayload.timeFrom, // 663 (G1) — deux heures distinctes = deux demandes
       });
-      if (twin) return res.status(409).json(dup1617.duplicateResponse(owner, twin.existingPostId));
+      if (twin) {
+        // 2712 (« app obligatoire ») — la même demande, déjà enregistrée, attend encore l'app : le site réaffiche
+        // « Dernière étape : ouvre l'app » au lieu de « déjà en ligne » (elle ne l'est pas).
+        const held2712 = await heldTwin2712(req, twin.existingPostId);
+        if (held2712) return res.status(201).json(held2712);
+        return res.status(409).json(dup1617.duplicateResponse(owner, twin.existingPostId));
+      }
     }
 
     // Create the post
     // 612 §8 — une demande a toujours un animal : sans cela AUCUN prestataire ne
     // pouvait postuler (mesuré). Fiche minimale créée si le propriétaire n'en a pas.
     await require('../utils/postPet612').attachPetToPayload(postPayload, { owner, animalTypes, breed: req.body && req.body.breed }); // 639 — race facultative (demande rapide)
+    // 27/12/2026 (SAM, ordre de Daniel « app obligatoire ») — même règle que createPost : une DEMANDE créée depuis le
+    // site attend l'app, hors ligne (utils/appOnly2712). Une simple photo (postType 'media') n'est pas concernée.
+    const appOnly2712 = require('../utils/appOnly2712');
+    const waitsApp2712 = resolvedPostType === 'request' && appOnly2712.mustWait(req);
+    if (waitsApp2712) Object.assign(postPayload, appOnly2712.holdFields());
     const newPost = await Post.create(postPayload);
 
     await newPost.populate('ownerId');
+    if (waitsApp2712) {
+      await appOnly2712.register(ownerId);
+      try { void require('../services/appOnlyMail2712').sendOpenApp({ post: newPost, owner }); } catch (_) { /* jamais bloquant */ }
+      return res.status(201).json({
+        message: 'Post created successfully.',
+        post: sanitizePost(newPost, { exact: true, self: true }),
+        appRequired: true,
+        alertRadiusKm: require('../services/requestAlert612').ALERT_RADIUS_KM,
+      });
+    }
 
     // 22/09/2026 — une demande publiée avec photo ne prévenait AUCUN gardien
     // (ce bloc n'existait que dans createPost). Même fonction, mêmes règles :
@@ -2805,7 +2917,11 @@ const getPostById = async (req, res) => {
     if (!post) {
       return res.status(404).json({ error: 'Post not found.' });
     }
-    if (post.hidden) {
+    // 27/12/2026 (SAM, « app obligatoire ») — une demande qui attend l'app reste lisible par SON propriétaire (le site
+    // lui montre « Dernière étape : ouvre l'app ») ; pour tout autre lecteur elle n'existe pas, comme une demande masquée.
+    const waitsApp2712 = require('../utils/appOnly2712').isWaiting(post);
+    const mine2712 = waitsApp2712 && req.user && String((post.ownerId && post.ownerId._id) || post.ownerId) === String(req.user.id);
+    if (post.hidden && !mine2712) {
       return res.status(404).json({ error: 'Post is no longer available.' });
     }
 
@@ -2888,8 +3004,10 @@ module.exports = {
   createPost,
   createPostWithMedia,
   notifyNearbyProviders,
+  awaitNotifiedCount613, // 2712 — mise en ligne différée (utils/appOnly2712)
   alertBlockedReason663, // 663 — tests
   slotData663, // 663 — tests
+  moderationReaderFilter2712, // 2712 — tests (règle des publications masquées par la modération)
   listPosts,
   getMediaPosts,
   getRequestPosts,
