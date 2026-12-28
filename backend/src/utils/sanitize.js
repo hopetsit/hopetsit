@@ -563,6 +563,14 @@ const sanitizePost = (postDoc, opts) => {
   // 655 (point 5) — fiche propriétaire complète pour LUI seul ; tout autre lecteur : liste blanche.
   const self655 = !!(opts && typeof opts === 'object' && opts.self === true);
   const post = sanitizeDoc(postDoc);
+  // 27/12/2026 (contrôle ZOE) — ce que la modération écrit pour elle-même ne sort JAMAIS par ici, quel que soit le
+  // lecteur : `moderationNote` (historique interne, conservé après une remise en ligne : il partait donc chez tout
+  // gardien qui lisait la demande redevenue visible) et `bannedBy` (e-mail de l'admin). L'admin les lit par ses propres
+  // routes (/admin/posts), qui ne passent pas par cette fonction. `bannedReason` est écrit pour le propriétaire
+  // (models/Post.js) : lui seul le reçoit. Test : tests/moderationLeaks2712.test.js.
+  delete post.moderationNote;
+  delete post.bannedBy;
+  if (!self655) delete post.bannedReason;
   // Only treat as populated owner document when it looks like a user (has name/email), not a raw ObjectId
   const isOwnerDocument =
     post.ownerId &&

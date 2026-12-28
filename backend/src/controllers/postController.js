@@ -54,6 +54,20 @@ function moderationReaderFilter2712(req) {
   // Un identifiant que Mongo refuserait de lire (500 sur toute la liste) ne donne jamais droit à l'exception.
   return /^[a-f0-9]{24}$/i.test(me) ? { $or: [visible, { ownerId: me }] } : visible;
 }
+
+/**
+ * 27/12/2026 (contrôle ZOE) — une publication masquée (`hidden: true` : modération, ou demande qui attend l'app)
+ * n'existe pas pour un tiers. `GET /posts/by-id/:id` répondait déjà 404, mais « j'aime », commentaire et retrait de
+ * commentaire passaient : 200 / 201 et la publication ENTIÈRE dans la réponse, pour qui en connaissait l'identifiant.
+ * Son propriétaire garde la main sur la sienne (il la voit toujours dans « Mes annonces »). Vrai = répondre 404.
+ * Rangée ici exprès, sans autre fichier à emporter. Test : tests/moderationLeaks2712.test.js. Pur.
+ */
+function hiddenForActor2712(post, req) {
+  if (!post || post.hidden !== true) return false;
+  const owner = post.ownerId && post.ownerId._id ? post.ownerId._id : post.ownerId;
+  const me = req && req.user && req.user.id ? String(req.user.id) : '';
+  return !(me && owner && String(owner) === me);
+}
 const { sanitizePost } = require('../utils/sanitize');
 const { isOwnerSitterInteractionBlocked } = require('../services/blockService');
 const { uploadMedia } = require('../services/cloudinary');
@@ -1865,6 +1879,10 @@ const toggleLike = async (req, res) => {
     if (!post) {
       return res.status(404).json({ error: 'Post not found.' });
     }
+    // 2712 — publication masquée : elle n'existe pas pour un tiers (même réponse que GET /posts/by-id/:id).
+    if (hiddenForActor2712(post, req)) {
+      return res.status(404).json({ error: 'Post is no longer available.' });
+    }
 
     // Check if sitter/walker is blocked by owner.
     const ownerIdStored = post.ownerId ? post.ownerId.toString() : null;
@@ -1977,6 +1995,10 @@ const addComment = async (req, res) => {
     if (!post) {
       return res.status(404).json({ error: 'Post not found.' });
     }
+    // 2712 — publication masquée : elle n'existe pas pour un tiers (même réponse que GET /posts/by-id/:id).
+    if (hiddenForActor2712(post, req)) {
+      return res.status(404).json({ error: 'Post is no longer available.' });
+    }
 
     const ownerIdStored = post.ownerId ? post.ownerId.toString() : null;
     if (normalizedRole === 'sitter' && ownerIdStored) {
@@ -2055,6 +2077,10 @@ const deleteComment = async (req, res) => {
     const post = await Post.findById(id).populate('ownerId');
     if (!post) {
       return res.status(404).json({ error: 'Post not found.' });
+    }
+    // 2712 — publication masquée : elle n'existe pas pour un tiers (la réponse de cette route porte la publication).
+    if (hiddenForActor2712(post, req)) {
+      return res.status(404).json({ error: 'Post is no longer available.' });
     }
 
     const commentIndex = post.comments.findIndex(
