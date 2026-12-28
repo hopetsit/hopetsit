@@ -291,6 +291,25 @@ const T = {
   },
 };
 
+// 28/12/2026 (BOB, ordre de Daniel « Oui, ajoute-la ») — « TU AS TROUVÉ COMMENT ? »
+// 19 demandes avec candidats, 0 choix, et aucune donnée sur où partent ces gardes. Après « Non, j'ai trouvé » (la
+// demande est déjà retirée), la page pose UNE question, en un geste, sans obligation. « Avec quelqu'un trouvé sur
+// HoPetSit » sans réservation = une garde conclue en dehors : c'est le chiffre à surveiller. Les réponses sont gardées
+// dans models/StillLookingNo2712 (la demande, elle, est effacée 48 h après). Coupe-circuit : STILL_LOOKING_WHY_2812=off.
+const W = {
+  fr: { q: 'Une dernière chose : tu as trouvé comment ?', relative: 'Un proche s\'en occupe', other_site: 'Sur un autre site ou une autre app', hopetsit: 'Avec quelqu\'un trouvé sur HoPetSit', no_need: 'Je n\'en ai plus besoin', thanks: 'Merci pour ta réponse ! Tu peux publier une nouvelle demande quand tu veux, dans l\'app.' },
+  en: { q: 'One last thing: how did you find a solution?', relative: 'A friend or relative is helping', other_site: 'On another site or app', hopetsit: 'With someone I found on HoPetSit', no_need: 'I don\'t need it anymore', thanks: 'Thanks for your answer! You can post a new request anytime, in the app.' },
+  es: { q: 'Una última cosa: ¿cómo lo has resuelto?', relative: 'Un familiar o un amigo se encarga', other_site: 'En otra web o en otra app', hopetsit: 'Con alguien que encontré en HoPetSit', no_need: 'Ya no lo necesito', thanks: '¡Gracias por tu respuesta! Puedes publicar una nueva solicitud cuando quieras, en la app.' },
+  de: { q: 'Noch eine Sache: Wie hast du eine Lösung gefunden?', relative: 'Familie oder Freunde kümmern sich darum', other_site: 'Über eine andere Website oder App', hopetsit: 'Mit jemandem, den ich auf HoPetSit gefunden habe', no_need: 'Ich brauche es nicht mehr', thanks: 'Danke für deine Antwort! Du kannst jederzeit eine neue Anfrage in der App veröffentlichen.' },
+  it: { q: 'Un\'ultima cosa: come hai risolto?', relative: 'Se ne occupa un parente o un amico', other_site: 'Su un altro sito o un\'altra app', hopetsit: 'Con qualcuno trovato su HoPetSit', no_need: 'Non mi serve più', thanks: 'Grazie per la risposta! Puoi pubblicare una nuova richiesta quando vuoi, nell\'app.' },
+  pt: { q: 'Uma última coisa: como resolveste?', relative: 'Um familiar ou um amigo trata disso', other_site: 'Noutro site ou noutra app', hopetsit: 'Com alguém que encontrei na HoPetSit', no_need: 'Já não preciso', thanks: 'Obrigado pela tua resposta! Podes publicar um novo pedido quando quiseres, na app.' },
+  pl: { q: 'Jeszcze jedno: jak udało Ci się to rozwiązać?', relative: 'Zajmie się tym ktoś bliski', other_site: 'Na innej stronie lub w innej aplikacji', hopetsit: 'Z kimś znalezionym w HoPetSit', no_need: 'Już nie potrzebuję', thanks: 'Dziękujemy za odpowiedź! Nowe ogłoszenie możesz opublikować w aplikacji, kiedy chcesz.' },
+  ko: { q: '마지막으로 하나만요: 어떻게 해결하셨어요?', relative: '가족이나 지인이 돌봐 줘요', other_site: '다른 사이트나 앱에서 찾았어요', hopetsit: 'HoPetSit에서 찾은 분께 맡겨요', no_need: '이제 필요 없어요', thanks: '답해 주셔서 고마워요! 언제든 앱에서 새 요청을 올릴 수 있어요.' },
+  ja: { q: '最後にひとつだけ：どのように解決しましたか？', relative: '家族や友人にお願いしました', other_site: '別のサイトやアプリで見つけました', hopetsit: 'HoPetSitで見つけた方にお願いしました', no_need: 'もう必要なくなりました', thanks: 'ご回答ありがとうございます。新しい依頼はいつでもアプリから掲載できます。' },
+};
+const WHYS = ['relative', 'other_site', 'hopetsit', 'no_need'];
+const whyEnabled = (env = process.env) => enabled(env) && String(env.STILL_LOOKING_WHY_2812 || '').trim().toLowerCase() !== 'off';
+
 const langOf = (...raws) => {
   for (const raw of raws) {
     const l = String(raw || '').trim().toLowerCase().slice(0, 2);
@@ -530,7 +549,23 @@ async function applyAnswer(postId, ownerId, answer, now = new Date()) {
   }
   await Post.updateOne({ _id: postId }, { $set: { silentAnswer2712: 'no', silentAnswer2712At: now, status: 'closed', closedAt: now, closedReason: 'owner_found_2712' } });
   logger.info(`[stillLooking2712] « non, j'ai trouvé » : demande ${postId} close`);
+  // 28/12 — trace durable du « Non » (sans donnée personnelle) : la demande est effacée 48 h après. Jamais bloquant.
+  try { await require('../models/StillLookingNo2712').updateOne({ postId }, { $setOnInsert: { postId, why: '', at: now, whyAt: null } }, { upsert: true }); } catch (e) { logger.warn(`[stillLooking2712] trace du « non » : ${e && e.message}`); }
   return { ok: true };
+}
+
+/** La question « Tu as trouvé comment ? » reste-t-elle à poser pour cette demande ? (un « Non » confirmé, sans raison) */
+async function whyPending(postId) {
+  if (!whyEnabled()) return false;
+  try { return !!(await require('../models/StillLookingNo2712').exists({ postId, why: '' })); } catch (_) { return false; }
+}
+/** Enregistre la raison. Seulement pour une demande dont le « Non » a été confirmé par le lien signé. */
+async function applyWhy(postId, why, now = new Date()) {
+  if (!whyEnabled() || !WHYS.includes(why)) return { ok: false };
+  const r = await require('../models/StillLookingNo2712').updateOne({ postId }, { $set: { why, whyAt: now } });
+  const ok = !!(r && r.matchedCount);
+  if (ok) logger.info(`[stillLooking2712] « tu as trouvé comment ? » : ${why} (demande ${postId})`);
+  return { ok };
 }
 
 // ── page de réponse (publique, lien signé) ───────────────────────────────────────────────────────────────────
@@ -578,13 +613,21 @@ async function repliesLink(ownerId) {
 const formButton = (l, answer, label) => `<form method="post" action="${esc(`${apiBase()}${PAGE_PATH}`)}" style="margin:10px 0">
 <input type="hidden" name="p" value="${esc(l.p)}"><input type="hidden" name="o" value="${esc(l.o)}"><input type="hidden" name="a" value="${answer}"><input type="hidden" name="t" value="${esc(token(l.p, l.o))}">
 <button type="submit" style="display:block;width:100%;background:#C92A12;color:#fff;border:2px solid #C92A12;font-weight:800;font-size:17px;padding:15px 22px;border-radius:999px;cursor:pointer">${esc(label)}</button></form>`;
+/** « Tu as trouvé comment ? » : 4 boutons, un geste, sans obligation (chacun renvoie un formulaire à ce serveur). */
+const whyBlock = (l) => {
+  const w = W[l.lang] || W.en;
+  const one = (why) => `<form method="post" action="${esc(`${apiBase()}${PAGE_PATH}`)}" style="margin:8px 0">
+<input type="hidden" name="p" value="${esc(l.p)}"><input type="hidden" name="o" value="${esc(l.o)}"><input type="hidden" name="a" value="no"><input type="hidden" name="t" value="${esc(token(l.p, l.o))}"><input type="hidden" name="w" value="${why}">
+<button type="submit" style="display:block;width:100%;background:#FFF5EB;color:#C92A12;border:2px solid #C92A12;font-weight:800;font-size:16px;line-height:1.3;padding:13px 16px;border-radius:999px;cursor:pointer">${esc(w[why])}</button></form>`;
+  return `<p style="margin:22px 0 10px;font-size:18px;line-height:1.35;font-weight:800;color:#210702">${esc(w.q)}</p>${WHYS.map(one).join('')}`;
+};
 /** Page rendue après une réponse appliquée. */
 async function donePage(res, l, r) {
   const t = T[l.lang];
   if (!r.ok) return send(res, 410, { lang: l.lang, title: 'HoPetSit', body: t.gone });
   if (r.why === 'booked') return send(res, 200, { lang: l.lang, title: t.booked, body: t.bookedBody });
   if (l.a === 'yes') return send(res, 200, { lang: l.lang, title: t.yesTitle, body: t.yesBody, extra: bigLink(await repliesLink(l.o), t.yesCta) });
-  return send(res, 200, { lang: l.lang, title: t.noDone, body: t.noDoneBody });
+  return send(res, 200, { lang: l.lang, title: t.noDone, body: t.noDoneBody, extra: (await whyPending(l.p)) ? whyBlock(l) : '' });
 }
 
 router.get('/', async (req, res) => {
@@ -605,7 +648,7 @@ router.get('/', async (req, res) => {
     // « Non » : RIEN n'est fait sur un simple passage du lien — la personne confirme par un bouton.
     const post = await require('../models/Post').findOne({ _id: l.p, ownerId: l.o }).select('status').lean();
     if (!post) return send(res, 410, { lang: l.lang, title: 'HoPetSit', body: t.gone });
-    if (post.status === 'closed') return send(res, 200, { lang: l.lang, title: t.noDone, body: t.noDoneBody });
+    if (post.status === 'closed') return send(res, 200, { lang: l.lang, title: t.noDone, body: t.noDoneBody, extra: (await whyPending(l.p)) ? whyBlock(l) : '' });
     return send(res, 200, { lang: l.lang, title: t.noQ, body: t.noBody, extra: formButton(l, 'no', t.noCta) + bigLink(answerUrl(l.p, l.o, 'yes'), t.noKeep, false) });
   } catch (e) {
     logger.error('[stillLooking2712] page', e);
@@ -618,6 +661,12 @@ router.post('/', express.urlencoded({ extended: false }), async (req, res) => {
     const l = await readLink(req);
     const t = T[l.lang];
     if (!l.ok || !enabled()) return send(res, 400, { lang: l.lang, title: 'HoPetSit', body: t.bad });
+    // 28/12 — « Tu as trouvé comment ? » : la raison n'est notée que pour un « Non » déjà confirmé ; sinon ce
+    // formulaire est traité comme le bouton « Non » lui-même (même lien signé), et la question est reposée.
+    const why = String((req.body && req.body.w) || '');
+    if (l.a === 'no' && WHYS.includes(why) && (await applyWhy(l.p, why)).ok) {
+      return send(res, 200, { lang: l.lang, title: t.noDone, body: (W[l.lang] || W.en).thanks });
+    }
     return donePage(res, l, await applyAnswer(l.p, l.o, l.a));
   } catch (e) {
     logger.error('[stillLooking2712] réponse', e);
@@ -636,7 +685,15 @@ async function stats() {
     Post.countDocuments({ silentAnswer2712: 'replied' }),
     Post.countDocuments({ silentAnswer2712: 'no' }),
   ]);
-  return { enabled: enabled(), waitingAnswer: asked, masked, answers: { yes, replied, no }, next: await runOnce({ dryRun: true }), generatedAt: new Date() };
+  // 28/12 — « Non » confirmés et leurs raisons, comptés sur la trace durable (les demandes closes sont effacées 48 h après).
+  let noWhy = null;
+  try {
+    const No = require('../models/StillLookingNo2712');
+    const rows = await No.aggregate([{ $group: { _id: '$why', n: { $sum: 1 } } }]);
+    const by = Object.fromEntries(rows.map((r) => [r._id || 'none', r.n]));
+    noWhy = { enabled: whyEnabled(), confirmed: rows.reduce((s, r) => s + r.n, 0), relative: by.relative || 0, other_site: by.other_site || 0, hopetsit: by.hopetsit || 0, no_need: by.no_need || 0, notAnswered: by.none || 0 };
+  } catch (_) { noWhy = null; }
+  return { enabled: enabled(), waitingAnswer: asked, masked, answers: { yes, replied, no }, noWhy, next: await runOnce({ dryRun: true }), generatedAt: new Date() };
 }
 
 let timer = null;
@@ -654,5 +711,6 @@ function stopStillLookingScheduler() { if (timer) { clearInterval(timer); timer 
 module.exports = {
   TYPE, LANGS, T, ASK_AFTER_MS, MASK_AFTER_MS, REASK_AFTER_YES_MS,
   enabled, feedFilter, token, answerUrl, buildMail, decide, runOnce, applyAnswer, stats, router, PAGE_PATH, quietOk,
+  W, WHYS, whyEnabled, whyPending, applyWhy,
   startStillLookingScheduler, stopStillLookingScheduler,
 };

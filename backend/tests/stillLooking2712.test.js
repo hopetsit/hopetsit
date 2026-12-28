@@ -265,3 +265,148 @@ describe('lien de l\'e-mail (page publique)', () => {
     expect(doc.silentMasked2712At).toBeTruthy();
   });
 });
+
+// 28/12/2026 (BOB, ordre de Daniel « Oui, ajoute-la ») — « Tu as trouvé comment ? » après « Non, j'ai trouvé ».
+describe('« Tu as trouvé comment ? » (28/12)', () => {
+  const BROWSER = { 'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1' };
+  const tok = (postId) => sl.token(String(postId), String(ownerId));
+  const link = (postId, a) => `${sl.PAGE_PATH}?p=${postId}&o=${ownerId}&a=${a}&t=${tok(postId)}`;
+  const form = (postId, extra = {}, t) => request(app).post(sl.PAGE_PATH).type('form').send({ p: String(postId), o: String(ownerId), a: 'no', t: t || tok(postId), ...extra });
+  let No;
+  beforeAll(() => { No = require('../src/models/StillLookingNo2712'); });
+  beforeEach(async () => { await No.deleteMany({}); delete process.env.STILL_LOOKING_WHY_2812; await Owner.updateOne({ _id: ownerId }, { $set: { appLocale: 'fr', language: 'fr' } }); });
+  afterAll(async () => { delete process.env.STILL_LOOKING_WHY_2812; await Owner.updateOne({ _id: ownerId }, { $set: { appLocale: 'fr', language: 'fr' } }); });
+
+  test('après le bouton « Non » : la demande est retirée ET la page pose la question, 4 réponses en un geste', async () => {
+    const postId = await mkPost();
+    const p = await form(postId).expect(200);
+    expect(p.text).toContain('ta demande est retirée');
+    expect(p.text).toContain('Une dernière chose : tu as trouvé comment ?');
+    for (const label of ['Un proche s\'en occupe', 'Sur un autre site ou une autre app', 'Avec quelqu\'un trouvé sur HoPetSit', 'Je n\'en ai plus besoin']) expect(p.text).toContain(label);
+    expect((p.text.match(/name="w" value="/g) || []).length).toBe(4);
+    for (const w of sl.WHYS) expect(p.text).toContain(`name="w" value="${w}"`);
+    // Pas de gris : toutes les couleurs de la page sont celles de la charte (orange, encre, crème, blanc).
+    const colors = [...p.text.matchAll(/#[0-9a-fA-F]{3,6}\b/g)].map((m) => m[0].toLowerCase());
+    expect(colors.length).toBeGreaterThan(8);
+    expect(colors.filter((c) => !['#fff5eb', '#210702', '#ffffff', '#fff', '#e53715', '#c92a12', '#6a3825'].includes(c))).toEqual([]);
+    expect((await Post.findById(postId).lean()).status).toBe('closed');
+    const row = await No.findOne({ postId }).lean();
+    expect(row).toMatchObject({ why: '' });
+    expect(row.whyAt).toBeNull();
+    expect(Object.keys(row).sort()).toEqual(['_id', 'at', 'postId', 'why', 'whyAt']); // aucune donnée personnelle
+  });
+  test.each(['relative', 'other_site', 'hopetsit', 'no_need'])('une réponse (%s) est notée, la page remercie, et la question n\'est plus reposée', async (why) => {
+    const postId = await mkPost();
+    await form(postId).expect(200);
+    const r = await form(postId, { w: why }).expect(200);
+    expect(r.text).toContain('ta demande est retirée');
+    expect(r.text).toContain('Merci pour ta réponse !');
+    expect(r.text).not.toContain('tu as trouvé comment');
+    expect(r.headers['cache-control']).toBe('no-store');
+    const row = await No.findOne({ postId }).lean();
+    expect(row.why).toBe(why);
+    expect(row.whyAt).toBeTruthy();
+    // Le lien « Non » de l'e-mail rouvert plus tard : plus de question.
+    const again = await request(app).get(link(postId, 'no')).set(BROWSER).expect(200);
+    expect(again.text).toContain('ta demande est retirée');
+    expect(again.text).not.toContain('tu as trouvé comment');
+  });
+  test('la personne peut changer d\'avis : la dernière réponse compte, une seule ligne par demande', async () => {
+    const postId = await mkPost();
+    await form(postId).expect(200);
+    await form(postId, { w: 'relative' }).expect(200);
+    await form(postId, { w: 'hopetsit' }).expect(200);
+    expect(await No.countDocuments({ postId })).toBe(1);
+    expect((await No.findOne({ postId }).lean()).why).toBe('hopetsit');
+  });
+  test('question laissée sans réponse : le lien « Non » rouvert la repropose', async () => {
+    const postId = await mkPost();
+    await form(postId).expect(200);
+    const again = await request(app).get(link(postId, 'no')).set(BROWSER).expect(200);
+    expect(again.text).toContain('Une dernière chose : tu as trouvé comment ?');
+  });
+  test('raison envoyée SANS « Non » confirmé avant : traitée comme le bouton « Non » (même lien signé), raison non notée, question posée', async () => {
+    const postId = await mkPost();
+    const r = await form(postId, { w: 'hopetsit' }).expect(200);
+    expect(r.text).toContain('Une dernière chose : tu as trouvé comment ?');
+    expect((await Post.findById(postId).lean()).status).toBe('closed');
+    expect((await No.findOne({ postId }).lean()).why).toBe('');
+  });
+  test('raison inconnue ou trafiquée : rien n\'est noté', async () => {
+    const postId = await mkPost();
+    await form(postId).expect(200);
+    for (const w of ['autre', '<script>', 'HOPETSIT', '$ne']) await form(postId, { w }).expect(200); // eslint-disable-line no-await-in-loop
+    await form(postId, { 'w[$ne]': '' }).expect(200);
+    expect((await No.findOne({ postId }).lean()).why).toBe('');
+  });
+  test('lien faux : 400, rien n\'est noté ni fermé', async () => {
+    const postId = await mkPost();
+    await form(postId, { w: 'hopetsit' }, 'c'.repeat(32)).expect(400);
+    expect((await Post.findById(postId).lean()).status).toBe('open');
+    expect(await No.countDocuments({})).toBe(0);
+    // … et le lien d'une AUTRE demande ne note rien sur celle-ci.
+    const other = await mkPost(); await form(other).expect(200);
+    await form(postId, { w: 'hopetsit' }, tok(other)).expect(400);
+    expect(await No.countDocuments({ postId })).toBe(0);
+  });
+  test('demande RÉSERVÉE ou candidat choisi : ni fermeture, ni question, ni ligne', async () => {
+    const reserved = await mkPost({ reservedBy: { bookingId: new mongoose.Types.ObjectId() } });
+    const r = await form(reserved, { w: 'hopetsit' }).expect(200);
+    expect(r.text).toContain('Ta demande est déjà réservée');
+    expect(r.text).not.toContain('tu as trouvé comment');
+    expect(await No.countDocuments({})).toBe(0);
+  });
+  test('« Oui, je cherche toujours » : jamais de question', async () => {
+    const postId = await mkPost({ silentAsked2712At: new Date(), silentMasked2712At: new Date() });
+    const r = await request(app).post(sl.PAGE_PATH).type('form').send({ p: String(postId), o: String(ownerId), a: 'yes', t: tok(postId), w: 'hopetsit' }).expect(200);
+    expect(r.text).toContain('ta demande reste en ligne');
+    expect(r.text).not.toContain('tu as trouvé comment');
+    expect(await No.countDocuments({})).toBe(0);
+  });
+  test('la trace survit à l\'effacement de la demande (48 h après) et la raison peut encore être donnée', async () => {
+    const postId = await mkPost();
+    await form(postId).expect(200);
+    await Post.deleteOne({ _id: postId });
+    await form(postId, { w: 'other_site' }).expect(200);
+    expect((await No.findOne({ postId }).lean()).why).toBe('other_site');
+    const s = await sl.stats();
+    expect(s.noWhy).toMatchObject({ enabled: true, confirmed: 1, other_site: 1, hopetsit: 0, relative: 0, no_need: 0, notAnswered: 0 });
+  });
+  test('compteurs pour l\'admin : « Non » confirmés, par raison, sans réponse', async () => {
+    const ids = [await mkPost(), await mkPost(), await mkPost(), await mkPost()];
+    for (const id of ids) await form(id).expect(200); // eslint-disable-line no-await-in-loop
+    await form(ids[0], { w: 'hopetsit' }); await form(ids[1], { w: 'hopetsit' }); await form(ids[2], { w: 'relative' });
+    expect((await sl.stats()).noWhy).toEqual({ enabled: true, confirmed: 4, relative: 1, other_site: 0, hopetsit: 2, no_need: 0, notAnswered: 1 });
+  });
+  test('coupe-circuit STILL_LOOKING_WHY_2812=off : « Non » marche comme avant, sans question, et rien n\'est noté comme raison', async () => {
+    process.env.STILL_LOOKING_WHY_2812 = 'off';
+    const postId = await mkPost();
+    const r = await form(postId).expect(200);
+    expect(r.text).toContain('ta demande est retirée');
+    expect(r.text).not.toContain('tu as trouvé comment');
+    await form(postId, { w: 'hopetsit' }).expect(200);
+    expect((await No.findOne({ postId }).lean()).why).toBe('');
+    expect((await sl.stats()).noWhy.enabled).toBe(false);
+  });
+  test('coupe-circuit général STILL_LOOKING_2712=off : la page refuse tout, rien n\'est noté', async () => {
+    const postId = await mkPost();
+    await form(postId).expect(200);
+    process.env.STILL_LOOKING_2712 = 'off';
+    await form(postId, { w: 'hopetsit' }).expect(400);
+    expect((await No.findOne({ postId }).lean()).why).toBe('');
+  });
+  test('les 9 langues : question, 4 réponses et remerciement dans la langue du compte, sans texte vide ni balise', async () => {
+    for (const lang of sl.LANGS) { // eslint-disable-line no-restricted-syntax
+      await Owner.updateOne({ _id: ownerId }, { $set: { appLocale: lang, language: lang } }); // eslint-disable-line no-await-in-loop
+      const postId = await mkPost(); // eslint-disable-line no-await-in-loop
+      const p = await form(postId).expect(200); // eslint-disable-line no-await-in-loop
+      const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      expect(p.text).toContain(`<html lang="${lang}">`);
+      expect(p.text).toContain(esc(sl.W[lang].q));
+      for (const w of sl.WHYS) { expect(sl.W[lang][w].length).toBeGreaterThan(3); expect(sl.W[lang][w].length).toBeLessThanOrEqual(48); expect(sl.W[lang][w]).not.toMatch(/[<>{}]/); expect(p.text).toContain(esc(sl.W[lang][w])); }
+      const r = await form(postId, { w: 'no_need' }).expect(200); // eslint-disable-line no-await-in-loop
+      expect(r.text).toContain(esc(sl.W[lang].thanks));
+      if (lang !== 'fr') expect(sl.W[lang].q).not.toBe(sl.W.fr.q);
+    }
+  }, 60000);
+});
