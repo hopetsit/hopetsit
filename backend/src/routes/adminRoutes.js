@@ -786,6 +786,7 @@ router.delete('/sitters/:id', requireAdmin, async (req, res) => {
       const { logDeletedAccount } = require('../utils/deletedAccountLog');
       await logDeletedAccount({ role: 'sitter', doc, source: 'admin' });
     }
+    try { require('../sockets/emitter').disconnectUser2812('sitter', req.params.id); } catch (_) { /* jamais bloquant */ }
     res.json({ message: 'Sitter deleted.' });
   } catch (e) {
     res.status(500).json({ error: e.message });
@@ -800,6 +801,7 @@ router.delete('/owners/:id', requireAdmin, async (req, res) => {
       const { logDeletedAccount } = require('../utils/deletedAccountLog');
       await logDeletedAccount({ role: 'owner', doc, source: 'admin' });
     }
+    try { require('../sockets/emitter').disconnectUser2812('owner', req.params.id); } catch (_) { /* jamais bloquant */ }
     res.json({ message: 'Owner deleted.' });
   } catch (e) {
     res.status(500).json({ error: e.message });
@@ -924,6 +926,7 @@ router.delete('/walkers/:id', requireAdmin, async (req, res) => {
       const { logDeletedAccount } = require('../utils/deletedAccountLog');
       await logDeletedAccount({ role: 'walker', doc, source: 'admin' });
     }
+    try { require('../sockets/emitter').disconnectUser2812('walker', req.params.id); } catch (_) { /* jamais bloquant */ }
     res.json({ message: 'Walker deleted.' });
   } catch (e) {
     res.status(500).json({ error: e.message });
@@ -1477,6 +1480,8 @@ router.post('/users/:id/suspend', requireAdmin, async (req, res) => {
     ).select('status banReason').lean();
     if (!user) return res.status(404).json({ error: 'User not found.' });
     logger.info(`[admin] suspended ${role} ${req.params.id} by ${req.user?.id} — reason: ${reason}`);
+    // 28/12 — ses connexions en temps réel sont fermées tout de suite (il ne peut plus ni lire ni écrire en direct).
+    try { require('../sockets/emitter').disconnectUser2812(role, req.params.id); } catch (_) { /* jamais bloquant */ }
     res.json(user);
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
@@ -1509,6 +1514,7 @@ router.post('/users/:id/ban', requireAdmin, async (req, res) => {
     ).select('status banReason bannedAt').lean();
     if (!user) return res.status(404).json({ error: 'User not found.' });
     logger.info(`[admin] banned ${role} ${req.params.id} by ${req.user?.id} — reason: ${reason}`);
+    try { require('../sockets/emitter').disconnectUser2812(role, req.params.id); } catch (_) { /* jamais bloquant */ }
     res.json(user);
   } catch (e) { res.status(500).json({ error: e.message }); }
 });

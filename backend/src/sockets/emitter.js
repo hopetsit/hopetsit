@@ -71,6 +71,27 @@ const emitToConversation = (conversationId, event, payload, options = {}) => {
 const userRoom = (role, userId) =>
   `user:${String(role || '').toLowerCase()}:${String(userId || '')}`;
 
+/**
+ * 28/12/2026 (BOB, contrôle de ZOE) — ferme TOUT DE SUITE les connexions en temps réel d'un profil qui vient d'être
+ * effacé, suspendu ou banni (salle du profil, rejointe à la connexion). Le balayage de sockets/index.js reste le filet
+ * pour les autres chemins. Jamais bloquant, jamais d'exception. Coupe-circuit : SOCKET_ACCOUNT_CHECK_2812=off.
+ */
+const disconnectUser2812 = (role, userId) => {
+  try {
+    if (!ioInstance || !role || !userId) return false;
+    if (String(process.env.SOCKET_ACCOUNT_CHECK_2812 || '').trim().toLowerCase() === 'off') return false;
+    // L'identifiant en minuscules : c'est ainsi que la connexion a rejoint sa salle (identifiant du jeton).
+    const room = userRoom(role, String(userId).toLowerCase());
+    // D'abord les connexions de CE serveur, sans passer par Redis : avec l'adaptateur, une fermeture « partout » n'est
+    // qu'un message publié, et Redis en panne la laisserait sans effet (contrôle de ZOE du 28/12).
+    try { if (ioInstance.local && typeof ioInstance.local.in === 'function') ioInstance.local.in(room).disconnectSockets(true); } catch (_) { /* on tente quand même partout */ }
+    ioInstance.in(room).disconnectSockets(true);
+    return true;
+  } catch (_) {
+    return false;
+  }
+};
+
 const emitToUser = (role, userId, event, payload) => {
   if (!ioInstance || !role || !userId) return;
   ioInstance.to(userRoom(role, userId)).emit(event, payload);
@@ -535,6 +556,7 @@ module.exports = {
   getSocketServer,
   emitToConversation,
   emitToUser,
+  disconnectUser2812,
   emitToWalk,
   emitChatMessage,
   emitToUsersAllRoles,

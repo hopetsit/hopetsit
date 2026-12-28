@@ -838,6 +838,9 @@ const deleteAccount = async (req, res) => {
       else await Walker.deleteOne({ _id: userId });
     }
 
+    // 28/12/2026 — le profil n'existe plus : ses connexions en temps réel sont fermées tout de suite (jamais bloquant).
+    try { require('../sockets/emitter').disconnectUser2812(role, userId); } catch (_) { /* jamais bloquant */ }
+
     res.json({ message: 'Account and related data deleted successfully.' });
   } catch (error) {
     logger.error('Delete account error', error);

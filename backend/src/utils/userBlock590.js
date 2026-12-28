@@ -35,6 +35,8 @@ async function setBlocked(role, id, blocked, reason = '') {
     const r = await M[p.role].updateOne({ _id: p.id }, { $set: update });
     if (r.matchedCount) done.push(p);
   }
+  // 28/12/2026 — profils bloqués : leurs connexions en temps réel sont fermées tout de suite (jamais bloquant).
+  if (blocked) { for (const p of done) { try { require('../sockets/emitter').disconnectUser2812(p.role, p.id); } catch (_) { /* jamais bloquant */ } } }
   return { ok: true, blocked, profiles: done };
 }
 
