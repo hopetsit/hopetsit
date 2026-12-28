@@ -133,17 +133,21 @@ const handleAirwallexWebhook = async (req, res) => {
   try {
     event = airwallex.constructWebhookEvent(req.body, req.headers);
   } catch (err) {
-    // v23.1 part 41 — verbose diagnostic to help Daniel pinpoint why the
-    // signature mismatch persists (most likely : wrong secret in Render env).
-    const secretEnv = process.env.AIRWALLEX_WEBHOOK_SECRET || '';
+    // v23.1 part 41 — diagnostic to help Daniel pinpoint why the signature
+    // mismatch persists (most likely : wrong secret in Render env).
+    // 28/12/2026 (BOB) — ce journal n'écrit plus aucun morceau de secret : ni le début ni la longueur du secret
+    // du webhook (« secret_starts », « secret_len »), ni le début des signatures ATTENDUES que le message
+    // d'erreur du service énumère après son premier « | » (une par format essayé). On garde la raison du refus
+    // et de quoi diagnostiquer : secret réglé ou non, horodatage reçu, longueur de la signature reçue, taille
+    // du corps. La vérification de la signature elle-même n'est pas touchée. Test : airwallexWebhookLog2812.
+    const secretSet = !!process.env.AIRWALLEX_WEBHOOK_SECRET;
     const sigHeader = req.headers['x-signature'] || req.headers['X-Signature'] || '';
     const tsHeader  = req.headers['x-timestamp'] || req.headers['X-Timestamp'] || '';
     const bodyLen   = Buffer.isBuffer(req.body) ? req.body.length : (req.body || '').length;
+    const reason    = String((err && err.message) || 'unknown error').split(' | ')[0];
     logger.warn(
-      `[airwallex.webhook] signature failed : ${err.message} | ` +
-      `secret_set=${secretEnv ? 'yes' : 'NO'} | ` +
-      `secret_starts=${secretEnv ? secretEnv.slice(0, 6) + '...' : 'EMPTY'} | ` +
-      `secret_len=${secretEnv.length} | ` +
+      `[airwallex.webhook] signature failed : ${reason} | ` +
+      `secret_set=${secretSet ? 'yes' : 'NO'} | ` +
       `x-timestamp=${tsHeader || 'MISSING'} | ` +
       `x-signature_len=${(sigHeader || '').length} | ` +
       `body_bytes=${bodyLen}`

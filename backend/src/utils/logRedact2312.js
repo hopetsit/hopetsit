@@ -80,6 +80,11 @@ const JWT_LIKE = /(?:(?<![A-Za-z0-9_-])|(?<=%[0-9A-Fa-f]{2}))eyJ[A-Za-z0-9_-]{10
 const SIGNED_LIKE = /((?:(?<![A-Za-z0-9_-])|(?<=%[0-9A-Fa-f]{2}))eyJ[A-Za-z0-9_-]{10,})\.[A-Za-z0-9_-]{20,}/g;
 // Express, quand une adresse est mal encodée, recopie le morceau d'adresse fautif dans son message d'erreur.
 const DECODE_PARAM = /(Failed to decode param ').*(')/g;
+// 28/12/2026 — Node, quand un texte JSON est illisible, recopie dans son message un extrait du texte fautif
+// (« Unexpected token 'x', ..."…"... is not valid JSON ») : jusqu'à 21 caractères, donc le texte ENTIER s'il est
+// court. Pour une requête au JSON illisible, ce texte est ce que la personne a envoyé (mot de passe, code…).
+const JSON_EXCERPT = /(, (?:\.\.\.)?")[\s\S]{0,200}?("(?:\.\.\.)? is not valid JSON)/g;
+const JSON_EXCERPT_HINT = ' is not valid JSON';
 
 const maskFreeText = (text) => (text.length < 32
   ? text
@@ -209,19 +214,32 @@ function maskRequest(req) {
 /**
  * Fiche d'erreur déjà préparée par pino (type, message, pile) : on y masque ce qu'une erreur peut recopier d'une
  * adresse — Express écrit le morceau d'adresse mal encodé dans « Failed to decode param '…' », donc le jeton d'un
- * lien signé abîmé. Le reste du texte ne change pas.
+ * lien signé abîmé — ou d'un texte JSON illisible (l'extrait que Node cite). Le reste du texte ne change pas.
  */
 function maskErrorText(text) {
   if (typeof text !== 'string' || text.length < 20) return text;
-  try { return maskFreeText(text.replace(DECODE_PARAM, `$1${CENSOR}$2`)); } catch (_) { return CENSOR; }
+  try {
+    const decoded = text.replace(DECODE_PARAM, `$1${CENSOR}$2`);
+    return maskFreeText(decoded.includes(JSON_EXCERPT_HINT) ? decoded.replace(JSON_EXCERPT, `$1${CENSOR}$2`) : decoded);
+  } catch (_) { return CENSOR; }
 }
 
+// Vide, absent, vrai / faux : rien à cacher.
+const isEmpty = (value) => value === undefined || value === null || value === '' || typeof value === 'boolean';
+
+/**
+ * 28/12/2026 — et le corps d'une requête joint à l'erreur : quand le JSON reçu est illisible, Express range le
+ * texte ENTIER reçu sous « body », et la fiche de pino recopie tous les champs d'une erreur. Le journal écrivait
+ * donc ce que la personne avait envoyé (une connexion mal formée = son mot de passe). Un corps n'a rien à faire au
+ * journal : il devient « [Redacted] ». Les autres champs (status, expose, code…) ne changent pas.
+ * Test : tests/logErrorBody2812.test.js.
+ */
 function maskError(err) {
+  if (!err || typeof err !== 'object') return err;
+  try { if (!isEmpty(err.body)) err.body = CENSOR; } catch (_) { /* fiche figée : on continue */ }
   try {
-    if (err && typeof err === 'object') {
-      if (typeof err.message === 'string') err.message = maskErrorText(err.message);
-      if (typeof err.stack === 'string') err.stack = maskErrorText(err.stack);
-    }
+    if (typeof err.message === 'string') err.message = maskErrorText(err.message);
+    if (typeof err.stack === 'string') err.stack = maskErrorText(err.stack);
   } catch (_) { /* la fiche est rendue telle quelle */ }
   return err;
 }
