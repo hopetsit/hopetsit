@@ -42,6 +42,7 @@ process.env.READ_LIMIT_657 = 'off';
     await db.collection('owners').insertOne({ ...base, name: 'Robot Fictif', email: 'robot@exemple.test', location: { city: 'Zone fictive', lat: 37.4220009, lng: -122.0840607 } }); // téléphone de test de Google : écarté
     await require(path.join(B, 'src', 'utils', 'robot1912.js')).refresh();
   }
+  if (process.env.PERF_2512 === '1') await require('./jeu_perf2512.cjs')(mongoose); // 25/12 (BOB) — page « Performance & Conversion »
   const app = require(path.join(B, 'src', 'app.js'));
   const jwt = req('jsonwebtoken');
   const token = jwt.sign({ id: new mongoose.Types.ObjectId().toString(), role: 'admin' }, process.env.JWT_SECRET, { expiresIn: '1d' });

@@ -37,7 +37,7 @@
     autres: 'M4 6h16M4 12h16M4 18h10'
   };
   var GROUPS = [
-    ['pilotage', 'Pilotage', ['dashboard', 'requests1610', 'rdv667', 'owners', 'chat', 'msg2712', 'payouts', 'reviews', 'ownerwhy', 'queue']],
+    ['pilotage', 'Pilotage', ['dashboard', 'requests1610', 'rdv667', 'owners', 'chat', 'msg2712', 'payouts', 'reviews', 'ownerwhy', 'perf2512', 'queue']],
     ['membres', 'Membres', ['activity', 'deletions', 'blocked', 'identity', 'pets']],
     ['prestations', 'Prestations', ['bookings', 'handovers', 'annonces']],
     ['finances', 'Finances', ['payments', 'wallets', '@withdrawals', 'iban', 'boosts', 'pawfollow', 'pawpremium', 'invoices', 'accounting']],
@@ -51,6 +51,7 @@
     rdv667: 'Qui doit confirmer la rencontre gratuite ?', msg2712: 'À qui veux-tu écrire, à cette personne seule ?', owners: 'Qui vient de rejoindre HoPetSit ?',
     chat: 'Quelles conversations demandent une intervention ?', payouts: 'Quelle somme revient à HoPetSit après les frais connus ?',
     reviews: 'Quels avis influencent le classement ?', ownerwhy: 'Pourquoi la réservation n\'a-t-elle pas abouti ?',
+    perf2512: 'Où perd-on les propriétaires, et que rapporte la publicité ?',
     queue: 'Quels problèmes ont besoin de mon intervention ?', activity: 'Quand chaque membre est-il revenu ?',
     deletions: 'Quels comptes ont quitté le service ?', blocked: 'Quels blocages restent actifs ?',
     identity: 'Quelles vérifications sont encore en attente ?', pets: 'À quel propriétaire et à quelle prestation est lié l\'animal ?',
@@ -268,6 +269,7 @@
         if (name === 'payments') { V4.finLoad('payments'); V4.finLoad('withdrawals'); }
         else if (['wallets', 'boosts', 'accounting'].indexOf(name) >= 0) V4.finLoad(name);
       }
+      if (name === 'perf2512' && V4.perfLoad && !(V4.perf.d && Date.now() - (V4.at.perf2512 || 0) < 60000)) V4.perfLoad();
       V4.lastFin = name;
     } catch (_) { /* affichage Finances facultatif */ }
     if (!V4.readyT) V4.readyT = setTimeout(function () { V4.ready = true; }, 800);
@@ -1433,6 +1435,233 @@
   // Favori / lien direct (#payouts, #payments, #wallets, #iban, #income, #withdrawals…) : l'admin s'ouvre d'abord sur le
   // tableau de bord (règle de Daniel du 10/10), puis sur la page demandée par l'adresse. Avant, le tableau de bord
   // réécrivait l'adresse et le favori était perdu. Sans lien dans l'adresse : tableau de bord, comme avant.
+  // ── 25/12/2026 (BOB, demande de Daniel) — Pilotage › « Performance & Conversion » ─────────────────────────────
+  // Lecture : GET /admin/perf2512 (calculs serveur, utils/perf2512.js). Rien n'est recalculé ici, sauf les écarts avec la
+  // période d'avant. Une donnée absente s'écrit « Inconnu », jamais 0. Seule écriture : les dépenses publicitaires.
+  var PF = V4.perf = { st: { period: '30d', from: '', to: '', role: '', country: '', city: '', district: '', platform: '', source: '', path: '', version: '', campaign: '', adSource: '' }, d: null, err: '', busy: false, spend: null, open: false, msg: '' };
+  var PF_PERIODS = [['today', 'Aujourd\'hui'], ['yesterday', 'Hier'], ['7d', '7 jours'], ['30d', '30 jours'], ['90d', '90 jours'], ['month', 'Mois en cours'], ['prevmonth', 'Mois précédent'], ['all', 'Depuis le lancement'], ['custom', 'Période personnalisée']];
+  var PF_STEP = { signup: 'Propriétaire inscrit', email: 'E-mail vérifié', app: 'Application mobile ouverte', profile: 'Profil complété', pet: 'Animal ajouté', request: 'Première demande publiée',
+    application: 'Au moins une candidature reçue', viewed: 'Candidature consultée', chat: 'Conversation engagée', meetProposed: 'Rencontre gratuite proposée', meetDone: 'Rencontre gratuite effectuée',
+    selected: 'Gardien ou promeneur choisi', payStarted: 'Paiement commencé', paid: 'Paiement réussi', done: 'Garde terminée', paid2: 'Deuxième réservation payée' };
+  function pfQs(extra) {
+    var q = []; Object.keys(PF.st).forEach(function (k) { if (PF.st[k]) q.push(k + '=' + encodeURIComponent(PF.st[k])); });
+    return q.concat(extra || []).join('&');
+  }
+  function pfRoot() { return document.getElementById('perf2512-root'); }
+  V4.perfLoad = async function (fresh) {
+    var el = pfRoot(); if (!el) return;
+    if (typeof ADMIN_TOKEN === 'undefined' || !ADMIN_TOKEN) return; // pas connecté : aucune lecture (un refus effacerait la session gardée)
+    if (PF.st.period === 'custom' && !(PF.st.from && PF.st.to)) { pfRender(); return; }
+    PF.busy = true; if (!PF.d) el.innerHTML = '<div class="v4-load"><span>Chargement…</span></div>'; else el.classList.add('pf-busy');
+    try { PF.d = await api('/admin/perf2512?' + pfQs(fresh ? ['fresh=1'] : [])); PF.err = ''; V4.at.perf2512 = Date.now(); }
+    catch (e) { PF.err = (e && e.message) || 'erreur'; }
+    PF.busy = false; el.classList.remove('pf-busy'); pfRender(); try { fresh(); } catch (_) { /* fraîcheur */ }
+  };
+  V4.perfSet = function (k, v) { PF.st[k] = v; if (k === 'period' && v !== 'custom') { PF.st.from = ''; PF.st.to = ''; } V4.perfLoad(); };
+  V4.perfReset = function () { Object.keys(PF.st).forEach(function (k) { PF.st[k] = k === 'period' ? '30d' : ''; }); V4.perfLoad(); };
+  function pfDay(s) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '')); if (!m) return D(s || ''); return D(new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], 12)).toLocaleDateString(loc(), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })); }
+  function pfN(v) { var x = num(v); return x === null ? '<span class="pf-unk"><span>Inconnu</span></span>' : D(x); }
+  function pfP(v) { return v === null || v === undefined ? '' : D(Number(v).toLocaleString(loc(), { maximumFractionDigits: 1 }) + ' %'); }
+  function pfEur(v) { var m = money(v, 'EUR'); return m === null ? '<span class="pf-unk"><span>Inconnu</span></span>' : D(m); }
+  function pfDelay(h) {
+    if (h === null || h === undefined) return '<span>inconnu</span>';
+    if (h < 1) return D(Math.max(1, Math.round(h * 60)) + ' min');
+    if (h < 48) return D((Math.round(h * 10) / 10).toLocaleString(loc()) + ' h');
+    return D((Math.round(h / 2.4) / 10).toLocaleString(loc())) + ' <span>jours</span>';
+  }
+  // Écart avec la période d'avant. `good` : -1 quand une baisse est une bonne nouvelle (coûts, abandons).
+  function pfDelta(cur, prev, good) {
+    if (!PF.d || !PF.d.previous || cur === null || cur === undefined || prev === null || prev === undefined) return '';
+    if (prev === 0 && cur === 0) return '<span class="pf-dl flat" title="Comme la période d\'avant"><span>=</span></span>';
+    if (prev === 0) return '<span class="pf-dl up" title="Rien sur la période d\'avant"><span>Nouveau</span></span>';
+    var p = Math.round(((cur - prev) / Math.abs(prev)) * 100);
+    if (p === 0) return '<span class="pf-dl flat" title="Comme la période d\'avant"><span>=</span></span>';
+    var ok = (p > 0 ? 1 : -1) * (good || 1) > 0;
+    return '<span class="pf-dl ' + (ok ? 'up' : 'down') + '" title="Par rapport à la période d\'avant">' + D((p > 0 ? '▲ +' : '▼ ') + p + ' %') + '</span>';
+  }
+  function pfTile(tone, label, value, sub, delta, tip) {
+    return '<div class="pf-t ' + tone + '"' + (tip ? ' title="' + E(tip) + '"' : '') + '><span class="k"><span>' + E(label) + '</span></span><span class="v">' + value + (delta || '') + '</span>' + (sub ? '<span class="n">' + sub + '</span>' : '') + '</div>';
+  }
+  function pfRow(tone, label, r, prev, tip, good) { // r = { n, pct, of }
+    return pfTile(tone, label, pfN(r.n), (r.pct === null || r.pct === undefined ? '' : pfP(r.pct) + ' <span>des</span> ' + D(num(r.of))), pfDelta(r.n, prev ? prev.n : null, good), tip);
+  }
+  function pfSec(title, note, body, id) {
+    return '<section class="v4-card pf-sec"' + (id ? ' id="' + id + '"' : '') + '><div class="v4-card-h"><h3><span>' + E(title) + '</span></h3></div>' + (note ? '<p class="pf-note">' + note + '</p>' : '') + body + '</section>';
+  }
+  function pfSel(k, label, opts, all) {
+    return '<label class="pf-f"><span>' + E(label) + '</span><select onchange="V4.perfSet(\'' + k + '\',this.value)"><option value="">' + E(all || 'Tous') + '</option>'
+      + opts.map(function (o) { var v = Array.isArray(o) ? o[0] : o; return '<option value="' + E(v) + '"' + (PF.st[k] === String(v) ? ' selected' : '') + (Array.isArray(o) ? '' : ' data-no-i18n') + '>' + E(Array.isArray(o) ? o[1] : v) + '</option>'; }).join('') + '</select></label>';
+  }
+  function pfFilters(d) {
+    var o = (d && d.options) || { countries: [], cities: [], districts: [], versions: [], campaigns: [], adSources: [] };
+    var seg = PF_PERIODS.map(function (x) { return '<button type="button" class="' + (PF.st.period === x[0] ? 'on' : '') + '" aria-pressed="' + (PF.st.period === x[0]) + '" onclick="V4.perfSet(\'period\',\'' + x[0] + '\')"><span>' + E(x[1]) + '</span></button>'; }).join('');
+    var custom = PF.st.period === 'custom' ? '<div class="pf-custom"><label class="pf-f"><span>Du</span><input type="date" value="' + E(PF.st.from) + '" onchange="V4.perfSet(\'from\',this.value)"></label><label class="pf-f"><span>Au</span><input type="date" value="' + E(PF.st.to) + '" onchange="V4.perfSet(\'to\',this.value)"></label></div>' : '';
+    var p = d && d.period;
+    var when = p ? '<p class="pf-when">' + (p.fromDay ? '<span>Du</span> ' + pfDay(p.fromDay) + ' <span>au</span> ' + pfDay(p.toDay) : '<span>Depuis le lancement, jusqu\'au</span> ' + pfDay(p.toDay))
+      + (p.prev ? ' · <span>comparé à la période d\'avant, du</span> ' + pfDay(p.prev.fromDay) + ' <span>au</span> ' + pfDay(p.prev.toDay) : '') + ' · <span>heure de Paris</span></p>' : '';
+    var active = Object.keys(PF.st).some(function (k) { return k !== 'period' && k !== 'from' && k !== 'to' && PF.st[k]; });
+    return '<div class="v4-card pf-bar"><div class="v4-filt" role="group" aria-label="Période">' + seg + '</div>' + custom + when
+      + '<div class="pf-fs">'
+      + pfSel('role', 'Profil', [['owner', 'Propriétaires'], ['sitter', 'Gardiens'], ['walker', 'Promeneurs']])
+      + pfSel('country', 'Pays', o.countries) + pfSel('city', 'Ville', o.cities, 'Toutes') + pfSel('district', 'Quartier (code postal)', o.districts)
+      + pfSel('platform', 'Plateforme', [['android', 'Android'], ['ios', 'iOS'], ['web', 'Web seulement']], 'Toutes')
+      + pfSel('source', 'Trafic', [['paid', 'Payant (formulaire de pub)'], ['organic', 'Autre']])
+      + pfSel('adSource', 'Source publicitaire', o.adSources, 'Toutes') + pfSel('campaign', 'Campagne', o.campaigns, 'Toutes')
+      + pfSel('path', 'Parcours d\'inscription', [['new', 'Nouveau (e-mail d\'abord)'], ['old', 'Ancien']])
+      + pfSel('version', 'Version de l\'application', o.versions, 'Toutes')
+      + '</div><div class="pf-acts">' + (active ? '<button type="button" class="pf-btn" onclick="V4.perfReset()"><span>Retirer les filtres</span></button>' : '')
+      + '<button type="button" class="pf-btn" onclick="V4.perfLoad(true)"><span>Actualiser</span></button></div></div>';
+  }
+  function pfAcq(a, pa) {
+    var g = function (k) { return pa ? pa[k] : null; };
+    var head = '<div class="pf-grid">'
+      + pfTile('o', 'Personnes uniques', pfN(a.uniquePeople), '<span>à la fin de la période</span>', pfDelta(a.uniquePeople, g('uniquePeople')), 'Une personne avec plusieurs profils compte une seule fois.')
+      + pfTile('b', 'Profils au total', pfN(a.profiles), '<span>propriétaire, gardien et promeneur additionnés</span>', pfDelta(a.profiles, g('profiles')))
+      + pfTile('g', 'Nouveaux inscrits', pfN(a.newPeople), D(num(a.newProfiles)) + ' <span>profils créés</span>', pfDelta(a.newPeople, g('newPeople')))
+      + pfTile('p', 'Comptes supprimés', pfN(a.deletions.n), D(num(a.deletions.byUser)) + ' <span>par la personne</span> · ' + D(num(a.deletions.byAdmin)) + ' <span>par l\'équipe</span>', pfDelta(a.deletions.n, pa ? pa.deletions.n : null, -1))
+      + '</div>';
+    var rows = [['o', 'Propriétaires', 'owners'], ['b', 'Gardiens', 'sitters'], ['g', 'Promeneurs', 'walkers'], ['p', 'Avec plusieurs profils', 'multiProfile'],
+      ['g', 'E-mail vérifié', 'emailVerified'], ['p', 'E-mail non vérifié', 'emailUnverified'], ['b', 'Ont ouvert l\'application mobile', 'appOpened', 'Un téléphone enregistré, ou une session depuis l\'application.'],
+      ['o', 'Seulement sur le site', 'webOnly'], ['p', 'Jamais revus après l\'inscription', 'neverSeen', 'Ni application ni session connue sur le site.'],
+      ['g', 'Profil complété', 'profileComplete', 'Nom, ville et photo ; pour un gardien ou un promeneur, aussi une présentation.'], ['p', 'Profil incomplet', 'profileIncomplete'],
+      ['g', 'Propriétaires avec un animal', 'ownersWithPet'], ['p', 'Propriétaires sans animal', 'ownersWithoutPet'], ['b', 'Notifications autorisées', 'pushAllowed', 'Au moins un téléphone peut recevoir les notifications.']];
+    return pfSec('Acquisition et qualité des utilisateurs', '<span>Les cases ci-dessous portent sur les personnes inscrites pendant la période. Comptes de test, équipe et robots des stores exclus.</span>',
+      head + '<div class="pf-grid sm">' + rows.map(function (r) { return pfRow(r[0], r[1], a[r[2]], g(r[2]), r[3], r[0] === 'p' && r[2] !== 'multiProfile' ? -1 : 1); }).join('') + '</div>');
+  }
+  function pfFunnel(f, pf) {
+    if (!f.owners) return pfSec('Tunnel de conversion des propriétaires', '', '<div class="v4-empty"><span>Aucun propriétaire inscrit sur cette période avec ces filtres.</span></div>');
+    var prevN = {}; if (pf) pf.steps.forEach(function (s) { prevN[s.key] = s.n; });
+    var i = 0;
+    var lines = f.steps.map(function (s) {
+      i += 1; var w = Math.max(s.n ? 2 : 0, Math.round((s.n / f.owners) * 100));
+      var tone = s.kind === 'optional' ? 'p' : s.kind === 'path' ? 'b' : 'o';
+      var conv = s.pctOfPrev === null ? '' : '<span class="pf-c">' + pfP(s.pctOfPrev) + ' <span>de l\'étape de référence</span></span>';
+      var lost = s.lost ? '<span class="pf-lost">' + D('−' + num(s.lost)) + ' <span>' + (s.lost > 1 ? 'personnes' : 'personne') + '</span> (' + pfP(s.lostPct) + ')</span>' : (s.lost === 0 ? '<span class="pf-c"><span>aucune perte</span></span>' : '');
+      return '<li class="pf-st ' + tone + '"><div class="pf-sh"><span class="pf-i">' + D(i) + '</span><span class="pf-l"><span>' + E(PF_STEP[s.key]) + '</span>' + (s.kind === 'optional' ? ' <em><span>facultatif</span></em>' : s.kind === 'path' ? ' <em><span>par une demande</span></em>' : '') + '</span>'
+        + '<span class="pf-n">' + D(num(s.n)) + pfDelta(s.n, pf ? prevN[s.key] : null) + '</span></div>'
+        + '<div class="pf-track"><div class="pf-fill" style="width:' + w + '%"></div></div>'
+        + '<div class="pf-sm">' + pfP(s.pctOfStart) + ' <span>des inscrits</span>' + (conv ? ' · ' + conv : '') + (lost ? ' · ' + lost : '')
+        + (s.from ? ' · <span>délai médian depuis « </span><span>' + E(PF_STEP[s.from]) + '</span><span> » :</span> ' + pfDelay(s.medianHours) : '') + '</div></li>';
+    }).join('');
+    var drops = f.drops.length ? '<div class="pf-drops"><strong><span>Les plus gros abandons</span></strong>' + f.drops.map(function (x) {
+      return '<span class="v4-pill p"><span>' + E(PF_STEP[x.from]) + '</span> → <span>' + E(PF_STEP[x.key]) + '</span> : ' + D('−' + num(x.lost)) + ' (' + pfP(x.lostPct) + ')</span>'; }).join('') + '</div>' : '';
+    var m = f.meeting;
+    var meet = '<div class="pf-grid sm">'
+      + pfTile('p', 'Rencontre gratuite proposée', pfN(m.owners), '<span>propriétaires</span>')
+      + pfTile('p', 'Rencontre effectuée', pfN(m.done), '<span>propriétaires</span>')
+      + pfTile('g', 'Ont payé après une rencontre', pfN(m.paidAfterMeet), m.paidRateWithMeet === null ? '' : pfP(m.paidRateWithMeet) + ' <span>de ceux qui en ont eu une</span>')
+      + pfTile('b', 'Ont payé sans rencontre', m.paidRateWithoutMeet === null ? '<span class="pf-unk"><span>Inconnu</span></span>' : pfP(m.paidRateWithoutMeet), D(num(m.requestsWithoutMeet)) + ' <span>propriétaires avec une demande, sans rencontre</span>')
+      + pfTile('o', 'Réservations directes payées', pfN(f.directPaidOwners), '<span>propriétaires qui ont payé sans publier de demande</span>')
+      + '</div>';
+    return pfSec('Tunnel de conversion des propriétaires', '<span>Sur</span> ' + D(num(f.owners)) + ' <span>propriétaires inscrits pendant la période. Chaque étape compte les personnes qui l\'ont faite, une seule fois. Une étape principale est comparée à l\'étape principale d\'avant ; les étapes « par une demande » et la rencontre gratuite n\'en font pas partie, pour ne pas écarter les réservations directes.</span>',
+      drops + '<ol class="pf-fun">' + lines + '</ol><h4 class="pf-h4"><span>La rencontre gratuite et les réservations directes, à part</span></h4>' + meet, 'pf-funnel');
+  }
+  function pfActivity(v, pv) {
+    var role = function (o) { return D(num(o.owner)) + ' <span>propriétaires</span> · ' + D(num(o.sitter)) + ' <span>gardiens</span> · ' + D(num(o.walker)) + ' <span>promeneurs</span>'; };
+    var idle = function (label, x) { return pfTile('p', label, x === null ? '<span class="pf-unk"><span>Inconnu</span></span>' : pfN(x), x === null ? '<span>connu seulement pour aujourd\'hui</span>' : '<span>personnes</span>'); };
+    var top = '<div class="pf-grid">'
+      + pfTile('o', 'Actifs sur 24 heures', pfN(v.dau.all), role(v.dau), pfDelta(v.dau.all, pv ? pv.dau.all : null))
+      + pfTile('b', 'Actifs sur 7 jours', pfN(v.wau.all), role(v.wau), pfDelta(v.wau.all, pv ? pv.wau.all : null))
+      + pfTile('g', 'Actifs sur 30 jours', pfN(v.mau.all), role(v.mau), pfDelta(v.mau.all, pv ? pv.mau.all : null))
+      + '</div><div class="pf-grid sm">'
+      + idle('Inactifs depuis 7 jours', v.inactive7) + idle('Inactifs depuis 15 jours', v.inactive15) + idle('Inactifs depuis 30 jours', v.inactive30)
+      + pfTile('p', 'Jamais revenus après l\'inscription', pfN(v.neverBack.n), pfP(v.neverBack.of ? Math.round((v.neverBack.n / v.neverBack.of) * 1000) / 10 : null) + ' <span>des</span> ' + D(num(v.neverBack.of)) + ' <span>inscrits de la période</span>')
+      + pfTile('b', 'Sessions par utilisateur actif', v.sessionsPerUser === null ? '<span class="pf-unk"><span>Inconnu</span></span>' : D(v.sessionsPerUser.toLocaleString(loc())), D(num(v.sessions)) + ' <span>sessions</span> · ' + D(num(v.activeUsers)) + ' <span>personnes</span>')
+      + pfTile('b', 'Jours d\'utilisation par utilisateur actif', v.activeDaysPerUser === null ? '<span class="pf-unk"><span>Inconnu</span></span>' : D(v.activeDaysPerUser.toLocaleString(loc())), '<span>sur la période, 90 jours au plus</span>')
+      + '</div>';
+    var cell = function (c) { if (!c.eligible) return '<td class="pf-rc none"><span>Trop tôt</span></td>'; var k = c.pct >= 50 ? 'g3' : c.pct >= 25 ? 'g2' : c.pct > 0 ? 'g1' : 'g0'; return '<td class="pf-rc ' + k + '">' + pfP(c.pct) + '<small>' + D(num(c.back) + ' / ' + num(c.eligible)) + '</small></td>'; };
+    var ret = '<h4 class="pf-h4"><span>Taux de retour après l\'inscription</span></h4><p class="pf-note"><span>Part des inscrits de la période revus au moins une fois ce nombre de jours, ou plus, après leur inscription. « Trop tôt » : personne n\'est encore inscrit depuis assez longtemps.</span></p>'
+      + '<div style="overflow-x:auto"><table class="v4-tbl pf-ret"><thead><tr><th scope="col"><span>Retour</span></th><th scope="col"><span>Tous</span></th><th scope="col"><span>Propriétaires</span></th><th scope="col"><span>Gardiens</span></th><th scope="col"><span>Promeneurs</span></th></tr></thead><tbody>'
+      + v.retention.map(function (r) { return '<tr><td>' + D('J+' + r.day) + '</td>' + cell(r.all) + cell(r.owner) + cell(r.sitter) + cell(r.walker) + '</tr>'; }).join('') + '</tbody></table></div>';
+    var l = v.loyalty;
+    var loy = '<h4 class="pf-h4"><span>Fidélisation des clients</span></h4><div class="pf-grid sm">'
+      + pfTile('g', 'Propriétaires qui ont réservé et payé', pfN(l.ownersPaid), '<span>sur</span> ' + D(num(l.ownersInCohort)) + ' <span>propriétaires inscrits pendant la période</span>', pfDelta(l.ownersPaid, pv ? pv.loyalty.ownersPaid : null))
+      + pfTile('g', 'Ont payé plusieurs réservations', pfN(l.ownersRepeat), '', pfDelta(l.ownersRepeat, pv ? pv.loyalty.ownersRepeat : null))
+      + pfTile('o', 'Taux de deuxième réservation', l.repeatRate === null ? '<span class="pf-unk"><span>Inconnu</span></span>' : pfP(l.repeatRate), '<span>parmi ceux qui ont payé une fois</span>')
+      + pfTile('b', 'Délai moyen entre deux réservations', l.meanDaysBetween === null ? '<span class="pf-unk"><span>Inconnu</span></span>' : D(l.meanDaysBetween.toLocaleString(loc())) + ' <span>jours</span>', '')
+      + pfTile('b', 'Plusieurs fois avec le même prestataire', pfN(l.sameProvider), '<span>propriétaires</span>')
+      + '</div>';
+    return pfSec('Activité et fidélisation', '<span>Une session = un retour dans l\'application ou sur le site, connecté. Les sessions sont gardées 90 jours.</span>', top + ret + loy);
+  }
+  function pfMoney(m, pm) {
+    var g = function (k) { return pm ? pm[k] : null; };
+    var warn = Object.keys(m.unknownCurrencies || {}).length ? '<div class="v4-alert stale"><span><span>Dépenses non comptées, devise sans taux :</span> ' + D(Object.keys(m.unknownCurrencies).map(function (c) { return m.unknownCurrencies[c] + ' ' + c; }).join(', ')) + '</span></div>' : '';
+    var none = m.hasSpend ? '' : '<div class="v4-alert stale"><span><span>Aucune dépense publicitaire enregistrée sur cette période.</span><small><span>Ajoute-les ci-dessous : les coûts restent « Inconnu » tant qu\'il n\'y en a pas.</span></small></span></div>';
+    var cost = function (label, v, n, what, prev) { return pfTile('b', label, pfEur(v), D(num(n)) + ' <span>' + what + '</span>', pfDelta(v, prev, -1)); };
+    var cards = '<div class="pf-grid">'
+      + pfTile('o', 'Budget publicitaire total', pfEur(m.total), D(num(m.rows)) + ' <span>lignes de dépense</span>', pfDelta(m.total, g('total'), -1))
+      + pfTile('o', 'Budget par jour', pfEur(m.perDay), m.days ? '<span>en moyenne sur</span> ' + D(num(m.days)) + ' <span>jours</span>' : '', pfDelta(m.perDay, g('perDay'), -1))
+      + pfTile('o', 'Budget du mois en cours', pfEur(m.monthToDate), D(m.month), '')
+      + pfTile('g', 'Commissions encaissées', pfEur(m.revenue), D(num(m.paidBookings)) + ' <span>réservations payées</span> · ' + pfEur(m.grossPaid) + ' <span>payés par les clients</span>', pfDelta(m.revenue, g('revenue')))
+      + pfTile(m.net !== null && m.net >= 0 ? 'g' : 'p', 'Commissions moins la publicité', pfEur(m.net), '<span>sans les autres frais</span>', pfDelta(m.net, g('net')))
+      + pfTile('b', 'Recette pour 1 € de publicité', m.roas === null ? '<span class="pf-unk"><span>Inconnu</span></span>' : pfEur(m.roas), '', pfDelta(m.roas, g('roas')))
+      + '</div><div class="pf-grid sm">'
+      + pfTile('b', 'Installations', m.installs === null ? '<span class="pf-unk"><span>Inconnu</span></span>' : pfN(m.installs), '<span>comptées par la régie</span>', pfDelta(m.installs, g('installs')))
+      + cost('Coût par installation', m.costPerInstall, m.installs || 0, 'installations', g('costPerInstall'))
+      + cost('Coût par inscrit', m.costPerSignup, m.newPeople, 'nouveaux inscrits', g('costPerSignup'))
+      + cost('Coût par propriétaire', m.costPerOwner, m.newOwners, 'nouveaux propriétaires', g('costPerOwner'))
+      + cost('Coût par demande publiée', m.costPerRequest, m.requests, 'premières demandes', g('costPerRequest'))
+      + cost('Coût par réservation payée', m.costPerPaidBooking, m.paidBookings, 'réservations payées', g('costPerPaidBooking'))
+      + '</div>';
+    var tbl = function (title, cols, rows) { return rows.length ? '<h4 class="pf-h4"><span>' + title + '</span></h4><div style="overflow-x:auto"><table class="v4-tbl"><thead><tr>' + cols.map(function (c) { return '<th scope="col"><span>' + c + '</span></th>'; }).join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div>' : ''; };
+    var camp = tbl('Par campagne', ['Campagne', 'Dépense', 'Installations', 'Coût par installation'], m.byCampaign.map(function (c) { return '<tr><td>' + D(c.campaign) + '</td><td>' + pfEur(c.spend) + '</td><td>' + (c.installs === null ? '<span>Inconnu</span>' : D(num(c.installs))) + '</td><td>' + pfEur(c.costPerInstall) + '</td></tr>'; }));
+    var city = tbl('Par pays et ville', ['Lieu', 'Dépense', 'Nouveaux propriétaires dans la zone', 'Coût par propriétaire'], m.byCity.map(function (c) { return '<tr><td>' + (c.city || c.country ? D([c.city, c.country].filter(Boolean).join(' · ')) : '<span>Lieu non précisé</span>') + '</td><td>' + pfEur(c.spend) + '</td><td>' + D(num(c.newOwners)) + '</td><td>' + pfEur(c.costPerOwner) + '</td></tr>'; }));
+    return pfSec('Rentabilité et publicité', '<span>Tout est converti en euros (taux fixes du</span> ' + pfDay((PF.d.rates || {}).date || '') + '<span>). Les publicités mènent aux stores : on ne sait pas quel inscrit vient de quelle publicité. Les coûts divisent donc la dépense par tous les inscrits de la période et des filtres choisis.</span>',
+      none + warn + cards + camp + city + pfSpend(), 'pf-money');
+  }
+  function pfSpend() {
+    var list = PF.spend;
+    var form = '<form class="pf-form" onsubmit="return V4.perfAdd(event)"><label class="pf-f"><span>Date</span><input type="date" name="day" required></label><label class="pf-f"><span>Montant</span><input type="number" name="amount" min="0" step="0.01" required></label>'
+      + '<label class="pf-f"><span>Devise</span><select name="currency"><option data-no-i18n>EUR</option><option data-no-i18n>USD</option><option data-no-i18n>GBP</option><option data-no-i18n>CHF</option><option data-no-i18n>KRW</option><option data-no-i18n>JPY</option></select></label>'
+      + '<label class="pf-f"><span>Régie</span><input name="source" placeholder="meta" maxlength="30"></label><label class="pf-f"><span>Campagne</span><input name="campaign" maxlength="120"></label>'
+      + '<label class="pf-f"><span>Pays (2 lettres)</span><input name="country" maxlength="2" size="3"></label><label class="pf-f"><span>Ville</span><input name="city" maxlength="80"></label><label class="pf-f"><span>Quartier</span><input name="district" maxlength="80"></label>'
+      + '<label class="pf-f"><span>Installations</span><input type="number" name="installs" min="0" step="1"></label><button type="submit" class="pf-btn on"><span>Ajouter la dépense</span></button></form>'
+      + '<div class="pf-imp"><label class="pf-btn"><span>Importer un fichier CSV</span><input type="file" accept=".csv,text/csv" hidden onchange="V4.perfCsv(this)"></label><small><span>Colonnes, dans cet ordre, séparées par un point-virgule : date (AAAA-MM-JJ) ; montant ; devise ; régie ; campagne ; pays ; ville ; quartier ; installations.</span></small></div>';
+    var rows = !list ? '<div class="v4-load"><span>Chargement…</span></div>' : (!list.items.length ? '<div class="v4-empty"><span>Aucune dépense enregistrée.</span></div>'
+      : '<div style="overflow-x:auto"><table class="v4-tbl"><thead><tr><th scope="col"><span>Date</span></th><th scope="col"><span>Montant</span></th><th scope="col"><span>Régie et campagne</span></th><th scope="col"><span>Lieu</span></th><th scope="col"><span>Installations</span></th><th scope="col"><span>Action</span></th></tr></thead><tbody>'
+        + list.items.slice(0, 60).map(function (x) { return '<tr><td>' + pfDay(x.day) + '</td><td>' + D(money(x.amount, x.currency) || (x.amount + ' ' + x.currency)) + '</td><td>' + D([x.source, x.campaign].filter(Boolean).join(' · ')) + (x.imported ? ' <span class="v4-pill b" style="min-width:0;padding:3px 9px"><span>importée</span></span>' : '') + '</td><td>' + D([x.city, x.district, x.country].filter(Boolean).join(' · ')) + '</td><td>' + (x.installs === null || x.installs === undefined ? '' : D(num(x.installs))) + '</td><td><button type="button" class="pf-btn" onclick="V4.perfDel(\'' + E(x.id) + '\')"><span>Retirer</span></button></td></tr>'; }).join('')
+        + '</tbody></table></div><div class="v4-foot">' + D(num(list.total)) + ' <span>dépenses enregistrées</span>' + (list.total > 60 ? ' · <span>les 60 plus récentes sont affichées</span>' : '') + '</div>');
+    return '<h4 class="pf-h4"><span>Dépenses publicitaires</span></h4>' + (PF.msg ? '<div class="v4-alert ' + (PF.msgBad ? 'err' : 'stale') + '" role="status"><span>' + PF.msg + '</span></div>' : '')
+      + '<button type="button" class="pf-btn" aria-expanded="' + PF.open + '" onclick="V4.perfToggle()"><span>' + (PF.open ? 'Fermer la saisie' : 'Saisir ou importer des dépenses') + '</span></button>'
+      + (PF.open ? form + rows : '');
+  }
+  async function pfSpendLoad() { try { PF.spend = await api('/admin/perf2512/spend'); } catch (e) { PF.spend = { items: [], total: 0 }; PF.msg = '<span>Lecture des dépenses impossible.</span>'; PF.msgBad = true; } }
+  V4.perfToggle = async function () { PF.open = !PF.open; PF.msg = ''; if (PF.open && !PF.spend) { pfRender(); await pfSpendLoad(); } pfRender(); var s = document.getElementById('pf-money'); if (s && PF.open) s.scrollIntoView({ block: 'nearest' }); };
+  async function pfAfterWrite(msg) { PF.msg = msg; PF.msgBad = false; await pfSpendLoad(); await V4.perfLoad(true); }
+  V4.perfAdd = function (ev) {
+    ev.preventDefault(); var f = ev.target; var b = {}; ['day', 'amount', 'currency', 'source', 'campaign', 'country', 'city', 'district', 'installs'].forEach(function (k) { b[k] = f.elements[k].value; });
+    api('/admin/perf2512/spend', 'POST', b).then(function () { return pfAfterWrite('<span>Dépense ajoutée.</span>'); }, function (e) { PF.msg = '<span>Dépense refusée :</span> ' + D((e && e.message) || ''); PF.msgBad = true; pfRender(); });
+    return false;
+  };
+  V4.perfDel = function (id) {
+    if (!confirm('Retirer cette dépense ?')) return;
+    api('/admin/perf2512/spend/' + encodeURIComponent(id), 'DELETE').then(function () { return pfAfterWrite('<span>Dépense retirée.</span>'); }, function (e) { PF.msg = '<span>Retrait impossible :</span> ' + D((e && e.message) || ''); PF.msgBad = true; pfRender(); });
+  };
+  V4.perfCsv = function (input) {
+    var file = input.files && input.files[0]; if (!file) return;
+    var r = new FileReader();
+    r.onload = function () {
+      var rows = String(r.result || '').replace(/^\ufeff/, '').split(/\r?\n/).map(function (l) { return l.trim(); }).filter(function (l) { return l && !/^date\b/i.test(l); }).map(function (l) {
+        var c = l.split(';').map(function (x) { return x.trim().replace(/^"|"$/g, ''); });
+        return { day: c[0], amount: String(c[1] || '').replace(',', '.'), currency: c[2] || 'EUR', source: c[3] || '', campaign: c[4] || '', country: c[5] || '', city: c[6] || '', district: c[7] || '', installs: c[8] || '',
+          importKey: ['csv', c[0], c[3], c[4], c[5], c[6], c[7]].join('|') };
+      });
+      if (!rows.length) { PF.msg = '<span>Fichier vide.</span>'; PF.msgBad = true; pfRender(); return; }
+      api('/admin/perf2512/spend/import', 'POST', { rows: rows }).then(function (x) { return pfAfterWrite(D(num(x.created)) + ' <span>dépenses ajoutées</span>, ' + D(num(x.updated)) + ' <span>mises à jour.</span>'); },
+        function (e) { PF.msg = '<span>Import refusé, rien n\'a été enregistré :</span> ' + D((e && e.message) || ''); PF.msgBad = true; pfRender(); });
+    };
+    r.readAsText(file); input.value = '';
+  };
+  function pfRender() {
+    var el = pfRoot(); if (!el) return;
+    var d = PF.d;
+    if (PF.err && !d) { el.innerHTML = pfFilters(null) + '<div class="v4-alert err" role="alert"><span><span>Lecture impossible :</span> ' + D(PF.err) + '<small><span>Rien n\'est affiché à la place : jamais un zéro.</span></small></span><button type="button" onclick="V4.perfLoad(true)"><span>Réessayer</span></button></div>'; return; }
+    if (PF.st.period === 'custom' && !(PF.st.from && PF.st.to)) { el.innerHTML = pfFilters(d) + '<div class="v4-empty"><span>Choisis les deux dates de la période.</span></div>'; return; }
+    if (!d) return;
+    var c = d.current; var p = d.previous;
+    el.innerHTML = pfFilters(d) + (PF.err ? '<div class="v4-alert err" role="alert"><span><span>Dernière lecture impossible :</span> ' + D(PF.err) + '</span></div>' : '')
+      + pfAcq(c.acquisition, p && p.acquisition) + pfFunnel(c.funnel, p && p.funnel) + pfActivity(c.activity, p && p.activity) + pfMoney(c.money, p && p.money);
+  }
   var h0 = String(location.hash || '').replace(/^#/, '');
   if (h0 && pageFromHash('#' + h0) && pageFromHash('#' + h0) !== 'dashboard') {
     V4.pending = pageFromHash('#' + h0);
