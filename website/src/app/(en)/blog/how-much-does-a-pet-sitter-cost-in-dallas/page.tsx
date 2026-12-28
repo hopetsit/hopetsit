@@ -377,6 +377,14 @@ export default function ArticlePetSitterCostDallas() {
         </Link>{" "}
         covers dog sitting, cat visits and rainy-day walks there.
       </p>
+      {/* 2026-W53 (Bob) — lien réciproque vers le nouveau guide feux d'artifice / Nouvel An. */}
+      <p className="mt-4 leading-relaxed text-ink-muted">
+        Booking for New Year&apos;s Eve? Our guide to{" "}
+        <Link href="/blog/dog-fireworks-anxiety-new-years-eve-dallas" className="font-semibold text-owner underline">
+          dog anxiety and fireworks in Dallas
+        </Link>{" "}
+        covers what actually calms a scared dog and when to book an overnight sitter.
+      </p>
 
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">
         Frequently asked questions

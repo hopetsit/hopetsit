@@ -18,6 +18,16 @@ export const metadata: Metadata = {
 };
 
 const POSTS = [
+  // 2026-W53 (Bob, décision hebdo) — Nouvel An dans 4 jours, marché Dallas (priorité égale à
+  // Paris) : aucun guide EN sur l'angoisse des feux d'artifice n'existait (seul NYC l'évoquait
+  // en une phrase). Tarifs repris de how-much-does-a-pet-sitter-cost-in-dallas, rien d'inventé.
+  {
+    slug: "dog-fireworks-anxiety-new-years-eve-dallas",
+    lang: "🇺🇸",
+    title: "Dog Anxiety on New Year's Eve in Dallas: Fireworks, Noise and What Helps",
+    excerpt:
+      "Fireworks spook most dogs on New Year's Eve in Dallas-Fort Worth. What actually calms them, whether to leave your dog home alone, and when a pet sitter helps.",
+  },
   // 2026-W52 (marketing hebdo, dimanche) — semaine paire = propriétaires : vétérinaire de garde
   // pendant les fêtes à Paris + San Francisco (rotation USA du 29/11/2026, semaine 52 mod 8 = 4).
   {

@@ -31,6 +31,8 @@ const PUBLIC_PATHS = [
   "/remboursement",
   // v531 — SEO : blog + pages villes (contenu statique indexable).
   "/blog",
+  // 2026-W53 (Bob, décision hebdo) — angoisse des feux d'artifice, Dallas, Nouvel An.
+  "/blog/dog-fireworks-anxiety-new-years-eve-dallas",
   // 2026-W52 (marketing hebdo, dimanche) — vétérinaire de garde fêtes Paris (propriétaires) + San
   // Francisco (propriétaires, rotation USA, semaine 52 mod 8 = 4).
   "/blog/veterinaire-de-garde-paris-fetes",
