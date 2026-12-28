@@ -280,10 +280,10 @@
     "emailBody": "<p>Deine HoPetSit-Auszahlung von <strong>{{amount}} {{currency}}</strong> wurde soeben an dein Bankkonto veranlasst. Gutschrift in 1 bis 3 Werktagen erwartet.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">In der App öffnen</a></p>"
   },
   "payout_completed": {
-    "title": "Auszahlung erhalten ✅",
-    "body": "{{amount}} {{currency}} wurden auf dein IBAN eingezahlt.",
-    "emailSubject": "Auszahlung erhalten — {{amount}} {{currency}}",
-    "emailBody": "<p>Deine HoPetSit-Auszahlung von <strong>{{amount}} {{currency}}</strong> ist auf deinem Bankkonto eingegangen.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">In der App öffnen</a></p>"
+    "title": "Auszahlung gesendet ✅",
+    "body": "{{amount}} {{currency}} wurden an deine Bank gesendet. Sie kommen in der Regel in 1 bis 3 Werktagen an.",
+    "emailSubject": "Auszahlung gesendet — {{amount}} {{currency}}",
+    "emailBody": "<p>Deine HoPetSit-Auszahlung von <strong>{{amount}} {{currency}}</strong> wurde an deine Bank gesendet. Sie kommt in der Regel in 1 bis 3 Werktagen an (Banken bearbeiten am Wochenende keine Überweisungen).</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">In der App öffnen</a></p>"
   },
   "payout_failed": {
     "title": "Auszahlung fehlgeschlagen",
@@ -298,10 +298,10 @@
     "emailBody": "<p>Deine HoPetSit-Abhebung von <strong>{{amount}} {{currency}}</strong> wurde an dein IBAN veranlasst. Dauer: 1 bis 3 Werktage.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">In der App öffnen</a></p>"
   },
   "withdrawal_completed": {
-    "title": "Abhebung erhalten ✅",
-    "body": "{{amount}} {{currency}} sind auf deinem Bankkonto.",
-    "emailSubject": "Abhebung erhalten — {{amount}} {{currency}}",
-    "emailBody": "<p>Deine HoPetSit-Abhebung von <strong>{{amount}} {{currency}}</strong> wurde deinem Bankkonto gutgeschrieben.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">In der App öffnen</a></p>"
+    "title": "Abhebung gesendet ✅",
+    "body": "{{amount}} {{currency}} wurden an deine Bank gesendet. Sie kommen in der Regel in 1 bis 3 Werktagen an.",
+    "emailSubject": "Abhebung gesendet — {{amount}} {{currency}}",
+    "emailBody": "<p>Deine HoPetSit-Abhebung von <strong>{{amount}} {{currency}}</strong> wurde an deine Bank gesendet. Sie kommt in der Regel in 1 bis 3 Werktagen an (Banken bearbeiten am Wochenende keine Überweisungen).</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">In der App öffnen</a></p>"
   },
   "withdrawal_failed": {
     "title": "Abhebung fehlgeschlagen",

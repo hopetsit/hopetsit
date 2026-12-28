@@ -280,10 +280,10 @@
     "emailBody": "<p>O teu pagamento HoPetSit de <strong>{{amount}} {{currency}}</strong> acabou de ser iniciado para a tua conta bancária. Crédito previsto em 1 a 3 dias úteis.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Abrir na app</a></p>"
   },
   "payout_completed": {
-    "title": "Pagamento recebido ✅",
-    "body": "{{amount}} {{currency}} foram depositados no teu IBAN.",
-    "emailSubject": "Pagamento recebido — {{amount}} {{currency}}",
-    "emailBody": "<p>O teu pagamento HoPetSit de <strong>{{amount}} {{currency}}</strong> chegou à tua conta bancária.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Abrir na app</a></p>"
+    "title": "Pagamento enviado ✅",
+    "body": "{{amount}} {{currency}} foram enviados para o teu banco. Costumam chegar em 1 a 3 dias úteis.",
+    "emailSubject": "Pagamento enviado — {{amount}} {{currency}}",
+    "emailBody": "<p>O teu pagamento HoPetSit de <strong>{{amount}} {{currency}}</strong> foi enviado para o teu banco. Costuma chegar em 1 a 3 dias úteis (os bancos não processam transferências ao fim de semana).</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Abrir na app</a></p>"
   },
   "payout_failed": {
     "title": "Pagamento falhou",
@@ -298,10 +298,10 @@
     "emailBody": "<p>O teu levantamento HoPetSit de <strong>{{amount}} {{currency}}</strong> foi iniciado para o teu IBAN. Prazo: 1 a 3 dias úteis.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Abrir na app</a></p>"
   },
   "withdrawal_completed": {
-    "title": "Levantamento recebido ✅",
-    "body": "{{amount}} {{currency}} estão na tua conta bancária.",
-    "emailSubject": "Levantamento recebido — {{amount}} {{currency}}",
-    "emailBody": "<p>O teu levantamento HoPetSit de <strong>{{amount}} {{currency}}</strong> foi creditado na tua conta bancária.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Abrir na app</a></p>"
+    "title": "Levantamento enviado ✅",
+    "body": "{{amount}} {{currency}} foram enviados para o teu banco. Costumam chegar em 1 a 3 dias úteis.",
+    "emailSubject": "Levantamento enviado — {{amount}} {{currency}}",
+    "emailBody": "<p>O teu levantamento HoPetSit de <strong>{{amount}} {{currency}}</strong> foi enviado para o teu banco. Costuma chegar em 1 a 3 dias úteis (os bancos não processam transferências ao fim de semana).</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Abrir na app</a></p>"
   },
   "withdrawal_failed": {
     "title": "Levantamento falhou",

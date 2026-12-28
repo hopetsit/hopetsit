@@ -154,10 +154,10 @@
     "emailBody": "<p><strong>{{amount}} {{currency}}</strong>의 HoPetSit 정산이 시작되었습니다. 영업일 기준 1~3일이 소요됩니다.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">앱에서 열기</a></p>"
   },
   "payout_completed": {
-    "title": "정산금 입금 완료 ✅",
-    "body": "{{amount}} {{currency}}가 은행 계좌에 입금됐어요.",
-    "emailSubject": "정산금 입금 완료 — {{amount}} {{currency}}",
-    "emailBody": "<p><strong>{{amount}} {{currency}}</strong>의 HoPetSit 정산금이 은행 계좌에 입금되었습니다.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">앱에서 열기</a></p>"
+    "title": "정산금을 보냈어요 ✅",
+    "body": "정산금 {{amount}} {{currency}}: 은행으로 보냈어요. 보통 영업일 기준 1~3일 안에 도착해요.",
+    "emailSubject": "정산금 송금 — {{amount}} {{currency}}",
+    "emailBody": "<p><strong>{{amount}} {{currency}}</strong>의 HoPetSit 정산금을 은행으로 보냈습니다. 보통 영업일 기준 1~3일 안에 도착합니다(은행은 주말에 이체를 처리하지 않습니다).</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">앱에서 열기</a></p>"
   },
   "payout_failed": {
     "title": "정산 실패",
@@ -172,10 +172,10 @@
     "emailBody": "<p><strong>{{amount}} {{currency}}</strong>의 HoPetSit 출금이 IBAN 계좌로 진행 중입니다. 영업일 기준 1~3일이 소요됩니다.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">앱에서 열기</a></p>"
   },
   "withdrawal_completed": {
-    "title": "출금 완료 ✅",
-    "body": "{{amount}} {{currency}}가 은행 계좌에 입금됐어요.",
-    "emailSubject": "출금 완료 — {{amount}} {{currency}}",
-    "emailBody": "<p><strong>{{amount}} {{currency}}</strong>의 HoPetSit 출금액이 은행 계좌로 입금되었습니다.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">앱에서 열기</a></p>"
+    "title": "출금액을 보냈어요 ✅",
+    "body": "출금액 {{amount}} {{currency}}: 은행으로 보냈어요. 보통 영업일 기준 1~3일 안에 도착해요.",
+    "emailSubject": "출금액 송금 — {{amount}} {{currency}}",
+    "emailBody": "<p><strong>{{amount}} {{currency}}</strong>의 HoPetSit 출금액을 은행으로 보냈습니다. 보통 영업일 기준 1~3일 안에 도착합니다(은행은 주말에 이체를 처리하지 않습니다).</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">앱에서 열기</a></p>"
   },
   "withdrawal_failed": {
     "title": "출금 실패",

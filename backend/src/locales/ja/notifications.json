@@ -154,10 +154,10 @@
     "emailBody": "<p><strong>{{amount}} {{currency}}</strong>のHoPetSit送金手続きを開始しました。営業日で1〜3日ほどで着金します。</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">アプリで開く</a></p>"
   },
   "payout_completed": {
-    "title": "送金が完了しました ✅",
-    "body": "{{amount}} {{currency}}が銀行口座に入金されました。",
-    "emailSubject": "送金完了 — {{amount}} {{currency}}",
-    "emailBody": "<p><strong>{{amount}} {{currency}}</strong>のHoPetSit送金が銀行口座に着金しました。</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">アプリで開く</a></p>"
+    "title": "送金しました ✅",
+    "body": "{{amount}} {{currency}}を銀行へ送金しました。通常1〜3営業日で着金します。",
+    "emailSubject": "送金しました — {{amount}} {{currency}}",
+    "emailBody": "<p><strong>{{amount}} {{currency}}</strong>のHoPetSit送金を銀行へお送りしました。通常1〜3営業日で着金します（銀行は週末に振込を処理しません）。</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">アプリで開く</a></p>"
   },
   "payout_failed": {
     "title": "送金に失敗しました",
@@ -172,10 +172,10 @@
     "emailBody": "<p><strong>{{amount}} {{currency}}</strong>のHoPetSit出金がIBAN口座へ向けて進行中です。営業日で1〜3日ほどかかります。</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">アプリで開く</a></p>"
   },
   "withdrawal_completed": {
-    "title": "出金が完了しました ✅",
-    "body": "{{amount}} {{currency}}が銀行口座に入金されました。",
-    "emailSubject": "出金完了 — {{amount}} {{currency}}",
-    "emailBody": "<p><strong>{{amount}} {{currency}}</strong>のHoPetSit出金が銀行口座に入金されました。</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">アプリで開く</a></p>"
+    "title": "出金を送金しました ✅",
+    "body": "{{amount}} {{currency}}を銀行へ送金しました。通常1〜3営業日で着金します。",
+    "emailSubject": "出金を送金しました — {{amount}} {{currency}}",
+    "emailBody": "<p><strong>{{amount}} {{currency}}</strong>のHoPetSit出金を銀行へ送金しました。通常1〜3営業日で着金します（銀行は週末に振込を処理しません）。</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">アプリで開く</a></p>"
   },
   "withdrawal_failed": {
     "title": "出金に失敗しました",

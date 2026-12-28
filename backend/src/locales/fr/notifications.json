@@ -154,10 +154,10 @@
     "emailBody": "<p>Ton versement HoPetSit de <strong>{{amount}} {{currency}}</strong> vient d'être initié vers ton compte bancaire. Crédit attendu sous 1 à 3 jours ouvrés.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ouvrir dans l'app</a></p>"
   },
   "payout_completed": {
-    "title": "Versement reçu ✅",
-    "body": "{{amount}} {{currency}} ont bien été déposés sur ton IBAN.",
-    "emailSubject": "Versement reçu — {{amount}} {{currency}}",
-    "emailBody": "<p>Ton versement HoPetSit de <strong>{{amount}} {{currency}}</strong> est arrivé sur ton compte bancaire.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ouvrir dans l'app</a></p>"
+    "title": "Versement envoyé ✅",
+    "body": "{{amount}} {{currency}} sont partis vers ta banque. Ils arrivent en général sous 1 à 3 jours ouvrés.",
+    "emailSubject": "Versement envoyé — {{amount}} {{currency}}",
+    "emailBody": "<p>Ton versement HoPetSit de <strong>{{amount}} {{currency}}</strong> a été envoyé à ta banque. Il arrive en général sous 1 à 3 jours ouvrés (les banques ne traitent pas les virements le week-end).</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ouvrir dans l'app</a></p>"
   },
   "payout_failed": {
     "title": "Versement échoué",
@@ -172,10 +172,10 @@
     "emailBody": "<p>Ton retrait HoPetSit de <strong>{{amount}} {{currency}}</strong> a été lancé vers ton IBAN. Délai : 1 à 3 jours ouvrés.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ouvrir dans l'app</a></p>"
   },
   "withdrawal_completed": {
-    "title": "Retrait reçu ✅",
-    "body": "{{amount}} {{currency}} sont sur ton compte bancaire.",
-    "emailSubject": "Retrait reçu — {{amount}} {{currency}}",
-    "emailBody": "<p>Ton retrait HoPetSit de <strong>{{amount}} {{currency}}</strong> a été crédité sur ton compte bancaire.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ouvrir dans l'app</a></p>"
+    "title": "Retrait envoyé ✅",
+    "body": "{{amount}} {{currency}} sont partis vers ta banque. Ils arrivent en général sous 1 à 3 jours ouvrés.",
+    "emailSubject": "Retrait envoyé — {{amount}} {{currency}}",
+    "emailBody": "<p>Ton retrait HoPetSit de <strong>{{amount}} {{currency}}</strong> a été envoyé à ta banque. Il arrive en général sous 1 à 3 jours ouvrés (les banques ne traitent pas les virements le week-end).</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ouvrir dans l'app</a></p>"
   },
   "withdrawal_failed": {
     "title": "Retrait échoué",

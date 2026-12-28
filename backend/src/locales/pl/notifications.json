@@ -154,10 +154,10 @@
     "emailBody": "<p>Twoja wypłata <strong>{{amount}} {{currency}}</strong> w HoPetSit została zainicjowana. Oczekiwane w ciągu 1–3 dni roboczych.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Otwórz w aplikacji</a></p>"
   },
   "payout_completed": {
-    "title": "Otrzymano wypłatę ✅",
-    "body": "{{amount}} {{currency}} są teraz na Twoim koncie bankowym.",
-    "emailSubject": "Otrzymana wypłata — {{amount}} {{currency}}",
-    "emailBody": "<p>Twoja wypłata z HoPetSit w wysokości <strong>{{amount}} {{currency}}</strong> wylądowała na Twoim koncie bankowym.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Otwórz w aplikacji</a></p>"
+    "title": "Wypłata wysłana ✅",
+    "body": "{{amount}} {{currency}} wysłano do Twojego banku. Zwykle docierają w ciągu 1–3 dni roboczych.",
+    "emailSubject": "Wypłata wysłana — {{amount}} {{currency}}",
+    "emailBody": "<p>Twoja wypłata z HoPetSit w wysokości <strong>{{amount}} {{currency}}</strong> została wysłana do Twojego banku. Zwykle dociera w ciągu 1–3 dni roboczych (banki nie realizują przelewów w weekendy).</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Otwórz w aplikacji</a></p>"
   },
   "payout_failed": {
     "title": "Wypłata nie powiodła się",
@@ -172,10 +172,10 @@
     "emailBody": "<p>Twoja wypłata z HoPetSit na kwotę <strong>{{amount}} {{currency}}</strong> jest w drodze na Twój numer IBAN. 1–3 dni robocze.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Otwórz w aplikacji</a></p>"
   },
   "withdrawal_completed": {
-    "title": "Otrzymano wypłatę ✅",
-    "body": "{{amount}} {{currency}} są teraz na Twoim koncie bankowym.",
-    "emailSubject": "Otrzymano wypłatę — {{amount}} {{currency}}",
-    "emailBody": "<p>Twoja wypłata z HoPetSit w kwocie <strong>{{amount}} {{currency}}</strong> została przelana na Twoje konto bankowe.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Otwórz w aplikacji</a></p>"
+    "title": "Wypłata wysłana ✅",
+    "body": "{{amount}} {{currency}} wysłano do Twojego banku. Zwykle docierają w ciągu 1–3 dni roboczych.",
+    "emailSubject": "Wypłata wysłana — {{amount}} {{currency}}",
+    "emailBody": "<p>Twoja wypłata z HoPetSit w kwocie <strong>{{amount}} {{currency}}</strong> została wysłana do Twojego banku. Zwykle dociera w ciągu 1–3 dni roboczych (banki nie realizują przelewów w weekendy).</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Otwórz w aplikacji</a></p>"
   },
   "withdrawal_failed": {
     "title": "Wypłata nie powiodła się",

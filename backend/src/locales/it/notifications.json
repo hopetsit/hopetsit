@@ -280,10 +280,10 @@
     "emailBody": "<p>Il tuo pagamento HoPetSit di <strong>{{amount}} {{currency}}</strong> è appena stato avviato verso il tuo conto bancario. Accredito previsto in 1-3 giorni lavorativi.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Apri nell'app</a></p>"
   },
   "payout_completed": {
-    "title": "Pagamento ricevuto ✅",
-    "body": "{{amount}} {{currency}} sono stati depositati sul tuo IBAN.",
-    "emailSubject": "Pagamento ricevuto — {{amount}} {{currency}}",
-    "emailBody": "<p>Il tuo pagamento HoPetSit di <strong>{{amount}} {{currency}}</strong> è arrivato sul tuo conto bancario.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Apri nell'app</a></p>"
+    "title": "Pagamento inviato ✅",
+    "body": "{{amount}} {{currency}} sono stati inviati alla tua banca. Di solito arrivano in 1-3 giorni lavorativi.",
+    "emailSubject": "Pagamento inviato — {{amount}} {{currency}}",
+    "emailBody": "<p>Il tuo pagamento HoPetSit di <strong>{{amount}} {{currency}}</strong> è stato inviato alla tua banca. Di solito arriva in 1-3 giorni lavorativi (le banche non elaborano i bonifici nel fine settimana).</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Apri nell'app</a></p>"
   },
   "payout_failed": {
     "title": "Pagamento non riuscito",
@@ -298,10 +298,10 @@
     "emailBody": "<p>Il tuo prelievo HoPetSit di <strong>{{amount}} {{currency}}</strong> è stato avviato verso il tuo IBAN. Tempi: 1-3 giorni lavorativi.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Apri nell'app</a></p>"
   },
   "withdrawal_completed": {
-    "title": "Prelievo ricevuto ✅",
-    "body": "{{amount}} {{currency}} sono sul tuo conto bancario.",
-    "emailSubject": "Prelievo ricevuto — {{amount}} {{currency}}",
-    "emailBody": "<p>Il tuo prelievo HoPetSit di <strong>{{amount}} {{currency}}</strong> è stato accreditato sul tuo conto bancario.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Apri nell'app</a></p>"
+    "title": "Prelievo inviato ✅",
+    "body": "{{amount}} {{currency}} sono stati inviati alla tua banca. Di solito arrivano in 1-3 giorni lavorativi.",
+    "emailSubject": "Prelievo inviato — {{amount}} {{currency}}",
+    "emailBody": "<p>Il tuo prelievo HoPetSit di <strong>{{amount}} {{currency}}</strong> è stato inviato alla tua banca. Di solito arriva in 1-3 giorni lavorativi (le banche non elaborano i bonifici nel fine settimana).</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Apri nell'app</a></p>"
   },
   "withdrawal_failed": {
     "title": "Prelievo non riuscito",
