@@ -74,7 +74,9 @@ test('bloc 3 : tunnel, abandons, délais médians, rencontre à part', () => {
   expect(by.profile.medianHours).toBeNull(); // aucune date connue : inconnu, jamais 0
   expect(by.application).toMatchObject({ from: 'request', lost: 1 });
   expect(by.paid2.medianHours).toBe(144); // depuis « garde terminée », étape principale précédente
-  expect(f.drops[0]).toMatchObject({ lostPct: 50 });
+  expect(f.drops[0].lost).toBe(1);
+  const sansPlateforme = P.compute({ ...ds(), accounts: ds().accounts.concat([{ id: 'w1', role: 'owner', email: 'web@x.fr', name: 'W', createdAt: ago(2), verified: true, city: 'Paris', country: 'FR', hasPhoto: true, devices: [] }]), sessions: [{ userId: 'w1', at: ago(1), platform: '', origin: 'web' }] }, { period: '7d', now: NOW, rateOf });
+  expect(sansPlateforme.current.acquisition.webOnly.n).toBe(1); // session du site sans plateforme : comptée « seulement sur le site »
   expect(f.meeting).toMatchObject({ owners: 1, done: 1, paidAfterMeet: 1, paidRateWithMeet: 100, requestsWithoutMeet: 1, paidRateWithoutMeet: 0 });
 });
 

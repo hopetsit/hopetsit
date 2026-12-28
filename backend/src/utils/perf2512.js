@@ -118,7 +118,9 @@ function buildPeople(ds) {
     if (!p || at === null || s.origin === 'script') continue;
     const pf = String(s.platform || '').toLowerCase();
     p.sessions.push({ at, pf });
-    if (pf === 'ios' || pf === 'android') { p.platforms.add(pf); if (p.appAt === null || at < p.appAt) p.appAt = at; } else if (pf === 'web') p.platforms.add('web');
+    // La plateforme n'est pas toujours renseignée : l'origine de la session (app | web) fait foi à défaut.
+    if (pf === 'ios' || pf === 'android') p.platforms.add(pf);
+    if (pf === 'ios' || pf === 'android' || s.origin === 'app') { if (p.appAt === null || at < p.appAt) p.appAt = at; } else if (pf === 'web' || s.origin === 'web') p.platforms.add('web');
     const v = String(s.appVersion || '').trim().replace(/^.*\+/, ''); if (/^\d{3,4}$/.test(v)) p.versions.add(v); // « web » n'est pas une version
     if (p.lastSeenAt === null || at > p.lastSeenAt) p.lastSeenAt = at;
   }
@@ -255,7 +257,7 @@ function funnel(all, b, events) {
     if (kind === 'main') prevMain = key;
     return row;
   });
-  const drops = steps.filter((s) => s.kind !== 'optional' && s.lost > 0 && s.lostPct !== null).sort((x, y) => y.lostPct - x.lostPct || y.lost - x.lost).slice(0, 3)
+  const drops = steps.filter((s) => s.kind !== 'optional' && s.lost > 0 && s.lostPct !== null).sort((x, y) => y.lost - x.lost || y.lostPct - x.lostPct).slice(0, 3) // en personnes perdues : 1 sur 1 n'est pas « le plus gros abandon »
     .map((s) => ({ key: s.key, from: s.from, lost: s.lost, lostPct: s.lostPct }));
   const keys = new Set(owners.map((p) => p.key));
   const paidKeys = new Set(owners.filter((p) => at(p, 'paid') !== undefined).map((p) => p.key));
