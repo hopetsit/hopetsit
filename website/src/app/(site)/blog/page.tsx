@@ -115,9 +115,9 @@ const POSTS = [
   {
     slug: "chien-transports-paris",
     lang: "🇫🇷",
-    title: "Chien et transports à Paris : métro, bus, taxi, ce qu'il faut savoir",
+    title: "Chien dans le métro à Paris : règles métro, RER, bus et taxi",
     excerpt:
-      "Métro, bus, taxi : les règles générales à connaître pour voyager avec son chien à Paris, et quand préférer un promeneur ou un pet sitter de son quartier.",
+      "Petit chien en sac, grand chien muselé, bus, tramway et taxi : les règles à Paris, et quand préférer un promeneur ou un pet sitter de son quartier.",
   },
   {
     slug: "dog-license-nyc",
@@ -566,6 +566,8 @@ const POSTS = [
 
 // 14/12/2026 — couvertures affichées dans la liste (fichiers de /public/blog) ; sans couverture : le chiot.
 const COVERS = new Set<string>([
+  "finding-a-pet-sitter-in-san-francisco",
+  "veterinaire-de-garde-paris-fetes",
   "devenir-pet-sitter-paris-17e",
   "become-a-pet-sitter-in-seattle",
   "finding-a-pet-sitter-in-seattle",

@@ -15,7 +15,7 @@ const GUIDES = [
   // 2026-W50 (marketing hebdo) — promener son chien en hiver à Paris.
   { href: "/blog/promener-son-chien-en-hiver-a-paris", t: "Promener son chien en hiver à Paris : nuit qui tombe tôt, froid et sel" },
   // 2026-W48 (marketing hebdo) — chien et transports à Paris.
-  { href: "/blog/chien-transports-paris", t: "Chien et transports à Paris : métro, bus, taxi, ce qu'il faut savoir" },
+  { href: "/blog/chien-transports-paris", t: "Chien dans le métro à Paris : règles métro, RER, bus et taxi" },
   // 2026-W47 (marketing hebdo) — partir au ski avec ou sans son chien.
   { href: "/blog/partir-au-ski-avec-ou-sans-son-chien", t: "Partir au ski avec ou sans son chien : organiser la garde depuis Paris" },
   // 2026-W46 (marketing hebdo) — jardins parisiens ouverts aux chiens.

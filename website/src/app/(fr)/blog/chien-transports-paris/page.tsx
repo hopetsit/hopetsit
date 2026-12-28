@@ -8,10 +8,13 @@ import ParisGuidesLinks from "@/components/ParisGuidesLinks";
 // Semaine paire = propriétaires. Aucune affirmation juridique précise : les
 // règles RATP/SNCF et taxi changent, l'article renvoie vers les sites
 // officiels plutôt que de citer un article de loi ou un montant d'amende.
+// 28/12/2026 (GUS) : règle du bus et du tramway corrigée (grands chiens refusés, page « voyager avec un
+// animal » de ratp.fr) ; muselière et laisse confirmées par paris.fr. Titre sur « chien metro paris » (Search
+// Console 28 j : 580 affichages, 9,6e place, 0 clic).
 const URL = "https://www.hopetsit.com/blog/chien-transports-paris";
-const TITLE = "Chien et transports à Paris : métro, bus, taxi, ce qu'il faut savoir";
+const TITLE = "Chien dans le métro à Paris : règles métro, RER, bus et taxi";
 const DESCRIPTION =
-  "Chien dans le métro, le bus ou un taxi à Paris : les règles générales à connaître, ce qui change selon la taille de l'animal, et quand préférer une promenade ou une garde près de chez vous.";
+  "Petit chien : gratuit partout, dans un sac fermé. Grand chien : métro et RER seulement, en laisse et muselé, pas dans le bus ni le tramway. Les règles à Paris, taxis compris.";
 
 // 30/11/2026 (GUS, contrôle du lundi) : image propre à l'article (avant : aucune image).
 const COVER = "https://www.hopetsit.com/blog/chien-transports-paris.jpg";
@@ -35,7 +38,11 @@ export const metadata: Metadata = {
 const FAQ = [
   {
     q: "Un chien voyage-t-il gratuitement dans le métro parisien ?",
-    a: "En général, un petit chien transporté dans un sac ou un panier fermé voyage sans ticket, comme un bagage à main. Un chien plus grand, tenu en laisse, a en revanche besoin d'un titre de transport et doit souvent être muselé. Les règles précises évoluent : mieux vaut les vérifier sur ratp.fr avant de partir, surtout un jour de forte affluence.",
+    a: "Oui pour un petit chien transporté dans un sac ou un panier fermé (45 cm au maximum). Un grand chien est accepté dans le métro et le RER s'il est tenu en laisse et muselé. Sur les trains Transilien de la SNCF, il lui faut un ticket à tarif réduit. Les tarifs peuvent changer : vérifiez sur ratp.fr ou transilien.com avant de partir.",
+  },
+  {
+    q: "Un grand chien peut-il prendre le bus ou le tramway à Paris ?",
+    a: "Non. Dans les bus et les tramways de la RATP, seuls les petits chiens transportés dans un sac ou un panier fermé sont admis, en plus des chiens guides et d'assistance. Avec un grand chien, il faut prendre le métro ou le RER, en laisse et avec une muselière.",
   },
   {
     q: "Les chiens guides d'assistance sont-ils toujours acceptés ?",
@@ -113,24 +120,24 @@ export default function ArticleChienTransportsParis() {
       </h2>
       <p className="mt-4 leading-relaxed text-ink-muted">
         Dans le métro et le RER parisiens, un petit chien transporté dans un
-        sac ou un panier fermé est généralement traité comme un bagage à main
-        et voyage sans titre de transport. Un chien plus grand, qui reste au
-        sol, a en revanche besoin d&apos;un ticket et doit souvent être tenu
-        en laisse courte, parfois muselé. Ces règles peuvent évoluer d&apos;une
-        ligne à l&apos;autre ou dans le temps : le réflexe le plus sûr reste
-        de les vérifier sur le site de la RATP avant un trajet important,
-        surtout aux heures de pointe où un grand chien au sol est difficile à
-        gérer dans la foule.
+        sac ou un panier fermé (45 cm au maximum) voyage gratuitement. Un
+        grand chien est accepté lui aussi, à deux conditions : être tenu en
+        laisse et porter une muselière. Sur les trains Transilien de la SNCF,
+        il lui faut en plus un ticket à tarif réduit. Les chiens de 1re et de
+        2e catégorie ne sont pas admis sur le réseau RATP. Ces règles peuvent
+        évoluer : vérifiez-les sur le site de la RATP avant un trajet
+        important, et évitez les heures de pointe, où un grand chien au sol
+        est difficile à gérer dans la foule.
       </p>
 
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">
-        Bus et tramway : des principes proches, une ambiance différente
+        Bus et tramway : petits chiens en sac seulement
       </h2>
       <p className="mt-4 leading-relaxed text-ink-muted">
-        Les bus et tramways parisiens suivent des principes assez proches du
-        métro : petit chien en sac accepté sans difficulté, chien plus grand
-        en laisse selon les mêmes conditions. La différence tient surtout à
-        l&apos;ambiance du trajet : un bus qui freine et redémarre souvent
+        C&apos;est la grande différence avec le métro : dans les bus et les
+        tramways, un petit chien dans un sac fermé est accepté, mais un grand
+        chien ne l&apos;est pas, même muselé et en laisse. Seuls les chiens
+        guides et d&apos;assistance font exception. Même en sac, un bus qui freine et redémarre souvent
         est plus déstabilisant pour un chien que le roulement régulier d&apos;une
         rame de métro. Si votre chien n&apos;a encore jamais pris les
         transports, un court trajet un jour calme vaut mieux qu&apos;un
@@ -177,8 +184,8 @@ export default function ArticleChienTransportsParis() {
       </h2>
       <ul className="mt-4 space-y-2">
         {[
-          "Petit chien dans un sac ou un panier fermé : traité comme un bagage, dans la plupart des cas sans ticket.",
-          "Chien plus grand au sol : laisse courte, souvent muselière, et un titre de transport comme pour un adulte.",
+          "Petit chien dans un sac ou un panier fermé : gratuit dans le métro, le RER, le bus et le tramway.",
+          "Grand chien : métro et RER seulement, en laisse et muselé ; pas de bus ni de tramway.",
           "Chien guide ou d'assistance : toujours accepté, dans tous les transports.",
           "Taxi ou VTC : prévenir le chauffeur avant de monter, surtout si le chien ne voyage pas en sac.",
           "Les règles exactes changent d'une période à l'autre : vérifiez-les sur ratp.fr, sncf-connect.com ou directement auprès du chauffeur le jour J.",

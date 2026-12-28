@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "@/components/SiteLink";
 import ParisGuidesLinks from "@/components/ParisGuidesLinks";
 
@@ -10,8 +11,12 @@ import ParisGuidesLinks from "@/components/ParisGuidesLinks";
 const URL = "https://www.hopetsit.com/blog/veterinaire-de-garde-paris-fetes";
 const TITLE = "Vétérinaire de garde à Paris pendant les fêtes : qui appeler en urgence";
 const DESCRIPTION =
-  "Entre Noël et le jour de l'An, de nombreux cabinets vétérinaires parisiens ferment ou réduisent leurs horaires. Comment trouver un vétérinaire de garde, préparer son animal et ce qu'il faut laisser à son pet sitter.";
+  "Urgence vétérinaire à Paris pendant les fêtes : le 3115, gratuit et joignable 24 h/24, oriente vers un vétérinaire de garde. Signes d'alerte et consignes à laisser à votre pet sitter.";
 const HEADLINE = "Vétérinaire de garde à Paris pendant les fêtes de fin d'année : qui appeler en urgence";
+
+// Image propre ajoutée le 28/12/2026 (GUS, contrôle du lundi).
+const COVER = "https://www.hopetsit.com/blog/veterinaire-de-garde-paris-fetes.jpg";
+const COVER_ALT = "Un chien noir et feu dehors, illustration du guide vétérinaire de garde à Paris pendant les fêtes";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -24,7 +29,7 @@ export const metadata: Metadata = {
     type: "article",
     locale: "fr_FR",
     siteName: "HoPetSit",
-    images: [{ url: "https://www.hopetsit.com/og-image.png", width: 1200, height: 630, alt: "HoPetSit" }],
+    images: [{ url: COVER, width: 1200, height: 630, alt: COVER_ALT }],
   },
 };
 
@@ -35,7 +40,7 @@ const FAQ = [
   },
   {
     q: "Existe-t-il un numéro unique pour une urgence vétérinaire à Paris ?",
-    a: "Il n'existe pas de numéro national unique comme pour les urgences humaines. Chaque clinique de garde a son propre numéro, et certains vétérinaires de ville renvoient automatiquement vers une clinique d'urgence ouverte 24 h/24 quand ils sont fermés. Notez ce numéro de renvoi à l'avance plutôt que de le chercher en pleine nuit.",
+    a: "Oui, le 3115 : l'appel est gratuit, 24 h/24 et 7 j/7, et oriente vers un vétérinaire de garde, à Paris comme ailleurs en France. C'est un service privé, proposé par un réseau de cliniques d'urgence, et non un service public comme le 15. Votre vétérinaire peut aussi renvoyer vers une autre clinique quand il est fermé : notez les deux numéros à l'avance.",
   },
   {
     q: "Une clinique d'urgence vétérinaire coûte-t-elle plus cher qu'un vétérinaire classique ?",
@@ -62,7 +67,7 @@ export default function ArticleVeterinaireGardeParis() {
         inLanguage: "fr-FR",
         mainEntityOfPage: URL,
         datePublished: "2026-12-27",
-        image: { "@type": "ImageObject", url: "https://www.hopetsit.com/og-image.png", width: 1200, height: 630 },
+        image: { "@type": "ImageObject", url: COVER, width: 1200, height: 630 },
         author: { "@type": "Organization", name: "HoPetSit" },
         publisher: {
           "@type": "Organization",
@@ -85,6 +90,15 @@ export default function ArticleVeterinaireGardeParis() {
         <p>Guide pratique · Paris</p>
         <h1>{HEADLINE.replace("fêtes de fin d'année à Paris", "fêtes à Paris")}</h1>
       </header>
+      <Image
+        src="/blog/veterinaire-de-garde-paris-fetes.jpg"
+        alt={COVER_ALT}
+        width={1200}
+        height={630}
+        priority
+        sizes="(max-width: 768px) 100vw, 768px"
+        className="mt-6 h-auto w-full rounded-2xl"
+      />
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">
         Entre Noël et le jour de l'An, une bonne partie des cabinets vétérinaires parisiens ferment
         quelques jours ou passent à des horaires réduits. C'est aussi la période où les repas de
@@ -111,8 +125,9 @@ export default function ArticleVeterinaireGardeParis() {
 
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">Où trouver un vétérinaire de garde</h2>
       <p className="mt-4 leading-relaxed text-ink-muted">
-        Il n'existe pas de numéro unique pour toute la ville : chaque clinique d'urgence a ses propres
-        coordonnées. Les écoles vétérinaires et certaines grandes cliniques parisiennes assurent un
+        Le plus simple est d'appeler le <strong>3115</strong> : ce numéro gratuit, joignable
+        24 h/24 et 7 j/7, oriente vers un vétérinaire de garde. Il est géré par un réseau privé de
+        cliniques d'urgence, ce n'est pas un service public. Les écoles vétérinaires et certaines grandes cliniques parisiennes assurent un
         accueil d'urgence en continu, y compris les jours fériés — renseignez-vous sur celle la plus
         proche de chez vous avant les fêtes, pas le soir du 24 décembre. Beaucoup de pharmacies
         vétérinaires et de cliniques de quartier affichent aussi, sur leur porte ou leur site, le nom

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "@/components/SiteLink";
 
 // 2026-W52 (marketing hebdo, dimanche) — rotation USA (29/11/2026, priorité Seattle/Dallas de
@@ -12,6 +13,10 @@ const DESCRIPTION =
   "Looking for a dog sitter or cat sitter in San Francisco? Compare in-home sitting, drop-in visits and boarding, the questions to ask at a meet-and-greet, and how secure in-app payment and GPS tracking work.";
 const HEADLINE = "Finding a pet sitter in San Francisco: a practical guide for dog and cat owners";
 
+// Image propre ajoutée le 28/12/2026 (GUS, contrôle du lundi).
+const COVER = "https://www.hopetsit.com/blog/finding-a-pet-sitter-in-san-francisco.jpg";
+const COVER_ALT = "A black and white puppy on a blanket, cover of the guide to finding a pet sitter in San Francisco";
+
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
@@ -23,7 +28,7 @@ export const metadata: Metadata = {
     type: "article",
     locale: "en_US",
     siteName: "HoPetSit",
-    images: [{ url: "https://www.hopetsit.com/og-image.png", width: 1200, height: 630, alt: "HoPetSit" }],
+    images: [{ url: COVER, width: 1200, height: 630, alt: COVER_ALT }],
   },
 };
 
@@ -61,7 +66,7 @@ export default function ArticleFindingPetSitterSanFrancisco() {
         inLanguage: "en-US",
         mainEntityOfPage: URL,
         datePublished: "2026-12-27",
-        image: { "@type": "ImageObject", url: "https://www.hopetsit.com/og-image.png", width: 1200, height: 630 },
+        image: { "@type": "ImageObject", url: COVER, width: 1200, height: 630 },
         author: { "@type": "Organization", name: "HoPetSit" },
         publisher: {
           "@type": "Organization",
@@ -84,6 +89,15 @@ export default function ArticleFindingPetSitterSanFrancisco() {
         <p>Owner&apos;s guide · San Francisco, CA</p>
         <h1>{HEADLINE}</h1>
       </header>
+      <Image
+        src="/blog/finding-a-pet-sitter-in-san-francisco.jpg"
+        alt={COVER_ALT}
+        width={1200}
+        height={630}
+        priority
+        sizes="(max-width: 768px) 100vw, 768px"
+        className="mt-6 h-auto w-full rounded-2xl"
+      />
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">
         From the dog run in Dolores Park to the fog rolling over the Mission in the evening, San
         Francisco is full of dogs and cats whose owners travel often, work long hours, or simply want
