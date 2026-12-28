@@ -42,6 +42,14 @@ const requireAuth = async (req, res, next) => {
     if (modelPath) {
       const Model = require(modelPath);
       const user = await Model.findById(payload.id).select('status').lean();
+      // 28/12/2026 (BOB, ordre de Daniel « fais le mieux ») — COMPTE EFFACÉ : son jeton ne vaut plus rien.
+      // Vu par SAM le 27/12 : après DELETE /users/me, l'ancien jeton répondait encore 200 (GET /posts/my) jusqu'à sa
+      // date de fin, car on ne refusait que les comptes suspendus ou bannis. Un jeton n'est émis que pour un compte
+      // qui existe : s'il n'existe plus, c'est qu'il a été effacé (par la personne ou par l'admin).
+      // Coupe-circuit sans republier : ACCOUNT_GONE_2812=off.
+      if (!user && String(process.env.ACCOUNT_GONE_2812 || '').trim().toLowerCase() !== 'off') {
+        return res.status(401).json({ error: 'This account no longer exists.', code: 'ACCOUNT_DELETED' });
+      }
       if (user && user.status && user.status !== 'active') {
         const msg = user.status === 'suspended'
           ? 'Account suspended. Please contact support.'

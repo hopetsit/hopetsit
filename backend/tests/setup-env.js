@@ -12,6 +12,11 @@ if (process.env.AD_LEAD_ACCOUNT_AT_CLICK_1711 === undefined) process.env.AD_LEAD
 // comportement (un clic dans le navigateur publie tout de suite) : elles tournent éteintes. La règle allumée et sa
 // valeur par défaut sont testées dans appOnly2712.test.js (qui efface cette variable avant chaque test).
 if (process.env.APP_ONLY_PUBLISH_2712 === undefined) process.env.APP_ONLY_PUBLISH_2712 = 'off';
+// 28/12/2026 (BOB, ordre de Daniel) — en PRODUCTION, le jeton d'un compte qui n'existe plus est refusé (401
+// ACCOUNT_DELETED, middleware/auth.js, allumé par défaut). Beaucoup de suites écrites avant le 28/12 signent un jeton
+// pour un identifiant inventé, sans créer le compte : elles tournent éteintes. La règle allumée et sa valeur par
+// défaut sont testées dans accountGone2812.test.js (qui efface cette variable avant chaque test).
+if (process.env.ACCOUNT_GONE_2812 === undefined) process.env.ACCOUNT_GONE_2812 = 'off';
 
 // 23/12/2026 (ZOE) — une écoute « port libre au hasard, sans adresse » (celle de request(app) et du choix de port de la base en
 // mémoire) écoute sur 127.0.0.1 PRÉCISÉMENT. Sur « toutes les adresses », macOS peut donner un port déjà tenu sur 127.0.0.1 par
