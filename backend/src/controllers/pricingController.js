@@ -338,6 +338,20 @@ const openEstimate620 = async ({ req, body, post, serviceType, unit, duration, c
   };
 };
 
+/**
+ * 28/12/2026 (relevé du contrôle ZOE) — une demande masquée (`hidden: true` : modération, ou demande qui attend l'app)
+ * n'existe pas pour un tiers. L'estimation par `postId` lui rendait encore le prix fixé par le propriétaire et la durée
+ * de la demande, pour qui en connaissait l'identifiant, alors que `GET /posts/by-id/:id` répond 404. Son propriétaire
+ * garde son estimation (ligne « à partir de » de ses demandes, sur le site et dans l'app). Même règle que
+ * `hiddenForActor2712` de postController.js, recopiée ici pour ne charger aucun autre fichier. Vrai = répondre 404.
+ * Test : tests/pricingHidden2812.test.js. Pur.
+ */
+const hiddenFromCaller2812 = (post, req) => {
+  if (!post || post.hidden !== true) return false;
+  const me = req && req.user && req.user.id ? String(req.user.id) : '';
+  return !(me && post.ownerId && String(post.ownerId) === me);
+};
+
 const estimatePricing620 = async (req, res) => {
   try {
     const engine = require('../utils/pricingEngine620');
@@ -345,8 +359,10 @@ const estimatePricing620 = async (req, res) => {
     let post = body.post && typeof body.post === 'object' ? body.post : null;
     if (!post && typeof body.postId === 'string' && /^[0-9a-fA-F]{24}$/.test(body.postId)) {
       post = await require('../models/Post').findById(body.postId)
-        .select(`${require('../utils/dayRule667').POST_FIELDS} visitsPerDay houseSittingVenue serviceLocation serviceTypes walkDurationMinutes budget budgetCurrency ownerPriceFixed661`).lean(); // 650 : + jours locaux ; 661 : + prix fixé ; 667 : + règle des jours
+        .select(`${require('../utils/dayRule667').POST_FIELDS} visitsPerDay houseSittingVenue serviceLocation serviceTypes walkDurationMinutes budget budgetCurrency ownerPriceFixed661 hidden ownerId`).lean(); // 650 : + jours locaux ; 661 : + prix fixé ; 667 : + règle des jours ; 2812 : + masquée, propriétaire
       if (!post) return res.status(404).json({ error: 'Post not found.' });
+      // 2812 — demande masquée : elle n'existe pas pour un tiers (même réponse que GET /posts/by-id/:id).
+      if (hiddenFromCaller2812(post, req)) return res.status(404).json({ error: 'Post is no longer available.' });
     }
     post = post || {};
     // 667 — brouillon sans position (estimation avant publication) : l'heure du lieu est celle du profil de l'appelant.
