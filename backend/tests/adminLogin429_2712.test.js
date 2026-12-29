@@ -28,8 +28,34 @@ test('le logo officiel est sur l\'écran de connexion, les champs gardent leurs 
   for (const id of ['login-form', 'api-url', 'admin-email', 'admin-secret', 'login-remember', 'login-submit', 'login-error']) expect(card).toContain(`id="${id}"`);
   expect(card).toContain('autocomplete="username"'); expect(card).toContain('autocomplete="current-password"');
 });
-test('la limite du serveur n\'a pas été affaiblie : 3 essais par 15 minutes', () => {
+// 29/12/2026 (BOB, ordre de Daniel bloqué une 2e fois : « enlève-moi ce truc ») — la règle a changé ce jour-là, à sa
+// demande : seuls les mots de passe REFUSÉS comptent, 10 par 15 minutes (au lieu de 3 connexions, réussies ou non).
+// La limite n'est PAS retirée : ce test garde qu'elle reste branchée, sur 15 minutes, avec un retour arrière.
+test('la limite du serveur existe toujours : 15 minutes, 10 mots de passe refusés, branchée sur la route', () => {
   const lim = fs.readFileSync(path.join(__dirname, '..', 'src', 'middleware', 'rateLimiters.js'), 'utf8');
-  const bloc = lim.slice(lim.indexOf('const adminLoginLimiter = rateLimit({'), lim.indexOf('const adminLimiter = rateLimit({'));
-  expect(bloc).toContain('windowMs: 15 * 60 * 1000'); expect(bloc).toContain('max: 3,');
+  const bloc = lim.slice(lim.indexOf('const adminLoginLimiter = rateLimit({'), lim.indexOf('const adminActionLimiter = rateLimit({'));
+  expect(bloc).toContain('windowMs: 15 * 60 * 1000');
+  expect(bloc).toContain('max: adminLoginFailedOnly2912 ? ADMIN_LOGIN_MAX_2912 : 3,');
+  expect(bloc).toContain('skipSuccessfulRequests: true');
+  expect(bloc).toContain('res.statusCode !== 401');
+  expect(require('../src/middleware/rateLimiters').ADMIN_LOGIN_MAX_2912).toBe(10);
+  const routes = fs.readFileSync(path.join(__dirname, '..', 'src', 'routes', 'authRoutes.js'), 'utf8');
+  expect(routes).toContain("router.post('/admin/login', adminLoginLimiter, adminLogin);");
+});
+test('l\'écran de connexion dit la règle telle qu\'elle est', () => {
+  expect(html).toContain('après 10 mots de passe faux, la connexion attend un quart d\'heure.');
+  expect(html).not.toContain('3 essais de connexion par quart d\'heure');
+});
+test('un seul envoi à la fois : le bouton s\'éteint pendant la demande, un 2e clic ne part pas (29/12)', () => {
+  const avant = html.slice(html.indexOf('let _loginBusy = false;'), html.indexOf('async function login() {'));
+  expect(avant).toContain('let _loginBusy = false;');
+  expect(login.indexOf('if (_loginBusy) return;')).toBeGreaterThan(0);
+  expect(login.indexOf('if (_loginBusy) return;')).toBeLessThan(login.indexOf('fetch('));
+  expect(login).toContain('_loginBusy = true;');
+  expect(login).toContain('btn29.disabled = true;');
+  expect(login).toContain('finally { if (to29) clearTimeout(to29); _loginBusy = false; if (btn29 && !_lg27Timer) btn29.disabled = false; }');
+  // serveur muet : la demande s'arrête seule (25 s) et le bouton se rallume
+  expect(login).toContain('setTimeout(() => ctl29.abort(), 25000)');
+  expect(login).toContain('signal: ctl29.signal');
+  expect(login).toContain("e.name === 'AbortError'");
 });

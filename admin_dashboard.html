@@ -2043,7 +2043,7 @@ input[type="file"] { font-size: 13px; color: var(--ink-2); }
       <label class="login-label" for="api-url" data-i18n="backend_url">Backend URL</label>
       <input id="api-url" class="login-input" type="url" autocomplete="url" name="url" placeholder="https://your-api.onrender.com" value=""/>
     </details>
-    <div class="lg27-foot"><span>Pour protéger ton admin : 3 essais de connexion par quart d'heure.</span></div>
+    <div class="lg27-foot"><span>Pour protéger ton admin : après 10 mots de passe faux, la connexion attend un quart d'heure.</span></div>
   </form>
 </div>
 
@@ -4200,16 +4200,27 @@ function _enterApp(url, token) {
   try { chat669Hash(); } catch (_) { /* lien de l'e-mail */ }
 }
 
+// 29/12/2026 (BOB) — UN SEUL ENVOI À LA FOIS. Relevé dans le journal du serveur : à 1 h 08, trois connexions réussies
+// parties du même navigateur en 5 secondes (le bouton restait cliquable pendant que le serveur répondait), puis la
+// suivante refusée 15 minutes par la limite. Le bouton s'éteint pendant l'envoi ; un 2e clic ne part plus.
+let _loginBusy = false;
 async function login() {
+  if (_loginBusy) return;
   const url = document.getElementById('api-url').value.trim().replace(/\/$/, '');
   const email = document.getElementById('admin-email').value.trim();
   const password = document.getElementById('admin-secret').value.trim();
   if (!url || !email || !password) { showLoginError('Merci de remplir tous les champs.'); return; }
+  _loginBusy = true;
+  const btn29 = document.getElementById('login-submit'); if (btn29) btn29.disabled = true;
+  // Contrôle de ZOE (29/12) : si le serveur ne répond jamais, la demande s'arrête au bout de 25 s et le bouton se rallume.
+  const ctl29 = typeof AbortController === 'function' ? new AbortController() : null;
+  const to29 = ctl29 ? setTimeout(() => ctl29.abort(), 25000) : null;
   try {
     const r = await fetch(`${url}/auth/admin/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password }),
+      ...(ctl29 ? { signal: ctl29.signal } : {}),
     });
     // 27/12/2026 (BOB, Daniel bloqué : « je n'arrive pas à me connecter ») — la limite de 3 essais par 15 minutes répond 429 :
     // on le dit, avec un compte à rebours et le bouton éteint, au lieu de « identifiants invalides » (qui poussait à réessayer).
@@ -4234,7 +4245,8 @@ async function login() {
       else localStorage.removeItem(LS_EMAIL_KEY);
     } catch (_) { /* navigation privée */ }
     _enterApp(url, data.token);
-  } catch(e) { showLoginError(e.message); }
+  } catch(e) { showLoginError(e && e.name === 'AbortError' ? 'Le serveur ne répond pas pour le moment. Réessaie dans une minute.' : e.message); }
+  finally { if (to29) clearTimeout(to29); _loginBusy = false; if (btn29 && !_lg27Timer) btn29.disabled = false; } // le compte à rebours (429) garde le bouton éteint
 }
 
 function logout() {

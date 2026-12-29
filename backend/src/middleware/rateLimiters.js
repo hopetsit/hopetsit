@@ -57,11 +57,25 @@ const sensitiveLimiter = rateLimit({
 // v23.1 part 128 — Phase 4 audit P4-2 : rate-limit dédié et plus strict
 // pour /auth/admin/login. 3 tentatives par 15 minutes — un admin légitime
 // connaît ses creds ; au-delà c'est du brute-force.
+//
+// 29/12/2026 (BOB, ordre de Daniel bloqué une 2e fois hors de son admin : « enlève-moi ce truc ») — LA LIMITE NE COMPTE
+// PLUS QUE LES MOTS DE PASSE REFUSÉS. Elle comptait TOUTES les connexions, réussies comprises : Daniel, ses autres
+// navigateurs et les scripts de son Mac se partageaient 3 entrées par quart d'heure, et la 4e connexion — avec le bon
+// mot de passe — était refusée 15 minutes. La limite n'est pas retirée (c'est elle qui empêche d'essayer des mots de
+// passe sur l'admin) :
+//   - une connexion acceptée ne compte plus (elle est décomptée dès la réponse) ;
+//   - seul un refus d'identifiants (401) compte : 10 par 15 minutes et par adresse, au lieu de 3 ;
+//   - au-delà, même réponse 429 qu'avant, même texte, même compte à rebours sur l'écran de connexion.
+// Retour à l'ancienne règle sans republier : ADMIN_LOGIN_2912=off (3 par 15 minutes, tout compté).
+// Plafond réglable : ADMIN_LOGIN_2912_MAX (10 par défaut).
+const adminLoginFailedOnly2912 = String(process.env.ADMIN_LOGIN_2912 || '').trim().toLowerCase() !== 'off';
+const ADMIN_LOGIN_MAX_2912 = (() => { const n = parseInt(process.env.ADMIN_LOGIN_2912_MAX, 10); return Number.isInteger(n) && n > 0 ? n : 10; })();
 const adminLoginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 3,
+  max: adminLoginFailedOnly2912 ? ADMIN_LOGIN_MAX_2912 : 3,
   standardHeaders: true,
   legacyHeaders: false,
+  ...(adminLoginFailedOnly2912 ? { skipSuccessfulRequests: true, requestWasSuccessful: (req, res) => res.statusCode !== 401 } : {}),
   handler: jsonResponse('Too many admin login attempts. Try again in 15 minutes.'),
 });
 
@@ -164,6 +178,7 @@ module.exports = {
   isSignupFlow,
   sensitiveLimiter,
   adminLoginLimiter,
+  ADMIN_LOGIN_MAX_2912,
   adminLimiter,
   adminActionLimiter,
   adminReadLimiter2712,

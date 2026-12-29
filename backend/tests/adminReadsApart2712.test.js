@@ -103,11 +103,14 @@ describe('coupe-circuit', () => {
   }, 60000);
 });
 
-describe('connexion de l\'admin : limite inchangée', () => {
-  test('3 essais par 15 minutes et par adresse, 429 au 4e', async () => {
+// 29/12/2026 (BOB, ordre de Daniel : « enlève-moi ce truc ») — la limite de connexion a changé ce jour-là : seuls les
+// mots de passe refusés comptent, 10 par 15 minutes et par adresse (détail : tests/adminLogin2912.test.js). Ce test
+// garde ce qu'il prouvait le 27/12 : le chantier des lectures n'a PAS touché la limite de connexion, qui existe toujours.
+describe('connexion de l\'admin : la limite existe toujours', () => {
+  test('10 mots de passe refusés par 15 minutes et par adresse, 429 au 11e', async () => {
     const ip = newIp();
-    const st = await burst(4, () => request(app).post('/api/v1/auth/admin/login').set('X-Forwarded-For', ip).send({ email: 'personne@limite2712.test', password: 'faux-mot-de-passe' }));
-    expect(count(st.slice(0, 3), 429)).toBe(0);
-    expect(st[3]).toBe(429);
+    const st = await burst(11, () => request(app).post('/api/v1/auth/admin/login').set('X-Forwarded-For', ip).send({ email: 'personne@limite2712.test', password: 'faux-mot-de-passe' }));
+    expect(count(st.slice(0, 10), 429)).toBe(0);
+    expect(st[10]).toBe(429);
   }, 30000);
 });

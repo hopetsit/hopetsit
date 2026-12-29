@@ -102,6 +102,7 @@ let n = 0;
 const client = () => { n += 1; return `203.0.113.${100 + n}`; };
 const relay = (k) => `172.71.${20 + k}.9`;
 const login = (c, r, extra = '') => request(app).post('/api/v1/auth/admin/login').set('X-Forwarded-For', `${extra}${c}, ${r}`).set('CF-Connecting-IP', c).send({ email: 'personne@adresse2712.test', password: 'faux-mot-de-passe' });
+const MAX_LOGIN = require('../src/middleware/rateLimiters').ADMIN_LOGIN_MAX_2912; // 10 refus par 15 minutes
 const remaining = async (c, r) => Number((await request(app).get('/api/v1/admin/stats').set('X-Forwarded-For', `${c}, ${r}`).set('CF-Connecting-IP', c)).headers['ratelimit-remaining']);
 
 describe('limites par adresse : elles suivent la PERSONNE, plus le relais', () => {
@@ -111,29 +112,35 @@ describe('limites par adresse : elles suivent la PERSONNE, plus le relais', () =
     expect(await remaining(c, relay(2))).toBe(598);
     expect(await remaining(c, relay(3))).toBe(597);
   });
-  test('connexion admin (3 essais par 15 minutes) : changer de relais ne redonne pas d\'essais', async () => {
+  // 29/12/2026 (BOB, ordre de Daniel) — la limite de connexion admin compte désormais les mots de passe REFUSÉS :
+  // MAX_LOGIN (10) par 15 minutes et par adresse, au lieu de 3 connexions (tests/adminLogin2912.test.js). Les quatre
+  // tests ci-dessous prouvent toujours la même chose : le compteur suit la personne, pas le relais.
+  test('connexion admin (10 refus par 15 minutes) : changer de relais ne redonne pas d\'essais', async () => {
     const c = client();
-    const st = [(await login(c, relay(1))).status, (await login(c, relay(2))).status, (await login(c, relay(3))).status, (await login(c, relay(4))).status];
-    expect(st.slice(0, 3)).not.toContain(429);
-    expect(st[3]).toBe(429);
+    const st = [];
+    for (let i = 0; i <= MAX_LOGIN; i += 1) st.push((await login(c, relay(1 + (i % 4)))).status); // eslint-disable-line no-await-in-loop
+    expect(st.slice(0, MAX_LOGIN)).not.toContain(429);
+    expect(st[MAX_LOGIN]).toBe(429);
   });
   test('deux personnes derrière le MÊME relais ne se bloquent plus : l\'une épuise ses essais, l\'autre garde les siens', async () => {
     const a = client(); const b = client(); const r = relay(5);
-    for (let i = 0; i < 4; i += 1) await login(a, r); // eslint-disable-line no-await-in-loop
+    for (let i = 0; i <= MAX_LOGIN; i += 1) await login(a, r); // eslint-disable-line no-await-in-loop
     expect((await login(a, r)).status).toBe(429);
     expect((await login(b, r)).status).not.toBe(429);
   });
   test('un faux X-Forwarded-For ajouté par le client ne donne pas un compteur neuf', async () => {
     const c = client(); const r = relay(6);
     const st = [];
-    for (let i = 0; i < 4; i += 1) st.push((await login(c, r, `198.51.100.${i + 1}, `)).status); // eslint-disable-line no-await-in-loop
-    expect(st[3]).toBe(429);
+    for (let i = 0; i <= MAX_LOGIN; i += 1) st.push((await login(c, r, `198.51.100.${i + 1}, `)).status); // eslint-disable-line no-await-in-loop
+    expect(st.slice(0, MAX_LOGIN)).not.toContain(429);
+    expect(st[MAX_LOGIN]).toBe(429);
   });
   test('sans relais Cloudflare devant, un CF-Connecting-IP inventé ne donne pas un compteur neuf', async () => {
     const c = client();
     const st = [];
-    for (let i = 0; i < 4; i += 1) st.push((await request(app).post('/api/v1/auth/admin/login').set('X-Forwarded-For', c).set('CF-Connecting-IP', `198.51.100.${50 + i}`).send({ email: 'x@adresse2712.test', password: 'faux' })).status); // eslint-disable-line no-await-in-loop
-    expect(st[3]).toBe(429);
+    for (let i = 0; i <= MAX_LOGIN; i += 1) st.push((await request(app).post('/api/v1/auth/admin/login').set('X-Forwarded-For', c).set('CF-Connecting-IP', `198.51.100.${50 + i}`).send({ email: 'x@adresse2712.test', password: 'faux' })).status); // eslint-disable-line no-await-in-loop
+    expect(st.slice(0, MAX_LOGIN)).not.toContain(429);
+    expect(st[MAX_LOGIN]).toBe(429);
   });
 });
 
