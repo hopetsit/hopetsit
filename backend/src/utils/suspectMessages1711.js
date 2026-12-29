@@ -182,7 +182,7 @@ function groupMass(messages) {
       level: best.recipients >= MASS_STRONG ? 'fort' : 'moyen',
       apps: [],
       payments: [],
-      reason: `même message envoyé à ${best.recipients} gardiens ou promeneurs, sans aucune demande publiée`,
+      reason: `même message envoyé à ${best.recipients} gardiens ou promeneurs qui ne lui avaient rien proposé`,
       excerpt: String(last.body).replace(/\s+/g, ' ').trim().slice(0, 220),
       firstAt: new Date(list[0].at).toISOString(),
       lastAt: new Date(last.at).toISOString(),

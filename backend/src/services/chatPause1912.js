@@ -61,16 +61,55 @@ async function assertNotPaused(senderId) {
   if (mode() === 'on' && paused.has(String(senderId))) throw await refusal(senderId);
 }
 
-/** Demande publiée, candidature reçue ou réservation : un vrai client. */
+/**
+ * Un vrai client : il a PAYÉ une réservation.
+ * 29/12/2026 (BOB, ordre de Daniel « Oui, durcis ») — avant, une demande publiée, une candidature reçue ou une
+ * réservation jamais payée suffisaient. Depuis « publier d'abord » (build 649) presque tout nouveau propriétaire a une
+ * demande dès l'inscription, arnaqueurs compris (3e compte « Gabby », 28/12 : 11 personnes contactées, aucune alerte).
+ * Retour à l'ancienne lecture sans republier : CHAT_KNOWN_2912=off.
+ */
 async function knownOwners(ids) {
   const own = { ownerId: { $in: ids } };
-  const [posts, apps, bookings] = await Promise.all([
-    require('../models/Post').distinct('ownerId', { ...own, postType: { $in: ['request', null] } }),
-    require('../models/Application').distinct('ownerId', own),
-    require('../models/Booking').distinct('ownerId', own),
-  ]);
-  return new Set([...posts, ...apps, ...bookings].map(String));
+  if (String(process.env.CHAT_KNOWN_2912 || '').trim().toLowerCase() === 'off') {
+    const [posts, apps, bookings] = await Promise.all([
+      require('../models/Post').distinct('ownerId', { ...own, postType: { $in: ['request', null] } }),
+      require('../models/Application').distinct('ownerId', own),
+      require('../models/Booking').distinct('ownerId', own),
+    ]);
+    return new Set([...posts, ...apps, ...bookings].map(String));
+  }
+  const paid = await require('../models/Booking').distinct('ownerId', { ...own, paymentStatus: 'paid' });
+  return new Set(paid.map(String));
 }
+
+/**
+ * 29/12/2026 — conversations « sollicitées » : celles d'un propriétaire avec un gardien ou un promeneur qui a
+ * candidaté chez lui. Elles ne comptent pas dans « le même texte envoyé à N personnes » : répondre la même phrase à ses
+ * candidats est normal ; écrire la même phrase à des gens qui n'ont rien proposé est le procédé des faux propriétaires.
+ * @param {string[]} ownerIds
+ * @returns {Promise<Set<string>>} identifiants de conversations
+ */
+async function solicitedConversations(ownerIds) {
+  const ids = [...new Set((ownerIds || []).map(String))];
+  if (!ids.length) return new Set();
+  const [apps, convs] = await Promise.all([
+    require('../models/Application').find({ ownerId: { $in: ids } }).select('ownerId sitterId walkerId').lean(),
+    require('../models/Conversation').find({ ownerId: { $in: ids } }).select('_id ownerId sitterId walkerId').lean(),
+  ]);
+  const applied = new Set();
+  for (const a of apps) { const p = a.sitterId || a.walkerId; if (p) applied.add(`${a.ownerId}:${p}`); }
+  const out = new Set();
+  for (const c of convs) { const p = c.sitterId || c.walkerId; if (p && applied.has(`${c.ownerId}:${p}`)) out.add(String(c._id)); }
+  return out;
+}
+
+/**
+ * 29/12/2026 (contrôle de ZOE) — ce que le propriétaire a TAPÉ lui-même : ni une carte de l'app (numéro ou adresse
+ * partagés par le bouton, rencontre proposée… : `type` autre que texte, ou `metadata.kind` posé), ni un message qu'il a
+ * effacé. Avant, la pause EN DIRECT lisait tout, alors que le rejeu et la liste de l'admin filtraient déjà : un vrai
+ * propriétaire qui partageait son numéro à 5 gardiens était mis en pause au message suivant. Une seule définition.
+ */
+const TYPED_2912 = { senderRole: 'owner', deletedAt: null, type: { $in: ['text', null] }, body: { $nin: ['', null] }, 'metadata.kind': { $in: [null, ''] } };
 
 const exempt = (doc) => !doc || doc.isStaff === true || require('../utils/userCounts').isInternalDoc(doc, plain(doc.email));
 const plain = (v) => { try { return require('../utils/encryption').decrypt(v) || ''; } catch (_) { return String(v || ''); } };
@@ -98,12 +137,14 @@ async function evaluate({ senderId, conversationId, body, stored }) {
   if (exempt(doc)) return false;
   const convs = await require('../models/Conversation').distinct('_id', { ownerId: id });
   const since = new Date(Date.now() - WINDOW_DAYS * 864e5);
-  const [messages, known] = await Promise.all([
-    require('../models/Message').find({ conversationId: { $in: convs }, senderRole: 'owner', senderId: id, createdAt: { $gte: since } })
+  const [messages, known, solicited] = await Promise.all([
+    require('../models/Message').find({ ...TYPED_2912, conversationId: { $in: convs }, senderId: id, createdAt: { $gte: since } })
       .select('conversationId body').sort({ createdAt: -1 }).limit(400).lean(),
     knownOwners([id]),
+    solicitedConversations([id]),
   ]);
   if (!stored) messages.push({ conversationId, body });
+  for (const m of messages) m.solicited = solicited.has(String(m.conversationId)); // 29/12 — ses candidats ne comptent pas dans « le même texte »
   const r = riskOf(messages, known.has(id));
   if (!r.pause) return false;
   const on = mode() === 'on';
@@ -146,14 +187,15 @@ async function release(senderId) {
 /** Admin : qui aurait été mis en pause sur les [days] derniers jours, et à quel message. Lecture seule. */
 async function replay(days = 60) {
   const since = new Date(Date.now() - days * 864e5);
-  const all = await require('../models/Message').find({ createdAt: { $gte: since }, senderRole: 'owner', deletedAt: null, type: { $in: ['text', null] }, body: { $nin: ['', null] } })
+  const all = await require('../models/Message').find({ ...TYPED_2912, createdAt: { $gte: since } })
     .select('conversationId senderId body createdAt').sort({ createdAt: 1 }).limit(40000).lean();
   const by = new Map();
   for (const m of all) { const k = String(m.senderId); if (!by.has(k)) by.set(k, []); by.get(k).push(m); }
   const ids = [...by.keys()];
-  const [docs, known] = await Promise.all([
-    require('../models/Owner').find({ _id: { $in: ids } }).select('name email isStaff status city').lean(), knownOwners(ids),
+  const [docs, known, solicited] = await Promise.all([
+    require('../models/Owner').find({ _id: { $in: ids } }).select('name email isStaff status city').lean(), knownOwners(ids), solicitedConversations(ids),
   ]);
+  for (const m of all) m.solicited = solicited.has(String(m.conversationId));
   const items = [];
   for (const d of docs) {
     if (exempt(d)) continue;
@@ -171,4 +213,4 @@ async function replay(days = 60) {
   return { days, mode: mode(), owners: docs.length, items };
 }
 
-module.exports = { TEXTS, mode, start, refresh, assertNotPaused, guardBefore, lookAfter, evaluate, release, replay };
+module.exports = { TEXTS, mode, start, refresh, assertNotPaused, guardBefore, lookAfter, evaluate, release, replay, knownOwners, solicitedConversations, TYPED_2912 };

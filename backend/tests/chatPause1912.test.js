@@ -20,9 +20,11 @@ describe('règle', () => {
     expect(riskOf(list).pause).toBe(false);
     expect(riskOf([...list, C(3, 'Send your your number in words')]).pause).toBe(true);
   });
+  // 29/12/2026 (BOB, ordre de Daniel « Oui, durcis ») — le seuil de l'envoi en masse passe de 10 à 5 personnes (détail :
+  // tests/chatMass2912.test.js). AVANT, ce test posait « 5 personnes, pas de pause » ; Daniel a accepté la contrepartie.
   test('un vrai client n’est pas gêné', () => {
     const ask = 'Bonjour, êtes-vous disponible du 24 au 27 décembre pour mon chat ?';
-    expect(riskOf([C(1, ask), C(2, ask), C(3, ask), C(4, ask), C(5, ask), C(5, 'Quel est ton numéro ?')]).pause).toBe(false);
+    expect(riskOf([C(1, ask), C(2, ask), C(3, ask), C(4, ask), C(4, 'Quel est ton numéro ?')]).pause).toBe(false);
     expect(riskOf(Array.from({ length: 20 }, (_, i) => C(i, ask)), true).pause).toBe(false);
     expect(riskOf([C(1, 'Tu es sur WhatsApp ?'), C(1, 'ton numéro ?')], true).pause).toBe(false);
   });
@@ -78,10 +80,13 @@ describe('dans le chat', () => {
     expect(await n('alert')).toBe(2); expect(mockMail).toHaveBeenCalledTimes(1);
   });
   test('textes affichés par l’app : assez courts', () => Object.values(svc.TEXTS).forEach((t) => { expect(t.length).toBeLessThan(190); expect(t).not.toMatch(/blocked|payment/i); }));
+  // 29/12/2026 (BOB) — ce test comptait une collection « chatpause1912s » qui n'existe pas (0 avant, 0 après : il ne
+  // prouvait rien). Le vrai nom vient du modèle ; le compte doit être supérieur à zéro pour que « inchangé » ait un sens.
   test('rejeu sur le passé : lecture seule', async () => {
-    const before = await db.collection('chatpause1912s').countDocuments();
+    const before = await require('../src/models/ChatPause1912').collection.countDocuments();
     const r = await svc.replay(30);
     expect(r.items.map((x) => x.name).sort()).toEqual(['alert', 'bad']);
-    expect(await db.collection('chatpause1912s').countDocuments()).toBe(before);
+    expect(await require('../src/models/ChatPause1912').collection.countDocuments()).toBe(before);
+    expect(before).toBeGreaterThan(0);
   });
 });

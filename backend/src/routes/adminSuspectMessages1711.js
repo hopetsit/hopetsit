@@ -62,19 +62,20 @@ async function loadPeople(refs) {
   return out;
 }
 
-/** 15/12 — propriétaires qui écrivent la même phrase en masse ET n'ont ni demande, ni candidature, ni réservation. */
+/**
+ * 15/12 — propriétaires qui écrivent la même phrase en masse.
+ * 29/12/2026 (BOB, ordre de Daniel « Oui, durcis ») — même lecture que la pause automatique (services/chatPause1912) :
+ * ne sont épargnés que ceux qui ont PAYÉ une réservation (avoir publié une demande ne suffit plus : l'app la fait
+ * publier dès l'inscription), et les conversations avec leurs propres candidats ne comptent pas.
+ */
 async function massGroups(Message, since) {
-  const texts = await Message.find({ createdAt: { $gte: since }, senderRole: 'owner', deletedAt: null, type: { $in: ['text', null] }, body: { $nin: ['', null] } })
+  const svc1912 = require('../services/chatPause1912');
+  const texts = await Message.find({ ...svc1912.TYPED_2912, createdAt: { $gte: since } })
     .select('conversationId senderRole senderId body createdAt').sort({ createdAt: -1 }).limit(20000).lean();
-  const groups = groupMass(texts);
+  const solicited = await svc1912.solicitedConversations([...new Set(texts.map((m) => String(m.senderId)))]);
+  const groups = groupMass(texts.filter((m) => !solicited.has(String(m.conversationId))));
   if (!groups.length) return [];
-  const ids = groups.map((g) => g.senderId);
-  const [posts, apps, bookings] = await Promise.all([
-    require('../models/Post').distinct('ownerId', { ownerId: { $in: ids }, postType: { $in: ['request', null] } }),
-    require('../models/Application').distinct('ownerId', { ownerId: { $in: ids } }),
-    require('../models/Booking').distinct('ownerId', { ownerId: { $in: ids } }),
-  ]);
-  const known = new Set([...posts, ...apps, ...bookings].map(String));
+  const known = await svc1912.knownOwners(groups.map((g) => g.senderId));
   return groups.filter((g) => !known.has(g.senderId));
 }
 
@@ -240,3 +241,4 @@ router.post('/dismiss', requireAdmin, async (req, res) => {
 });
 
 module.exports = router;
+module.exports.massGroups2912 = massGroups; // pour les tests : la lecture « même message en masse » de la liste de l'admin

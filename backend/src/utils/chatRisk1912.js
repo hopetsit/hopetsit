@@ -9,14 +9,31 @@
  *
  *   contournement du masquage (« envoie ton numéro en lettres »)                3
  *   passer sur Telegram, WhatsApp… ou payer par Zelle, carte cadeau, chèque…    2
- *   même texte à 3 / 5 / 10 personnes                                           1 / 2 / 3
+ *   même texte à 3 / 5 personnes                                                1 / 3   (avant le 29/12 : 3 / 5 / 10 → 1 / 2 / 3)
  *   numéro réclamé à 2 / 4 personnes (ou à 1, avec une autre messagerie)        1 / 2
- *   a déjà une demande publiée, une candidature ou une réservation             −2 (et l'envoi en masse ne compte pas)
+ *   a déjà publié une demande ou payé une réservation                          −2 (et l'envoi en masse ne compte pas)
  * À PAUSE_AT ou plus : ses messages sont mis en pause, Daniel décide.
+ *
+ * 29/12/2026 (BOB, ordre écrit de Daniel : « Oui, durcis ») — 3e compte « Gabby » (28/12) : mêmes phrases que les deux
+ * premiers, MAIS plus aucune demande de numéro dans les premiers messages, et une demande publiée à la seconde de
+ * l'inscription (l'app fait « publier d'abord » depuis le build 649). Le même texte est parti à 11 gardiens et
+ * promeneurs de trois États en 6 h 30, sans aucune alerte : avoir une demande publiée suffisait pour être « connu »,
+ * et l'envoi en masse d'un « connu » ne comptait pas. Presque tout nouveau propriétaire a désormais une demande.
+ * Désormais :
+ *   - « connu » = il a PAYÉ une réservation (services/chatPause1912.knownOwners) ; une demande publiée, une
+ *     candidature reçue ou une réservation jamais payée ne suffisent plus ;
+ *   - le même texte envoyé à MASS_PAUSE personnes (5) suffit pour la pause ;
+ *   - ne comptent dans « le même texte » que les personnes qui n'ont PAS candidaté chez lui (`solicited` posé par
+ *     l'appelant) : répondre la même phrase à ses candidats est normal.
+ * Contrepartie acceptée par Daniel : un vrai propriétaire qui écrit la même phrase à 5 gardiens qui ne lui ont rien
+ * proposé est mis en pause aussi (Daniel reçoit l'e-mail et décide ; une fois débloqué il n'est plus jamais repris).
+ * Réglage sans republier : CHAT_MASS_PAUSE_2912=<nombre> (5 par défaut ; 10 = l'ancien seuil, exactement).
  */
 const { detectSuspect, normalizeMass } = require('./suspectMessages1711');
 
 const PAUSE_AT = 3;
+/** Nombre de personnes recevant le même texte qui suffit, seul, pour la pause. Lu à chaque appel. */
+const massPauseAt = () => { const n = parseInt(process.env.CHAT_MASS_PAUSE_2912, 10); return Number.isInteger(n) && n >= 3 ? n : 5; };
 const WINDOW_DAYS = 14;
 // PayPal, virement et espèces sont des questions normales d'un vrai client : seuls les moyens d'arnaque comptent.
 const SCAM_PAYMENTS = new Set(['Zelle', 'Cash App', 'Venmo', 'Western Union / MoneyGram', 'Carte cadeau', 'Crypto', 'Chèque']);
@@ -54,8 +71,9 @@ function signalsOf(text) {
 }
 
 /**
- * @param {Array<{conversationId, body}>} messages ses messages des WINDOW_DAYS derniers jours, le nouveau compris
- * @param {boolean} known demande publiée, candidature reçue ou réservation
+ * @param {Array<{conversationId, body, solicited?}>} messages ses messages des WINDOW_DAYS derniers jours, le nouveau
+ *        compris ; `solicited: true` = conversation avec quelqu'un qui a candidaté chez lui (hors « même texte »)
+ * @param {boolean} known il a payé une réservation
  * @returns {{score:number, pause:boolean, reasons:string[]}}
  */
 function riskOf(messages, known = false) {
@@ -66,18 +84,18 @@ function riskOf(messages, known = false) {
     if (s.asksNumber || s.dodge) asked.add(conv);
     if (s.offApp) offApp.add(conv);
     const n = normalizeMass(m.body);
-    if (n.length >= 12) { if (!texts.has(n)) texts.set(n, new Set()); texts.get(n).add(conv); }
+    if (n.length >= 12 && m.solicited !== true) { if (!texts.has(n)) texts.set(n, new Set()); texts.get(n).add(conv); }
   }
   const same = known ? 0 : Math.max(0, ...[...texts.values()].map((x) => x.size));
   let score = 0; const reasons = [];
   const add = (n, why) => { score += n; reasons.push(why); };
   if (dodge) add(3, 'demande d\'écrire le numéro en lettres pour contourner le masquage');
   if (offApp.size) add(2, 'demande de passer sur une autre messagerie ou de payer hors de l\'app');
-  if (same >= 3) add(same >= 10 ? 3 : (same >= 5 ? 2 : 1), `même texte envoyé à ${same} personnes`);
+  if (same >= 3) add(same >= massPauseAt() ? 3 : (same >= 5 ? 2 : 1), `même texte envoyé à ${same} personnes`);
   if (asked.size >= 2 || (asked.size && offApp.size)) add(asked.size >= 4 ? 2 : 1, `numéro réclamé à ${asked.size} personne${asked.size > 1 ? 's' : ''}`);
   if (known) score = Math.max(0, score - 2);
-  else if (score) reasons.push('aucune demande publiée');
+  else if (score) reasons.push('aucune réservation payée');
   return { score, pause: score >= PAUSE_AT, reasons };
 }
 
-module.exports = { signalsOf, riskOf, PAUSE_AT, WINDOW_DAYS };
+module.exports = { signalsOf, riskOf, PAUSE_AT, WINDOW_DAYS, massPauseAt };
