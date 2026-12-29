@@ -1480,6 +1480,8 @@ router.post('/users/:id/suspend', requireAdmin, async (req, res) => {
     ).select('status banReason').lean();
     if (!user) return res.status(404).json({ error: 'User not found.' });
     logger.info(`[admin] suspended ${role} ${req.params.id} by ${req.user?.id} — reason: ${reason}`);
+    // 28/12/2026 (Daniel : « Oui, toute la personne ») — les autres profils de la même personne suivent. La réponse ne change pas.
+    try { await require('../utils/userBlock590').setPersonStatus2812(role, req.params.id, 'suspend', reason); } catch (_) { /* jamais bloquant */ }
     // 28/12 — ses connexions en temps réel sont fermées tout de suite (il ne peut plus ni lire ni écrire en direct).
     try { require('../sockets/emitter').disconnectUser2812(role, req.params.id); } catch (_) { /* jamais bloquant */ }
     res.json(user);
@@ -1491,6 +1493,9 @@ router.post('/users/:id/reactivate', requireAdmin, async (req, res) => {
     const { role } = req.body || {};
     const Model = userModelFor(role);
     if (!Model) return res.status(400).json({ error: "role must be 'owner' or 'sitter'." });
+    // 28/12/2026 — état du profil AVANT la réactivation : les autres profils de la personne ne suivent que s'ils étaient
+    // fermés avec le même statut et le même motif (utils/userBlock590.setPersonStatus2812).
+    const was2812 = await Model.findById(req.params.id).select('status banReason').lean().catch(() => null);
     const user = await Model.findByIdAndUpdate(
       req.params.id,
       { status: 'active', banReason: '', bannedAt: null },
@@ -1498,6 +1503,8 @@ router.post('/users/:id/reactivate', requireAdmin, async (req, res) => {
     ).select('status').lean();
     if (!user) return res.status(404).json({ error: 'User not found.' });
     logger.info(`[admin] reactivated ${role} ${req.params.id} by ${req.user?.id}`);
+    // 28/12/2026 (Daniel : « Oui, toute la personne ») — les autres profils de la même personne suivent. La réponse ne change pas.
+    try { await require('../utils/userBlock590').setPersonStatus2812(role, req.params.id, 'reactivate', '', was2812); } catch (_) { /* jamais bloquant */ }
     res.json(user);
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
@@ -1514,6 +1521,8 @@ router.post('/users/:id/ban', requireAdmin, async (req, res) => {
     ).select('status banReason bannedAt').lean();
     if (!user) return res.status(404).json({ error: 'User not found.' });
     logger.info(`[admin] banned ${role} ${req.params.id} by ${req.user?.id} — reason: ${reason}`);
+    // 28/12/2026 (Daniel : « Oui, toute la personne ») — les autres profils de la même personne suivent. La réponse ne change pas.
+    try { await require('../utils/userBlock590').setPersonStatus2812(role, req.params.id, 'ban', reason); } catch (_) { /* jamais bloquant */ }
     try { require('../sockets/emitter').disconnectUser2812(role, req.params.id); } catch (_) { /* jamais bloquant */ }
     res.json(user);
   } catch (e) { res.status(500).json({ error: e.message }); }
