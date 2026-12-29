@@ -32,6 +32,30 @@
 const { detectSuspect, normalizeMass } = require('./suspectMessages1711');
 
 const PAUSE_AT = 3;
+/**
+ * 29/12/2026, 2e retouche (ordre de Daniel : « fais-le de suite ») — un prénom glissé en tête (« Hello Sarah, do you
+ * have… ») suffisait à échapper au « même texte » : la salutation est retirée par normalizeMass, mais « sarah do you
+ * have… » et « victoria do you have… » restaient deux textes différents (relevé du contrôle de ZOE).
+ * Clés de comparaison d'un message : son texte normalisé, puis ce même texte privé de son 1er mot, puis de ses 2
+ * premiers mots, tant que ce qui reste est encore une vraie phrase (4 mots et 20 caractères au moins : « how are you »
+ * ne se compare pas sans son début). Deux messages sont « le même texte » dès qu'ils partagent une clé : la version
+ * avec prénom rejoint ainsi la version sans prénom. Retour à l'ancienne lecture : CHAT_MASS_PREFIX_2912=off.
+ */
+const prefixOn = () => String(process.env.CHAT_MASS_PREFIX_2912 || '').trim().toLowerCase() !== 'off';
+function massKeys(text) {
+  const n = normalizeMass(text);
+  if (n.length < 12) return [];
+  const keys = [n];
+  if (!prefixOn()) return keys;
+  const words = n.split(' ');
+  for (const drop of [1, 2]) {
+    const rest = words.slice(drop);
+    const tail = rest.join(' ');
+    if (rest.length >= 4 && tail.length >= 20) keys.push(tail);
+  }
+  return keys;
+}
+
 /** Nombre de personnes recevant le même texte qui suffit, seul, pour la pause. Lu à chaque appel. */
 const massPauseAt = () => { const n = parseInt(process.env.CHAT_MASS_PAUSE_2912, 10); return Number.isInteger(n) && n >= 3 ? n : 5; };
 const WINDOW_DAYS = 14;
@@ -83,8 +107,7 @@ function riskOf(messages, known = false) {
     if (s.dodge) dodge = true;
     if (s.asksNumber || s.dodge) asked.add(conv);
     if (s.offApp) offApp.add(conv);
-    const n = normalizeMass(m.body);
-    if (n.length >= 12 && m.solicited !== true) { if (!texts.has(n)) texts.set(n, new Set()); texts.get(n).add(conv); }
+    if (m.solicited !== true) { for (const k of massKeys(m.body)) { if (!texts.has(k)) texts.set(k, new Set()); texts.get(k).add(conv); } }
   }
   const same = known ? 0 : Math.max(0, ...[...texts.values()].map((x) => x.size));
   let score = 0; const reasons = [];
@@ -98,4 +121,4 @@ function riskOf(messages, known = false) {
   return { score, pause: score >= PAUSE_AT, reasons };
 }
 
-module.exports = { signalsOf, riskOf, PAUSE_AT, WINDOW_DAYS, massPauseAt };
+module.exports = { signalsOf, riskOf, PAUSE_AT, WINDOW_DAYS, massPauseAt, massKeys };

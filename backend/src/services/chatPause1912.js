@@ -67,6 +67,10 @@ async function assertNotPaused(senderId) {
  * réservation jamais payée suffisaient. Depuis « publier d'abord » (build 649) presque tout nouveau propriétaire a une
  * demande dès l'inscription, arnaqueurs compris (3e compte « Gabby », 28/12 : 11 personnes contactées, aucune alerte).
  * Retour à l'ancienne lecture sans republier : CHAT_KNOWN_2912=off.
+ * 29/12/2026, 2e retouche (ordre de Daniel : « fais-le de suite », relevé de ZOE) — une réservation payée 1 € puis
+ * annulée rendait « connu » pour toujours. Il faut maintenant une réservation payée qui n'a été ni annulée, ni
+ * remboursée, ni refusée (en cours ou terminée). Lecture du matin (payée, quel que soit son sort) :
+ * CHAT_KNOWN_ALIVE_2912=off.
  */
 async function knownOwners(ids) {
   const own = { ownerId: { $in: ids } };
@@ -78,7 +82,9 @@ async function knownOwners(ids) {
     ]);
     return new Set([...posts, ...apps, ...bookings].map(String));
   }
-  const paid = await require('../models/Booking').distinct('ownerId', { ...own, paymentStatus: 'paid' });
+  const alive = String(process.env.CHAT_KNOWN_ALIVE_2912 || '').trim().toLowerCase() === 'off'
+    ? {} : { status: { $nin: ['cancelled', 'refunded', 'rejected', 'payment_failed'] } };
+  const paid = await require('../models/Booking').distinct('ownerId', { ...own, paymentStatus: 'paid', ...alive });
   return new Set(paid.map(String));
 }
 

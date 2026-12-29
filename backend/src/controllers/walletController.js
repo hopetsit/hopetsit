@@ -197,8 +197,14 @@ exports.requestWithdrawal = async (req, res) => {
         code: 'MIN_WITHDRAWAL', // 09/12 — l'app affiche un texte traduit au lieu de cette phrase anglaise
       });
     }
-    if (!['iban', 'paypal'].includes(method)) {
-      return res.status(400).json({ error: 'method must be iban or paypal.', code: 'INVALID_METHOD' });
+    // 29/12/2026 (BOB, ordre de Daniel : « fais-le de suite ») — retrait par VIREMENT BANCAIRE seulement. L'ancienne
+    // option « paypal » dormait ici : l'app ne la propose plus depuis le build 662, aucun envoi PayPal automatique
+    // n'existe (il aurait fallu le payer à la main), aucun retrait de ce type en 2 ans (relevé de ZOE, 29/12), et
+    // HoPetSit a déclaré à sa banque ne verser que par virement.
+    // Rouvrir sans republier : WITHDRAW_PAYPAL_2912=on.
+    const methods2912 = String(process.env.WITHDRAW_PAYPAL_2912 || '').trim().toLowerCase() === 'on' ? ['iban', 'paypal'] : ['iban'];
+    if (!methods2912.includes(method)) {
+      return res.status(400).json({ error: 'method must be iban.', code: 'INVALID_METHOD' });
     }
 
     // Vérif que le user a bien configuré sa méthode de retrait.

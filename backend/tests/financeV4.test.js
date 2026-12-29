@@ -270,7 +270,11 @@ describe('retrait société V4 (verrou, réservation, idempotence, redémarrage)
   const svc = require('../src/services/companyWithdrawalV4');
   const loadLedger = async () => {
     const sweeps = (await CompanySweep.find({}).lean()).map((s) => ({ ...s, id: String(s._id) }));
-    return computeLedger({ ...baseInput(), now: new Date(), availableReadAt: new Date(), sweeps });
+    // 29/12/2026 (BOB) — l'horloge de ce registre est celle des données (NOW, 21/12), pas l'heure réelle : avec
+    // « now: new Date() », la réservation C (payée le 19/12, réglée 10 jours après) passait « réglée » le 29/12 à
+    // 13 h, le plafond montait de 73 € à 84 € et deux tests échouaient à partir de cette heure-là. Le calcul du
+    // serveur est juste ; c'est le test qui dépendait du jour où on le lance.
+    return computeLedger({ ...baseInput(), sweeps });
   };
   beforeEach(async () => {
     awx.reset();
