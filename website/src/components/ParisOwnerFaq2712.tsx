@@ -73,6 +73,46 @@ const FAQ: Record<string, () => Faq[]> = {
       a: "Oui, s'il l'accepte : le 16e et le 17e touchent Neuilly, et la ligne 1 dessert Les Sablons et Pont de Neuilly. Indique ton quartier (Sablons, Saint-James, Bagatelle, île de la Jatte) pour que chacun sache s'il peut passer facilement.",
     },
   ],
+  // 29/12/2026 (GUS) — Colombes et Massy, Search Console 28 j : « garde chat colombes » 73 affichages (14e place),
+  // « pet sitter colombes » 70 (12e), « garde de chien colombes » 61 (13e), « promeneur de chien colombes » 46 (20e) ;
+  // mêmes recherches à Massy (87, 85, 70, 45 affichages, 13e à 19e place) ; 0 clic sur ces mots. Choisies parce que
+  // de vrais gardiens sont inscrits autour. Lieux vérifiés, aucune règle « chiens » affirmée faute de source.
+  colombes: () => [
+    {
+      q: "Où trouver un promeneur de chien à Colombes ?",
+      a: `Publie une demande de promenade avec tes jours et ton heure : les promeneurs de Colombes et des communes voisines (Asnières, Bois-Colombes, La Garenne-Colombes, Courbevoie, Nanterre) peuvent te répondre avec leur prix. Une sortie le midi suffit souvent quand tu travailles toute la journée, et tu suis la balade en direct sur la carte.${prixParis()}`,
+    },
+    {
+      q: "Qui peut garder mon chat à Colombes pendant mes vacances ?",
+      a: "Un cat sitter qui passe chez toi une ou deux fois par jour : repas, eau fraîche, litière, jeu, puis des nouvelles après chaque visite. Ton chat reste dans son appartement ou sa maison. Indique ton quartier (centre, Petit-Colombes, Les Vallées, Fossés-Jean, Les Grèves) : un gardien qui habite à côté passe plus facilement deux fois dans la journée.",
+    },
+    {
+      q: "Garde de chien à Colombes : chez moi ou en pension ?",
+      a: "En pension, ton chien change de lieu et vit avec d'autres animaux. Avec un pet sitter, il reste chez toi, avec son panier et ses horaires. Dis dans ta demande s'il tire en laisse, s'il s'entend avec les autres chiens et où il aime marcher, par exemple vers les berges de Seine et le parc Pierre-Lagravère (lis les panneaux à l'entrée pour savoir où les chiens sont acceptés).",
+    },
+    {
+      q: "Un pet sitter de Paris peut-il venir à Colombes ?",
+      a: "Oui, s'il l'accepte : le train relie Colombes à Paris-Saint-Lazare. Donne le nom de ta gare la plus proche dans ta demande, pour que chacun sache tout de suite s'il peut venir. Tu peux ensuite proposer une rencontre gratuite avant de réserver.",
+    },
+  ],
+  massy: () => [
+    {
+      q: "Comment trouver un pet sitter à Massy ?",
+      a: "Décris ton animal et tes dates : les gardiens de Massy et des environs (Antony, Palaiseau, Verrières-le-Buisson, Igny, Chilly-Mazarin) peuvent te répondre avec leur prix. Tu lis leur profil, tu discutes par messages, et tu peux proposer une rencontre gratuite avant de réserver.",
+    },
+    {
+      q: "Je pars en TGV ou en avion depuis Massy : qui garde mon chat ?",
+      a: "Un gardien de chat qui vient chez toi pendant ton absence, une ou deux fois par jour. Prévois la remise des clés la veille plutôt que le matin du départ, et note l'heure de ton retour : si ton train ou ton vol a du retard, le gardien saura s'il doit passer une fois de plus.",
+    },
+    {
+      q: "Garde de chien à Massy pendant une longue journée de travail ?",
+      a: "Si tu pars tôt en RER et rentres tard, demande une visite avec promenade en milieu de journée, ou deux passages courts pour un chiot. Précise ton quartier (Atlantis, Vilmorin, Villaine, centre-ville) et l'endroit où ton chien a l'habitude de sortir. Pour un week-end, demande plutôt un gardien qui dort chez toi.",
+    },
+    {
+      q: "Combien coûte un promeneur de chien à Massy ?",
+      a: `Chaque promeneur fixe son prix, et tu vois le total avant de réserver.${prixParis()}`,
+    },
+  ],
 };
 
 /** Questions de propriétaires propres à la zone, à placer en tête de la FAQ existante. */

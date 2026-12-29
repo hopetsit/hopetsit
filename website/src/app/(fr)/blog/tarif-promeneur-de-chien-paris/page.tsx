@@ -279,7 +279,15 @@ export default function ArticleTarifPromeneurParis() {
         <Link href="/garde-animaux/paris" className="font-semibold text-owner underline">
           dog sitter et promeneur à Paris
         </Link>{" "}
-        les liste tous.
+        les liste tous. En banlieue, voyez les pages{" "}
+        <Link href="/garde-animaux/colombes" className="font-semibold text-owner underline">
+          promeneur de chien à Colombes
+        </Link>{" "}
+        et{" "}
+        <Link href="/garde-animaux/massy" className="font-semibold text-owner underline">
+          promeneur de chien à Massy
+        </Link>
+        .
       </p>
 
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">

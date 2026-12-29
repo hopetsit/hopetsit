@@ -148,6 +148,9 @@ const COPY: Record<RecruitLang, Copy> = {
       // paris 16 », « dog sitter paris 16 ») ; les 18 autres arrondissements gardent l'ancien titre (témoin).
       c.slug === "paris-16" || c.slug === "paris-17"
         ? `Pet sitter à ${c.name} : dog sitter, garde de chat`
+        // 29/12 (GUS) — Colombes et Massy : les mots cherchés (pet sitter, garde de chien, garde chat, promeneur).
+        : c.slug === "colombes" || c.slug === "massy"
+        ? `Pet sitter à ${c.name} : garde de chien, chat, promeneur`
         : parisEntry(c.slug)
         ? `Garde de chien et chat à ${c.name} : pet sitters près de chez toi`
         : `Garde d'animaux à ${c.name} : pet sitter, garde de chien et de chat`,
@@ -156,6 +159,8 @@ const COPY: Record<RecruitLang, Copy> = {
         ? "Pet sitter à Paris 16e : Auteuil, Passy, La Muette, Porte Dauphine. Garde de chien, visites de chat, promenades. Rencontre gratuite, prix total affiché."
         : c.slug === "paris-17"
         ? "Pet sitter à Paris 17e : Ternes, Batignolles, Épinettes, Plaine-Monceau. Garde de chien, visites de chat, promenades. Rencontre gratuite, prix total affiché."
+        : c.slug === "colombes" || c.slug === "massy"
+        ? `Garde de chien à domicile, visites de chat et promeneur de chien à ${c.name}. Rencontre gratuite avant de réserver, prix total affiché, demande gratuite.`
         : parisEntry(c.slug)
         ? `Pet sitters à ${c.name} : garde de chien à domicile, visites de chat, promenades. Chaque gardien fixe son prix. Demande gratuite, tu paies à la réservation.`
         : `Garde d'animaux à ${c.name} : pet sitters et dog sitters pour la garde de chien à domicile, les visites de chat et les promenades. Demande gratuite, tu paies à la réservation.`,
