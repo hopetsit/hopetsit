@@ -124,7 +124,7 @@ const sanitizeUser = (userDoc, { includeCard = false, includeEmail = false, incl
       'kycWorkflowRunId', 'kycRejectionReason', 'kycPaidAt', 'kycPaidAmount', 'kycPaidCurrency', 'kycQuote667', 'kycVerifiedAt',
       'boostPurchases',
       'acceptedTerms', 'termsAcceptedAt', 'termsVersion',
-      'banReason', 'bannedAt', 'oldId', 'authProvider', 'appLocale',
+      'banReason', 'bannedAt', 'sessionsValidAfter', 'oldId', 'authProvider', 'appLocale',
       'blockedUsers', 'notificationPreferences',
       // v566 — données fiscales (NIF, SIRET, TVA…) : profil propre / admin seulement.
       'billingInfo',

@@ -175,15 +175,22 @@ router.post('/check', async (req, res) => {
       failed.push(now); tries.set(key, failed);
       return res.status(400).json({ error: 'CODE_INVALID', code: 'CODE_INVALID', left: Math.max(0, MAX_TRIES - failed.length) });
     }
+    // 29/12/2026 (BOB, contrôle de ZOE) — l'essai est COMPTÉ ICI, avant toute lecture en base : dix essais envoyés en
+    // même temps passaient tous (chacun lisait « moins de 5 essais » avant que les autres aient été comptés). Il est
+    // rendu s'il n'y avait rien à essayer (pas de code, code expiré) ; un bon code remet le compteur à zéro plus bas.
+    const ticket2912 = now + Math.random() / 1000;
+    failed.push(ticket2912); tries.set(key, failed);
+    const back2912 = () => { const cur = tries.get(key); const i = cur ? cur.indexOf(ticket2912) : -1; if (i >= 0) cur.splice(i, 1); };
     const rec = await VerificationCode.findOne({ email, purpose: PURPOSE });
-    if (!rec) return res.status(410).json({ error: 'CODE_EXPIRED', code: 'CODE_EXPIRED' });
+    if (!rec) { back2912(); return res.status(410).json({ error: 'CODE_EXPIRED', code: 'CODE_EXPIRED' }); }
     if (dayjs(rec.expiresAt).isBefore(dayjs())) {
+      back2912();
       await VerificationCode.deleteOne({ _id: rec._id });
       return res.status(410).json({ error: 'CODE_EXPIRED', code: 'CODE_EXPIRED' });
     }
     if (!compareCode(code, rec.code)) {
-      failed.push(now); tries.set(key, failed);
-      return res.status(400).json({ error: 'CODE_INVALID', code: 'CODE_INVALID', left: Math.max(0, MAX_TRIES - failed.length) });
+      const cur2912 = countIn(tries, key, HOUR_MS, Date.now());
+      return res.status(400).json({ error: 'CODE_INVALID', code: 'CODE_INVALID', left: Math.max(0, MAX_TRIES - cur2912.length) });
     }
     await VerificationCode.deleteOne({ _id: rec._id });
     tries.delete(key);

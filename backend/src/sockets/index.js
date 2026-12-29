@@ -52,17 +52,19 @@ const socketAccountCheckEnabled2812 = () => String(process.env.SOCKET_ACCOUNT_CH
 const isId2812 = (s) => /^[a-f0-9]{24}$/i.test(String(s || ''));
 
 /** 'ok' | 'deleted' | 'blocked' pour le compte d'un jeton déjà vérifié. */
-async function socketAccountState2812(user) {
+async function socketAccountState2812(user, payload) {
   const path = user && Object.prototype.hasOwnProperty.call(ROLE_MODEL_2812, user.role) ? ROLE_MODEL_2812[user.role] : null;
   if (!path || !socketAccountCheckEnabled2812()) return 'ok';
   if (!isId2812(user.id)) return 'deleted';
   try {
     const LENT = Symbol('lent');
-    const doc = await orAfter2812(require(path).findById(user.id).select('status').lean(), DB_WAIT_MS_2812, LENT);
+    const doc = await orAfter2812(require(path).findById(user.id).select('status sessionsValidAfter').lean(), DB_WAIT_MS_2812, LENT);
     if (doc === LENT) { logger.warn('[socket] contrôle du compte : base trop lente, connexion laissée ouverte'); return 'ok'; }
     if (!doc) return 'deleted';
     // Vieux comptes sans champ `status` : en règle (`.lean()` n'applique pas la valeur par défaut du modèle).
-    return doc.status && doc.status !== 'active' ? 'blocked' : 'ok';
+    if (doc.status && doc.status !== 'active') return 'blocked';
+    // 29/12/2026 — accès annulé (utils/sessionCut2912) : seulement à l'entrée, où le jeton est connu.
+    return payload && require('../utils/sessionCut2912').isRevoked(payload, doc) ? 'revoked' : 'ok';
   } catch (e) {
     logger.warn(`[socket] contrôle du compte impossible (${e?.message || e}) : connexion laissée ouverte`);
     return 'ok';
@@ -92,7 +94,8 @@ async function socketAuth2812(socket, next) {
     if (socketAccountCheckEnabled2812() && !TOKEN_ROLES_2812.includes(user.role)) {
       return next(new Error('AUTH_INVALID'));
     }
-    const state = await socketAccountState2812(user);
+    const state = await socketAccountState2812(user, payload);
+    if (state === 'revoked') { logger.info(`[socket] connexion refusée : accès annulé (${user.role})`); return next(new Error('AUTH_FAILED')); }
     if (state !== 'ok') {
       logger.info(`[socket] connexion refusée : compte ${state === 'deleted' ? 'effacé' : 'suspendu ou banni'} (${user.role})`);
       return next(new Error(state === 'deleted' ? 'ACCOUNT_DELETED' : 'ACCOUNT_BLOCKED'));

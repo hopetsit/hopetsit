@@ -31,6 +31,7 @@ const requireAuth = async (req, res, next) => {
       id: payload.id,
       role: payload.role,
     };
+    req.authAt2912 = Date.now(); // 29/12 — instant du contrôle, AVANT la lecture du compte (voir /auth/refresh)
     // Sprint 7 step 6 — block suspended/banned accounts.
     // Extended to cover the walker role alongside owner and sitter.
     const ROLE_TO_MODEL_PATH = {
@@ -41,7 +42,7 @@ const requireAuth = async (req, res, next) => {
     const modelPath = ROLE_TO_MODEL_PATH[payload.role];
     if (modelPath) {
       const Model = require(modelPath);
-      const user = await Model.findById(payload.id).select('status').lean();
+      const user = await Model.findById(payload.id).select('status sessionsValidAfter').lean();
       // 28/12/2026 (BOB, ordre de Daniel « fais le mieux ») — COMPTE EFFACÉ : son jeton ne vaut plus rien.
       // Vu par SAM le 27/12 : après DELETE /users/me, l'ancien jeton répondait encore 200 (GET /posts/my) jusqu'à sa
       // date de fin, car on ne refusait que les comptes suspendus ou bannis. Un jeton n'est émis que pour un compte
@@ -49,6 +50,13 @@ const requireAuth = async (req, res, next) => {
       // Coupe-circuit sans republier : ACCOUNT_GONE_2812=off.
       if (!user && String(process.env.ACCOUNT_GONE_2812 || '').trim().toLowerCase() !== 'off') {
         return res.status(401).json({ error: 'This account no longer exists.', code: 'ACCOUNT_DELETED' });
+      }
+      // 29/12/2026 (BOB, ordre de Daniel « Oui, ferme-les ») — ACCÈS ANNULÉ : un jeton émis avant la coupure posée
+      // sur ce profil ne vaut plus rien (mot de passe refait, compte créé d'avance repris par la vraie personne :
+      // utils/sessionCut2912). Même réponse qu'un jeton expiré : l'app renvoie à la connexion.
+      // Coupe-circuit sans republier : SESSION_CUT_2912=off.
+      if (user && require('../utils/sessionCut2912').isRevoked(payload, user)) {
+        return res.status(401).json({ error: 'Invalid or expired authorization token.', code: 'SESSION_REVOKED' });
       }
       if (user && user.status && user.status !== 'active') {
         const msg = user.status === 'suspended'

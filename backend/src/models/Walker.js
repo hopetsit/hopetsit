@@ -346,6 +346,8 @@ const walkerSchema = new mongoose.Schema(
     },
     banReason: { type: String, default: '' },
     bannedAt: { type: Date, default: null },
+    // 29/12/2026 — un jeton de session émis AVANT cette date est refusé (utils/sessionCut2912).
+    sessionsValidAfter: { type: Date, default: null },
 
     // Reviews feedback (inline simple feedback list)
     feedback: [

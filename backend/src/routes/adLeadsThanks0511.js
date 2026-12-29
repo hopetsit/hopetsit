@@ -87,6 +87,28 @@ router.post('/confirm', async (req, res) => {
       return res.status(202).json({ pending: true });
     }
 
+    // 29/12/2026 (BOB, ordre de Daniel « Oui, ferme-les » ; trouvé par ZOE) — COMPTE DÉJÀ EXISTANT : AUCUNE SESSION ICI.
+    // Cette page ne connaît que l'adresse tapée. La décision du 05/11 (« l'appui sur ce bouton vaut confirmation de la
+    // boîte ») vaut pour le compte TOUT NEUF né de ce contact de la pub. Mais quelqu'un qui remplissait le formulaire
+    // Meta avec l'adresse d'un autre recevait ici la session du compte que cette personne avait DÉJÀ (téléphone,
+    // adresse…), ou se créait un profil propriétaire « confirmé » à l'adresse d'un gardien, puis « changeait de profil ».
+    // Désormais : si un compte propriétaire existait avant ce contact, ou si un profil gardien ou promeneur porte cette
+    // adresse, la page répond « en attente » comme si le contact n'était pas encore arrivé — rien n'est publié, rien
+    // n'est confirmé, aucune session ; la personne confirme par le lien de l'e-mail, qui prouve sa boîte.
+    // Coupe-circuit sans republier : THANKS_GUARD_2912=off.
+    if (String(process.env.THANKS_GUARD_2912 || '').trim().toLowerCase() !== 'off') {
+      const [before2912, sitter2912, walker2912] = await Promise.all([
+        Owner.findOne({ email }).select('_id createdAt').lean(),
+        require('../models/Sitter').exists({ email }),
+        require('../models/Walker').exists({ email }),
+      ]);
+      const older2912 = !!before2912 && new Date(before2912.createdAt).getTime() < new Date(lead.createdAt).getTime();
+      if (older2912 || sitter2912 || walker2912) {
+        logger.info(`[adLeadsThanks0511] compte déjà existant pour cette boîte (${older2912 ? 'propriétaire d\'avant le contact' : 'autre profil'}) → 202 pending, aucune session`);
+        return res.status(202).json({ pending: true });
+      }
+    }
+
     // Déjà publié (2e appui, ou le clic e-mail est passé avant) : la même demande, la même session.
     if (lead.postId && lead.ownerId) {
       const owner = await Owner.findById(lead.ownerId);

@@ -1125,7 +1125,8 @@ const signAuthToken = (payload, options = {}) => {
   if (!process.env.JWT_SECRET) {
     throw new Error('JWT_SECRET environment variable is not configured.');
   }
-  return jwt.sign(payload, process.env.JWT_SECRET, {
+  // 29/12/2026 — `iatMs` : voir controllers/authController.signAuthToken et utils/sessionCut2912.
+  return jwt.sign({ iatMs: Date.now(), ...payload }, process.env.JWT_SECRET, {
     // v23.1 part 37 — JWT 30j au lieu de 7j (Daniel veut pas d'auto-logout).
     // v23.1.254 — allongé à 365j (switchRole) pour aligner sur authController
     // et éviter le "Session expirée" mensuel.
@@ -1363,6 +1364,19 @@ const switchRole = async (req, res) => {
     const existingTarget = await ROLE_MODELS[targetRole].findOne({
       $or: [{ email: userData.email }, ...(baseOldId ? [{ oldId: baseOldId }] : [])],
     });
+    // 29/12/2026 (BOB, ordre de Daniel « Oui, ferme-les ») — COMPTE CRÉÉ D'AVANCE, dernier verrou. Le profil cible est
+    // retrouvé par l'adresse e-mail OU par le lien `oldId`. Un lien `oldId` n'est posé que par ce changement de profil,
+    // donc par la personne elle-même. Une simple ADRESSE COMMUNE ne prouve rien tant que le profil courant n'a jamais
+    // été confirmé : quelqu'un qui aurait inscrit l'adresse d'une autre personne avant elle ne peut plus « changer de
+    // profil » vers le sien. Même réponse que pour une action d'argent (l'app ouvre l'écran du code).
+    // Coupe-circuit sans republier : SWITCH_GUARD_2912=off.
+    if (existingTarget && userData.verified !== true
+      && String(process.env.SWITCH_GUARD_2912 || '').trim().toLowerCase() !== 'off') {
+      const linked2912 = String(existingTarget.oldId || '') === String(baseOldId) || String(existingTarget._id) === String(baseOldId);
+      if (!linked2912) {
+        return res.status(403).json({ error: 'Please verify your email to continue.', code: 'EMAIL_NOT_VERIFIED' });
+      }
+    }
     if (existingTarget) {
       try {
         // v575 — le profil cible existe déjà : on ne l'ÉCRASE PAS avec les
@@ -1998,10 +2012,18 @@ const confirmEmailChange = async (req, res) => {
     if (!doc.pendingEmailExpiresAt || new Date(doc.pendingEmailExpiresAt) < new Date()) {
       return res.status(400).json({ error: 'Verification code expired. Please request a new code.', code: 'CODE_EXPIRED' });
     }
+    // 29/12/2026 (BOB, ordre de Daniel « Oui, ferme-les » ; trouvé par ZOE) — ce code n'avait AUCUNE limite d'essais
+    // (ni compteur, ni limite par adresse internet sur /users, code valable 24 h) : 60 codes faux d'affilée, puis le
+    // bon, et le profil portait l'adresse d'autrui, « confirmé ». Même compteur par boîte que les autres codes
+    // (utils/codeTries2912 : 5 faux par heure, 15 par 24 h), compté sur la NOUVELLE adresse.
+    const tries2912 = require('../utils/codeTries2912');
+    const try2912 = tries2912.take('email_change', newEmail);
+    if (!try2912.ok) { const r2912 = tries2912.refusal(try2912.retryAfter); return res.status(r2912.status).json(r2912.body); }
     const { compareCode } = require('../utils/code');
     if (!compareCode(code, doc.pendingEmailCodeHash)) {
-      return res.status(400).json({ error: 'Invalid verification code.', code: 'CODE_INVALID' });
+      return res.status(400).json({ error: 'Invalid verification code.', code: 'CODE_INVALID', ...(tries2912.on() ? { left: tries2912.left('email_change', newEmail) } : {}) });
     }
+    tries2912.clear('email_change', newEmail);
     // Groupe d'identité calculé AVANT de changer l'e-mail (clé de liaison).
     const g = await identityGroup(req.user.id);
     const taken = (await Promise.all([Owner, Sitter, Walker].map((M) =>

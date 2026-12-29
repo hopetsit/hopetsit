@@ -200,6 +200,8 @@ const sitterSchema = new mongoose.Schema(
     status: { type: String, enum: ['active', 'suspended', 'banned'], default: 'active', index: true },
     banReason: { type: String, default: '' },
     bannedAt: { type: Date, default: null },
+    // 29/12/2026 — un jeton de session émis AVANT cette date est refusé (utils/sessionCut2912).
+    sessionsValidAfter: { type: Date, default: null },
     // Sprint 5 step 6 — availability calendar. Dates are stored as UTC midnight.
     availableDates: { type: [Date], default: [] },
     unavailableDates: { type: [Date], default: [] },

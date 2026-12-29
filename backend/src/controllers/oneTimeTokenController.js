@@ -26,7 +26,8 @@ const signAuthToken = (payload, options = {}) => {
   if (!process.env.JWT_SECRET) {
     throw new Error('JWT_SECRET environment variable is not configured.');
   }
-  return jwt.sign(payload, process.env.JWT_SECRET, {
+  // 29/12/2026 — `iatMs` : voir controllers/authController.signAuthToken et utils/sessionCut2912.
+  return jwt.sign({ iatMs: Date.now(), ...payload }, process.env.JWT_SECRET, {
     // v23.1.254 — token de session aligné sur authController : 365j (avant 30j).
     expiresIn: '365d',
     ...options,
@@ -163,7 +164,14 @@ const exchangeOneTimeToken = async (req, res) => {
         });
     }
 
-    const newJwt = signAuthToken({ id: account._id, role: tokenDoc.role });
+    // 29/12/2026 (BOB, contrôle de ZOE) — un jeton à usage unique demandé AVANT une coupure des accès ne rouvre pas
+    // la porte après : la session rendue est datée de la création de ce jeton (une seconde plus tôt, par prudence), et
+    // l'échange est refusé si elle tombe avant la coupure (utils/sessionCut2912).
+    const made2912 = new Date(tokenDoc.createdAt || Date.now()).getTime() - 1000;
+    if (require('../utils/sessionCut2912').isRevoked({ iatMs: made2912 }, account)) {
+      return res.status(401).json({ error: 'Invalid or expired authorization token.', code: 'SESSION_REVOKED' });
+    }
+    const newJwt = signAuthToken({ id: account._id, role: tokenDoc.role, iatMs: made2912 });
 
     logger.info(
       { userId: tokenDoc.userId, role: tokenDoc.role },

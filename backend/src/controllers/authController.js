@@ -94,7 +94,9 @@ const signAuthToken = (payload, options = {}) => {
   if (!process.env.JWT_SECRET) {
     throw new Error('JWT_SECRET environment variable is not configured.');
   }
-  return jwt.sign(payload, process.env.JWT_SECRET, {
+  // 29/12/2026 — `iatMs` : l'instant où le contrôle de l'identifiant a commencé (par défaut : maintenant). Sert à
+  // savoir, à la milliseconde, si ce jeton est d'avant ou d'après une coupure des accès (utils/sessionCut2912).
+  return jwt.sign({ iatMs: Date.now(), ...payload }, process.env.JWT_SECRET, {
     // v23.1 part 37 — Daniel : pas d'auto-logout sauf si user logout ou
     // app fermée. JWT 30j (au lieu de 7j) → user reste connecté ~1 mois.
     // v23.1.254 — Daniel (fondateur, teste en permanence) en avait marre du
@@ -366,6 +368,15 @@ const signup = async (req, res) => {
     // aucun jeton, aucun e-mail. Coupe-circuit : SIGNUP_SIBLING_2912=off.
     const stop2912 = sib2912.check({ role, accounts: { owner: existingOwner, sitter: existingSitter, walker: existingWalker }, proofOk });
     if (stop2912) return res.status(stop2912.status).json(stop2912.body);
+    // 29/12/2026 (BOB, ordre de Daniel « Oui, ferme-les ») — COMPTE CRÉÉ D'AVANCE : les profils que cette adresse a
+    // déjà (relevés ICI, avant toute écriture). Quand une inscription arrive AVEC la preuve de la boîte, ils prennent
+    // tous le mot de passe choisi et leurs accès d'avant sont coupés (utils/sessionCut2912) : quelqu'un qui avait
+    // inscrit cette adresse avant la vraie personne ne garde ni sa session ni son mot de passe.
+    // Contrôle de ZOE : y compris un profil déjà « confirmé » — il a pu l'être sans que son créateur lise la boîte
+    // (la vraie personne a cliqué le lien d'activation d'un compte qu'elle n'avait pas créé). Celui qui prouve la
+    // boîte en choisissant un mot de passe a ici la même autorité qu'avec « mot de passe oublié ».
+    const never2912 = [['owner', existingOwner], ['sitter', existingSitter], ['walker', existingWalker]]
+      .filter(([, d]) => !!d).map(([r, d]) => ({ role: r, id: d._id }));
     const existingForRole =
       role === 'owner' ? existingOwner : role === 'sitter' ? existingSitter : existingWalker;
     if (existingForRole) {
@@ -381,6 +392,7 @@ const signup = async (req, res) => {
         existingForRole.password = user.password;
         existingForRole.verified = true;
         await existingForRole.save({ validateModifiedOnly: true });
+        await require('../utils/sessionCut2912').cut(never2912, { password: user.password, why: 'compte repris avec la preuve de la boîte' }); // 29/12
         await markVerifiedAcrossRoles(email, 'email_first');
         return res.status(200).json({
           role,
@@ -424,6 +436,11 @@ const signup = async (req, res) => {
     if (!proofOk && emailProof1711.proofRequiredFor(req)
       && ![existingOwner, existingSitter, existingWalker].some((a) => a && a.verified === true)) {
       return res.status(400).json({ code: 'EMAIL_PROOF_REQUIRED', error: 'Please confirm your email with the code first.' });
+    }
+    // 29/12/2026 — 2e profil créé avec la preuve de la boîte : les autres profils de l'adresse prennent le mot de
+    // passe choisi ici, et leurs accès d'avant sont coupés (voir `never2912` plus haut).
+    if (proofOk && never2912.length) {
+      await require('../utils/sessionCut2912').cut(never2912, { password: user.password, why: '2e profil créé avec la preuve de la boîte' });
     }
     // Compte frère le plus pertinent comme source de copie (sitter/walker
     // d'abord — ils portent l'IBAN — sinon owner).
@@ -981,6 +998,9 @@ const signup = async (req, res) => {
 
 const login = async (req, res) => {
   try {
+    // 29/12/2026 — pris AVANT la lecture du compte : un jeton obtenu avec un mot de passe lu avant une coupure des
+    // accès est daté d'avant elle, même s'il est signé juste après (utils/sessionCut2912).
+    const startedAt2912 = Date.now();
     const { email, password, role: preferredRole } = req.body;
 
     if (!email || !password) {
@@ -1058,6 +1078,7 @@ const login = async (req, res) => {
       const unverifiedToken = signAuthToken({
         id: result.account._id.toString(),
         role: result.role,
+        iatMs: startedAt2912,
       });
       await ensureAvatarFromSiblingRoles(result.account, result.role);
       return res.json({
@@ -1073,7 +1094,7 @@ const login = async (req, res) => {
       });
     }
 
-    const token = signAuthToken({ id: result.account._id.toString(), role: result.role });
+    const token = signAuthToken({ id: result.account._id.toString(), role: result.role, iatMs: startedAt2912 });
 
     // v22.5 — Bug R1 : multi-role detection
     const availableRoles = await findAvailableRolesForAccount(
@@ -1161,6 +1182,20 @@ const googleAuth = async (req, res) => {
     // Existing user -> update firebase fields if needed and login.
     if (result) {
       const account = result.account;
+
+      // 29/12/2026 (BOB, ordre de Daniel « Oui, ferme-les ») — COMPTE CRÉÉ D'AVANCE : Google / Apple vient de prouver
+      // la boîte. Les profils de cette adresse que personne n'avait jamais confirmés ont pu être créés par quelqu'un
+      // d'autre : leurs accès d'avant sont coupés et leur mot de passe est remplacé par un mot de passe au hasard
+      // (la personne entre par Google / Apple, ou refait son mot de passe). Une seule fois : ils sont ensuite confirmés.
+      try {
+        const sc2912 = require('../utils/sessionCut2912');
+        const never2912 = sc2912.on() ? await sc2912.neverVerified(account.email) : [];
+        if (never2912.length) {
+          await sc2912.cut(never2912, { random: true, why: 'boîte prouvée par Google ou Apple' });
+          await markVerifiedAcrossRoles(account.email, 'social');
+          if (!account.verified) account.verified = true;
+        }
+      } catch (e2912) { logger.warn(`[auth] coupure des accès d'avant non faite : ${e2912 && e2912.message}`); }
 
       // Build updates without calling account.save() directly.
       // This avoids Mongoose re-applying default location values that break the geospatial index.
@@ -1523,6 +1558,20 @@ const appleAuth = async (req, res) => {
     if (result) {
       const account = result.account;
 
+      // 29/12/2026 (BOB, ordre de Daniel « Oui, ferme-les ») — COMPTE CRÉÉ D'AVANCE : Google / Apple vient de prouver
+      // la boîte. Les profils de cette adresse que personne n'avait jamais confirmés ont pu être créés par quelqu'un
+      // d'autre : leurs accès d'avant sont coupés et leur mot de passe est remplacé par un mot de passe au hasard
+      // (la personne entre par Google / Apple, ou refait son mot de passe). Une seule fois : ils sont ensuite confirmés.
+      try {
+        const sc2912 = require('../utils/sessionCut2912');
+        const never2912 = sc2912.on() ? await sc2912.neverVerified(account.email) : [];
+        if (never2912.length) {
+          await sc2912.cut(never2912, { random: true, why: 'boîte prouvée par Google ou Apple' });
+          await markVerifiedAcrossRoles(account.email, 'social');
+          if (!account.verified) account.verified = true;
+        }
+      } catch (e2912) { logger.warn(`[auth] coupure des accès d'avant non faite : ${e2912 && e2912.message}`); }
+
       // Build updates without calling account.save() directly.
       // This avoids Mongoose re-applying default location values that break the geospatial index.
       const updates = {};
@@ -1819,6 +1868,13 @@ const verifyEmail = async (req, res) => {
     if (!code) {
       return res.status(400).json({ error: 'Code is required.' });
     }
+    // 29/12/2026 (BOB, ordre de Daniel « Oui, ferme-les ») — essais de code comptés PAR BOÎTE (utils/codeTries2912) :
+    // 5 faux par heure, 15 par 24 h, quels que soient l'appareil et l'adresse internet. L'essai est compté avant la
+    // lecture en base, et rendu s'il est bon ou sans objet.
+    const tries2912 = require('../utils/codeTries2912');
+    const try2912 = tries2912.take('email_verification', email);
+    if (!try2912.ok) { const r2912 = tries2912.refusal(try2912.retryAfter); return res.status(r2912.status).json(r2912.body); }
+    const back2912 = () => tries2912.giveBack('email_verification', email, try2912.ticket);
 
     // v565 — rôle demandé (celui qui vient de s'inscrire) : AVANT, le jeton
     // était toujours émis pour le PREMIER rôle trouvé (owner > sitter >
@@ -1832,6 +1888,7 @@ const verifyEmail = async (req, res) => {
     }
     if (!result) result = await findAccountByEmail(email);
     if (!result) {
+      back2912();
       return res.status(404).json({ error: 'User not found.' });
     }
 
@@ -1840,10 +1897,12 @@ const verifyEmail = async (req, res) => {
       purpose: 'email_verification'
     });
     if (!record) {
+      back2912();
       return res.status(400).json({ error: 'No verification code found for this email.' });
     }
 
     if (dayjs(record.expiresAt).isBefore(dayjs())) {
+      back2912();
       await VerificationCode.deleteOne({ email: email.toLowerCase(), purpose: 'email_verification' });
       return res.status(410).json({ error: 'Verification code expired. Please request a new code.' });
     }
@@ -1851,8 +1910,9 @@ const verifyEmail = async (req, res) => {
     // v23.1 part 133 — Phase 7 audit P7-7 : record.code = hash SHA-256,
     // on compare via timingSafeEqual.
     if (!compareCode(code, record.code)) {
-      return res.status(400).json({ error: 'Invalid verification code.' });
+      return res.status(400).json({ error: 'Invalid verification code.', ...(tries2912.on() ? { left: tries2912.left('email_verification', email) } : {}) });
     }
+    tries2912.clear('email_verification', email);
 
     result.account.verified = true;
     await result.account.save();
@@ -1894,10 +1954,17 @@ const verifyEmailLink = async (req, res) => {
     // v565 — on regarde les 3 profils : « déjà activé » seulement si TOUS le
     // sont (AVANT : owner vérifié + walker non → page « déjà activé » et le
     // walker restait non vérifié).
+    // 29/12/2026 — même compteur d'essais par boîte que POST /auth/verify (utils/codeTries2912) : le lien porte un code.
+    const tries2912 = require('../utils/codeTries2912');
+    const try2912 = tries2912.take('email_verification', email);
+    if (!try2912.ok) return page(false, 'Trop d\'essais / Too many attempts', 'Réessaie dans une heure, ou ouvre l\'app et connecte-toi. / Try again in an hour, or open the app and sign in.');
+    const back2912 = () => tries2912.giveBack('email_verification', email, try2912.ticket);
     const accounts = await findAllAccountsByEmail(email);
-    if (!accounts.length) return page(false, 'Compte introuvable / Account not found', 'Vérifie l\'adresse e-mail. / Check the e-mail address.');
-    if (accounts.every((a) => a.account.verified === true)) return page(true, 'Compte déjà activé / Already activated', 'Ouvre l\'app et connecte-toi. / Open the app and sign in.');
+    if (!accounts.length) { back2912(); return page(false, 'Compte introuvable / Account not found', 'Vérifie l\'adresse e-mail. / Check the e-mail address.'); }
+    if (accounts.every((a) => a.account.verified === true)) { back2912(); return page(true, 'Compte déjà activé / Already activated', 'Ouvre l\'app et connecte-toi. / Open the app and sign in.'); }
     const record = await VerificationCode.findOne({ email, purpose: 'email_verification' });
+    if (!record || dayjs(record.expiresAt).isBefore(dayjs())) back2912(); // rien à essayer : l'essai n'est pas compté
+    else if (compareCode(code, record.code)) tries2912.clear('email_verification', email);
     if (!record || dayjs(record.expiresAt).isBefore(dayjs()) || !compareCode(code, record.code)) {
       return page(false, 'Lien expiré / Link expired', 'Ouvre l\'app, connecte-toi : un nouveau code t\'est envoyé automatiquement. / Open the app and sign in: a new code is sent automatically.');
     }
@@ -1922,6 +1989,15 @@ const resendVerificationCode = async (req, res) => {
     const result = await findAccountByEmail(email);
     if (!result) {
       return res.status(404).json({ error: 'User not found.' });
+    }
+    // 29/12/2026 (BOB, contrôle de ZOE) — tous les profils de cette adresse sont DÉJÀ confirmés : il n'y a rien à
+    // confirmer, donc aucun code n'est créé ni envoyé (avant : n'importe qui faisait partir un code vers la boîte d'un
+    // compte confirmé, puis essayait des codes sur POST /auth/verify, qui rend une session).
+    if (require('../utils/codeTries2912').on()) {
+      const all2912 = await findAllAccountsByEmail(email);
+      if (all2912.length && all2912.every((a) => a.account.verified === true)) {
+        return res.json({ message: 'Email already verified.', alreadyVerified: true });
+      }
     }
 
     // v565 — anti-rafale : 1 renvoi / 60 s par e-mail (l'app et le site
@@ -2020,9 +2096,15 @@ const verifyPasswordResetOtp = async (req, res) => {
     if (!email || !code) {
       return res.status(400).json({ error: 'Email and code are required.' });
     }
+    // 29/12/2026 (BOB, ordre de Daniel « Oui, ferme-les ») — essais comptés par boîte (utils/codeTries2912).
+    const tries2912 = require('../utils/codeTries2912');
+    const try2912 = tries2912.take('password_reset', email);
+    if (!try2912.ok) { const r2912 = tries2912.refusal(try2912.retryAfter); return res.status(r2912.status).json(r2912.body); }
+    const back2912 = () => tries2912.giveBack('password_reset', email, try2912.ticket);
 
     const result = await findAccountByEmail(email);
     if (!result) {
+      back2912();
       return res.status(404).json({ error: 'User not found.' });
     }
 
@@ -2032,10 +2114,12 @@ const verifyPasswordResetOtp = async (req, res) => {
     });
     
     if (!record) {
+      back2912();
       return res.status(400).json({ error: 'No password reset code found for this email. Please request a new code.' });
     }
 
     if (dayjs(record.expiresAt).isBefore(dayjs())) {
+      back2912();
       await VerificationCode.deleteOne({ email: email.toLowerCase() });
       return res.status(410).json({ error: 'Reset code expired. Please request a new code.' });
     }
@@ -2043,8 +2127,9 @@ const verifyPasswordResetOtp = async (req, res) => {
     // v23.1 part 133 — Phase 7 audit P7-7 : record.code = hash SHA-256,
     // on compare via timingSafeEqual.
     if (!compareCode(code, record.code)) {
-      return res.status(400).json({ error: 'Invalid reset code.' });
+      return res.status(400).json({ error: 'Invalid reset code.', ...(tries2912.on() ? { left: tries2912.left('password_reset', email) } : {}) });
     }
+    tries2912.clear('password_reset', email);
 
     // Mark OTP as verified
     record.verified = true;
@@ -2082,6 +2167,16 @@ const resetPassword = async (req, res) => {
       purpose: 'password_reset'
     });
     
+    // 29/12/2026 (BOB, ordre de Daniel « Oui, ferme-les ») — cette étape ne demande que l'adresse et le nouveau mot de
+    // passe : quelqu'un qui l'appelait en boucle avec l'adresse d'autrui pouvait passer juste après que la vraie
+    // personne a tapé son code. Les appels faits SANS code validé sont comptés par boîte et par adresse internet
+    // (5 par heure, utils/codeTries2912) : la boucle n'est plus possible, et la vraie personne n'est pas gênée.
+    const tries2912 = require('../utils/codeTries2912');
+    const probe2912 = `${String(email).toLowerCase()}|${req.ip || ''}`;
+    if (!record || !record.verified) {
+      const t2912 = tries2912.take('reset_probe', probe2912);
+      if (!t2912.ok) { const r2912 = tries2912.refusal(t2912.retryAfter); return res.status(r2912.status).json(r2912.body); }
+    }
     if (!record) {
       return res.status(400).json({ error: 'No password reset code found for this email. Please request a new code.' });
     }
@@ -2101,6 +2196,13 @@ const resetPassword = async (req, res) => {
     // Reset password
     result.account.password = newPassword;
     await result.account.save();
+    // 29/12/2026 (BOB, ordre de Daniel « Oui, ferme-les ») — le nouveau mot de passe vaut pour TOUS les profils de la
+    // personne (avant : seulement le premier trouvé, les autres gardaient l'ancien), et tous les accès d'avant sont
+    // coupés (avant : un jeton d'avant répondait encore). utils/sessionCut2912.
+    {
+      const sc2912 = require('../utils/sessionCut2912');
+      await sc2912.cut(await sc2912.profilesOf(email), { password: newPassword, why: 'mot de passe refait' });
+    }
     // 27/10 (SAM) — un code reçu par e-mail puis validé PROUVE la boîte : compte vérifié (3 profils).
     await markVerifiedAcrossRoles(email, 'reset');
     
@@ -2325,6 +2427,8 @@ const refreshToken = async (req, res) => {
     const token = signAuthToken({
       id: String(req.user.id),
       role: String(req.user.role),
+      // 29/12/2026 — daté de l'instant où le jeton présenté a été contrôlé (middleware/auth.js), pas de la signature.
+      ...(req.authAt2912 ? { iatMs: req.authAt2912 } : {}),
     });
     return res.json({ token, role: req.user.role });
   } catch (error) {

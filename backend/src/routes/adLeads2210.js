@@ -329,6 +329,16 @@ async function ensureLeadOwner(lead, { proven = false } = {}) {
       ...(leadPoint650(lead) ? { location: leadPoint650(lead) } : {}),
     });
   } else {
+    // 29/12/2026 (BOB, ordre de Daniel « Oui, ferme-les ») — COMPTE CRÉÉ D'AVANCE : la boîte vient d'être prouvée
+    // (code, clic d'un de nos e-mails) et ce compte n'avait jamais été confirmé par personne. Il a pu être inscrit par
+    // quelqu'un d'autre avant la vraie personne : les accès d'avant sont coupés et le mot de passe est remplacé par un
+    // mot de passe au hasard (la personne entre par le lien de cette demande, ou refait son mot de passe).
+    if (proven && owner.verified !== true) {
+      try {
+        const sc2912 = require('../utils/sessionCut2912');
+        await sc2912.cut(await sc2912.neverVerified(lead.email), { random: true, why: 'demande publiée avec la preuve de la boîte' });
+      } catch (_) { /* jamais bloquant */ }
+    }
     // Compte déjà existant : on ne touche PAS à son état de vérification, on le marque seulement.
     const set = {};
     if (!owner.adLeadAt) set.adLeadAt = new Date();
