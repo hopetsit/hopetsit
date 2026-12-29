@@ -37,6 +37,9 @@ async function setBlocked(role, id, blocked, reason = '') {
   }
   // 28/12/2026 — profils bloqués : leurs connexions en temps réel sont fermées tout de suite (jamais bloquant).
   if (blocked) { for (const p of done) { try { require('../sockets/emitter').disconnectUser2812(p.role, p.id); } catch (_) { /* jamais bloquant */ } } }
+  // 29/12/2026 (ordre de Daniel) — ses publications en ligne suivent : masquées au blocage, et celles-là seulement
+  // remises en ligne au déblocage (utils/blockedPosts2912 ; jamais bloquant, la réponse ne change pas).
+  try { await require('./blockedPosts2912').sync(role, id); } catch (_) { /* jamais bloquant */ }
   return { ok: true, blocked, profiles: done };
 }
 

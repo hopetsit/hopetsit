@@ -212,6 +212,13 @@ const postSchema = new mongoose.Schema(
     bannedBy: { type: String, default: '' }, // admin email / id for audit
     bannedReason: { type: String, default: '' },
     moderationNote: { type: String, default: '' },
+    // 29/12/2026 (BOB, ordre de Daniel) — publication masquée TOUTE SEULE parce que le compte de son propriétaire a été
+    // bloqué ou suspendu (utils/blockedPosts2912). Seules les publications qui portent cette date reviennent en ligne
+    // au déblocage ; un masquage ou une remise en ligne à la main par l'admin l'efface.
+    blockedHidden2912At: { type: Date, default: null },
+    // Demande LAISSÉE en ligne au blocage du compte parce que sa réservation est payée et en cours : notée ici pour
+    // être revue (utils/blockedPosts2912.recheckKept) si cette réservation est annulée pendant le blocage.
+    blockedKept2912At: { type: Date, default: null },
 
     // v23.1.288 — Daniel : "après 48h que le service soit FINI, les annonces
     // publiées s'effacent automatiquement". Cycle de vie de l'annonce :

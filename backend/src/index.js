@@ -221,6 +221,9 @@ async function startServer() {
     require('./services/adLeadConfirmReminder3110').startAdLeadConfirmReminderScheduler();
     // 27/12/2026 (SAM, ordre de Daniel « app obligatoire ») — demande commencée sur le site : UN rappel « ouvre l'app » à +24 h.
     try { require('./services/appOnlyMail2712').startAppOnlyReminderScheduler(); } catch (e) { console.error('[appOnlyMail2712] start', e && e.message); }
+    // 29/12/2026 (BOB, ordre de Daniel) — compte bloqué : revue, toutes les 10 minutes, des demandes laissées en ligne
+    // parce que leur réservation était payée et en cours (utils/blockedPosts2912). Coupe-circuit : BLOCKED_POSTS_2912=off.
+    try { require('./utils/blockedPosts2912').start(); } catch (e) { console.error('[blockedPosts2912] start', e && e.message); }
     // 27/12/2026 (SAM, « 1 oui » de Daniel) — propriétaires muets : « Tu cherches toujours ? » puis demande retirée des listes.
     try { require('./services/stillLooking2712').startStillLookingScheduler(); } catch (e) { console.error('[stillLooking2712] start', e && e.message); }
   } catch (error) {

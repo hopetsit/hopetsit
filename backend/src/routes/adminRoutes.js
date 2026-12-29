@@ -1482,6 +1482,7 @@ router.post('/users/:id/suspend', requireAdmin, async (req, res) => {
     logger.info(`[admin] suspended ${role} ${req.params.id} by ${req.user?.id} — reason: ${reason}`);
     // 28/12/2026 (Daniel : « Oui, toute la personne ») — les autres profils de la même personne suivent. La réponse ne change pas.
     try { await require('../utils/userBlock590').setPersonStatus2812(role, req.params.id, 'suspend', reason); } catch (_) { /* jamais bloquant */ }
+    try { await require('../utils/blockedPosts2912').sync(role, req.params.id); } catch (_) { /* jamais bloquant */ } // 29/12 — ses publications en ligne suivent son statut
     // 28/12 — ses connexions en temps réel sont fermées tout de suite (il ne peut plus ni lire ni écrire en direct).
     try { require('../sockets/emitter').disconnectUser2812(role, req.params.id); } catch (_) { /* jamais bloquant */ }
     res.json(user);
@@ -1505,6 +1506,7 @@ router.post('/users/:id/reactivate', requireAdmin, async (req, res) => {
     logger.info(`[admin] reactivated ${role} ${req.params.id} by ${req.user?.id}`);
     // 28/12/2026 (Daniel : « Oui, toute la personne ») — les autres profils de la même personne suivent. La réponse ne change pas.
     try { await require('../utils/userBlock590').setPersonStatus2812(role, req.params.id, 'reactivate', '', was2812); } catch (_) { /* jamais bloquant */ }
+    try { await require('../utils/blockedPosts2912').sync(role, req.params.id); } catch (_) { /* jamais bloquant */ } // 29/12 — ses publications en ligne suivent son statut
     res.json(user);
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
@@ -1523,6 +1525,7 @@ router.post('/users/:id/ban', requireAdmin, async (req, res) => {
     logger.info(`[admin] banned ${role} ${req.params.id} by ${req.user?.id} — reason: ${reason}`);
     // 28/12/2026 (Daniel : « Oui, toute la personne ») — les autres profils de la même personne suivent. La réponse ne change pas.
     try { await require('../utils/userBlock590').setPersonStatus2812(role, req.params.id, 'ban', reason); } catch (_) { /* jamais bloquant */ }
+    try { await require('../utils/blockedPosts2912').sync(role, req.params.id); } catch (_) { /* jamais bloquant */ } // 29/12 — ses publications en ligne suivent son statut
     try { require('../sockets/emitter').disconnectUser2812(role, req.params.id); } catch (_) { /* jamais bloquant */ }
     res.json(user);
   } catch (e) { res.status(500).json({ error: e.message }); }
@@ -1551,6 +1554,20 @@ router.post('/users/:id/unblock', requireAdmin, async (req, res) => {
     const r = await setBlocked(role, req.params.id, false);
     if (!r.ok) return res.status(r.status).json({ error: r.error });
     logger.info(`[admin] unblocked ${role} ${req.params.id} (${r.profiles.length} profil(s)) by ${req.user?.id} — motif : ${reason.slice(0, 300)}`);
+    res.json(r);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// 29/12/2026 (BOB, ordre de Daniel) — publications ENCORE EN LIGNE de comptes bloqués AVANT la règle du masquage
+// automatique (utils/blockedPosts2912). GET = relevé seul, rien n'est modifié ; POST = les masquer (même marque,
+// donc remises en ligne si le compte est débloqué).
+router.get('/blocked-posts-2912', requireAdmin, async (req, res) => {
+  try { res.json(await require('../utils/blockedPosts2912').backlog({ apply: false })); } catch (e) { res.status(500).json({ error: e.message }); }
+});
+router.post('/blocked-posts-2912/apply', requireAdmin, async (req, res) => {
+  try {
+    const r = await require('../utils/blockedPosts2912').backlog({ apply: true });
+    logger.info(`[admin] publications de comptes déjà bloqués masquées par ${req.user?.id} : ${r.hidden}`);
     res.json(r);
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
@@ -3442,6 +3459,7 @@ router.post('/posts/:id/ban', requireAdmin, async (req, res) => {
 
     p.hidden = true;
     p.hiddenWhy2712 = ''; // 2712 — masquée par la modération : l'ouverture de l'app ne la remettra JAMAIS en ligne
+    p.blockedHidden2912At = null; // 2912 — masquée À LA MAIN : le déblocage du compte ne la remettra jamais en ligne
     p.bannedAt = new Date();
     p.bannedBy = req.user?.email || req.user?.id || 'admin';
     p.bannedReason = String(reason).slice(0, 500);
@@ -3474,6 +3492,7 @@ router.post('/posts/:id/unban', requireAdmin, async (req, res) => {
     p.bannedAt = null;
     p.bannedBy = '';
     p.bannedReason = '';
+    p.blockedHidden2912At = null; // 2912 — remise en ligne à la main : la marque du masquage automatique s'efface
     await p.save();
     res.json({ ok: true, postId: p._id.toString() });
   } catch (e) {
