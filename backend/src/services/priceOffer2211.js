@@ -863,7 +863,10 @@ async function loadForAnswer({ applicationId, providerId, index, now = new Date(
   const offer = offersOf(app)[index];
   if (!offer) return { ok: false, reason: 'invalid' };
   const post = app.postId ? await require('../models/Post').findById(app.postId).lean() : null;
-  return { ok: true, app, post, offer, status: effectiveStatus(offer, now.getTime()), view: offerView(app.pricing, offer) };
+  // 29/12/2026 (contrôle de ZOE, C1) — demande masquée sans réservation : la PAGE ne doit plus rien en afficher
+  // (utils/hiddenLink2912, même règle que le résumé du fil). Simple drapeau de lecture : `respond` n'est pas touché.
+  const masked2912 = await require('../utils/hiddenLink2912').maskedForCandidate2912({ app, post });
+  return { ok: true, app, post, offer, status: effectiveStatus(offer, now.getTime()), view: offerView(app.pricing, offer), masked2912 };
 }
 
 /**
