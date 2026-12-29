@@ -9,9 +9,9 @@
  * Pas de mot de passe : le jeton signé (services/sitterFree1011) désigne UNE candidature et UN
  * prestataire, pour UNE réponse, 14 jours. Signature fausse ou jeton expiré : page d'erreur, rien
  * ne change. Aucune donnée personnelle n'est affichée (ni e-mail, ni téléphone, ni adresse).
- * 29/12/2026 — demande MASQUÉE (modération, attente de l'app) sans réservation : la page n'affiche plus rien de la
- * demande (410, comme une demande fermée) — utils/hiddenLink2912. Les réponses (POST) ne sont pas touchées : leurs
- * pages n'affichent rien de la demande.
+ * 29/12/2026 — demande introuvable (supprimée), MASQUÉE (modération, compte bloqué, attente de l'app) ou FERMÉE : la
+ * page ne pose plus la question et n'affiche plus rien de la demande (410) — utils/hiddenLink2912.closedForLink2912.
+ * Les réponses (POST) ne sont pas touchées : leurs pages n'affichent rien de la demande.
  */
 const express = require('express');
 const logger = require('../utils/logger');
@@ -45,18 +45,18 @@ const pageText = (lang) => {
 const context = async (v, req) => {
   const Application = require('../models/Application');
   const Post = require('../models/Post');
-  const app = await Application.findById(v.applicationId).select('sitterId walkerId postId status serviceType archivedAt bookingId').lean(); // 2912 : + bookingId
+  const app = await Application.findById(v.applicationId).select('sitterId walkerId postId status serviceType archivedAt').lean();
   let lang = browserLang(req);
   if (!app) return { app: null, post: null, lang };
   const role = app.walkerId ? 'walker' : 'sitter';
   const owner = String(app.walkerId || app.sitterId || '');
   if (owner !== v.providerId) return { app: null, post: null, lang, mismatch: true };
   try { lang = (await require('../services/notificationSender').resolveRecipientLocale(role, owner)) || lang; } catch (_) { /* langue du navigateur */ }
-  const post = app.postId ? await Post.findById(app.postId).select('startDate endDate dateMode location city petIds animalTypes animalCount serviceTypes startDay endDay dayOnly hidden').lean() /* 650 : + jours ; 2912 : + hidden (lu pour la règle, jamais affiché) */ : null;
-  // 29/12/2026 (contrôle de ZOE, C3) — demande masquée sans réservation : la page ne doit plus rien en afficher
-  // (utils/hiddenLink2912, même règle que le résumé du fil).
-  const masked2912 = await require('../utils/hiddenLink2912').maskedForCandidate2912({ app, post });
-  return { app, post, lang, masked2912 };
+  const post = app.postId ? await Post.findById(app.postId).select('startDate endDate dateMode location city petIds animalTypes animalCount serviceTypes startDay endDay dayOnly hidden status closedAt').lean() /* 650 : + jours ; 2912 : + hidden, status, closedAt (lus pour la règle, jamais affichés) */ : null;
+  // 29/12/2026 (contrôles de ZOE) — demande introuvable, masquée ou fermée : la page ne doit plus rien en afficher ni
+  // poser la question (utils/hiddenLink2912.closedForLink2912 : les cas où un « oui » ne préviendrait personne).
+  const closed2912 = require('../utils/hiddenLink2912').closedForLink2912(post);
+  return { app, post, lang, closed2912 };
 };
 
 const failPage = (res, reason, lang) => {
@@ -76,8 +76,8 @@ router.get('/:token', async (req, res) => {
     const ctx = await context(v, req);
     if (ctx.mismatch) return failPage(res, 'invalid', ctx.lang);
     if (!ctx.app || ctx.app.status !== 'pending' || ctx.app.archivedAt) return failPage(res, 'gone', ctx.lang);
-    // 29/12/2026 — demande masquée : ni dates ni ville, même page que pour une demande fermée (410). Rien n'est écrit.
-    if (ctx.masked2912) return failPage(res, 'gone', ctx.lang);
+    // 29/12/2026 — demande introuvable, masquée ou fermée : ni dates, ni ville, ni bouton (410). Rien n'est écrit.
+    if (ctx.closed2912) return failPage(res, 'gone', ctx.lang);
     const p = pageText(ctx.lang);
     const t = text.L(ctx.lang);
     let about = '';

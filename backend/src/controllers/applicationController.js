@@ -273,12 +273,22 @@ const createApplication = async (req, res) => {
     const engine620 = require('../utils/pricingEngine620');
     const repricing620 = require('../services/applicationRepricing620');
     let post620 = null;
+    let postGone2912 = false; // demande lue sans erreur et introuvable : supprimée
     if (typeof postId === 'string' && /^[a-fA-F0-9]{24}$/.test(postId.trim())) {
       try {
         post620 = await require('../models/Post').findById(postId.trim())
-          .select(`${require('../utils/dayRule667').POST_FIELDS} visitsPerDay houseSittingVenue serviceLocation serviceTypes walkDurationMinutes budget budgetCurrency ownerPriceFixed661`) // 650 : + jours locaux (prix) ; 667 : + lieu (devise)
+          .select(`${require('../utils/dayRule667').POST_FIELDS} visitsPerDay houseSittingVenue serviceLocation serviceTypes walkDurationMinutes budget budgetCurrency ownerPriceFixed661 hidden`) // 650 : + jours locaux (prix) ; 667 : + lieu (devise)
           .lean();
+        postGone2912 = !post620;
       } catch (_) { post620 = null; }
+      // 29/12/2026 (2e contrôle de ZOE) — demande MASQUÉE ou SUPPRIMÉE : on n'y postule pas, et on n'y re-postule pas.
+      // Dit en premier, avant tout autre refus (tarif, devise) et avant le raccourci « doublon » plus bas, qui rendait
+      // encore sa candidature (dates, prix) au candidat d'une demande masquée. Une demande supprimée recevait une
+      // candidature que plus personne ne peut lire, avec un avis au propriétaire qui ne menait nulle part.
+      // Lecture en panne : non bloquant, comme le contrôle plus bas.
+      if (postGone2912 || (post620 && post620.hidden === true)) {
+        return res.status(404).json({ error: 'This request is not available.', code: 'POST_UNAVAILABLE' });
+      }
     }
     const tbd620 = !!post620 && engine620.effectiveDateMode(post620) === 'tbd';
     const visit620 = !!post620 && providerRole !== 'walker' && engine620.mainService(post620) === 'home_visit';
@@ -669,6 +679,23 @@ const createApplication = async (req, res) => {
     const dedupePostId = typeof postId === 'string' && /^[a-fA-F0-9]{24}$/.test(postId.trim())
       ? postId.trim()
       : null;
+    // 29/12/2026 (2e contrôle de ZOE, Q1) — demande DIRECTE (sans identifiant de demande) : la règle « même animal »
+    // pouvait encore rendre au candidat sa candidature d'une demande MASQUÉE ou SUPPRIMÉE (identifiant, dates, prix).
+    // Une telle candidature n'est plus un doublon : elle est écartée de la recherche. Lecture en panne : comme avant.
+    let offlineDup2912 = [];
+    if (!dedupePostId) {
+      try {
+        const linked2912 = await Application.find({
+          ownerId, ...(providerRole === 'walker' ? { walkerId: sitterId } : { sitterId }),
+          status: 'pending', postId: { $ne: null }, $or: dedupeOr,
+        }).select('postId').lean();
+        if (linked2912.length) {
+          const online2912 = new Set((await require('../models/Post').find({ _id: { $in: linked2912.map((a) => a.postId) }, hidden: { $ne: true } })
+            .select('_id').lean()).map((x) => String(x._id)));
+          offlineDup2912 = linked2912.filter((a) => !online2912.has(String(a.postId))).map((a) => a._id);
+        }
+      } catch (_) { offlineDup2912 = []; }
+    }
     const duplicatePending = await Application.findOne({
       ownerId,
       // Session v16.3b - dedupe against the correct provider field.
@@ -676,6 +703,7 @@ const createApplication = async (req, res) => {
         ? { walkerId: sitterId }
         : { sitterId }),
       status: 'pending',
+      ...(offlineDup2912.length ? { _id: { $nin: offlineDup2912 } } : {}),
       ...(dedupePostId
         ? { $or: [{ postId: dedupePostId }, { postId: null, requestFingerprint }] }
         : { $or: dedupeOr }),
@@ -1185,6 +1213,25 @@ const respondToApplication = async (req, res) => {
     }
 
     if (normalizedAction === 'accept') {
+      // 29/12/2026 (contrôle de ZOE, C5) — demande MASQUÉE (modération, compte bloqué), demande SUPPRIMÉE ou candidature
+      // archivée : pas de choix, donc ni réservation ni paiement. C'est la règle de la liste du propriétaire, qui ne
+      // montre déjà plus ces candidatures (utils/applicationsVisible3110). Refuser une candidature reste permis.
+      // Une candidature sans demande (demande directe) n'est pas concernée. Rien n'est écrit.
+      {
+        let offline2912 = !!application.archivedAt;
+        if (!offline2912 && application.postId) {
+          const p2912 = await require('../models/Post').findById(application.postId).select('hidden').lean();
+          offline2912 = !p2912 || p2912.hidden === true;
+        }
+        if (offline2912) {
+          logger.info(`[respondToApplication] acceptation refusée : demande plus en ligne (candidature ${id})`);
+          return res.status(409).json({
+            error: require('../utils/hiddenLink2912').requestOfflineMessage2912(require('../utils/applicationCurrency1610').localeOf(application.ownerId)),
+            code: 'REQUEST_OFFLINE',
+            postId: application.postId ? String(application.postId) : null,
+          });
+        }
+      }
       // 620 (ZOE, 24/10 — ordre de Daniel) — pas d'acceptation tant que la demande n'a
       // pas ses dates : la candidature est indicative (tarif unitaire seul), le prix
       // réel n'existe pas encore. Le propriétaire pose ses dates (PATCH /posts/:id),
@@ -1703,6 +1750,9 @@ const proposeMyPrice665 = async (req, res) => {
  *   POST /applications/:id/price-offer/answer { answer: 'accept' | 'decline' }
  * Même règle que le lien de l'e-mail (services/priceOffer2211.respond, inchangé) : SA candidature
  * seulement, la dernière proposition en attente, idempotent, expirée = 410. Rien d'autre n'est écrit.
+ * 29/12/2026 (contrôle de ZOE, L6) — demande masquée ou supprimée, sans réservation qui tient : la réponse reste la
+ * même (ok, answer, already) mais `view` (montant proposé, net, prix actuel) vaut null, comme par le lien de l'e-mail
+ * qui n'affiche plus rien. Règle : utils/hiddenLink2912.maskedForCandidate2912, lue APRÈS la réponse.
  */
 const answerPriceOffer651 = async (req, res) => {
   try {
@@ -1723,7 +1773,18 @@ const answerPriceOffer651 = async (req, res) => {
       if (offers[i] && offers[i].status === 'pending') { index = i; break; }
     }
     const out = await require('../services/priceOffer2211').respond({ applicationId: found._id, providerId, index, answer });
-    if (out.ok) return res.json({ ok: true, answer: out.answer, already: out.already === true, view: out.view || null });
+    if (out.ok) {
+      // 2912 (L6) — la réservation est relue APRÈS la réponse (elle vient peut-être de changer) ; lecture en panne = masqué.
+      let masked2912 = true;
+      try {
+        const now2912 = await Application.findById(found._id).select('postId bookingId').lean();
+        const post2912 = now2912 && now2912.postId ? await require('../models/Post').findById(now2912.postId).select('hidden').lean() : null;
+        masked2912 = await require('../utils/hiddenLink2912').maskedForCandidate2912({ app: now2912, post: post2912 });
+      } catch (e) {
+        logger.warn(`[answerPriceOffer651] demande illisible, montants non rendus : ${e && e.message ? e.message : e}`);
+      }
+      return res.json({ ok: true, answer: out.answer, already: out.already === true, view: masked2912 ? null : (out.view || null) });
+    }
     const map = {
       expired: [410, 'OFFER_EXPIRED'], answered: [409, 'OFFER_ANSWERED'], gone: [409, 'OFFER_GONE'], invalid: [403, 'NOT_YOURS'],
       // 663 — candidat déjà choisi : un paiement est en cours (rien ne change, réessayer), ou c'est déjà payé.

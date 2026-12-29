@@ -4,10 +4,13 @@
 //   · « es-tu toujours libre ? »  GET /sitter-free/:token  → dates, ville.
 // Elles les montraient encore au candidat après le masquage de la demande (modération, ou demande qui attend l'app),
 // alors que GET /posts/by-id/:id lui répond 404 et que le résumé du fil ne la montre plus (chatContextHidden2812).
-// Règle (utils/hiddenLink2912, la même que le résumé du fil) : demande masquée ET aucune réservation sur cette
-// candidature → la page n'affiche plus rien de la demande : 410, la page d'une demande fermée. Rien n'est écrit.
-// Avec une réservation, le candidat garde l'accès. Les RÉPONSES (POST) ne sont pas touchées : ce fichier fixe aussi ce
-// qu'elles font aujourd'hui sur une demande masquée, pour qu'un changement futur soit voulu.
+// Règle des PAGES (utils/hiddenLink2912.closedForLink2912) : demande masquée, fermée ou supprimée → la page n'affiche
+// plus rien de la demande et ne propose plus de bouton : 410, « cette demande n'est plus ouverte ». Rien n'est écrit.
+// Avec ou sans réservation : sur une telle demande, « Accepter » ne peut qu'échouer et un « oui » ne prévient personne.
+// Une demande seulement retirée des listes pour silence garde ses pages (voulu). Les RÉPONSES (POST) ne sont pas
+// touchées : ce fichier fixe aussi ce qu'elles font aujourd'hui, pour qu'un changement futur soit voulu.
+// Règle de LECTURE (maskedForCandidate2912, pour l'app et les avis) : masquée ou supprimée ET aucune réservation qui
+// tient — une réservation refusée, annulée ou remboursée ne garde plus l'accès (contrôle de ZOE du 29/12, L3 à L8).
 //
 // VRAIE base Mongo en mémoire, VRAIE application Express (src/app), vraies routes : /posts, /applications,
 // /applications/:id/price-offer, /applications/:id/respond, /admin/posts/:id/ban et /unban, /price-offer/:token,
@@ -18,8 +21,8 @@
 // Zone fictive (lat −35 / lng −30). Chaque test fabrique SES comptes et SA demande : le fichier passe avec --randomize.
 //
 // Contrôle de ZOE du 29/12 (constat L1 : 4 versions fausses du correctif restaient vertes) — ajoutés : un PROMENEUR sur
-// les deux liens ; une réservation ANNULÉE (elle garde l'accès, comme dans le fil) ; une proposition REFUSÉE ou EXPIRÉE
-// (même page fermée, quel que soit l'état) ; la page fermée dans la langue du COMPTE et non du navigateur.
+// les deux liens ; une réservation ANNULÉE (elle ne garde plus l'accès) ; une proposition REFUSÉE ou EXPIRÉE (même page
+// fermée, quel que soit l'état) ; la page fermée dans la langue du COMPTE et non du navigateur.
 process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET = 'test_jwt_secret_'.padEnd(64, 'x');
 process.env.PAYMENT_PROVIDER = 'airwallex';
@@ -244,29 +247,64 @@ const holdForApp = (postId) => Post.updateOne({ _id: postId }, { $set: require('
 const choose = (s) => request(app).post(`${API}/applications/${s.appId}/respond`).set(hdr(s.owner._id, 'owner')).send({ action: 'accept' });
 const snapshot = async (appId) => JSON.stringify(await fresh(appId));
 
-// ───────────────────────────── A. la règle ─────────────────────────────
-describe('A. La règle (utils/hiddenLink2912) : masquée ET sans réservation', () => {
-  test('en ligne, introuvable, masquée sans réservation, masquée avec réservation (même annulée), réservation disparue ou illisible', async () => {
+// ───────────────────────────── A. les règles ─────────────────────────────
+describe('A. Les règles (utils/hiddenLink2912)', () => {
+  test('LECTURE — en ligne, masquée, supprimée ; réservation qui tient, réservation close, disparue ou illisible', async () => {
     const { maskedForCandidate2912: masked } = rule();
-    const bookingId = (await Booking.collection.insertOne({ status: 'agreed', createdAt: new Date() })).insertedId;
-    const cancelledId = (await Booking.collection.insertOne({ status: 'cancelled', createdAt: new Date() })).insertedId;
-    expect(await masked({ app: { bookingId: null }, post: null })).toBe(false); // demande introuvable : pas traitée ici
+    const insert = async (status) => (await Booking.collection.insertOne({ status, createdAt: new Date() })).insertedId;
+    const bookingId = await insert('agreed');
     expect(await masked({ app: {}, post: { hidden: false } })).toBe(false);
     expect(await masked({ app: {}, post: {} })).toBe(false);
     expect(await masked({ app: {}, post: { hidden: 'true' } })).toBe(false); // seul le booléen `true` masque
     expect(await masked({ app: {}, post: { hidden: true } })).toBe(true);
     expect(await masked({ app: { bookingId: null }, post: { hidden: true } })).toBe(true);
     expect(await masked({ app: null, post: { hidden: true } })).toBe(true);
-    expect(await masked({ app: { bookingId }, post: { hidden: true } })).toBe(false); // réservation : accès gardé
-    // Réservation ANNULÉE mais toujours en base : accès gardé aussi. C'est la règle du résumé du fil (chatContext0812 :
-    // « pas de réservation » = aucun document), reprise telle quelle ; si Daniel en décide autrement, les deux changent.
-    expect(await masked({ app: { bookingId: cancelledId }, post: { hidden: true } })).toBe(false);
+    // Une réservation QUI TIENT garde l'accès : convenue, acceptée, payée, terminée.
+    for (const status of ['agreed', 'accepted', 'paid', 'completed']) {
+      // eslint-disable-next-line no-await-in-loop
+      expect(await masked({ app: { bookingId: await insert(status) }, post: { hidden: true } })).toBe(false);
+    }
+    // Refusée, annulée, remboursée : elle ne protège plus (elle se lit toujours dans Réservations).
+    for (const status of ['rejected', 'cancelled', 'refunded']) {
+      // eslint-disable-next-line no-await-in-loop
+      expect(await masked({ app: { bookingId: await insert(status) }, post: { hidden: true } })).toBe(true);
+    }
     expect(await masked({ app: { bookingId: { _id: bookingId } }, post: { hidden: true } })).toBe(false);
     expect(await masked({ app: { bookingId: String(bookingId) }, post: { hidden: true } })).toBe(false);
     expect(await masked({ app: { bookingId }, post: { hidden: false } })).toBe(false);
     expect(await masked({ app: { bookingId: OID() }, post: { hidden: true } })).toBe(true); // réservation disparue
     expect(await masked({ app: { bookingId: 'pas-un-identifiant' }, post: { hidden: true } })).toBe(true); // illisible → on masque
+    // Demande SUPPRIMÉE : la candidature garde son identifiant, la demande n'est plus là.
+    expect(await masked({ app: { postId: OID() }, post: null })).toBe(true);
+    expect(await masked({ app: { postId: OID(), bookingId }, post: null })).toBe(false); // sa réservation tient
+    expect(await masked({ app: { postId: OID(), bookingId: await insert('cancelled') }, post: null })).toBe(true);
+    expect(await masked({ app: { bookingId: null }, post: null })).toBe(false); // candidature SANS demande : pas concernée
+    expect(await masked({ app: { postId: null }, post: null })).toBe(false);
     expect(await masked()).toBe(false);
+  });
+
+  test('PAGES DE LIEN — introuvable, masquée, fermée → fermée ; en ligne ou seulement retirée pour silence → ouverte', () => {
+    const { closedForLink2912: closed } = rule();
+    expect(closed(null)).toBe(true);
+    expect(closed(undefined)).toBe(true);
+    expect(closed({ hidden: true })).toBe(true);
+    expect(closed({ status: 'closed' })).toBe(true);
+    expect(closed({ status: 'open', closedAt: new Date() })).toBe(true);
+    expect(closed({})).toBe(false);
+    expect(closed({ hidden: false, status: 'open', closedAt: null })).toBe(false);
+    expect(closed({ hidden: 'true' })).toBe(false); // seul le booléen `true` masque
+    expect(closed({ silentMasked2712At: new Date() })).toBe(false); // retirée pour silence : voulu
+  });
+
+  test('la phrase du refus de choix existe dans les 9 langues, toutes différentes ; langue inconnue → anglais', () => {
+    const { requestOfflineMessage2912: msg } = rule();
+    const all = ['fr', 'en', 'es', 'de', 'it', 'pt', 'ko', 'ja', 'pl'].map((l) => msg(l));
+    expect(new Set(all).size).toBe(9);
+    expect(all.every((t) => typeof t === 'string' && t.length > 10)).toBe(true);
+    expect(msg('fr')).toBe("Cette demande n'est plus en ligne. Tu ne peux pas choisir de candidat pour l'instant.");
+    expect(msg('fr-FR')).toBe(msg('fr'));
+    expect(msg('xx')).toBe(msg('en'));
+    expect(msg()).toBe(msg('en'));
   });
 });
 
@@ -322,7 +360,9 @@ describe('B. Lien « proposition de prix » (GET /price-offer/:token)', () => {
     expect(online.values.filter((v) => !has(r.text, v))).toEqual([]);
   });
 
-  test('candidat CHOISI (réservation créée par la vraie route) puis demande masquée : il garde l\'accès, comme dans le fil, même réservation annulée ; réservation disparue → page fermée', async () => {
+  // L5 (ZOE) — avant, le candidat choisi gardait la page et ses deux boutons, dont « Accepter » ne pouvait qu'échouer
+  // (et annulait la proposition). La page est fermée pour lui aussi ; par l'app, sa réservation lui garde la lecture.
+  test('candidat CHOISI (réservation créée par la vraie route) puis demande masquée : page fermée pour lui aussi, rien n\'est écrit ; réservation annulée ou disparue : pareil ; remise en ligne → la page revient', async () => {
     const s = await scenario();
     const chosen = await choose(s);
     if (chosen.status !== 200) console.log('choix →', chosen.status, JSON.stringify(chosen.body)); // eslint-disable-line no-console
@@ -336,19 +376,78 @@ describe('B. Lien « proposition de prix » (GET /price-offer/:token)', () => {
     expect(s.values.filter((v) => !has(online.text, v))).toEqual([]);
     expect(formActions(online.text)).toHaveLength(2);
     await ban(s.postId);
-    const r = await get(offerPage(s.token));
-    expect(r.status).toBe(200); // le masquage ne change rien pour lui
-    expect(norm(r.text).replace(/price-offer\/[^"]+/g, '')).toBe(norm(online.text).replace(/price-offer\/[^"]+/g, ''));
-    expect(await rule().maskedForCandidate2912({ app: a, post: await Post.findById(s.postId).lean() })).toBe(false);
-    // réservation ANNULÉE mais toujours en base (état forcé) : même règle que le fil, l'accès est gardé
-    await Booking.updateOne({ _id: a.bookingId }, { $set: { status: 'cancelled' } });
+    const before = await snapshot(s.appId);
+    expectClosedPage(await get(offerPage(s.token)), s.values, s.city);
+    expect(await snapshot(s.appId)).toBe(before);
+    expect((await fresh(s.appId)).priceOffer2211.offers[0].status).toBe('pending'); // la proposition n'est pas annulée par la visite
+    // Règle de LECTURE (app, avis) : sa réservation tient → il garde la lecture ; annulée → il ne l'a plus.
+    const hiddenPost = await Post.findById(s.postId).lean();
+    expect(await rule().maskedForCandidate2912({ app: a, post: hiddenPost })).toBe(false);
+    await Booking.updateOne({ _id: a.bookingId }, { $set: { status: 'cancelled' } }); // état forcé en base
     expect((await Booking.findById(a.bookingId).lean()).status).toBe('cancelled');
-    const cancelled = await get(offerPage(s.token));
-    expect(cancelled.status).toBe(200);
-    expect(s.values.filter((v) => !has(cancelled.text, v))).toEqual([]);
-    // la réservation disparaît (état forcé en base) : plus rien ne le lie à la demande masquée
+    expectClosedPage(await get(offerPage(s.token)), s.values, s.city);
+    expect(await rule().maskedForCandidate2912({ app: a, post: hiddenPost })).toBe(true);
     await Booking.deleteOne({ _id: a.bookingId });
     expectClosedPage(await get(offerPage(s.token)), s.values, s.city);
+    // remise en ligne, réservation de nouveau en cours : la page d'avant revient
+    await Booking.collection.insertOne({ _id: a.bookingId, status: 'agreed', createdAt: new Date() });
+    await unban(s.postId);
+    const back = await get(offerPage(s.token));
+    expect(back.status).toBe(200);
+    expect(s.values.filter((v) => !has(back.text, v))).toEqual([]);
+    expect(formActions(back.text)).toHaveLength(2);
+  });
+
+  // L3 et L8 (ZOE) — avant, une demande fermée ou supprimée gardait la page entière avec ses deux boutons : un candidat
+  // distinguait « masquée » (410) de « fermée » (page complète). Une seule page pour les trois cas.
+  test('demande FERMÉE (état posé en base, comme « j\'ai trouvé » ou la fin du service) : même page fermée, rien n\'est écrit ; rouverte → la page revient', async () => {
+    const byStatus = await scenario();
+    const byDate = await scenario();
+    await Post.updateOne({ _id: byStatus.postId }, { $set: { status: 'closed', closedReason: 'owner_found_2712' } });
+    await Post.collection.updateOne({ _id: new mongoose.Types.ObjectId(byDate.postId) }, { $set: { closedAt: new Date() } });
+    expect((await Post.findById(byStatus.postId).lean()).hidden).not.toBe(true); // fermée, pas masquée
+    for (const s of [byStatus, byDate]) {
+      /* eslint-disable no-await-in-loop */
+      const before = await snapshot(s.appId);
+      expectClosedPage(await get(offerPage(s.token)), s.values, s.city);
+      expect(await snapshot(s.appId)).toBe(before);
+      /* eslint-enable no-await-in-loop */
+    }
+    await Post.collection.updateOne({ _id: new mongoose.Types.ObjectId(byStatus.postId) }, { $set: { status: 'open', closedAt: null } });
+    const back = await get(offerPage(byStatus.token));
+    expect(back.status).toBe(200);
+    expect(formActions(back.text)).toHaveLength(2);
+  });
+
+  test('demande SUPPRIMÉE — par l\'admin (vraie route) ou disparue de la base : page fermée, ni service ni montants ni bouton', async () => {
+    const byAdmin = await scenario();
+    const orphan = await scenario();
+    const del = await request(app).delete(`${API}/admin/posts/${byAdmin.postId}`).set(ADMIN).send({ reason: 'Annonce frauduleuse' });
+    expect(del.status).toBe(200);
+    expect(await Post.findById(byAdmin.postId).lean()).toBeNull();
+    await Post.deleteOne({ _id: orphan.postId }); // ancienne suppression : la candidature n'a pas été archivée
+    expect((await fresh(orphan.appId)).archivedAt).toBeFalsy();
+    const paid = offerText().money(50, 'EUR', 'fr');
+    const net = offerText().money(41.67, 'EUR', 'fr');
+    for (const s of [byAdmin, orphan]) {
+      /* eslint-disable no-await-in-loop */
+      const r = await get(offerPage(s.token));
+      expectClosedPage(r, [...s.values, paid, net], s.city);
+      expect((await fresh(s.appId)).priceOffer2211.offers[0].status).toBe('pending');
+      /* eslint-enable no-await-in-loop */
+    }
+  });
+
+  test('demande seulement RETIRÉE DES LISTES pour silence (pas masquée) : la page reste entière, avec ses deux boutons — voulu', async () => {
+    const s = await scenario();
+    await Post.collection.updateOne({ _id: new mongoose.Types.ObjectId(s.postId) }, { $set: { silentMasked2712At: new Date() } });
+    const p = await Post.findById(s.postId).lean();
+    expect(p.silentMasked2712At).toBeTruthy();
+    expect(p.hidden).not.toBe(true);
+    const r = await get(offerPage(s.token));
+    expect(r.status).toBe(200);
+    expect(s.values.filter((v) => !has(r.text, v))).toEqual([]);
+    expect(formActions(r.text)).toHaveLength(2);
   });
 
   test('proposition DÉJÀ acceptée, puis demande masquée : ni le lien ni un nouvel appui ne réaffichent les montants ; l\'acceptation reste enregistrée ; remise en ligne → la page revient', async () => {
@@ -502,22 +601,56 @@ describe('C. Lien « es-tu toujours libre ? » (GET /sitter-free/:token)', () =>
     expectClosedPage(await get(freePage(freeTokens(s).yes)), values, s.city);
   });
 
-  test('même règle que le fil — une réservation sur la candidature (état forcé en base) garde l\'accès, même annulée ; réservation disparue → page fermée', async () => {
+  test('une réservation sur la candidature (état forcé en base) ne rouvre pas la page d\'une demande masquée : en cours, annulée ou disparue → page fermée', async () => {
     const s = await scenario({ withOffer: false });
     const values = await freeValues(s);
     const t = freeTokens(s);
     const bookingId = (await Booking.collection.insertOne({ status: 'agreed', createdAt: new Date() })).insertedId;
     await Application.updateOne({ _id: s.appId }, { $set: { bookingId } });
+    expect((await get(freePage(t.yes))).status).toBe(200); // témoin, en ligne : la réservation ne change rien à la page
     await ban(s.postId);
-    const r = await get(freePage(t.yes));
+    expectClosedPage(await get(freePage(t.yes)), values, s.city);
+    await Booking.collection.updateOne({ _id: bookingId }, { $set: { status: 'cancelled' } });
+    expectClosedPage(await get(freePage(t.yes)), values, s.city);
+    await Booking.deleteOne({ _id: bookingId });
+    expectClosedPage(await get(freePage(t.no)), values, s.city);
+  });
+
+  // L3 et L8 (ZOE) — avant : demande fermée → la question avec la ville ; demande supprimée → la question et son bouton.
+  test('demande FERMÉE ou SUPPRIMÉE (état posé en base) : la page ne pose plus la question — ni dates, ni ville, ni bouton ; rien n\'est écrit', async () => {
+    const closed = await scenario({ withOffer: false });
+    const dated = await scenario({ withOffer: false }); // fermée par sa DATE de fermeture seule (l'état est resté « open »)
+    const gone = await scenario({ withOffer: false });
+    const vc = await freeValues(closed);
+    const vd = await freeValues(dated);
+    const vg = await freeValues(gone);
+    await Post.updateOne({ _id: closed.postId }, { $set: { status: 'closed', closedReason: 'owner_found_2712' } });
+    await Post.collection.updateOne({ _id: new mongoose.Types.ObjectId(dated.postId) }, { $set: { closedAt: new Date() } });
+    expect((await Post.findById(dated.postId).lean()).status).not.toBe('closed');
+    await Post.deleteOne({ _id: gone.postId }); // ancienne suppression : la candidature n'a pas été archivée
+    expect((await fresh(gone.appId)).archivedAt).toBeFalsy();
+    for (const [s, values] of [[closed, vc], [dated, vd], [gone, vg]]) {
+      /* eslint-disable no-await-in-loop */
+      const before = await snapshot(s.appId);
+      const t = freeTokens(s);
+      expectClosedPage(await get(freePage(t.yes)), values, s.city);
+      expectClosedPage(await get(freePage(t.no)), values, s.city);
+      expect(await snapshot(s.appId)).toBe(before);
+      expect(await Free.countDocuments({ applicationId: s.appId })).toBe(0);
+      /* eslint-enable no-await-in-loop */
+    }
+    await Post.collection.updateOne({ _id: new mongoose.Types.ObjectId(closed.postId) }, { $set: { status: 'open' } });
+    expect((await get(freePage(freeTokens(closed).yes))).status).toBe(200); // rouverte : la question revient
+  });
+
+  test('demande seulement RETIRÉE DES LISTES pour silence : la question reste posée, avec sa ligne et son bouton — voulu', async () => {
+    const s = await scenario({ withOffer: false });
+    const values = await freeValues(s);
+    await Post.collection.updateOne({ _id: new mongoose.Types.ObjectId(s.postId) }, { $set: { silentMasked2712At: new Date() } });
+    const r = await get(freePage(freeTokens(s).yes));
     expect(r.status).toBe(200);
     expect(values.filter((v) => !has(r.text, v))).toEqual([]);
-    await Booking.collection.updateOne({ _id: bookingId }, { $set: { status: 'cancelled' } }); // annulée mais présente : accès gardé
-    const cancelled = await get(freePage(t.yes));
-    expect(cancelled.status).toBe(200);
-    expect(values.filter((v) => !has(cancelled.text, v))).toEqual([]);
-    await Booking.deleteOne({ _id: bookingId });
-    expectClosedPage(await get(freePage(t.yes)), values, s.city);
+    expect(formActions(r.text)).toHaveLength(1);
   });
 
   test('réponses depuis une page restée ouverte, demande masquée — comportement d\'AVANT, conservé : « non » retire la candidature, « oui » est noté sans prévenir le propriétaire ; aucune page ne montre la demande', async () => {

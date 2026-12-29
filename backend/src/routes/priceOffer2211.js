@@ -11,8 +11,10 @@
  * Pas de mot de passe : le jeton signé désigne UNE candidature, UN prestataire, UNE proposition et
  * UNE réponse, 14 jours. Signature fausse ou jeton expiré : page d'erreur (400 / 410), rien ne change.
  * Aucune donnée personnelle n'est affichée (ni e-mail, ni téléphone, ni adresse, ni nom).
- * 29/12/2026 — demande MASQUÉE (modération, attente de l'app) sans réservation : la page n'affiche plus rien de la
- * demande (410, comme une demande fermée) — utils/hiddenLink2912.
+ * 29/12/2026 — demande introuvable (supprimée), MASQUÉE (modération, compte bloqué, attente de l'app) ou FERMÉE : la
+ * page n'affiche plus rien de la demande et ne propose plus de bouton (410), avec ou sans réservation, quel que soit
+ * l'état de la proposition — utils/hiddenLink2912.closedForLink2912. C'est la condition sous laquelle « Accepter »
+ * échouerait de toute façon (services/priceOffer2211.respond, inchangé).
  */
 const express = require('express');
 const logger = require('../utils/logger');
@@ -71,9 +73,9 @@ router.get('/:token', async (req, res) => {
     const ctx = await svc.loadForAnswer(v);
     if (!ctx.ok) return failPage(res, ctx.reason, browserLang(req));
     const lang = await langFor(req, ctx.app);
-    // 29/12/2026 (contrôle de ZOE, C1) — demande masquée sans réservation : ni dates, ni ville, ni montants, quel que
-    // soit l'état de la proposition. Même page que pour une demande fermée (410), rien n'est écrit.
-    if (ctx.masked2912) return failPage(res, 'gone', lang);
+    // 29/12/2026 (contrôles de ZOE) — demande introuvable, masquée ou fermée : ni dates, ni ville, ni montants, ni
+    // bouton, quel que soit l'état de la proposition. Une seule page (410) pour les trois cas, rien n'est écrit.
+    if (ctx.closed2912) return failPage(res, 'gone', lang);
     const t = text().L(lang);
     const m = (n) => text().money(n, ctx.view.currency, lang);
     if (ctx.status === 'accepted') return page(res, 200, { lang, title: t.thanksYes(m(ctx.view.amount), m(ctx.view.newNet)) });
@@ -114,9 +116,9 @@ router.post('/:token', async (req, res) => {
     const t = text().L(lang);
     const m = (n) => text().money(n, r.view.currency, lang);
     if (r.answer === 'declined') return page(res, 200, { lang, title: t.thanksNo });
-    // 29/12/2026 — demande masquée sans réservation : une proposition DÉJÀ acceptée avant le masquage (seul cas où la
-    // réponse est encore « acceptée » ici) ne réaffiche pas ses montants. La réponse elle-même n'a pas changé.
-    if (ctx.masked2912) return failPage(res, 'gone', lang);
+    // 29/12/2026 — demande introuvable, masquée ou fermée (état lu AVANT la réponse) : une proposition DÉJÀ acceptée
+    // (seul cas où la réponse est encore « acceptée » ici) ne réaffiche pas ses montants. La réponse n'a pas changé.
+    if (ctx.closed2912) return failPage(res, 'gone', lang);
     return page(res, 200, { lang, title: t.thanksYes(m(r.view.amount), m(r.view.newNet)), lines: [t.ownerTold] });
   } catch (e) {
     logger.error('[priceOffer2211] POST', e);

@@ -3506,8 +3506,17 @@ router.delete('/posts/:id', requireAdmin, async (req, res) => {
     const Post = require('../models/Post');
     const p = await Post.findByIdAndDelete(req.params.id);
     if (!p) return res.status(404).json({ error: 'Post not found.' });
-    logger.info(`[admin/posts/delete] ${req.params.id} by ${req.user?.id} — raison : ${String((req.body && req.body.reason) || '').slice(0, 300)}`); // 21/12 (ADA, V4)
-    res.json({ ok: true, deleted: p._id.toString() });
+    // 29/12/2026 (contrôle de ZOE, C4) — comme la suppression par le propriétaire (postController.deletePost) : les
+    // candidatures de la demande sont ARCHIVÉES (jamais supprimées). Sans cela, le candidat gardait dans son fil le
+    // créneau et le prix d'une demande supprimée par la modération. Jamais bloquant : la demande est déjà effacée.
+    let archivedApplications = 0;
+    try {
+      archivedApplications = await require('../utils/applicationsVisible3110').archiveApplicationsOfPost(p._id, 'post_deleted_admin');
+    } catch (e) {
+      logger.warn(`[admin/posts/delete] candidatures non archivées (${e && e.message ? e.message : e})`);
+    }
+    logger.info(`[admin/posts/delete] ${req.params.id} by ${req.user?.id} — ${archivedApplications} candidature(s) archivée(s) — raison : ${String((req.body && req.body.reason) || '').slice(0, 300)}`); // 21/12 (ADA, V4)
+    res.json({ ok: true, deleted: p._id.toString(), archivedApplications });
   } catch (e) {
     logger.error('[admin/posts/delete]', e);
     res.status(500).json({ error: e.message });

@@ -311,6 +311,10 @@ export function PostCandidates1610({
         msg = pay667(lang, "busy");
       } else if (code === "ALREADY_PAID") {
         msg = p0412(lang, "err_already_paid");
+      } else if (code === "REQUEST_OFFLINE") {
+        // 2912 — demande masquée ou supprimée, ou candidature archivée : la phrase du serveur (langue du compte) fait
+        // foi ; sans elle, la phrase d'échec générique déjà posée plus haut. Avant : « déjà traitée », qui était faux.
+        if (e instanceof Error && e.message && !/^Request failed/i.test(e.message)) msg = e.message;
       } else if (e instanceof ApiError && e.status === 409) {
         msg = t("c1610_already");
       } else if (e instanceof ApiError && e.status === 401) {

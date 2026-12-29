@@ -490,8 +490,13 @@ async function repriceAfterServiceChange(post, opts = {}) {
     }
   }
   if (opts.dryRun || !send || !changed.length) return out;
+  // 29/12/2026 (contrôle de ZOE, C2) — demande MASQUÉE : le candidat sans réservation qui tient n'est plus prévenu du
+  // nouveau service ni de son prix (utils/hiddenLink2912). Le prix est recalculé comme avant ; le propriétaire est prévenu.
+  const { maskedForCandidate2912 } = require('../utils/hiddenLink2912');
   for (const c of changed) {
     try {
+      // eslint-disable-next-line no-await-in-loop
+      if (await maskedForCandidate2912({ app: c.app, post })) continue;
       const data = { postId: String(post._id), applicationId: String(c.app._id), service: serviceLabel(key, c.lang), serviceKey: key, serviceChanged: '1' };
       if (c.kind === 'repriced') {
         const p = c.pricing;
@@ -624,7 +629,14 @@ async function repriceAfterRateChange({ providerId, providerRole } = {}, opts = 
   if (opts.dryRun || !send || !changed.length) return out;
   const Owner = require('../models/Owner');
   const providerName = firstNameOf(provider);
+  // 29/12/2026 (2e contrôle de ZOE) — demande MASQUÉE : le prix est recalculé comme avant (il sera juste si elle revient
+  // en ligne), mais personne n'est prévenu. Le candidat n'a plus rien à lire de cette demande (utils/hiddenLink2912), et
+  // le propriétaire ne peut ni voir cette candidature dans sa liste ni la choisir (REQUEST_OFFLINE) : l'avis ne menait
+  // nulle part.
+  const { maskedForCandidate2912: masked2912 } = require('../utils/hiddenLink2912');
   for (const c of changed) {
+    // eslint-disable-next-line no-await-in-loop
+    if (await masked2912({ app: c.app, post: c.post })) continue;
     const ownerId = String(c.post.ownerId && c.post.ownerId._id ? c.post.ownerId._id : c.post.ownerId);
     let ownerLang = 'fr';
     try {

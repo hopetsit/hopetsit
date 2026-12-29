@@ -107,18 +107,53 @@ async function load(conversationId, user) {
   const viewerId = String((user && user.id) || '');
   const mine = new Set([...(await identity599.identityIds(viewerId))].map(String));
   if (!identity599.sideOf(conv, mine).side) fail(403, 'MEET_FORBIDDEN', 'You are not part of this conversation.');
-  // 2812 — `shown2812` = le résumé que CE lecteur peut lire (sans une demande masquée, voir chatContext0812) : le seul
-  // qui est renvoyé. `context` = le calcul complet, pour la logique d'ici seulement (qui est qui, déjà payé, fuseau).
-  const { context: shown2812, internal2812: context } = await require('./chatContext0812').contextFor({ conversation: conv, viewerId, viewerRole: String((user && user.role) || ''), withInternal2812: true });
+  // 2912 (contrôle de ZOE, C6 et C7) — `context` = le résumé du fil SANS aucune demande hors ligne (masquée ou
+  // supprimée, sans réservation qui tient), le même pour les deux personnes (chatContext0812, `common2912`). Toute la
+  // logique d'ici s'appuie sur lui seul : qui est qui, déjà payé, fuseau, à quoi la rencontre est rattachée, et c'est
+  // lui qui est renvoyé. Une rencontre ne repose donc plus sur une demande masquée, ni d'un côté ni de l'autre.
+  const read2912 = await require('./chatContext0812').contextFor({ conversation: conv, viewerId, viewerRole: String((user && user.role) || ''), withInternal2812: true });
+  const full2912 = read2912.internal2812; let context = read2912.common2912;
   // 18/12 (BOB) — un fil « amis » ouvert entre deux profils propriétaires peut porter une VRAIE demande (une seule
   // conversation par paire de personnes, v599) : la candidature ou la réservation dit alors qui garde. Avant, 409.
-  const parties = await realParties(partiesOf(conv), context);
+  let parties = await realParties(partiesOf(conv), context);
+  const linked = (c) => !!(c && (c.applicationId || c.bookingId));
+  // 2912 — quand AUCUN lien en ligne ne dit qui garde, la demande hors ligne le dit encore (deux identifiants de
+  // profil, rien de la demande) : masquer une demande ne retourne pas les rôles du fil, ni pour un fil « amis », ni
+  // pour un fil ouvert à l'origine dans l'autre sens. La rencontre n'y est plus rattachée pour autant.
+  if (!linked(context) && linked(full2912)) parties = await realParties(parties, full2912);
   if (!parties) fail(409, 'MEET_NOT_AVAILABLE', 'A meeting needs a pet owner and a sitter or walker.');
-  let side = mine.has(parties.ownerId) ? 'owner' : (mine.has(parties.providerId) ? 'provider' : null);
+  // 2912 (2e contrôle de ZOE, R1 et R1b) — le résumé en ligne peut être la demande OUVERTE de l'autre, sans candidature
+  // (« Postuler » : le lecteur est connecté en gardien ou en promeneur). Son auteur est alors le propriétaire et le
+  // lecteur le prestataire. Avant, le CÔTÉ venait de cette demande et les deux IDENTIFIANTS du fil (ou d'une demande
+  // masquée) : entre deux personnes à plusieurs profils la rencontre était enregistrée à l'envers, l'avis partait à
+  // celui qui proposait, et il pouvait accepter sa propre proposition. Cette règle ne dit que QUI est qui : là où le
+  // fil n'ouvrait pas de rencontre (deux amis sans candidature ni réservation, refus juste au-dessus), rien ne change.
+  const open2912 = await openParties2912(context, { viewerId, viewerRole: String((user && user.role) || '').toLowerCase(), mine, linked });
+  if (open2912) parties = open2912;
+  const bySide2912 = mine.has(parties.ownerId) ? 'owner' : (mine.has(parties.providerId) ? 'provider' : null);
+  let side = bySide2912;
   // Les deux personnes peuvent avoir plusieurs profils : la demande dit qui est le propriétaire cette fois-ci.
   if (context && context.viewerSide) side = context.viewerSide;
+  // 2912 — garde : le côté est TOUJOURS celui des deux identifiants retenus. S'ils se contredisent (demande ouverte
+  // illisible à l'instant), les identifiants font foi et la rencontre n'est rattachée à rien.
+  if (bySide2912 && side !== bySide2912) { side = bySide2912; context = null; }
   if (!side) fail(403, 'MEET_FORBIDDEN', 'You are not part of this conversation.');
-  return { conv, parties, context, shown2812, side, viewerId, mine };
+  return { conv, parties, context, side, viewerId, mine };
+}
+
+/**
+ * 2912 — demande OUVERTE de l'autre, sans candidature ni réservation entre eux : qui est qui.
+ * Le résumé ne la donne qu'à un lecteur connecté en gardien ou en promeneur (chatContext0812, `openRequests667`) :
+ * `viewerId` est donc son profil de prestataire. `null` si le résumé n'est pas une telle demande, ou si elle ne se
+ * lit pas : l'appelant garde alors les identifiants du fil.
+ */
+async function openParties2912(context, { viewerId, viewerRole, mine, linked }) {
+  if (!context || linked(context) || context.viewerSide !== 'provider' || !context.postId) return null;
+  if (viewerRole !== 'sitter' && viewerRole !== 'walker') return null;
+  let post = null;
+  try { post = await require('../models/Post').findById(context.postId).select('ownerId').lean(); } catch (_) { post = null; }
+  if (!post || !post.ownerId || mine.has(String(post.ownerId))) return null;
+  return { ownerId: String(post.ownerId), providerId: String(viewerId), providerRole: viewerRole };
 }
 
 /** La candidature ou la réservation en cours fait foi sur les identifiants (une personne peut avoir 3 profils). */
@@ -178,6 +213,31 @@ function view(m, side, now = new Date()) {
       cancel: (open || accepted) && !after, outcome: after && !said,
     },
   };
+}
+
+/**
+ * 2912 (2e contrôle de ZOE) — le côté d'une personne dans une rencontre EXISTANTE : c'est la rencontre qui le dit, par
+ * ses deux identifiants, jamais le fil du moment. Le fil peut changer de sens après coup (demande masquée, demandes
+ * croisées, nouvelle candidature dans l'autre sens) ; la rencontre, elle, garde son propriétaire et son prestataire.
+ * Lue de l'autre côté, elle montrait l'adresse du domicile avant l'accord des deux et inversait les boutons.
+ * Ni l'un ni l'autre (ne devrait pas arriver) : « prestataire », le côté qui lit le moins.
+ */
+const sideIn2912 = (m, mine) => (mine.has(String(m.ownerId)) ? 'owner' : 'provider');
+
+/**
+ * 2912 (contrôle de ZOE, C6) — ce qu'on RENVOIE d'une rencontre : la même vue, sans l'identifiant d'une demande
+ * supprimée (pour les deux) ni d'une demande masquée (pour le prestataire ; le propriétaire garde la sienne). Vaut
+ * pour les rencontres créées avant le masquage. Demande illisible : pas d'identifiant.
+ * `posts` (facultatif) : les demandes déjà lues, par identifiant (une seule lecture pour une liste de rencontres).
+ */
+async function shownView2912(m, side, now = new Date(), posts = null) {
+  const v = view(m, side, now);
+  if (!v || !v.postId) return v;
+  let post = null;
+  if (posts) post = posts.get(v.postId) || null;
+  else { try { post = await require('../models/Post').findById(m.postId).select('hidden').lean(); } catch (_) { post = null; } }
+  if (!post || (post.hidden === true && side !== 'owner')) v.postId = null;
+  return v;
 }
 
 /** Le minimum pour dessiner la carte, dans `metadata` du message (jamais de coordonnées personnelles). */
@@ -257,9 +317,10 @@ async function peopleOf(m) {
   const P = require(m.providerRole === 'walker' ? '../models/Walker' : '../models/Sitter');
   const [o, p, post] = await Promise.all([
     require('../models/Owner').findById(m.ownerId).select('name avatar').lean(), P.findById(m.providerId).select('name avatar').lean(),
-    m.postId ? require('../models/Post').findById(m.postId).select('petId petIds').lean() : null,
+    m.postId ? require('../models/Post').findById(m.postId).select('petId petIds hidden').lean() : null,
   ]);
-  const ids = post ? (post.petIds && post.petIds.length ? post.petIds : [post.petId]).filter(Boolean) : [];
+  // 2912 (C6) — demande masquée : ses animaux ne sont plus lus, comme s'il n'y avait pas de demande.
+  const ids = post && post.hidden !== true ? (post.petIds && post.petIds.length ? post.petIds : [post.petId]).filter(Boolean) : [];
   // Sans demande (réservation directe, simple conversation) : l'animal du propriétaire s'il n'en a qu'un, sinon rien.
   const pets = await require('../models/Pet').find(ids.length ? { _id: { $in: ids } } : { ownerId: m.ownerId }).select('petName').limit(2).lean();
   const pic = (d) => (d && d.avatar && typeof d.avatar === 'object' ? d.avatar.url : d && d.avatar) || '';
@@ -292,7 +353,9 @@ async function propose(conversationId, user, input, now = new Date()) {
     const stale = (OPEN.includes(cur.status) && cur.startAt <= now) || (cur.status === 'ACCEPTED' && cur.startAt.getTime() + cur.durationMin * MIN <= now.getTime());
     if (!stale) {
       // Même proposition envoyée deux fois (double appui, réseau) : une seule rencontre, aucune 2e notification.
-      if (cur.proposedBy === ctx.side && now - cur.createdAt < 2 * MIN) return { meet: view(cur, ctx.side, now), already: true };
+      // 2912 — la rencontre en cours est lue du côté qu'ELLE dit (sideIn2912), pas de celui du fil du moment.
+      const curSide = sideIn2912(cur, ctx.mine);
+      if (cur.proposedBy === curSide && now - cur.createdAt < 2 * MIN) return { meet: await shownView2912(cur, curSide, now), already: true };
       fail(409, 'MEET_ALREADY_ACTIVE', 'A meeting is already planned in this conversation.');
     }
     await PreMeet.updateOne({ _id: cur._id, active: true }, { $set: { active: false, ...(OPEN.includes(cur.status) ? { status: 'EXPIRED' } : {}) } });
@@ -308,12 +371,12 @@ async function propose(conversationId, user, input, now = new Date()) {
       note: str(maskContactInfoInText(str(input && input.note, 300)), 300), history: [{ ...slot, by: ctx.side, at: now }],
     });
   } catch (e) {
-    if (e && e.code === 11000) { const w = await PreMeet.findOne({ conversationId: ctx.conv._id, active: true }); return { meet: view(w, w.proposedBy === ctx.side ? ctx.side : other(w.proposedBy), now), already: true }; }
+    if (e && e.code === 11000) { const w = await PreMeet.findOne({ conversationId: ctx.conv._id, active: true }); return { meet: await shownView2912(w, sideIn2912(w, ctx.mine), now), already: true }; }
     throw e;
   }
   await syncCard(m, ctx.conv, ctx.side);
   await notify(m, other(ctx.side), 'pre_meet_proposed');
-  return { meet: view(m, ctx.side, now) };
+  return { meet: await shownView2912(m, ctx.side, now) };
 }
 
 async function act(meetId, user, action, input = {}, now = new Date()) {
@@ -326,7 +389,7 @@ async function act(meetId, user, action, input = {}, now = new Date()) {
   if (!side) fail(403, 'MEET_FORBIDDEN', 'You are not part of this meeting.');
   const v = view(m, side, now);
   const same = { accept: 'ACCEPTED', decline: 'DECLINED', cancel: 'CANCELLED' }[action];
-  if (same && m.status === same) return { meet: v, already: true };
+  if (same && m.status === same) return { meet: await shownView2912(m, side, now), already: true };
   if (!(action in v.can)) fail(400, 'MEET_BAD_ACTION', 'Unknown action.');
   if (!v.can[action]) fail(409, v.status === 'EXPIRED' ? 'MEET_EXPIRED' : 'MEET_NOT_ALLOWED', 'This is no longer possible.');
   const conv = await identity599.resolveConversation(String(m.conversationId));
@@ -366,7 +429,7 @@ async function act(meetId, user, action, input = {}, now = new Date()) {
     await require('../models/Message').updateOne({ _id: next.messageId }, { $set: { metadata: cardMeta(next) } });
   } else await syncCard(next, conv, side);
   if (type) await notify(next, other(side), type);
-  return { meet: view(next, side, now) };
+  return { meet: await shownView2912(next, side, now) };
 }
 
 /** Rencontre du fil + de quoi remplir l'écran (service, dates, animal, prix viennent du contexte existant). */
@@ -379,11 +442,14 @@ async function forConversation(conversationId, user, now = new Date()) {
     throw e;
   }
   const m = await require('../models/PreMeet667').findOne({ conversationId: ctx.conv._id }).sort({ active: -1, createdAt: -1 });
-  const meet = view(m, ctx.side, now);
+  // 2912 (2e contrôle de ZOE) — une rencontre existante est lue du côté qu'ELLE dit. Tant qu'elle est en cours, c'est
+  // aussi le côté de l'écran (la fenêtre « autre créneau » s'en sert pour offrir « chez moi », et `act` juge de même) ;
+  // sans rencontre en cours, l'écran sert à en proposer une nouvelle : le côté est celui du fil.
+  const meet = await shownView2912(m, m ? sideIn2912(m, ctx.mine) : ctx.side, now);
   const live = !!(m && m.active && (meet.status === 'ACCEPTED' || OPEN.includes(meet.status)) && !meet.after);
   let allowed = true;
   try { await assertAllowed(ctx); } catch (e) { if (!(e instanceof MeetError)) throw e; allowed = false; }
-  return { enabled: true, side: ctx.side, canPropose: allowed && !live, meet, context: ctx.shown2812, tz: await timeZoneFor(ctx.context, ctx.parties) };
+  return { enabled: true, side: live ? meet.side : ctx.side, canPropose: allowed && !live, meet, context: ctx.context, tz: await timeZoneFor(ctx.context, ctx.parties) };
 }
 
 /** Mes rencontres (accueil, Réservations › Rendez-vous) : à venir d'abord, puis celles qui attendent une réponse. */
@@ -392,10 +458,15 @@ async function mine(user, now = new Date()) {
   const list = await require('../models/PreMeet667').find({
     active: true, $or: [{ ownerId: { $in: ids } }, { providerId: { $in: ids } }], startAt: { $gte: new Date(now - 4 * DAY) },
   }).sort({ startAt: 1 }).limit(30);
+  // 2912 — les demandes de ces rencontres, lues en UNE fois (illisibles : aucun identifiant de demande n'est rendu).
+  const postIds = [...new Set(list.map((m) => (m.postId ? String(m.postId) : '')).filter(Boolean))];
+  let posts = new Map();
+  try { if (postIds.length) posts = new Map((await require('../models/Post').find({ _id: { $in: postIds } }).select('hidden').lean()).map((p) => [String(p._id), p])); } catch (_) { posts = new Map(); }
   const out = [];
   for (const m of list) {
     const side = ids.includes(String(m.ownerId)) ? 'owner' : 'provider';
-    const v = view(m, side, now);
+    // eslint-disable-next-line no-await-in-loop
+    const v = await shownView2912(m, side, now, posts);
     if (v.status === 'EXPIRED') continue;
     const who = await peopleOf(m);
     const mineIsOwner = side === 'owner';

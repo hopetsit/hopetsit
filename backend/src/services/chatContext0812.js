@@ -122,7 +122,7 @@ const endMsOf = (slot) => {
 };
 
 const OPEN_BOOKING = new Set(['pending', 'accepted', 'agreed', 'payment_failed']);
-const DEAD_BOOKING = new Set(['rejected', 'cancelled', 'refunded']);
+const DEAD_BOOKING = new Set(require('../utils/hiddenLink2912').DEAD_BOOKING_2912); // refusée, annulée, remboursée : une seule liste
 
 /** Dernière proposition de prix (lecture de priceOffer2211.offers), statut effectif à `now`. */
 function lastOfferOf(app, now) {
@@ -221,7 +221,8 @@ function describe({ app = null, booking = null, post = null, viewerSide, now = n
       }
       out.state = 'application_waiting_owner';
       out.awaiting = 'owner';
-      out.nextAction = owner ? 'choose' : null;
+      // 2912 (C5) — demande masquée : le choix est refusé par le serveur (REQUEST_OFFLINE), il n'est donc plus proposé.
+      out.nextAction = owner && !(post && post.hidden === true) ? 'choose' : null;
       return out;
     }
   }
@@ -310,17 +311,30 @@ async function openRequests667({ viewerId, viewerRole, myOids, otherOids, now })
  * n'existe, cette candidature ne sort donc plus du résumé côté candidat (ni dans le compte « + N autres demandes »).
  * Le propriétaire garde son résumé ; dès qu'une réservation existe, c'est elle qui parle (elle se lit aussi par ses
  * propres routes). Vaut pour les DEUX routes qui renvoient ce résumé : GET /conversations/:id/context0812 et l'écran de la
- * rencontre (GET /pre-meet667/conversation/:id). La rencontre garde, pour sa logique seulement (qui est le propriétaire,
- * déjà payé, fuseau), le calcul complet : `withInternal2812`. Vrai = ne pas montrer cet élément au lecteur.
- * Test : tests/chatContextHidden2812.test.js. Pur.
+ * rencontre (GET /pre-meet667/conversation/:id). Vrai = ne pas montrer cet élément au lecteur.
+ * Test : tests/chatContextHidden2812.test.js. Les deux fonctions sont pures : `gone` (demande supprimée) leur est
+ * donné, c'est `contextFor` qui le lit en base.
+ *
+ * 29/12/2026 (contrôles de ZOE, C4, C6, C7, C8) — trois précisions, tests/hiddenRequestRest2912.test.js :
+ *   · une réservation refusée, annulée ou remboursée ne protège plus : seule une réservation QUI TIENT garde l'accès ;
+ *   · une demande SUPPRIMÉE dont la candidature garde l'identifiant (`gone`) n'existe plus pour PERSONNE, son
+ *     propriétaire compris (sa liste de candidatures ne la montre déjà plus : utils/applicationsVisible3110) ;
+ *   · `offline2912` = la même question sans regarder qui lit : « cette demande n'est-elle plus en ligne pour les deux ? ».
+ *     La rencontre s'appuie dessus (`common2912`) pour ne plus rien rattacher à une telle demande, des deux côtés.
+ * « Qui est le propriétaire » se lit ici par PERSONNE (ses trois profils, une seule conversation par paire, v599). Les
+ * routes des demandes (postController.hiddenForActor2712, pricingController) le lisent par identifiant EXACT, parce
+ * qu'un profil gardien ou promeneur n'y voit jamais ses propres demandes. Deux lectures voulues, pas une seule règle.
  */
-const hiddenForCandidate2812 = ({ post, booking, viewerSide }) => !!post && post.hidden === true && !booking && viewerSide !== 'owner';
+const offline2912 = ({ post, booking, gone }) => ((!!post && post.hidden === true) || gone === true)
+  && (!booking || DEAD_BOOKING.has(String(booking.status || '')));
+const hiddenForCandidate2812 = ({ post, booking, viewerSide, gone }) => viewerSide !== 'owner' && offline2912({ post, booking, gone });
 
 /**
  * Contexte du fil `conversation` pour l'utilisateur `viewerId`. `context` = ce que ce lecteur peut lire.
- * `withInternal2812` (usage SERVEUR seulement, jamais renvoyé tel quel) : ajoute `internal2812`, le même calcul sans
- * rien retirer (voir hiddenForCandidate2812).
- * @returns {Promise<{forbidden?:true, context:null|object, internal2812?:null|object}>}
+ * `withInternal2812` (usage SERVEUR seulement) : ajoute `internal2812`, le même calcul sans rien retirer (jamais
+ * renvoyé tel quel), et `common2912`, le calcul sans AUCUNE demande hors ligne, quel que soit le lecteur — toujours
+ * un sous-ensemble de `context`, donc renvoyable (voir hiddenForCandidate2812).
+ * @returns {Promise<{forbidden?:true, context:null|object, internal2812?:null|object, common2912?:null|object}>}
  */
 async function contextFor({ conversation, viewerId, viewerRole = '', now = new Date(), withInternal2812 = false }) {
   const Application = require('../models/Application');
@@ -357,7 +371,20 @@ async function contextFor({ conversation, viewerId, viewerRole = '', now = new D
     Booking.find({ $or: pairs }).sort({ updatedAt: -1 }).limit(10).select(BOOKING_FIELDS).lean(),
   ]);
 
-  const items = [];
+  // 2912 (C4) — demande SUPPRIMÉE : la candidature garde l'identifiant, la lecture jointe rend « rien ». Une seconde
+  // lecture, seulement pour ces candidatures-là, dit si un identifiant existe encore (sinon : candidature sans demande).
+  const gone2912 = new Set();
+  const noPost2912 = apps.filter((a) => !(a.postId && typeof a.postId === 'object' && a.postId._id)).map((a) => a._id);
+  if (noPost2912.length) {
+    const kept = await Application.find({ _id: { $in: noPost2912 }, postId: { $ne: null } }).select('_id').lean();
+    for (const k of kept) gone2912.add(String(k._id));
+  }
+
+  // 2912 — une entrée par demande / réservation entre ces deux personnes :
+  //   full   = ce qu'on en sait ; alt = la réservation close SEULE, par ses propres champs (voir plus bas) ;
+  //   masked = ce lecteur ne lit pas `full` ; off = hors ligne pour les deux (la rencontre ne s'appuie pas dessus).
+  const entries = [];
+  const plain = (full) => ({ full, alt: null, masked: false, off: false });
   const seenBookings = new Set();
   for (const app of apps) {
     const booking = app.bookingId && typeof app.bookingId === 'object' && app.bookingId._id ? app.bookingId : null;
@@ -369,13 +396,24 @@ async function contextFor({ conversation, viewerId, viewerRole = '', now = new D
     // 671 (ZOE) — le lieu reste dans le titre après la candidature (« Garde chez toi »).
     const place671 = post ? { serviceLocation: post.serviceLocation || '', placeChosen667: post.placeChosen667 === true } : {};
     // 2812 — demande masquée, pas de réservation : l'élément ne sera pas montré à ce lecteur (marque hors de `d`).
-    items.push({ d: { ...d, ...animals667(post, petIds), ...place671 }, viewerSide, at: new Date(app.updatedAt || 0).getTime(), petIds, masked2812: hiddenForCandidate2812({ post, booking, viewerSide }) });
+    // 2912 — de même une demande supprimée, ou une réservation qui ne tient plus ; `off` = hors ligne pour les deux.
+    const gone = gone2912.has(String(app._id));
+    const off = offline2912({ post, booking, gone });
+    const at = new Date(app.updatedAt || 0).getTime();
+    entries.push({
+      full: { d: { ...d, ...animals667(post, petIds), ...place671 }, viewerSide, at, petIds },
+      // 2912 (C8) — réservation refusée, annulée ou remboursée sur une demande hors ligne : elle reste dans le résumé par
+      // ELLE-MÊME (jour, prix, animaux de la réservation, « voir la réservation »), sans plus rien de la demande.
+      alt: off && booking ? { d: { ...describe({ booking, viewerSide, now }), ...animals667(null, booking.petIds) }, viewerSide, at, petIds: booking.petIds || [] } : null,
+      masked: hiddenForCandidate2812({ post, booking, viewerSide, gone }) || (gone && off),
+      off,
+    });
   }
   for (const booking of bookings) {
     if (seenBookings.has(idOf(booking))) continue;
     const viewerSide = mine.has(idOf(booking.ownerId)) ? 'owner' : 'provider';
     const d = describe({ booking, viewerSide, now });
-    items.push({ d: { ...d, ...animals667(null, booking.petIds) }, viewerSide, at: new Date(booking.updatedAt || booking.createdAt || 0).getTime(), petIds: booking.petIds || [] });
+    entries.push(plain({ d: { ...d, ...animals667(null, booking.petIds) }, viewerSide, at: new Date(booking.updatedAt || booking.createdAt || 0).getTime(), petIds: booking.petIds || [] }));
   }
   // 667 — sa demande en ligne, pas encore de candidature de ma part. Jamais bloquant.
   let open667 = [];
@@ -386,7 +424,7 @@ async function contextFor({ conversation, viewerId, viewerRole = '', now = new D
   }
   for (const [i667, post] of open667.entries()) {
     const d = describe({ post, viewerSide: 'provider', now });
-    items.push({
+    entries.push(plain({
       d: {
         ...d, state: 'request_open', awaiting: 'provider', nextAction: 'apply', providerRole: String(viewerRole).toLowerCase(),
         serviceLocation: post.serviceLocation || '', placeChosen667: post.placeChosen667 === true,
@@ -395,7 +433,7 @@ async function contextFor({ conversation, viewerId, viewerRole = '', now = new D
       viewerSide: 'provider',
       at: -i667, // ordre d'openRequests667
       petIds: post.petIds && post.petIds.length ? post.petIds : (post.petId ? [post.petId] : []),
-    });
+    }));
   }
   const build2812 = async (list) => {
     if (!list.length) return null;
@@ -411,11 +449,16 @@ async function contextFor({ conversation, viewerId, viewerRole = '', now = new D
       others: list.length - 1,
     };
   };
+  const pick = (fn) => entries.map(fn).filter(Boolean);
   // 2812 — ce que le lecteur peut lire : sans les candidatures d'une demande masquée (ni dans le compte des autres).
-  const shown = items.filter((i) => !i.masked2812);
-  const context = await build2812(shown);
+  const context = await build2812(pick((e) => (e.masked ? e.alt : e.full)));
   if (!withInternal2812) return { context };
-  return { context, internal2812: shown.length === items.length ? context : await build2812(items) };
+  return {
+    context,
+    internal2812: entries.some((e) => e.masked) ? await build2812(pick((e) => e.full)) : context,
+    // 2912 — sans aucune demande hors ligne, pour les deux (jamais plus que ce que `context` dit à ce lecteur).
+    common2912: entries.some((e) => e.off && !e.masked) ? await build2812(pick((e) => (e.off ? e.alt : e.full))) : context,
+  };
 }
 
 module.exports = { contextFor, describe, rankOf, slotOf, dayOf };

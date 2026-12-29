@@ -195,6 +195,9 @@ const textFor = ({ lang, post, net, currency, dropped, newDays, animals = null, 
  * Prévient chaque candidat dont la candidature suit les nouvelles dates (une notification, jamais d'e-mail).
  * @param {object} post
  * @param {{applicationIds:string[], droppedIds?:string[], newDays?:number|null, send?:Function}} p  newDays : compte selon la nouvelle règle, à dire
+ * 29/12/2026 (contrôle de ZOE, C2) — demande MASQUÉE : le candidat sans réservation qui tient n'est plus prévenu (l'avis
+ * lui donnait les nouvelles dates et son net d'une demande qui n'existe plus pour lui). Le candidat choisi, dont la
+ * réservation suit les dates, reste prévenu. Règle : utils/hiddenLink2912.maskedForCandidate2912.
  */
 async function tellProviders(post, { applicationIds = [], droppedIds = [], newDays = null, animals = null, datesChanged = true, send } = {}) {
   if (off('DATES_NOTIFY_667') || !applicationIds.length) return 0;
@@ -206,9 +209,12 @@ async function tellProviders(post, { applicationIds = [], droppedIds = [], newDa
   }
   let n = 0;
   const apps = await require('../models/Application').find({ _id: { $in: [...new Set(applicationIds.map(String))] } }).lean();
+  const { maskedForCandidate2912 } = require('../utils/hiddenLink2912');
   for (const app of apps) {
     const who = providerOf(app);
     try {
+      // eslint-disable-next-line no-await-in-loop
+      if (await maskedForCandidate2912({ app, post })) continue; // 2912 — demande masquée : rien à dire à ce candidat
       // eslint-disable-next-line no-await-in-loop
       const p = await loadProvider(who);
       const pr = app.pricing || {};

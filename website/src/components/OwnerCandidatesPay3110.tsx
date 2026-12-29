@@ -793,6 +793,9 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
     if (code === "TOO_FAR") return units667(tooFarOwner663(lang, d, t("c1610_too_far").replace("{km}", String(applyMaxKm663(d.limitKm)))), lang);
     if (code === "PRICE_TO_CONFIRM") return serverMsg || p0412(lang, "err_price_confirm");
     if (code === "RATE_PENDING") return serverMsg || p0412(lang, "err_rate_pending");
+    // 2912 — demande masquée ou supprimée, ou candidature archivée : la phrase du serveur (langue du compte) fait foi ;
+    // sans elle, la phrase d'échec générique. Avant : « Cette candidature a déjà été traitée. », qui était faux.
+    if (code === "REQUEST_OFFLINE") return serverMsg || c3110(lang, "error");
     if (code === "ALREADY_PAID") return p0412(lang, "err_already_paid");
     if (code === "ACTION_BUSY") return pay667(lang, "busy");
     if (payRefusal667(e) !== "other") return payIntentErrorText0412(lang, e, "list");
