@@ -304,10 +304,25 @@ async function openRequests667({ viewerId, viewerRole, myOids, otherOids, now })
 }
 
 /**
- * Contexte du fil `conversation` pour l'utilisateur `viewerId`.
- * @returns {Promise<{forbidden?:true, context:null|object}>}
+ * 28/12/2026 (relevé du contrôle ZOE) — une demande masquée (`hidden: true` : modération, ou demande qui attend l'app)
+ * n'existe plus pour un candidat : GET /posts/by-id/:id lui répond 404. Le résumé du fil lui rendait pourtant encore le
+ * créneau, le prix et les animaux de cette demande, par sa candidature d'avant le masquage. Tant qu'AUCUNE réservation
+ * n'existe, cette candidature ne sort donc plus du résumé côté candidat (ni dans le compte « + N autres demandes »).
+ * Le propriétaire garde son résumé ; dès qu'une réservation existe, c'est elle qui parle (elle se lit aussi par ses
+ * propres routes). Vaut pour les DEUX routes qui renvoient ce résumé : GET /conversations/:id/context0812 et l'écran de la
+ * rencontre (GET /pre-meet667/conversation/:id). La rencontre garde, pour sa logique seulement (qui est le propriétaire,
+ * déjà payé, fuseau), le calcul complet : `withInternal2812`. Vrai = ne pas montrer cet élément au lecteur.
+ * Test : tests/chatContextHidden2812.test.js. Pur.
  */
-async function contextFor({ conversation, viewerId, viewerRole = '', now = new Date() }) {
+const hiddenForCandidate2812 = ({ post, booking, viewerSide }) => !!post && post.hidden === true && !booking && viewerSide !== 'owner';
+
+/**
+ * Contexte du fil `conversation` pour l'utilisateur `viewerId`. `context` = ce que ce lecteur peut lire.
+ * `withInternal2812` (usage SERVEUR seulement, jamais renvoyé tel quel) : ajoute `internal2812`, le même calcul sans
+ * rien retirer (voir hiddenForCandidate2812).
+ * @returns {Promise<{forbidden?:true, context:null|object, internal2812?:null|object}>}
+ */
+async function contextFor({ conversation, viewerId, viewerRole = '', now = new Date(), withInternal2812 = false }) {
   const Application = require('../models/Application');
   const Booking = require('../models/Booking');
   const myIds = await identity599.identityIds(viewerId);
@@ -336,7 +351,7 @@ async function contextFor({ conversation, viewerId, viewerRole = '', now = new D
     Application.find({ archivedAt: null, $or: pairs })
       .sort({ updatedAt: -1 }).limit(20)
       .select('ownerId sitterId walkerId postId bookingId petIds serviceType serviceDate startDate endDate serviceDay endDay timeSlot status pricing priceOffer2211 updatedAt')
-      .populate({ path: 'postId', select: POST_FIELDS })
+      .populate({ path: 'postId', select: `${POST_FIELDS} hidden` }) // 2812 : + masquée (lu pour la règle, jamais renvoyé)
       .populate({ path: 'bookingId', select: BOOKING_FIELDS })
       .lean(),
     Booking.find({ $or: pairs }).sort({ updatedAt: -1 }).limit(10).select(BOOKING_FIELDS).lean(),
@@ -353,7 +368,8 @@ async function contextFor({ conversation, viewerId, viewerRole = '', now = new D
     const petIds = (booking && booking.petIds && booking.petIds.length ? booking.petIds : null) || (post && (post.petIds && post.petIds.length ? post.petIds : (post.petId ? [post.petId] : []))) || app.petIds || [];
     // 671 (ZOE) — le lieu reste dans le titre après la candidature (« Garde chez toi »).
     const place671 = post ? { serviceLocation: post.serviceLocation || '', placeChosen667: post.placeChosen667 === true } : {};
-    items.push({ d: { ...d, ...animals667(post, petIds), ...place671 }, viewerSide, at: new Date(app.updatedAt || 0).getTime(), petIds });
+    // 2812 — demande masquée, pas de réservation : l'élément ne sera pas montré à ce lecteur (marque hors de `d`).
+    items.push({ d: { ...d, ...animals667(post, petIds), ...place671 }, viewerSide, at: new Date(app.updatedAt || 0).getTime(), petIds, masked2812: hiddenForCandidate2812({ post, booking, viewerSide }) });
   }
   for (const booking of bookings) {
     if (seenBookings.has(idOf(booking))) continue;
@@ -381,20 +397,25 @@ async function contextFor({ conversation, viewerId, viewerRole = '', now = new D
       petIds: post.petIds && post.petIds.length ? post.petIds : (post.petId ? [post.petId] : []),
     });
   }
-  if (!items.length) return { context: null };
-  items.sort((x, y) => (rankOf(y.d, now) - rankOf(x.d, now)) || (y.at - x.at));
-  const best = items[0];
-  const pets = await petsOf(best.petIds);
-  return {
-    context: {
+  const build2812 = async (list) => {
+    if (!list.length) return null;
+    list.sort((x, y) => (rankOf(y.d, now) - rankOf(x.d, now)) || (y.at - x.at));
+    const best = list[0];
+    const pets = await petsOf(best.petIds);
+    return {
       ...best.d,
       viewerSide: best.viewerSide,
       petNames: pets.names,
       petPhoto: pets.photo,
       // Nombre d'autres demandes entre ces deux personnes (l'app peut dire « + 1 autre demande »).
-      others: items.length - 1,
-    },
+      others: list.length - 1,
+    };
   };
+  // 2812 — ce que le lecteur peut lire : sans les candidatures d'une demande masquée (ni dans le compte des autres).
+  const shown = items.filter((i) => !i.masked2812);
+  const context = await build2812(shown);
+  if (!withInternal2812) return { context };
+  return { context, internal2812: shown.length === items.length ? context : await build2812(items) };
 }
 
 module.exports = { contextFor, describe, rankOf, slotOf, dayOf };

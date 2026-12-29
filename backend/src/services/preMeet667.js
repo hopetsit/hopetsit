@@ -107,7 +107,9 @@ async function load(conversationId, user) {
   const viewerId = String((user && user.id) || '');
   const mine = new Set([...(await identity599.identityIds(viewerId))].map(String));
   if (!identity599.sideOf(conv, mine).side) fail(403, 'MEET_FORBIDDEN', 'You are not part of this conversation.');
-  const { context } = await require('./chatContext0812').contextFor({ conversation: conv, viewerId, viewerRole: String((user && user.role) || '') });
+  // 2812 — `shown2812` = le résumé que CE lecteur peut lire (sans une demande masquée, voir chatContext0812) : le seul
+  // qui est renvoyé. `context` = le calcul complet, pour la logique d'ici seulement (qui est qui, déjà payé, fuseau).
+  const { context: shown2812, internal2812: context } = await require('./chatContext0812').contextFor({ conversation: conv, viewerId, viewerRole: String((user && user.role) || ''), withInternal2812: true });
   // 18/12 (BOB) — un fil « amis » ouvert entre deux profils propriétaires peut porter une VRAIE demande (une seule
   // conversation par paire de personnes, v599) : la candidature ou la réservation dit alors qui garde. Avant, 409.
   const parties = await realParties(partiesOf(conv), context);
@@ -116,7 +118,7 @@ async function load(conversationId, user) {
   // Les deux personnes peuvent avoir plusieurs profils : la demande dit qui est le propriétaire cette fois-ci.
   if (context && context.viewerSide) side = context.viewerSide;
   if (!side) fail(403, 'MEET_FORBIDDEN', 'You are not part of this conversation.');
-  return { conv, parties, context, side, viewerId, mine };
+  return { conv, parties, context, shown2812, side, viewerId, mine };
 }
 
 /** La candidature ou la réservation en cours fait foi sur les identifiants (une personne peut avoir 3 profils). */
@@ -381,7 +383,7 @@ async function forConversation(conversationId, user, now = new Date()) {
   const live = !!(m && m.active && (meet.status === 'ACCEPTED' || OPEN.includes(meet.status)) && !meet.after);
   let allowed = true;
   try { await assertAllowed(ctx); } catch (e) { if (!(e instanceof MeetError)) throw e; allowed = false; }
-  return { enabled: true, side: ctx.side, canPropose: allowed && !live, meet, context: ctx.context, tz: await timeZoneFor(ctx.context, ctx.parties) };
+  return { enabled: true, side: ctx.side, canPropose: allowed && !live, meet, context: ctx.shown2812, tz: await timeZoneFor(ctx.context, ctx.parties) };
 }
 
 /** Mes rencontres (accueil, Réservations › Rendez-vous) : à venir d'abord, puis celles qui attendent une réponse. */
