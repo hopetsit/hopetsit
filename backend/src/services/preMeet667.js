@@ -282,6 +282,20 @@ function plainText(m, lang) {
   return t[k].replace('{w}', when(new Date(m.startAt), m.tz, lang)).replace('{l}', placeIn(shownPlace(m), lang));
 }
 
+/**
+ * 2912 (3e contrôle de ZOE, B1) — la pastille « non lu » va à la PERSONNE, à la place qu'elle occupe dans le FIL.
+ * Avant : le compteur était choisi par le côté de la RENCONTRE. Entre deux personnes à plusieurs profils, les rôles
+ * de la rencontre peuvent être l'inverse de ceux du fil (règle du 18/12, demande ouverte de l'autre) : la pastille
+ * s'allumait alors chez celui qui propose. Place illisible → comme avant (le côté de la rencontre).
+ */
+async function seat2912(m, conv, to) {
+  try {
+    const seat = identity599.sideOf(conv, await identity599.identityIds(idFor(m, to))).side;
+    if (seat === 'owner' || seat === 'provider') return seat;
+  } catch (_) { /* non bloquant */ }
+  return to;
+}
+
 /** Crée ou met à jour LA carte du fil, puis prévient les deux écrans. */
 async function syncCard(m, conv, actorSide) {
   const Message = require('../models/Message');
@@ -296,7 +310,7 @@ async function syncCard(m, conv, actorSide) {
   }
   const set = { lastMessage: body, lastMessageAt: new Date(), lastMessageKind: KIND, clearedFor: [] };
   const inc = {};
-  if (conv.friendChat !== true) inc[to === 'owner' ? 'ownerUnreadCount' : 'sitterUnreadCount'] = 1;
+  if (conv.friendChat !== true) inc[(await seat2912(m, conv, to)) === 'owner' ? 'ownerUnreadCount' : 'sitterUnreadCount'] = 1;
   const Conversation = require('../models/Conversation');
   if (conv.friendChat === true) {
     // 18/12 (BOB) — dans un fil « amis », l'autre peut être inscrit sous un AUTRE de ses profils (propriétaire) que celui de la

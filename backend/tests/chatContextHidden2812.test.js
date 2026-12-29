@@ -737,6 +737,92 @@ describe('demande OUVERTE de l\'autre, sans candidature : son auteur est le prop
     }
   });
 
+  // 3e contrôle de ZOE (B1) — la pastille « non lu » du fil va à la PERSONNE, à la place qu'elle occupe dans le FIL, pas au
+  // côté de la rencontre. `o` = la place « propriétaire » du fil (ownerUnreadCount), `p` = sa place « prestataire ».
+  const counters = async (conv) => {
+    const c = await Conversation.findById(conv).lean();
+    if (c.friendChat === true) return Object.fromEntries((c.participants || []).map((x) => [String(x.userId), x.unreadCount || 0]));
+    return { o: c.ownerUnreadCount || 0, p: c.sitterUnreadCount || 0 };
+  };
+  const zero = async (conv) => {
+    await Conversation.collection.updateOne({ _id: oid(conv), friendChat: { $ne: true } }, { $set: { ownerUnreadCount: 0, sitterUnreadCount: 0 } });
+    await Conversation.collection.updateOne({ _id: oid(conv), friendChat: true }, { $set: { 'participants.$[].unreadCount': 0 } });
+  };
+  // La liste des conversations elle-même (ce que chacun voit, avec chacun de ses profils) est lue dans
+  // tests/meetUnreadSeat2912.test.js : elle fusionne les fils entre deux mêmes personnes, donc jamais ici.
+
+  test('PASTILLE « non lu » — fil ouvert dans l\'AUTRE sens (Nicola propriétaire ↔ Ines gardienne) : Nicola, en gardien, propose pour la demande ouverte d\'Ines → la pastille s\'allume chez Ines, pas chez lui ; quand Ines accepte, elle s\'allume chez Nicola', async () => {
+    await Application.deleteMany({ _id: { $in: [A.garde, A.autre] } });
+    const conv = C.sitter; // place « propriétaire » du fil : Nicola ; place « prestataire » : Ines
+    await zero(conv);
+    await inesRequest();
+    const r = await proposeMeet(conv, nicolaAsSitter(), park);
+    expect(r.status).toBe(200);
+    const doc = await PreMeet().findById(r.body.meet.id).lean();
+    // Les rôles de la rencontre sont l'inverse de ceux du fil.
+    expect({ o: String(doc.ownerId), p: String(doc.providerId) }).toEqual({ o: String(inesOwnerId), p: String(nicolaSitterId) });
+    expect(await counters(conv)).toEqual({ o: 0, p: 1 });
+    // Ines accepte : c'est Nicola qui est prévenu, à SA place dans le fil.
+    expect((await actMeet(r.body.meet.id, 'accept', inesAsOwner())).status).toBe(200);
+    expect(await counters(conv)).toEqual({ o: 1, p: 1 });
+  });
+
+  test('PASTILLE « non lu » — règle du 18/12 : candidature EN LIGNE d\'Ines chez Nicola, fil ouvert dans l\'autre sens (Ines propriétaire ↔ Nicola gardien) : Nicola, en propriétaire, propose → la pastille s\'allume chez Ines', async () => {
+    const conv = await thread(inesOwnerId, nicolaSitterId); // place « propriétaire » du fil : Ines ; place « prestataire » : Nicola
+    const r = await proposeMeet(conv, me(), park);
+    expect(r.status).toBe(200);
+    const doc = await PreMeet().findById(r.body.meet.id).lean();
+    expect({ o: String(doc.ownerId), p: String(doc.providerId), by: doc.proposedBy }).toEqual({ o: String(ownerId), p: String(sitterId), by: 'owner' });
+    expect(await counters(conv)).toEqual({ o: 1, p: 0 });
+  });
+
+  // Témoins : là où les rôles de la rencontre sont ceux du fil, et dans un fil d'amis, rien ne change.
+  test.each([
+    ['fil dans le sens de la demande ouverte d\'Ines (Ines propriétaire ↔ Nicola gardien), Nicola gardien propose', async () => {
+      await Application.deleteMany({ _id: { $in: [A.garde, A.autre] } });
+      await inesRequest();
+      const conv = await thread(inesOwnerId, nicolaSitterId);
+      return { conv, who: nicolaAsSitter(), after: { o: 1, p: 0 } };
+    }],
+    ['candidature d\'Ines chez Nicola, fil dans le même sens (Nicola propriétaire ↔ Ines gardienne), Ines gardienne propose', async () => (
+      { conv: C.sitter, who: candidate(), after: { o: 1, p: 0 } }
+    )],
+    ['la même, Nicola propriétaire propose', async () => (
+      { conv: C.sitter, who: me(), after: { o: 0, p: 1 } }
+    )],
+    ['fil d\'AMIS entre leurs deux profils propriétaires, Nicola gardien propose pour la demande ouverte d\'Ines', async () => {
+      await Application.deleteMany({ _id: A.autre });
+      expect((await ban(P.garde)).status).toBe(200);
+      await inesRequest();
+      return { conv: C.amis, who: nicolaAsSitter(), after: { [String(ownerId)]: 0, [String(inesOwnerId)]: 1 } };
+    }],
+  ])('PASTILLE « non lu », témoin — %s : comme avant', async (_nom, prepare) => {
+    const { conv, who, after } = await prepare();
+    await zero(conv);
+    const r = await proposeMeet(conv, who, park);
+    expect(r.status).toBe(200);
+    expect(await counters(conv)).toEqual(after);
+  });
+
+  test('PASTILLE « non lu », garde — la place de l\'autre dans le fil ne se lit pas à l\'instant : la proposition passe quand même, et la pastille suit le côté de la rencontre (comme avant)', async () => {
+    await Application.deleteMany({ _id: { $in: [A.garde, A.autre] } });
+    await inesRequest();
+    const conv = await thread(inesOwnerId, nicolaSitterId);
+    const identity = require('../src/utils/conversationIdentity599');
+    const real = identity.sideOf;
+    const spy = jest.spyOn(identity, 'sideOf').mockImplementation((c, ids) => {
+      if ([...(ids || [])].map(String).includes(String(inesOwnerId))) throw new Error('place illisible');
+      return real(c, ids);
+    });
+    let r;
+    try { r = await proposeMeet(conv, nicolaAsSitter(), park); } finally { spy.mockRestore(); }
+    expect(r.status).toBe(200);
+    expect(r.body.meet).toMatchObject({ side: 'provider', proposedBy: 'provider', turn: 'owner' });
+    expect(await counters(conv)).toEqual({ o: 1, p: 0 });
+    const notes = await Notification().find({ type: 'pre_meet_proposed' }).select('recipientId').lean();
+    expect(notes.map((n) => String(n.recipientId))).toEqual([String(inesOwnerId)]);
+  });
+
   // 3e contrôle de ZOE (ses versions E1 et E2, restées vertes) : la règle vaut aussi pour un promeneur, et aussi quand
   // le lecteur est DÉJÀ le prestataire du fil sous un autre de ses profils.
   test('lecteur connecté en PROMENEUR dans un fil ouvert avec son profil GARDIEN, balade ouverte de l\'autre : le prestataire de la rencontre est son profil connecté (promeneur), pas celui du fil', async () => {
