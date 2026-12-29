@@ -505,6 +505,11 @@ async function publishLead(lead, lieu, { proven = false, origin = '' } = {}) {
   // (nos scripts) : comme avant. Renvoie aussi `appRequired` (vrai tant que la demande attend l'app).
   const appOnly2712 = require('../utils/appOnly2712');
   let appRequired = false;
+  // 29/12/2026 (BOB, contrôle de ZOE — D4) — une personne suspendue ou bannie sous UN de ses trois profils ne se recrée
+  // pas un profil propriétaire par la demande du site (avant : seul le profil propriétaire était regardé, en amont).
+  if (await require('../utils/signupSibling2912').blockedForEmail(lead.email)) {
+    return { owner: null, postId: null, status: 403, body: { error: 'ACCOUNT_BLOCKED', code: 'ACCOUNT_BLOCKED' } };
+  }
   // 1. Compte propriétaire : existant (marqué pub) ou créé NON vérifié (3110 : ensureLeadOwner).
   const owner = await ensureLeadOwner(lead, { proven });
 

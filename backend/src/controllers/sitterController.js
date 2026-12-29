@@ -1225,6 +1225,19 @@ const updateSitterProfile = async (req, res) => {
     const trimmedEmailIn =
       typeof email === 'string' ? email.trim().toLowerCase() : '';
     const currentSitterEmail = (sitter.email || '').trim().toLowerCase();
+    // 29/12/2026 (BOB, ordre de Daniel « Oui, corrige » ; trouvé par ZOE) — L'E-MAIL NE SE CHANGE PLUS ICI. Cette route
+    // l'écrivait sans aucune preuve, en ne cherchant l'unicité que chez les propriétaires et les gardiens : un gardien
+    // quelconque prenait l'adresse d'un compte qui n'avait qu'un profil PROMENEUR, puis « changeait de profil » et
+    // recevait la session du promeneur de la victime. Le changement d'e-mail passe par le parcours dédié
+    // (POST /users/me/email-change : mot de passe, puis code envoyé à la NOUVELLE adresse). L'app envoie ici l'adresse
+    // inchangée ou vide (voir plus haut) : pour elle rien ne change. Retour arrière : SITTER_EMAIL_2912=off.
+    if (email !== undefined && trimmedEmailIn && trimmedEmailIn !== currentSitterEmail
+      && String(process.env.SITTER_EMAIL_2912 || '').trim().toLowerCase() !== 'off') {
+      return res.status(409).json({
+        error: 'To change your email, use "Change my email" in your profile: a code is sent to the new address.',
+        code: 'EMAIL_CHANGE_NEEDS_CODE',
+      });
+    }
     if (email !== undefined && trimmedEmailIn && trimmedEmailIn !== currentSitterEmail) {
       const trimmedEmail = trimmedEmailIn;
       

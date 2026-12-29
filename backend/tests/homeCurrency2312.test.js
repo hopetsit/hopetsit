@@ -251,22 +251,23 @@ describe('inscription par Apple et par Google', () => {
   });
 
   test('Google, promeneur à Berlin (pays DE), livres envoyées par l’app : euros', async () => {
-    mockFirebase.decoded = { uid: 'g2312', email: 'berlin.g@x.io', name: 'Ben', firebase: { sign_in_provider: 'google.com' } };
+    // 29/12/2026 (BOB) — un vrai jeton Google porte `email_verified: true` ; le serveur l'exige désormais (utils/socialToken2912).
+    mockFirebase.decoded = { uid: 'g2312', email: 'berlin.g@x.io', name: 'Ben', email_verified: true, firebase: { sign_in_provider: 'google.com' } };
     const r = await call(auth.googleAuth, { body: { idToken: 't', role: 'walker', user: { city: 'Berlin', country: 'DE', location: BERLIN, currency: 'GBP', appLocale: 'en', language: 'en' } } });
     expect(r.statusCode).toBe(201);
     expect(mockStores.Walker[0].currency).toBe('EUR');
   });
 
   test('Google sans devise envoyée : inchangé (New York en dollars, Nice en euros)', async () => {
-    mockFirebase.decoded = { uid: 'g2313', email: 'ny.g@x.io', name: 'Nia', firebase: { sign_in_provider: 'google.com' } };
+    mockFirebase.decoded = { uid: 'g2313', email: 'ny.g@x.io', name: 'Nia', email_verified: true, firebase: { sign_in_provider: 'google.com' } };
     await call(auth.googleAuth, { body: { idToken: 't', role: 'owner', user: { city: 'New York', country: 'US', location: { lat: 40.7484, lng: -73.9857, city: 'New York' } } } });
-    mockFirebase.decoded = { uid: 'g2314', email: 'nice.g@x.io', name: 'Nina', firebase: { sign_in_provider: 'google.com' } };
+    mockFirebase.decoded = { uid: 'g2314', email: 'nice.g@x.io', name: 'Nina', email_verified: true, firebase: { sign_in_provider: 'google.com' } };
     await call(auth.googleAuth, { body: { idToken: 't', role: 'owner', user: { city: 'Nice', location: { lat: 43.7, lng: 7.26, city: 'Nice' } } } });
     expect(mockStores.Owner.map((d) => d.currency)).toEqual(['USD', 'EUR']);
   });
 
   test('pays et position qui se contredisent (relecteur de Google) : la devise déduite du pays est gardée', async () => {
-    mockFirebase.decoded = { uid: 'g2315', email: 'rev.g@x.io', name: 'Rev', firebase: { sign_in_provider: 'google.com' } };
+    mockFirebase.decoded = { uid: 'g2315', email: 'rev.g@x.io', name: 'Rev', email_verified: true, firebase: { sign_in_provider: 'google.com' } };
     await call(auth.googleAuth, { body: { idToken: 't', role: 'sitter', user: { city: 'Bruxelles', country: 'BE', location: DALLAS } } });
     expect(mockStores.Sitter[0].currency).toBe('EUR');
   });

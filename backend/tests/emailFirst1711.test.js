@@ -308,8 +308,13 @@ describe('POST /auth/signup avec ou sans preuve', () => {
     // avec preuve : passe
     const proof = await proofFor('exige.ok1711@example.test');
     await signup('owner', USER('exige.ok1711@example.test'), { emailProof: proof }).expect(201);
-    // 2e profil d'une personne déjà vérifiée : pas de nouvelle preuve demandée
-    await signup('sitter', USER('exige.ok1711@example.test')).expect(201);
+    // 29/12/2026 (BOB, ordre de Daniel « Oui, corrige ») — 2e profil d'une personne déjà vérifiée : AVANT, aucune preuve
+    // n'était demandée, et n'importe qui prenait ainsi le compte avec la seule adresse (utils/signupSibling2912).
+    // Désormais : sans preuve de la boîte, rien n'est créé ; avec elle, le 2e profil naît vérifié.
+    const sans = await signup('sitter', USER('exige.ok1711@example.test')).expect(409);
+    expect(sans.body.code).toBe('ACCOUNT_EXISTS_OTHER_ROLE');
+    expect(await Sitter.countDocuments({ email: 'exige.ok1711@example.test' })).toBe(0);
+    await signup('sitter', USER('exige.ok1711@example.test'), { emailProof: proof }).expect(201);
     expect((await Sitter.findOne({ email: 'exige.ok1711@example.test' }).lean()).verified).toBe(true);
   });
 
@@ -318,7 +323,9 @@ describe('POST /auth/signup avec ou sans preuve', () => {
     const proof = await proofFor(email);
     await signup('owner', USER(email, { mobile: '0611223344' }), { emailProof: proof }).expect(201);
     const vBefore = VERIFY_MAILS.length;
-    const r = await signup('walker', USER(email), {}, { 'X-App-Version': '23.1.640+646' }).expect(201);
+    // 29/12/2026 (BOB) — le 2e profil demande la preuve de la boîte (utils/signupSibling2912) : sans elle, 409.
+    await signup('walker', USER(email), {}, { 'X-App-Version': '23.1.640+646' }).expect(409);
+    const r = await signup('walker', USER(email), { emailProof: proof }, { 'X-App-Version': '23.1.640+646' }).expect(201);
     expect(r.body.emailVerified).toBe(true);
     expect(VERIFY_MAILS.length).toBe(vBefore);
     const w = await Walker.findOne({ email }).lean();

@@ -111,6 +111,11 @@ const call = async (fn, { body = {}, query = {}, headers = {} } = {}) => { const
 const reset = () => { for (const k of Object.keys(mockStores)) mockStores[k].length = 0; mockSentEmails.length = 0; };
 const lastCodeFor = (email) => mockSentEmails.filter((e) => e.email === email).slice(-1)[0]?.code;
 
+// 29/12/2026 (BOB) — 2e profil d'une même personne : posé directement dans le magasin (comme « Mes profils » le crée),
+// ou créé par l'inscription AVEC la preuve de la boîte. L'inscription sans preuve ne le crée plus.
+const secondProfile2912 = (model, email) => mockStores[model].push(mockMakeDoc(model, { email, verified: false, password: 'Secret123', name: 'Camille Durand', city: 'Lyon' }));
+const proofFor2912 = (email) => require('../src/utils/emailProof1711').signEmailProof(email);
+
 const baseUser = (email, extra = {}) => ({
   name: 'Camille Durand', email, password: 'Secret123', city: 'Lyon', country: 'FR', countryCode: '+33',
   location: { city: 'Lyon' }, language: 'fr', ...extra,
@@ -146,11 +151,18 @@ describe('signup — 3 rôles, ville sans coordonnées', () => {
     expect(rec.expiresAt.getTime() - Date.now()).toBeGreaterThan(23.9 * 3600 * 1000);
   });
 
-  test('e-mail déjà inscrit dans un AUTRE rôle → accepté (2e profil), même rôle → 409', async () => {
+  // 29/12/2026 (BOB, ordre de Daniel « Oui, corrige ») — AVANT : « e-mail déjà inscrit dans un autre rôle → accepté »
+  // sans rien demander, et n'importe qui prenait ainsi le compte avec la seule adresse (utils/signupSibling2912,
+  // tests/signupSibling2912.test.js). Désormais le 2e profil demande la preuve de la boîte.
+  test('e-mail déjà inscrit dans un AUTRE rôle → refusé sans preuve de la boîte, accepté avec (2e profil) ; même rôle → 409', async () => {
     const r1 = await call(auth.signup, { body: { role: 'owner', user: baseUser('d@x.io') } });
     expect(r1.statusCode).toBe(201);
     mockStores.Owner[0].verified = true;
-    const r2 = await call(auth.signup, { body: { role: 'sitter', user: baseUser('d@x.io') } });
+    const r0 = await call(auth.signup, { body: { role: 'sitter', user: baseUser('d@x.io') } });
+    expect(r0.statusCode).toBe(409);
+    expect(r0.body.code).toBe('ACCOUNT_EXISTS_OTHER_ROLE');
+    expect(mockStores.Sitter).toHaveLength(0);
+    const r2 = await call(auth.signup, { body: { role: 'sitter', user: baseUser('d@x.io'), emailProof: proofFor2912('d@x.io') } });
     expect(r2.statusCode).toBe(201);
     expect(mockStores.Sitter[0].city).toBe('Lyon');
     // frère vérifié → le nouveau profil hérite verified:true et la réponse le dit
@@ -197,7 +209,8 @@ describe('ville obligatoire côté serveur selon X-App-Version', () => {
   });
 
   test('Google/Apple nouveau compte, build ≥ 565 sans ville → 400 CITY_REQUIRED (en)', async () => {
-    mockFirebase.decoded = { uid: 'g9', email: 'v5@x.io', name: 'G', firebase: { sign_in_provider: 'google.com' } };
+    // 29/12/2026 (BOB) — un vrai jeton Google porte `email_verified: true` ; le serveur l'exige désormais (utils/socialToken2912).
+    mockFirebase.decoded = { uid: 'g9', email: 'v5@x.io', name: 'G', email_verified: true, firebase: { sign_in_provider: 'google.com' } };
     const r = await call(auth.googleAuth, { body: { idToken: 't', role: 'owner', user: { appLocale: 'en' } }, headers: { 'x-app-version': '23.1.562+565' } });
     expect(r.statusCode).toBe(400);
     expect(r.body.code).toBe('CITY_REQUIRED');
@@ -213,7 +226,7 @@ describe('vérification (code, lien) et propagation aux 3 profils', () => {
 
   test('POST /auth/verify : verified sur les 3 profils, token du rôle demandé, availableRoles', async () => {
     await call(auth.signup, { body: { role: 'owner', user: baseUser('f@x.io') } });
-    await call(auth.signup, { body: { role: 'walker', user: baseUser('f@x.io') } });
+    secondProfile2912('Walker', 'f@x.io'); // 29/12 — le 2e profil ne naît plus par une inscription sans preuve
     const code = lastCodeFor('f@x.io');
     const r = await call(auth.verifyEmail, { query: { email: 'f@x.io' }, body: { code, role: 'walker' } });
     expect(r.statusCode).toBe(200);
@@ -234,7 +247,7 @@ describe('vérification (code, lien) et propagation aux 3 profils', () => {
 
   test('GET /auth/verify-link : page 200 + verified sur les 3 profils', async () => {
     await call(auth.signup, { body: { role: 'sitter', user: baseUser('h@x.io') } });
-    await call(auth.signup, { body: { role: 'owner', user: baseUser('h@x.io') } });
+    secondProfile2912('Owner', 'h@x.io'); // 29/12 — idem
     const r = await call(auth.verifyEmailLink, { query: { email: 'h@x.io', code: lastCodeFor('h@x.io') } });
     expect(r.statusCode).toBe(200);
     expect(String(r.body)).toContain('hopetsit://');
@@ -259,7 +272,7 @@ describe('login', () => {
 
   test('compte vérifié → token + availableRoles + rôle préféré respecté', async () => {
     await call(auth.signup, { body: { role: 'owner', user: baseUser('j@x.io') } });
-    await call(auth.signup, { body: { role: 'sitter', user: baseUser('j@x.io') } });
+    secondProfile2912('Sitter', 'j@x.io'); // 29/12 — idem
     mockStores.Owner[0].verified = true; mockStores.Sitter[0].verified = true;
     const r = await call(auth.login, { body: { email: 'j@x.io', password: 'Secret123', role: 'sitter' } });
     expect(r.statusCode).toBe(200);
@@ -300,7 +313,7 @@ describe('Google / Apple', () => {
   beforeEach(() => { reset(); mockFirebase.decoded = null; });
 
   test('nouveau compte Google : ROLE_REQUIRED sans rôle ; avec rôle + ville → créé vérifié, city/appLocale stockés', async () => {
-    mockFirebase.decoded = { uid: 'g1', email: 'n@x.io', name: 'Nina G', picture: 'p.jpg', firebase: { sign_in_provider: 'google.com' } };
+    mockFirebase.decoded = { uid: 'g1', email: 'n@x.io', name: 'Nina G', picture: 'p.jpg', email_verified: true, firebase: { sign_in_provider: 'google.com' } };
     const r0 = await call(auth.googleAuth, { body: { idToken: 't' } });
     expect(r0.statusCode).toBe(400);
     expect(r0.body.code).toBe('ROLE_REQUIRED');
@@ -315,7 +328,7 @@ describe('Google / Apple', () => {
   });
 
   test('Google sur un e-mail déjà owner, rôle demandé sitter existant → connecte sur sitter', async () => {
-    mockFirebase.decoded = { uid: 'g2', email: 'o@x.io', name: 'Olga', firebase: { sign_in_provider: 'google.com' } };
+    mockFirebase.decoded = { uid: 'g2', email: 'o@x.io', name: 'Olga', email_verified: true, firebase: { sign_in_provider: 'google.com' } };
     mockStores.Owner.push(mockMakeDoc('Owner', { email: 'o@x.io', verified: true, password: 'x' }));
     mockStores.Sitter.push(mockMakeDoc('Sitter', { email: 'o@x.io', verified: true, password: 'x' }));
     const r = await call(auth.googleAuth, { body: { idToken: 't', role: 'sitter' } });

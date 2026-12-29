@@ -330,7 +330,11 @@ const signup = async (req, res) => {
       return cityRequiredResponse(req, res, signupLang(req.body));
     }
 
-    const email = user.email.toLowerCase();
+    // 29/12/2026 (BOB) — adresse lue comme les modèles la rangent (sans espaces autour, en minuscules) : sinon la
+    // recherche d'un profil existant pouvait le manquer alors que l'enregistrement, lui, retombait sur la même adresse.
+    const sib2912 = require('../utils/signupSibling2912');
+    const email = sib2912.on() ? sib2912.normalizeEmail(user.email) : user.email.toLowerCase();
+    if (!email) return res.status(400).json({ error: 'Missing required fields: name, email, password.' });
     // 1711 (NEO, ordre de Daniel) — « e-mail d'abord » : `emailProof` (routes/emailFirst1711) = la personne a déjà
     // tapé le bon code pour CETTE adresse → compte créé directement vérifié, aucun e-mail de code. Sans preuve :
     // parcours d'avant, inchangé (apps installées). Interrupteur ÉTEINT par défaut pour l'exiger :
@@ -356,6 +360,12 @@ const signup = async (req, res) => {
     const existingOwner = await Owner.findOne({ email });
     const existingSitter = await Sitter.findOne({ email });
     const existingWalker = await Walker.findOne({ email });
+    // 29/12/2026 (BOB, ordre de Daniel « Oui, corrige ») — PRISE DE COMPTE PAR L'INSCRIPTION (utils/signupSibling2912) :
+    // une adresse dont un profil est suspendu ou banni ne crée plus rien ; et sous une adresse qui a déjà un profil, un
+    // AUTRE profil ne naît qu'avec la preuve de la boîte (`emailProof`). Sinon : rien n'est créé, rien n'est recopié,
+    // aucun jeton, aucun e-mail. Coupe-circuit : SIGNUP_SIBLING_2912=off.
+    const stop2912 = sib2912.check({ role, accounts: { owner: existingOwner, sitter: existingSitter, walker: existingWalker }, proofOk });
+    if (stop2912) return res.status(stop2912.status).json(stop2912.body);
     const existingForRole =
       role === 'owner' ? existingOwner : role === 'sitter' ? existingSitter : existingWalker;
     if (existingForRole) {
@@ -401,7 +411,8 @@ const signup = async (req, res) => {
         }
         return res.status(200).json({
           role,
-          user: sanitizeUser(existingForRole, { includeEmail: true }),
+          // 29/12/2026 (BOB) — sans preuve de la boîte, la réponse ne porte plus le profil rangé en base.
+          user: sib2912.on() ? sib2912.echoUser(email, user) : sanitizeUser(existingForRole, { includeEmail: true }),
           message: 'Account exists but not verified. Verification code re-sent.',
           needsVerification: true,
         });
@@ -1125,6 +1136,14 @@ const googleAuth = async (req, res) => {
     if (!email) {
       return res.status(400).json({ error: 'Firebase token does not contain a valid email.' });
     }
+    // 29/12/2026 (BOB, ordre de Daniel « Oui, corrige ») — le jeton doit VRAIMENT venir de Google ou d'Apple, avec une
+    // adresse confirmée par eux (utils/socialToken2912). Avant : tout jeton valable du projet ouvrait le compte de
+    // l'adresse qu'il portait, y compris un jeton « e-mail + mot de passe » créé par n'importe qui au nom d'autrui.
+    const social2912 = require('../utils/socialToken2912').check(decoded);
+    if (!social2912.ok) {
+      logger.warn(`[auth/google] jeton refusé (${social2912.why})`);
+      return res.status(social2912.status).json(social2912.body);
+    }
 
     const signInProvider = firebaseInfo?.sign_in_provider || 'firebase';
 
@@ -1477,6 +1496,12 @@ const appleAuth = async (req, res) => {
     // In that case, Firebase provides a private relay email
     if (!email) {
       return res.status(400).json({ error: 'Firebase token does not contain a valid email.' });
+    }
+    // 29/12/2026 (BOB) — même contrôle que /auth/google : jeton émis par Apple ou Google (utils/socialToken2912).
+    const social2912 = require('../utils/socialToken2912').check(decoded);
+    if (!social2912.ok) {
+      logger.warn(`[auth/apple] jeton refusé (${social2912.why})`);
+      return res.status(social2912.status).json(social2912.body);
     }
 
     const signInProvider = firebaseInfo?.sign_in_provider || 'apple.com';

@@ -109,7 +109,8 @@ test('entrée 1 : « mot de passe oublié » → code par e-mail → nouveau mot
 });
 
 test('entrée 2 : « Continuer avec Google » avec le même e-mail → MÊME compte (pas de doublon), vérifié', async () => {
-  mockVerifyIdToken.mockResolvedValue({ uid: 'google-uid-0811', email: LEAD.email, name: 'Léa L.', picture: '', firebase: { sign_in_provider: 'google.com' } });
+  // 29/12/2026 (BOB) — un vrai jeton Google porte `email_verified: true` ; le serveur l'exige désormais (utils/socialToken2912).
+  mockVerifyIdToken.mockResolvedValue({ uid: 'google-uid-0811', email: LEAD.email, name: 'Léa L.', picture: '', email_verified: true, firebase: { sign_in_provider: 'google.com' } });
   const g = await request(app).post('/auth/google').send({ idToken: 'jeton-firebase-simule', role: 'owner' }).expect(200);
   expect(g.body.existingUser).toBe(true);
   expect(g.body.role).toBe('owner');
@@ -121,7 +122,7 @@ test('entrée 2 : « Continuer avec Google » avec le même e-mail → MÊME com
 });
 
 test('entrée 2 bis : Google avec un e-mail INCONNU → nouveau compte, pas celui du lead', async () => {
-  mockVerifyIdToken.mockResolvedValue({ uid: 'google-uid-autre', email: 'autre.0811@example.test', name: 'Autre', picture: '', firebase: { sign_in_provider: 'google.com' } });
+  mockVerifyIdToken.mockResolvedValue({ uid: 'google-uid-autre', email: 'autre.0811@example.test', name: 'Autre', picture: '', email_verified: true, firebase: { sign_in_provider: 'google.com' } });
   const g = await request(app).post('/auth/google').send({ idToken: 'jeton-firebase-simule-2', role: 'owner' });
   expect([200, 201]).toContain(g.status);
   expect(g.body.existingUser).toBe(false);
