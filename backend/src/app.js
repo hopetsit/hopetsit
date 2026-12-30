@@ -588,11 +588,15 @@ app.use((err, req, res, next) => {
     return;
   }
   logger.error({ err }, 'Unhandled Express error');
-  sentry.captureException(err, {
-    path: req.path,
-    method: req.method,
-    userId: req.user?.id,
-  });
+  // 30/12/2026 (BOB, ordre de Daniel) — Sentry n'alerte plus sur nos aperçus, une requête coupée par le visiteur ou un
+  // JSON illisible (utils/sentryNoise3012.js). Le journal ci-dessus et la réponse ci-dessous ne changent pas.
+  if (!require('./utils/sentryNoise3012').isSentryNoise(err, req)) {
+    sentry.captureException(err, {
+      path: req.path,
+      method: req.method,
+      userId: req.user?.id,
+    });
+  }
   if (res.headersSent) return;
   // v23.1 part 128 — Phase 4 audit P4-21 : le debug détaillé sur les
   // routes admin reste utile EN DEV seulement. En prod, info disclosure.
