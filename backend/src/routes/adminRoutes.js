@@ -1526,6 +1526,9 @@ router.post('/users/:id/ban', requireAdmin, async (req, res) => {
     // 28/12/2026 (Daniel : « Oui, toute la personne ») — les autres profils de la même personne suivent. La réponse ne change pas.
     try { await require('../utils/userBlock590').setPersonStatus2812(role, req.params.id, 'ban', reason); } catch (_) { /* jamais bloquant */ }
     try { await require('../utils/blockedPosts2912').sync(role, req.params.id); } catch (_) { /* jamais bloquant */ } // 29/12 — ses publications en ligne suivent son statut
+    // 30/12/2026 (Daniel : « Oui, automatise ») — les personnes à qui ce compte a écrit sont prévenues dans leur conversation.
+    // Lancé sans attendre : la réponse de l'admin ne change pas et n'est pas retardée (services/closedAccountNotice3012).
+    require('../services/closedAccountNotice3012').notify(role, req.params.id, { adminId: req.user && req.user.id }).catch(() => {});
     try { require('../sockets/emitter').disconnectUser2812(role, req.params.id); } catch (_) { /* jamais bloquant */ }
     res.json(user);
   } catch (e) { res.status(500).json({ error: e.message }); }
@@ -1539,6 +1542,9 @@ router.post('/users/:id/block', requireAdmin, async (req, res) => {
     const { role, reason = '' } = req.body || {};
     const r = await setBlocked(role, req.params.id, true, reason);
     if (!r.ok) return res.status(r.status).json({ error: r.error });
+    // 30/12/2026 (Daniel : « Oui, automatise ») — les personnes à qui ce compte a écrit sont prévenues dans leur conversation.
+    // Lancé sans attendre : la réponse de l'admin ne change pas et n'est pas retardée (services/closedAccountNotice3012).
+    require('../services/closedAccountNotice3012').notify(role, req.params.id, { adminId: req.user && req.user.id }).catch(() => {});
     logger.info(`[admin] blocked ${role} ${req.params.id} (${r.profiles.length} profil(s)) by ${req.user?.id}`);
     res.json(r);
   } catch (e) { res.status(500).json({ error: e.message }); }
