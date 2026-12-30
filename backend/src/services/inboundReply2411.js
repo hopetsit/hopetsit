@@ -121,9 +121,12 @@ const processParsed = async (mail) => {
       return await done('rejected', 'bad_signature');
     }
     const Model = mongoose.model(ROLE_MODEL[parsed.role]);
-    const user = await Model.findById(userId).select('email').lean();
+    const user = await Model.findById(userId).select('email status').lean();
     const from = lower((/<([^>]+)>/.exec(String(mail.from || '')) || [null, mail.from])[1]);
     if (!user || !user.email || lower(user.email) !== from) return await done('rejected', 'from_mismatch', { userId });
+    // 30/12/2026 (BOB, Daniel : « Oui, coupe-les ») — un compte bloqué ou suspendu ne peut plus écrire par e-mail : avant,
+    // sa réponse était postée dans la conversation alors qu'il ne pouvait plus se connecter (utils/closedAccount3012).
+    { const c3012 = require('../utils/closedAccount3012'); if (c3012.on() && c3012.closedStatus(user.status)) return await done('rejected', 'account_closed', { userId }); }
     const text = replyText(mail.text);
     if (!text) return await done('rejected', 'empty', { userId });
     const { sendMessage, markConversationRead } = require('./conversationService');

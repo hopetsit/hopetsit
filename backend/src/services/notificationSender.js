@@ -944,6 +944,12 @@ const sendNotification = async ({
     logger.info(`[notif.skip] téléphone de test → vraie personne : type=${type} role=${role} userId=${userId}`);
     return;
   }
+  // 30/12/2026 (BOB, Daniel : « Oui, coupe-les ») — un compte bloqué ou suspendu ne reçoit plus rien du chat : ni push,
+  // ni notification dans l'app, ni e-mail « non lu » (utils/closedAccount3012). Les autres types ne sont pas touchés.
+  if (await require('../utils/closedAccount3012').mutedChat({ role, userId, type })) {
+    logger.info(`[notif.skip] compte fermé (banni ou suspendu) : rien du chat ne part — type=${type} role=${role} userId=${userId}`);
+    return;
+  }
   const prepared = await prepareNotification({ userId, role, type, rawData, emailExtras, templateType, actor });
   if (!prepared) return;
   const {
@@ -1349,6 +1355,8 @@ const sendEmailOnly = async ({ userId, role, type, templateType = null, data = {
  */
 const sendDeferredChatEmail = async ({ userId, role, type = 'NEW_MESSAGE', data = {} } = {}) => {
   if (!userId || !role) return { skipped: true, reason: 'bad_args' };
+  // 30/12/2026 — l'e-mail « non lu » qui attendait déjà quand le compte a été bloqué ne part pas non plus.
+  if (await require('../utils/closedAccount3012').mutedChat({ role, userId, type: type || 'NEW_MESSAGE' })) return { skipped: true, reason: 'account_closed' };
   const prepared = await prepareNotification({ userId, role, type: type || 'NEW_MESSAGE', rawData: data || {} });
   if (!prepared) return { skipped: true, reason: 'unresolved' };
   if (!prepared.categoryEnabled) return { skipped: true, reason: `prefs_category_off:${prepared.category}` };
