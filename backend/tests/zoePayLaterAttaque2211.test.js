@@ -349,13 +349,22 @@ describe('C. États après coup, autres candidats, abus', () => {
     await shift(h.bookingId, new Date(noon.getTime() - 25 * H), new Date(noon.getTime() + 23 * H));
     const rep = await reminders().runPaymentReminders({ now: noon, force: true, dryRun: true });
     expect(rep.wouldSend.filter((x) => x.bookingId === h.bookingId).map((x) => x.slot)).toEqual(['r1']);
-    // réservation ORDINAIRE au formulaire refermé : toujours aucune relance (comportement d'avant)
+    // réservation ORDINAIRE au formulaire refermé : AUCUNE relance jusqu'au 30/12 (comportement d'avant). Depuis le 30/12
+    // (ordre écrit de Daniel « Oui, corrige », tests/paymentReminderClosed3012.test.js), elle est relancée comme les
+    // autres ; l'ancien comportement reste derrière le coupe-circuit PAYMENT_REMINDER_CLOSED_3012=off.
     const y = await sitting(52, S.hanene);
     expect((await respond(y.appId, { action: 'accept' })).status).toBe(200);
     const yb = String((await freshApp(y.appId)).bookingId);
     await Booking.updateOne({ _id: yb }, { $set: { paymentStatus: 'cancelled', agreedAt: new Date(noon.getTime() - 2 * H) } });
     const rep2 = await reminders().runPaymentReminders({ now: noon, force: true, dryRun: true });
-    expect(rep2.wouldSend.filter((x) => x.bookingId === yb)).toEqual([]);
+    expect(rep2.wouldSend.filter((x) => x.bookingId === yb).map((x) => [x.slot, x.payClosed3012])).toEqual([['r1', true]]);
+    process.env.PAYMENT_REMINDER_CLOSED_3012 = 'off';
+    try {
+      const rep3 = await reminders().runPaymentReminders({ now: noon, force: true, dryRun: true });
+      expect(rep3.wouldSend.filter((x) => x.bookingId === yb)).toEqual([]);
+      // la réservation « payer plus tard » au formulaire refermé, elle, garde sa relance même coupe-circuit éteint
+      expect(rep3.wouldSend.filter((x) => x.bookingId === h.bookingId).map((x) => x.slot)).toEqual(['r1']);
+    } finally { delete process.env.PAYMENT_REMINDER_CLOSED_3012; }
   }, 60000);
 
   test('« Proposer mon prix » en attente au moment de réserver : réservation au prix affiché, la réponse du gardien n’y change plus rien', async () => {

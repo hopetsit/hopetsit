@@ -54,12 +54,23 @@ function remindersOf(b, now = Date.now()) {
 
 function t(x) { const v = x ? new Date(x).getTime() : NaN; return Number.isFinite(v) ? v : null; }
 
+const payClosedOpen3012 = () => { try { return require('./paymentReminder2910').closedPayOn3012(); } catch (_) { return true; } };
+
 function phaseOf(b, now = Date.now()) {
   const st = String(b.status || '');
   const ps = String(b.paymentStatus || '');
   if (st === 'rejected' || st === 'cancelled' || st === 'refunded' || REFUND.has(ps)) return 'closed';
   if (b.payLater2211 && b.payLater2211.releasedAt) return 'closed';
   if (!PAID.has(ps)) {
+    // 30/12/2026 (BOB, ordre de Daniel « Oui, corrige ») — page de carte REFERMÉE : le paiement passe à `cancelled` mais la
+    // réservation reste choisie et se paie toujours (elle est relancée : services/paymentReminder2910). Elle était
+    // rangée ici dans « closes / annulée », ce qui est faux. Même coupe-circuit : PAYMENT_REMINDER_CLOSED_3012=off.
+    // (remarque de ZOE) seulement si la garde n'a pas commencé : passée, elle n'est plus relancée et reste « close »,
+    // sinon de vieilles réservations abandonnées reviendraient pour toujours dans « à payer ».
+    if ((st === 'accepted' || st === 'agreed') && ps === 'cancelled' && payClosedOpen3012()) {
+      const start3012 = t(b.startDate || b.date);
+      if (start3012 === null || start3012 > now) return 'to_pay';
+    }
     if (ps === 'failed' || ps === 'cancelled' || st === 'payment_failed') return 'closed';
     if (st === 'accepted' || st === 'agreed' || st === 'pending') return st === 'pending' ? null : 'to_pay';
     return null;

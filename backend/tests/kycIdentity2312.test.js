@@ -208,7 +208,12 @@ describe('la liste « payé mais pas vérifié » de l’admin dit pourquoi', ()
     const b = await payee({ name: 'EnRevue', kycProviderStatus: 'In Review' });
     const c = await payee({ name: 'Quittee', kycProviderStatus: 'Abandoned' });
     const d = await payee({ name: 'Refusee', kycStatus: 'rejected', kycProviderStatus: 'Declined' });
-    const e = await payee({ name: 'EnCours', kycProviderStatus: 'In Progress' });
+    // 30/12/2026 (BOB) — cette scène datait le paiement du 23/12 (JOUR) alors que la liste lit l'horloge réelle : passé
+    // 7 jours (le 30/12 à 14 h 15), « en cours » devenait « session ouverte sans résultat » et le test tombait, sans
+    // qu'aucun code ait changé. Le paiement est donc daté d'il y a 45 minutes pour de vrai ; la règle des 7 jours a sa
+    // propre assertion juste en dessous.
+    const e = await payee({ name: 'EnCours', kycProviderStatus: 'In Progress', kycPaidAt: new Date(Date.now() - 45 * 60000) });
+    const e7 = await payee({ name: 'EnCoursDepuis8Jours', kycProviderStatus: 'In Progress', kycPaidAt: new Date(Date.now() - 8 * 24 * 3600 * 1000) });
     const f = await payee({ name: 'Ancienne' }); // session d'avant : aucun état gardé
     mockDecision.mockResolvedValue({ status: 'Not Started' });
     const r = await request(app).get('/admin/kyc-people?status=paid_unverified').set(ADMIN);
@@ -219,6 +224,8 @@ describe('la liste « payé mais pas vérifié » de l’admin dit pourquoi', ()
     expect(par.Quittee).toMatchObject({ blocked: 'abandonnee', providerState: 'abandoned' });
     expect(par.Refusee).toMatchObject({ blocked: 'refusee', providerState: 'declined' });
     expect(par.EnCours).toMatchObject({ blocked: 'en_cours', providerState: 'in_progress' });
+    expect(par.EnCoursDepuis8Jours).toMatchObject({ blocked: 'session_ouverte_sans_resultat', providerState: 'in_progress' });
+    expect(e7).toBeTruthy();
     expect(par.Ancienne).toMatchObject({ blocked: 'pas_commencee', providerState: 'not_started' });
     expect(mockDecision).toHaveBeenCalledTimes(1); // seulement la session sans état gardé
     expect((await lire(Sitter, f)).kycProviderStatus || '').toBe(''); // lecture seule

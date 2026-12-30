@@ -15,6 +15,13 @@
  * 2211 — réservation « payer plus tard » (`payLater2211`) : mêmes 2 relances au maximum, mais à la moitié du délai
  * puis à 44/48 du délai (24 h et 44 h pour 48 h), avec le gabarit qui dit le temps restant. Les autres : inchangé.
  * Registre sur la réservation : `paymentReminder2910.sent[]`. PAYMENT_REMINDER_2910=off pour couper.
+ * 30/12/2026 (BOB, ordre écrit de Daniel : « Oui, corrige ») — PAGE DE CARTE REFERMÉE. Quand le propriétaire referme la
+ * page de carte, l'app appelle `POST /bookings/:id/cancel-payment-intent`, qui passe le PAIEMENT à `cancelled` (la
+ * réservation, elle, reste `agreed` / `accepted` et se paie toujours). La règle ne lisait que `pending` : le cas pour
+ * lequel elle existe (« s'est arrêté devant la page de carte ») n'était donc jamais relancé. Vu sur un vrai compte le
+ * 30/12 (choix 14 h 03, page refermée 14 h 04, simulation : réservation absente). Désormais ce cas est relancé comme
+ * les autres, mêmes créneaux, mêmes garde-fous. Une réservation ANNULÉE (statut `cancelled`) ou un paiement ÉCHOUÉ
+ * (`failed`) ne le sont toujours pas. Coupe-circuit sans republier : PAYMENT_REMINDER_CLOSED_3012=off.
  * Simulation : GET /admin/payment-reminder-2910 (routes/adminPaymentReminder2910.js).
  */
 const logger = require('../utils/logger');
@@ -26,6 +33,8 @@ const R1_DELAY = 60 * 60 * 1000;          // 1 h après le choix
 const R2_DELAY = 24 * 60 * 60 * 1000;     // 24 h après r1
 const MAX = 2;
 const enabled = () => String(process.env.PAYMENT_REMINDER_2910 || 'on').toLowerCase() !== 'off';
+/** 30/12 — relancer aussi une réservation ouverte dont la page de carte a été refermée (paiement `cancelled`). */
+const closedPayOn3012 = () => String(process.env.PAYMENT_REMINDER_CLOSED_3012 || '').trim().toLowerCase() !== 'off';
 
 const plainEmail = (stored) => {
   let e = stored;
@@ -118,8 +127,11 @@ function deliveredChannels0412(r) {
   return out.join('+');
 }
 
+// (retouche de ZOE, 30/12) — une réservation d'un seul jour n'a pas de `startDate` : son jour est dans `date`, toujours
+// rempli (`serviceDate` n'existe pas dans le modèle Booking). Sans cette lecture, elle était relancée même le jour passé.
 const serviceStarted = (b, now) => {
-  const d = b.startDate ? new Date(b.startDate) : (b.serviceDate ? new Date(b.serviceDate) : null);
+  const raw = b.startDate || b.serviceDate || b.date;
+  const d = raw ? new Date(raw) : null;
   return !!(d && !isNaN(d) && d.getTime() <= now.getTime());
 };
 
@@ -133,14 +145,15 @@ async function runPaymentReminders(opts = {}) {
   const skip = (why) => { report.skipped[why] = (report.skipped[why] || 0) + 1; };
   // ZOE 22/11 — « payer plus tard » : un essai de paiement raté ou un formulaire de carte refermé (paiement
   // `failed` / `cancelled`, réservation toujours ouverte) ne coupe pas les relances annoncées avant l'échéance.
-  // Réservations ordinaires : inchangé (paiement `pending` seulement).
+  // Réservations ordinaires : paiement `pending`, et depuis le 30/12 `cancelled` = page de carte refermée (le statut
+  // `agreed` / `accepted` garantit que la réservation elle-même n'est pas annulée). Un paiement `failed` : toujours non.
   const bookings = await Booking.find({
     status: { $in: ['agreed', 'accepted'] },
     $or: [
-      { paymentStatus: 'pending' },
+      { paymentStatus: closedPayOn3012() ? { $in: ['pending', 'cancelled'] } : 'pending' },
       { 'payLater2211.at': { $ne: null }, paymentStatus: { $in: ['failed', 'cancelled'] } },
     ],
-  }).select('ownerId sitterId walkerId status paymentStatus startDate serviceDate createdAt acceptedAt agreedAt pricing paymentReminder2910 payLater2211').lean();
+  }).select('ownerId sitterId walkerId status paymentStatus date startDate serviceDate createdAt acceptedAt agreedAt pricing paymentReminder2910 payLater2211').lean();
   for (const b of bookings) {
     report.examined += 1;
     try {
@@ -166,7 +179,7 @@ async function runPaymentReminders(opts = {}) {
       const oe = plainEmail(owner.email);
       if (owner.isStaff || !oe || TEST_EMAIL_RE.test(oe)) { skip('test'); continue; }
       if (isNight(zone, now)) { skip('night'); continue; }
-      const line = { bookingId: String(b._id), slot, amount: b.pricing && b.pricing.totalPrice, currency, ...(early0412 ? { beforeNight0412: true } : {}) };
+      const line = { bookingId: String(b._id), slot, amount: b.pricing && b.pricing.totalPrice, currency, ...(early0412 ? { beforeNight0412: true } : {}), ...(b.paymentStatus === 'cancelled' ? { payClosed3012: true } : {}) };
       if (dryRun) { report.wouldSend.push(line); continue; }
       const ns = require('./notificationSender');
       const extra = later ? require('./payLater2211').reminderExtras(later, now) : null;
@@ -221,4 +234,4 @@ const startPaymentReminderScheduler = (opts = {}) => {
 };
 const stopPaymentReminderScheduler = () => { if (timer) { clearInterval(timer); timer = null; } };
 
-module.exports = { enabled, dueSlot, isNight, ownerZone668, earlySlotBeforeNight0412, deliveredChannels0412, runPaymentReminders, startPaymentReminderScheduler, stopPaymentReminderScheduler, R1_DELAY, R2_DELAY, MAX };
+module.exports = { enabled, closedPayOn3012, dueSlot, isNight, ownerZone668, earlySlotBeforeNight0412, deliveredChannels0412, runPaymentReminders, startPaymentReminderScheduler, stopPaymentReminderScheduler, R1_DELAY, R2_DELAY, MAX };
