@@ -248,7 +248,11 @@ export default function ArticleTokyoPetSitterGuide() {
         <Link href="/blog/tokyo-pet-sitter-first-meeting" className="font-semibold text-owner underline">
           ペットシッターとの顔合わせで確認すること
         </Link>
-        もあわせてお読みください。
+        もあわせてお読みください。金額の見かたは、
+        <Link href="/blog/tokyo-pet-sitter-cost" className="font-semibold text-owner underline">
+          ペットシッターの料金は何で決まる？
+        </Link>
+        で説明しています。
       </p>
       <p className="mt-6 leading-relaxed text-ink-muted">
         東京で犬や猫のお世話をする側になりたい方は、

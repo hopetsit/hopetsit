@@ -134,7 +134,11 @@ export default function ArticleTokyoDogPrivateSitter() {
         <Link href="/blog/tokyo-long-trip-pet-care" className="font-semibold text-owner underline">
           海外旅行や長期出張でペットを預けるには
         </Link>
-        でも比較しています。
+        でも比較しています。見積もりの比べかたは
+        <Link href="/blog/tokyo-pet-sitter-cost" className="font-semibold text-owner underline">
+          ペットシッターの料金は何で決まる？
+        </Link>
+        をご覧ください。
       </p>
 
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">個人に預ける三つの方法</h2>

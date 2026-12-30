@@ -224,6 +224,20 @@ const POSTS = [
     title: "年中無休・夜間の動物病院の選び方 : 東京で休日の急病に備える",
     excerpt: "動物病院の四つのタイプ、選ぶときの確認点、すぐ電話したい症状、シッターに渡すメモ。",
   },
+  // 30/12 (GUS, mercredi) — articles ko + ja de la semaine : première nuit chez le gardien (« 강아지 위탁 »),
+  // de quoi dépend le prix (« ペットシッター 東京 », « ペットホテル 安い » — Search Console).
+  {
+    slug: "seoul-dog-boarding-first-night",
+    lang: "🇰🇷",
+    title: "강아지 위탁이 처음이라면 : 낯선 집에서 첫날 밤을 편하게 보내는 준비",
+    excerpt: "일주일 전부터 하는 적응 연습, 챙길 준비물, 맡기는 날 인사하는 법, 첫날 밤에 흔한 모습과 연락해야 할 신호.",
+  },
+  {
+    slug: "tokyo-pet-sitter-cost",
+    lang: "🇯🇵",
+    title: "ペットシッターの料金は何で決まる？ 東京で見積もりを比べるポイント",
+    excerpt: "料金を決める四つの要素、見落としやすい追加料金、見積もりを公平に比べる手順、費用をおさえるコツ。",
+  },
   // 23/12 (GUS, mercredi) — articles ko + ja de la semaine : la première rencontre avant de réserver
   // (« 펫시터 », « 방문 펫시터 », « ペットシッター 東京 » — Search Console).
   {

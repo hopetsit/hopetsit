@@ -164,7 +164,11 @@ export default function ArticleSeoulDogBoardingCost() {
         <Link href="/blog/seoul-dog-boarding-guide" className="font-semibold text-owner underline">
           서울 강아지 맡기는 곳 : 애견호텔·위탁·방문 펫시터 비교
         </Link>
-        에서 자세히 다뤘습니다. 방식을 먼저 정하고 비용을 비교하면 헷갈리지 않습니다.
+        에서 자세히 다뤘습니다. 방식을 먼저 정하고 비용을 비교하면 헷갈리지 않습니다. 위탁으로 정했다면{" "}
+        <Link href="/blog/seoul-dog-boarding-first-night" className="font-semibold text-owner underline">
+          첫날 밤을 편하게 보내는 준비
+        </Link>
+        도 미리 읽어 보세요.
       </p>
 
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">

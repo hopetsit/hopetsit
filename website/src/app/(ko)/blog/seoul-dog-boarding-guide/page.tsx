@@ -211,7 +211,11 @@ export default function ArticleSeoulDogBoardingGuide() {
         <Link href="/blog/seoul-dog-hotel-checklist" className="font-semibold text-owner underline">
           애견호텔 고르는 법 : 예약 전 체크리스트
         </Link>
-        도 함께 읽어 보세요.
+        도 함께 읽어 보세요. 펫시터 집에 처음 맡긴다면{" "}
+        <Link href="/blog/seoul-dog-boarding-first-night" className="font-semibold text-owner underline">
+          강아지 위탁 첫날 밤 준비
+        </Link>
+        에 적응 연습과 준비물을 정리했습니다.
       </p>
 
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">
