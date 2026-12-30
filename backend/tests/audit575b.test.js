@@ -389,6 +389,14 @@ describe('P1-10 — suppression d’un compte promeneur : cascade complète', ()
 // P1-5 — chooseService écrit sur le bon document
 // ════════════════════════════════════════════════════════════════════════════
 describe('P1-5 — chooseService : le rôle décide du document mis à jour', () => {
+  // 30/12/2026 (BOB, ordre de Daniel « Oui, ferme-la ») — sans connexion, la route n'écrit plus que pour une
+  // INSCRIPTION EN COURS (profil créé depuis moins de 24 h, sans service : utils/chooseService3012 ; vraie route et
+  // vrais jetons dans tests/chooseService3012.test.js). Les profils de ces scènes sont donc datés d'aujourd'hui ;
+  // le choix du document par le rôle, lui, ne change pas.
+  beforeEach(() => {
+    for (const m of ['Owner', 'Sitter', 'Walker']) for (const d of Object.values(mockDb[m])) d.createdAt = new Date();
+  });
+
   const run = async ({ role, user } = {}) => {
     const req = {
       query: { email: 'a@test' },
@@ -428,6 +436,7 @@ describe('P1-5 — chooseService : le rôle décide du document mis à jour', ()
   });
 
   test('sans rôle → comportement historique conservé (document propriétaire)', async () => {
+    mockDb.Owner.shared1.service = []; // 30/12 — inscription en cours d'un propriétaire
     const res = await run();
     expect(res.payload.role).toBe('owner');
     expect(mockDb.Owner.shared1.service).toEqual(['Dog Walking']);
@@ -435,8 +444,22 @@ describe('P1-5 — chooseService : le rôle décide du document mis à jour', ()
   });
 
   test('un rôle inconnu est ignoré, pas une erreur', async () => {
+    mockDb.Owner.shared1.service = []; // 30/12 — inscription en cours d'un propriétaire
     const res = await run({ role: 'dragon' });
     expect(res.statusCode).toBe(200);
     expect(res.payload.role).toBe('owner');
+  });
+
+  test('30/12 — sans connexion, un profil déjà installé (il a des services) n\'est plus modifié, et sa fiche n\'est pas rendue', async () => {
+    const res = await run(); // propriétaire `shared1` : ses services sont déjà choisis
+    expect(res.statusCode).toBe(401);
+    expect(res.payload).toEqual({ error: 'Sign in to change your services.', code: 'SESSION_REQUIRED' });
+    expect(mockDb.Owner.shared1.service).toEqual(['Pet Sitting']);
+  });
+
+  test('30/12 — inscription en cours : le choix est enregistré mais la réponse ne rend aucune fiche', async () => {
+    const res = await run({ role: 'walker' });
+    expect(res.statusCode).toBe(200);
+    expect(Object.keys(res.payload).sort()).toEqual(['message', 'role']);
   });
 });

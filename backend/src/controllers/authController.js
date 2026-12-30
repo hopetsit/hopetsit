@@ -2287,21 +2287,12 @@ const chooseService = async (req, res) => {
       return res.status(400).json({ error: 'Service is required (array of service names).' });
     }
 
-    // v575 P1-5 — BUG : `findAccountByEmail(email)` renvoyait l'Owner en
-    // priorité. Un gardien/promeneur multi-rôles cochait ses services, l'écran
-    // affichait « mis à jour »… et la liste partait sur son document
-    // PROPRIÉTAIRE. On vise désormais `ROLE_MODELS[role]` quand le rôle est
-    // connu (jeton d'abord, puis `role` du corps) ; sans rôle, rien ne change.
-    const wantedRole = resolveChooseServiceRole(req);
-    const result = await findAccountByEmail(email, wantedRole);
-    if (!result) {
-      return res.status(404).json({ error: 'User not found.' });
-    }
-
     // Session v15 — all 3 roles can now pick any combination of the 4 generic
     // services (Pet Sitting, House Sitting, Day Care, Long Stay) plus Dog
     // Walking. Previously Owners and Walkers were silently stripped of Dog
     // Walking which made ChooseServiceScreen reject their full selection.
+    // 30/12/2026 — contrôlé AVANT de chercher le compte : la réponse à une saisie fausse ne dépend plus de
+    // l'existence d'un compte à cette adresse.
     const allowedServices = SITTER_SERVICES;
     const invalid = normalizedServices.filter((s) => !allowedServices.includes(s));
     if (invalid.length > 0) {
@@ -2310,13 +2301,51 @@ const chooseService = async (req, res) => {
       });
     }
 
+    // v575 P1-5 — BUG : `findAccountByEmail(email)` renvoyait l'Owner en
+    // priorité. Un gardien/promeneur multi-rôles cochait ses services, l'écran
+    // affichait « mis à jour »… et la liste partait sur son document
+    // PROPRIÉTAIRE. On vise désormais `ROLE_MODELS[role]` quand le rôle est
+    // connu (jeton d'abord, puis `role` du corps) ; sans rôle, rien ne change.
+    const wantedRole = resolveChooseServiceRole(req);
+    // 30/12/2026 (BOB, ordre de Daniel « Oui, ferme-la », faille trouvée par ZOE) — cette route n'exigeait aucune
+    // session : avec la seule adresse e-mail de quelqu'un, elle rendait sa fiche et remplaçait ses services.
+    // Désormais (utils/chooseService3012) : connexion valide → le compte connecté, et lui seul ; sinon aucune fiche
+    // rendue, et l'écriture seulement pour une inscription en cours. Coupe-circuit (non sûr) : CHOOSE_SERVICE_3012=off.
+    const guard3012 = require('../utils/chooseService3012');
+    let result;
+    let ownSession = false;
+    if (!guard3012.on()) {
+      result = await findAccountByEmail(email, wantedRole);
+      if (!result) {
+        return res.status(404).json({ error: 'User not found.' });
+      }
+      ownSession = true; // ancien comportement : la fiche est rendue
+    } else {
+      result = await guard3012.sessionAccount(req, AUTH_ROLE_MODELS);
+      if (result) {
+        ownSession = true;
+      } else {
+        const found = await findAccountByEmail(email, wantedRole);
+        // (retouche de ZOE, 30/12) — compter les appels sans session, par version d'app, sans aucune adresse : c'est le
+        // chiffre qui dira si l'on peut exiger la session partout. Les apps d'avant le build 575 n'envoient jamais de
+        // jeton ici, même depuis « Modifier mes services ».
+        const app3012 = String((req.headers && req.headers['x-app-version']) || 'inconnue').replace(/[^\w.+-]/g, '').slice(0, 20);
+        if (!found || !guard3012.signupInProgress(found.account)) {
+          logger.info(`[chooseService3012] sans session : refusé (app ${app3012})`);
+          return res.status(401).json(guard3012.REFUSAL);
+        }
+        logger.info(`[chooseService3012] sans session : inscription en cours, services enregistrés (${found.role}, app ${app3012})`);
+        result = found;
+      }
+    }
+
     result.account.service = normalizedServices;
     await result.account.save();
 
     res.json({
       message: 'Service updated successfully.',
       role: result.role,
-      user: sanitizeUser(result.account, { includeEmail: true }),
+      ...(ownSession ? { user: sanitizeUser(result.account, { includeEmail: true }) } : {}),
     });
   } catch (error) {
     logger.error('Choose service error', error);
