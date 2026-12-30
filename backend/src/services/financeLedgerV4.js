@@ -11,7 +11,8 @@
  *                         compte Airwallex, RÉGLÉES (paiement + délai de règlement), hors comptes de test, hors
  *                         remboursées, hors cadeaux, hors montants estimés (prix catalogue) ou non tracés
  *   corrections           frais connus (taux configuré FINANCE_V4_CARD_FEE_RATE / _FIXED) + ajustements négatifs
- *   retiré                retraits société envoyés (initiated) ou confirmés (completed)
+ *   retiré                retraits société envoyés (initiated) ou confirmés (completed), SAUF ceux revenus sur le même
+ *                         compte (30/12, companySweepReturns3012) : seuls leurs frais comptent, dans les corrections
  *   engagé                retraits société réservés ou en cours d'envoi (reserved, sending) — encore dans le solde
  *   banque                solde DISPONIBLE Airwallex lu à l'instant
  *   pros                  portefeuilles (soldes > 0, tests compris) + retraits pas encore envoyés + retraits incertains
@@ -57,7 +58,7 @@ function blank(cur) {
       wallets: 0, withdrawalsPending: 0, withdrawalsUncertain: 0, withdrawalsFailedNotRecredited: 0,
       refundsToDo: 0, ownerCredits: 0,
       pendingCommissions: 0, pendingIdentity: 0, pendingShop: 0,
-      sweepsReserved: 0, sweepsSending: 0,
+      sweepsReserved: 0, sweepsSending: 0, sweepsReturned: 0, sweepReturnFees: 0,
     },
     unattributed: [], // { kind, amountMinor, count }
     uncertain: [], // { kind, ref, amountMinor }
@@ -79,7 +80,7 @@ function addUnattributed(row, kind, minor) {
  *                               isTest, pricing:{ totalPrice, commission, netPayout, currency } }
  * @param {Array} i.shopLines  lignes boutique enrichies (shopRevenueService) + isTest
  * @param {Array} i.adjustments { amount, source }
- * @param {Array} i.sweeps     { id, status, currency, amount, amountMinor, payoutId }
+ * @param {Array} i.sweeps     { id, status, currency, amount, amountMinor, payoutId, returned?: { feeMinor } }
  * @param {Array} i.wallets    { balance, currency }
  * @param {Array} i.withdrawals { id, status, amount, currency, referenceId, failureReason, meta }
  * @param {Array} i.ownerCredits { amount, currency }
@@ -168,7 +169,10 @@ function computeLedger({
     const c = up(s.currency);
     const r = row(c);
     const m = Number.isSafeInteger(s.amountMinor) ? s.amountMinor : storedToMinor(Math.abs(Number(s.amount) || 0), c);
-    if (s.status === 'initiated' || s.status === 'completed') r.retire += m;
+    if (s.returned && s.status === 'completed') { // revenu sur le même compte : pas un retrait, seuls ses frais sont sortis
+      const f = Number.isSafeInteger(s.returned.feeMinor) && s.returned.feeMinor > 0 ? s.returned.feeMinor : 0;
+      r.detail.sweepsReturned += m; r.detail.sweepReturnFees += f; r.corrections += f;
+    } else if (s.status === 'initiated' || s.status === 'completed') r.retire += m;
     else if (s.status === 'reserved') { r.engage += m; r.detail.sweepsReserved += m; }
     else if (s.status === 'sending') { r.engage += m; r.detail.sweepsSending += m; r.uncertain.push({ kind: 'company_withdrawal_sending', ref: String(s.id || ''), amountMinor: m }); }
   }
@@ -308,7 +312,7 @@ async function loadLedgerInput({ collectShopLines } = {}) {
     bookings: bookings.map((b) => ({ ...b, id: String(b._id), isTest: testIds.isTestBooking(b) })),
     shopLines,
     adjustments,
-    sweeps: sweeps.map((s) => ({ ...s, id: String(s._id) })),
+    sweeps: sweeps.map((s) => ({ ...s, id: String(s._id), returned: require('./companySweepReturns3012').returnedSweep(s) })),
     wallets: [...sitters, ...walkers].map((d) => ({ balance: d.walletBalance, currency: d.walletCurrency })),
     withdrawals: wds.map((t) => ({ ...t, id: String(t._id) })),
     ownerCredits,

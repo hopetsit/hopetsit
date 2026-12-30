@@ -7,7 +7,10 @@
  * DEUXIÈME compte Airwallex de la même organisation (« HoPetSit Benefices »).
  *
  *   COMPANY_PROFIT_ACCOUNT_ID    posée  → retrait société = virement INTERNE Airwallex Pay vers ce compte.
- *                                absente → comportement d'avant (virement vers COMPANY_AIRWALLEX_BENEFICIARY_ID).
+ *                                absente → REFUS depuis le 30/12 (Daniel : « vérifie bien qu'il est branché au compte
+ *                                HoPetSit Benefices pour que rien ne soit mélangé aux sous des clients »). L'ancien
+ *                                bénéficiaire renvoyait l'argent sur le compte des paiements. Pour revenir à l'ancien
+ *                                chemin (non sûr) : COMPANY_SWEEP_ONLY_PROFIT_3012=off.
  *   COMPANY_PROFIT_ACCOUNT_NAME  nom exact du 2e compte tel que renvoyé par GET /api/v1/account/wallet_info (obligatoire
  *                                avec la précédente).
  *   COMPANY_PROFIT_ACCOUNT_LABEL libellé affiché dans l'admin (défaut « HoPetSit Benefices », nom du compte chez Airwallex).
@@ -17,11 +20,25 @@
  * GET /api/v1/account/wallet_info avec une clé liée à CE compte. Ce n'est PAS l'identifiant de l'URL du tableau de
  * bord (UUID 8-4-4-4-12) : un UUID est refusé ici avec un message qui le dit.
  *
- * GARDE-FOU : jamais de retrait société vers le compte des paiements lui-même (l'aller-retour des 09/12 et 14/12 a
+ * GARDE-FOU 1 : jamais de retrait société vers le compte des paiements lui-même (l'aller-retour des 09/12 et 14/12 a
  * coûté 5,63 € pour rien). La destination est comparée au numéro Airwallex Pay du compte de la clé API (lecture
- * wallet_info) et, en secours, à AIRWALLEX_PAYMENTS_WALLET_NUMBER. Si aucune des deux comparaisons n'est possible :
- * REFUS (on n'envoie pas à l'aveugle).
+ * wallet_info) et à AIRWALLEX_PAYMENTS_WALLET_NUMBER s'il est posé.
+ *
+ * GARDE-FOU 2 (30/12, contrôle de FLO) : « pas le compte des paiements » ne suffit pas, un numéro mal recopié enverrait
+ * l'argent chez un inconnu. Le numéro posé doit être CELUI de HoPetSit Benefices : son empreinte est comparée à celle
+ * du numéro lu dans Airwallex le 30/12 (HoPetSit Benefices › Airwallex Pay). Toute autre valeur, deux numéros inversés
+ * compris, est refusée. Changer de compte demande donc une publication : c'est voulu. Le numéro n'est pas dans le code.
  */
+const crypto = require('crypto');
+
+const PROFIT_FINGERPRINT = 'd22c779415d614412b25b123484707716b8fd60933c84f4ff6276c7ea7f558e1';
+const fingerprint = (number) => crypto.createHash('sha256').update(`hopetsit-benefices-3012:${String(number == null ? '' : number).replace(/\s+/g, '')}`).digest('hex');
+/** Ce numéro est-il celui de HoPetSit Benefices ? (les essais automatiques ont leur propre numéro factice) */
+function isProfitAccount(number) {
+  const expected = process.env.NODE_ENV === 'test' && process.env.COMPANY_PROFIT_TEST_NUMBER
+    ? fingerprint(process.env.COMPANY_PROFIT_TEST_NUMBER) : PROFIT_FINGERPRINT;
+  return fingerprint(number) === expected;
+}
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const norm = (v) => String(v == null ? '' : v).replace(/\s+/g, '').trim();
@@ -46,11 +63,21 @@ function maskNumber(n) {
 /** Identifiant stocké dans CompanySweep.beneficiaryId pour un retrait interne (jamais le numéro complet). */
 function sweepDestinationId(cfg) { return `awxpay:${maskNumber(cfg.accountNumber)}`; }
 
+/** 30/12 — un retrait société part vers le compte HoPetSit Benefices, et vers aucun autre. */
+const onlyProfitAccount = (env = process.env) => String(env.COMPANY_SWEEP_ONLY_PROFIT_3012 || '').trim().toLowerCase() !== 'off';
+const NOT_CONNECTED = {
+  code: 'PROFIT_ACCOUNT_NOT_CONNECTED',
+  error: 'Le compte HoPetSit Benefices n\'est pas encore branché sur le serveur : le retrait reste fermé, pour ne jamais mélanger tes bénéfices et l\'argent des clients. Rien n\'a été envoyé.',
+};
+
 /** Libellé de l'admin : « Vers : compte HoPetSit Bénéfices (Airwallex) ». */
 function destinationView(env = process.env) {
   const cfg = profitAccountConfig(env);
   if (cfg) {
     return { mode: 'internal', label: cfg.label, masked: maskNumber(cfg.accountNumber), text: `Vers : compte ${cfg.label} (Airwallex)` };
+  }
+  if (onlyProfitAccount(env)) {
+    return { mode: 'todo', label: 'HoPetSit Benefices', masked: '', text: 'Vers : compte HoPetSit Benefices (pas encore branché)' };
   }
   const ben = String(env.COMPANY_AIRWALLEX_BENEFICIARY_ID || '').trim();
   return { mode: 'beneficiary', label: 'compte société', masked: ben ? maskNumber(ben) : '', text: 'Vers : compte société (IBAN entreprise)' };
@@ -81,7 +108,7 @@ function staticCheck(cfg, env = process.env) {
 }
 
 /**
- * Garde-fou complet : destination ≠ compte des paiements (celui de la clé API).
+ * Garde-fou complet : destination = HoPetSit Benefices, et ≠ compte des paiements (celui de la clé API).
  * @returns {Promise<null|{code,error}>} null = autorisé
  */
 async function checkNotPaymentsAccount(cfg, { airwallex, env = process.env } = {}) {
@@ -90,17 +117,13 @@ async function checkNotPaymentsAccount(cfg, { airwallex, env = process.env } = {
   let own = null;
   try { own = await airwallex.getOwnWalletInfo(); } catch (e) { own = null; }
   const ownNum = own && norm(own.account_number);
-  if (ownNum) {
-    if (ownNum === cfg.accountNumber) {
-      return { code: 'DESTINATION_IS_SOURCE', error: 'La destination des bénéfices est le compte des paiements lui-même (même numéro Airwallex Pay). Rien n\'a été envoyé.' };
-    }
-    return null;
+  if (ownNum && ownNum === cfg.accountNumber) {
+    return { code: 'DESTINATION_IS_SOURCE', error: 'La destination des bénéfices est le compte des paiements lui-même (même numéro Airwallex Pay). Rien n\'a été envoyé.' };
   }
-  if (norm(env.AIRWALLEX_PAYMENTS_WALLET_NUMBER)) return null; // comparé dans staticCheck
-  return {
-    code: 'SOURCE_UNVERIFIED',
-    error: 'Impossible de vérifier que la destination n\'est pas le compte des paiements (wallet_info illisible et AIRWALLEX_PAYMENTS_WALLET_NUMBER absent). Rien n\'a été envoyé.',
-  };
+  if (!isProfitAccount(cfg.accountNumber)) {
+    return { code: 'DESTINATION_NOT_PROFIT', error: 'Le numéro réglé (COMPANY_PROFIT_ACCOUNT_ID) n\'est pas celui du compte HoPetSit Benefices. Rien n\'a été envoyé.' };
+  }
+  return null; // c'est bien HoPetSit Benefices : un autre compte que celui des paiements, même si wallet_info est illisible
 }
 
 /**
@@ -135,6 +158,18 @@ async function legacyBeneficiaryIsPaymentsAccount({ airwallex = require('./airwa
 function _resetSelfCache() { _selfCache = null; }
 
 /**
+ * 30/12 — la destination est-elle prête ? (écran de l'admin, lecture seule) : compte Bénéfices posé, bien formé, et
+ * différent du compte des paiements. C'est le contrôle que le retrait refait lui-même avant tout envoi.
+ * @returns {Promise<{ ready:boolean, code:string|null, why:string|null }>}
+ */
+async function destinationStatus({ airwallex = require('./airwallexService'), env = process.env } = {}) {
+  const cfg = profitAccountConfig(env);
+  if (!cfg) return onlyProfitAccount(env) ? { ready: false, code: NOT_CONNECTED.code, why: NOT_CONNECTED.error } : { ready: true, code: null, why: null };
+  const bad = await checkNotPaymentsAccount(cfg, { airwallex, env });
+  return bad ? { ready: false, code: bad.code, why: bad.error } : { ready: true, code: null, why: null };
+}
+
+/**
  * Où est parti un retrait société (pour l'historique de l'admin). Le texte est composé par l'admin (traduit) :
  *   kind 'profit'    → « Vers : compte <label> (Airwallex) »
  *   kind 'roundtrip' → « Vers le même compte (aller-retour) »
@@ -147,6 +182,7 @@ function sweepDestination(sweep, { legacy = null, env = process.env } = {}) {
     const cfg = profitAccountConfig(env);
     return { kind: 'profit', label: cfg ? cfg.label : 'HoPetSit Benefices', masked: id.slice(7) };
   }
+  if (require('./companySweepReturns3012').returnedSweep(sweep, env)) return { kind: 'roundtrip', label: '', masked: '' }; // 30/12 : vérifié sur le relevé
   const ben = String(env.COMPANY_AIRWALLEX_BENEFICIARY_ID || '').trim();
   if (legacy && id && id === ben) {
     if (legacy.self === true) return { kind: 'roundtrip', label: '', masked: legacy.ibanMasked || '' };
@@ -155,4 +191,4 @@ function sweepDestination(sweep, { legacy = null, env = process.env } = {}) {
   return { kind: 'unknown', label: '', masked: '' };
 }
 
-module.exports = { legacyBeneficiaryIsPaymentsAccount, sweepDestination, _resetSelfCache, profitAccountConfig, destinationView, sweepDestinationId, staticCheck, checkNotPaymentsAccount, maskNumber, UUID_RE };
+module.exports = { isProfitAccount, fingerprint, PROFIT_FINGERPRINT, onlyProfitAccount, NOT_CONNECTED, destinationStatus, legacyBeneficiaryIsPaymentsAccount, sweepDestination, _resetSelfCache, profitAccountConfig, destinationView, sweepDestinationId, staticCheck, checkNotPaymentsAccount, maskNumber, UUID_RE };

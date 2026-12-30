@@ -7,6 +7,7 @@ process.env.AIRWALLEX_CLIENT_ID = 'fake-client-id-for-tests';
 process.env.AIRWALLEX_API_KEY = 'fake-api-key-for-tests';
 process.env.AIRWALLEX_BASE_URL = 'https://airwallex.test.invalid';
 process.env.COMPANY_AIRWALLEX_BENEFICIARY_ID = 'ben_company_v4_test';
+process.env.COMPANY_SWEEP_ONLY_PROFIT_3012 = 'off'; // 30/12 — ces essais portent sur l'ANCIEN chemin (bénéficiaire), fermé par défaut depuis
 process.env.ENCRYPTION_KEY = process.env.ENCRYPTION_KEY || 'fa6e6fa345a9f83cb9f350828e1308f5cb9b7d7750202fb316dce12ed3702113';
 delete process.env.AIRWALLEX_SETTLEMENT_DAYS;
 delete process.env.FINANCE_V4_CARD_FEE_RATE;

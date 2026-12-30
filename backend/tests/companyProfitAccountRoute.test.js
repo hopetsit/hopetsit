@@ -9,6 +9,7 @@ process.env.AIRWALLEX_BASE_URL = 'https://airwallex.test.invalid';
 process.env.COMPANY_AIRWALLEX_BENEFICIARY_ID = 'ben_company_test_1';
 process.env.COMPANY_PROFIT_ACCOUNT_ID = '5555666677778888';
 process.env.COMPANY_PROFIT_ACCOUNT_NAME = 'HoPetSit Benefices';
+process.env.COMPANY_PROFIT_TEST_NUMBER = '5555666677778888'; // 30/12 — numéro factice reconnu comme « Benefices »
 jest.mock('../src/middleware/auth', () => ({
   requireAuth: (req, res, next) => { req.user = { id: 'a1', role: 'admin' }; next(); },
   requireRole: () => (req, res, next) => next(), requireVerifiedEmail: (q, s, n) => n(), attachUserFromToken: (q, s, n) => n(), attachOwnerFromToken: (q, s, n) => n(), optionalAuth: (q, s, n) => n(),
@@ -88,7 +89,7 @@ test('admin : solde du compte Bénéfices (lecture seule, « illisible » jamais
   const keep = process.env.COMPANY_PROFIT_ACCOUNT_ID; delete process.env.COMPANY_PROFIT_ACCOUNT_ID; reader._reset();
   cb = await request(app).get('/admin/company-balance');
   expect(cb.body.profitAccount.walletNumberToCopy).toBe('5555666677778888');
-  expect(cb.body.destination.mode).toBe('beneficiary');
+  expect(cb.body.destination).toMatchObject({ mode: 'todo', ready: false }); // 30/12 : plus jamais l'ancien bénéficiaire
   process.env.COMPANY_PROFIT_ACCOUNT_ID = keep;
   // Historique : l'ancien retrait vers le bénéficiaire dont l'IBAN est celui du compte des paiements = aller-retour.
   const CompanySweep = require('../src/models/CompanySweep');

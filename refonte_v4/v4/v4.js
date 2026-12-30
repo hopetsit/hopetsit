@@ -1394,6 +1394,8 @@
       + '<div><span><span>Net</span></span><b style="color:#056843">' + (sv.net === null ? unk : m(sv.net)) + '</b></div></div>'
       + '<h4 style="margin:18px 0 6px;font-size:18px"><span>Plafond HoPetSit</span> · ' + D(cur) + '</h4><div class="v4-dl">'
       + (vc ? '<div><span><span>Gains réglés admissibles (commissions, identité, boutique)</span></span><b>' + mn((vc.inputsMinor.commissions || 0) + (vc.inputsMinor.identites || 0) + (vc.inputsMinor.boutique || 0)) + '</b></div>'
+        + (vc.inputsMinor.corrections ? '<div><span><span>Frais de carte et corrections</span></span><b>− ' + mn((vc.inputsMinor.corrections || 0) - ((vc.detailMinor || {}).sweepReturnFees || 0)) + '</b></div>' : '')
+        + ((vc.detailMinor || {}).sweepReturnFees ? '<div><span><span>Frais des anciens retraits revenus sur le même compte</span></span><b>− ' + mn(vc.detailMinor.sweepReturnFees) + '</b></div>' : '')
         + '<div><span><span>Déjà retiré + engagé</span></span><b>− ' + mn((vc.inputsMinor.retire || 0) + (vc.inputsMinor.engage || 0)) + '</b></div>'
         + '<div><span><span>Gains restants</span></span><b>' + mn(vc.gainsMinor) + '</b></div>'
         + '<div><span><span>Solde réglé du compte</span></span><b>' + (vc.flags && vc.flags.recent ? mn(vc.inputsMinor.banque) : '<span>À vérifier</span>') + '</b></div>'
@@ -1413,17 +1415,19 @@
       : (pa.balances || []).filter(function (b) { return Number(b.available) || Number(b.total); }).length
         ? (pa.balances || []).filter(function (b) { return Number(b.available) || Number(b.total); }).map(function (b) { return '<b>' + D(money(Number(b.available) || 0, b.currency)) + '</b>' + (Number(b.total) > Number(b.available) ? ' <span>(</span>' + D(money(Number(b.total), b.currency)) + ' <span>au total)</span>' : ''); }).join(' · ')
         : '<span>Aucun solde pour l\'instant</span>';
-    var canW = capOk && capVal > 0;
+    var dstBad = dst && dst.ready === false ? destWhy3012() : ''; // 30/12 (BOB) — destination pas vérifiée : fermé
+    var canW = capOk && capVal > 0 && !dstBad;
     var wcard = '<div class="v4-card" id="v4-inc-withdraw" style="margin:0 0 16px;padding:18px 20px">'
       + '<div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between">'
       + '<div style="min-width:220px;flex:1"><h3 style="margin:0 0 6px;font-size:18px"><span>Retirer mes bénéfices</span></h3>'
       + '<div style="font-size:15px;font-weight:700;color:#3B1F12">' + sweepDestHtml2112(dst) + '</div>'
+      + (dstBad ? '<p class="v4-note v4-bad" style="margin:8px 0 0"><span>' + E(dstBad) + '</span></p>' : '')
       + '<div style="font-size:14px;color:#714B39;margin-top:6px"><span>Solde du compte HoPetSit Benefices :</span> ' + paBal + '</div>'
       + (pa && pa.walletNumberToCopy ? '<div style="font-size:13px;color:#714B39;margin-top:6px"><span>Numéro Airwallex Pay du compte Bénéfices, à poser dans COMPANY_PROFIT_ACCOUNT_ID sur Render :</span> <code data-no-i18n>' + E(pa.walletNumberToCopy) + '</code>' + (pa.walletName ? ' · <span>nom à poser dans COMPANY_PROFIT_ACCOUNT_NAME :</span> <code data-no-i18n>' + E(pa.walletName) + '</code>' : '') + '</div>' : '')
       + (pa && pa.matchesDestination === false ? '<p class="v4-note v4-bad" style="margin:8px 0 0"><span>Attention : la destination configurée ne correspond pas au compte Bénéfices lu chez Airwallex.</span></p>' : '')
       + '</div>'
       + '<div style="text-align:right"><button type="button" class="v4-go" style="background:#C92A12;color:#fff;border-radius:999px;padding:12px 22px;font-weight:700' + (canW ? '' : ';opacity:.5;cursor:not-allowed') + '"' + (canW ? '' : ' disabled') + ' onclick="window._cb2112Cur=V4.inc.cur;openSweepDialog()"><span>Retirer mes bénéfices</span></button>'
-      + '<div style="font-size:13px;color:#714B39;margin-top:6px">' + (canW ? '<span>Jusqu\'à</span> ' + m(capVal) + ' · <span>plafond ci-dessus</span>' : capOk ? '<span>Rien à retirer maintenant</span>' : '<span>À vérifier : retrait désactivé</span>') + '</div></div>'
+      + '<div style="font-size:13px;color:#714B39;margin-top:6px">' + (canW ? '<span>Jusqu\'à</span> ' + m(capVal) + ' · <span>plafond ci-dessus</span>' : dstBad ? '<span>Compte à brancher</span>' : capOk ? '<span>Rien à retirer maintenant</span>' : '<span>À vérifier : retrait désactivé</span>') + '</div></div>'
       + '</div></div>';
     box.innerHTML = '<div class="v4-kpis">' + cards + '</div>' + seg + wcard + links
       + '<div class="v4-split"><div class="v4-card"><div class="v4-card-h"><h3><span>Ventes du jour</span></h3></div>' + tb + '</div>'

@@ -4140,6 +4140,7 @@ router.get('/company-balance', requireAdmin, async (req, res) => {
     const out = await loadCompanyBalance2112();
     // 21/12 (FLO, Daniel) — où part le retrait société : 2e compte Airwallex « HoPetSit Bénéfices » ou ancien IBAN.
     out.destination = require('../services/companyProfitAccount').destinationView();
+    try { Object.assign(out.destination, await require('../services/companyProfitAccount').destinationStatus()); } catch (e) { Object.assign(out.destination, { ready: false, code: 'CHECK_FAILED', why: e.message }); }
     // Solde du compte « HoPetSit Benefices » (lecture seule, 2e clé). Illisible → ok:false, l'admin écrit « Inconnu ».
     try {
       const pa = await require('../services/profitAccountReader').readProfitAccount();
@@ -4157,6 +4158,8 @@ router.get('/company-balance', requireAdmin, async (req, res) => {
       const v4 = await loadLedgerV4();
       out.v4 = { active: require('../utils/financeV4Switch').isOn(), ...v4 };
     } catch (e) { out.v4 = { active: require('../utils/financeV4Switch').isOn(), error: e.message }; }
+    // 30/12/2026 (BOB, Daniel : « jpeux pas retirer ») — un seul chiffre partout : celui que le serveur applique vraiment.
+    require('../services/companyBalanceAlign3012').alignWithV4(out);
     res.json(out);
   } catch (e) {
     logger.error('[admin/company-balance]', e);
@@ -4815,8 +4818,19 @@ router.get('/payouts', requireAdmin, async (req, res) => {
       { $match: { status: { $in: ['initiated', 'completed'] }, currency: 'EUR', ...(hasRange ? { createdAt: rangeCond() } : {}) } },
       { $group: { _id: null, total: { $sum: { $ifNull: ['$amount', 0] } }, count: { $sum: 1 } } },
     ]);
-    const cumulativeSwept = Number(sweepAgg[0]?.total || 0);
-    const cumulativeSweepsCount = Number(sweepAgg[0]?.count || 0);
+    // 30/12/2026 (BOB) — les retraits revenus sur le même compte ne sont pas « déjà retirés » : comptés à part.
+    // `sweptAll` garde l'ancien total pour l'ancien calcul de `hopetsitNetAvailable` (inchangé).
+    const sweptAll = Number(sweepAgg[0]?.total || 0);
+    let sweptReturned = 0; let sweptReturnedCount = 0; let sweptReturnedFees = 0;
+    try {
+      const { returnedSweep, RETURNED } = require('../services/companySweepReturns3012');
+      for (const s of await CompanySweep.find({ payoutId: { $in: [...RETURNED.keys()] }, ...(hasRange ? { createdAt: rangeCond() } : {}) }).select('status currency amount amountMinor payoutId').lean()) {
+        const back = returnedSweep(s);
+        if (back) { sweptReturned += back.amountMinor / 100; sweptReturnedFees += back.feeMinor / 100; sweptReturnedCount += 1; }
+      }
+    } catch (_) { sweptReturned = 0; sweptReturnedCount = 0; sweptReturnedFees = 0; }
+    const cumulativeSwept = Math.round((sweptAll - sweptReturned) * 100) / 100;
+    const cumulativeSweepsCount = Number(sweepAgg[0]?.count || 0) - sweptReturnedCount;
     // v522 — ajustements comptables (reconstitution des commissions de
     // paiements de test supprimés + corrections manuelles). Sans eux, les
     // retraits historiques « mangent » les nouveaux revenus dès qu'on
@@ -4836,7 +4850,7 @@ router.get('/payouts', requireAdmin, async (req, res) => {
     // Apple (encaissees par Apple, versees separement sur le compte bancaire).
     const hopetsitNetAvailable = Math.max(
       0,
-      platformRevenue + adjustmentsTotal - appleTotal - cumulativeSwept,
+      platformRevenue + adjustmentsTotal - appleTotal - sweptAll,
     );
 
     // 21/12/2026 (FLO, V4) — mêmes chiffres, PAR DEVISE (jamais additionnés).
@@ -4906,6 +4920,7 @@ router.get('/payouts', requireAdmin, async (req, res) => {
         },
         cumulativeSwept,
         cumulativeSweepsCount,
+        sweptReturned: Math.round(sweptReturned * 100) / 100, sweptReturnedCount, sweptReturnedFees: Math.round(sweptReturnedFees * 100) / 100,
         // v522 — ajustements comptables inclus dans le retirable.
         adjustmentsTotal,
         adjustmentsCount,
@@ -5838,6 +5853,11 @@ router.post('/sweep-platform-balance', requireAdmin, async (req, res) => {
       logger.error('[admin/sweep-platform-balance profit-account]', e);
       return res.status(500).json({ error: 'Erreur serveur : rien n\'a été envoyé.', detail: e.message });
     }
+  }
+  // 30/12/2026 (BOB, ordre de Daniel) — FINANCE_V4 éteint ET compte Bénéfices pas branché : refus, comme sur le chemin V4.
+  // L'ancien bénéficiaire renvoyait l'argent sur le compte des paiements (55 € aller-retour, 18,76 € de frais).
+  if (require('../services/companyProfitAccount').onlyProfitAccount()) {
+    return res.status(409).json({ ...require('../services/companyProfitAccount').NOT_CONNECTED });
   }
   try {
     const CompanySweep = require('../models/CompanySweep');

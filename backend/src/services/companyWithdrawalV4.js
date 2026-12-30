@@ -21,7 +21,10 @@
  * 21/12/2026 (FLO, décision de Daniel) — DESTINATION : si COMPANY_PROFIT_ACCOUNT_ID est posée, le retrait devient un
  * virement INTERNE Airwallex Pay vers le 2e compte « HoPetSit Bénéfices » (services/companyProfitAccount.js) ; même
  * verrou, même plafond, même réservation, même request_id persisté. Garde-fou : destination = compte des paiements →
- * refus avant toute réservation. Sans la variable : virement vers COMPANY_AIRWALLEX_BENEFICIARY_ID, comme avant.
+ * refus avant toute réservation.
+ *
+ * 30/12/2026 (BOB, ordre de Daniel) — SANS la variable : REFUS (PROFIT_ACCOUNT_NOT_CONNECTED). L'ancien bénéficiaire
+ * renvoyait l'argent sur le compte des paiements (7 retraits, 55 €, tous revenus). Ancien chemin : COMPANY_SWEEP_ONLY_PROFIT_3012=off.
  */
 
 const { toMinor, fromMinor, isCurrency, normCurrency } = require('../utils/minorUnits2112');
@@ -134,6 +137,8 @@ async function requestCompanyWithdrawal({
     if (beneficiaryId && String(beneficiaryId).replace(/\s+/g, '') !== profit.accountNumber) {
       return fail(refuse(400, 'DESTINATION_NOT_ALLOWED', `Le retrait société ne part que vers le compte ${profit.label}. Rien n'a été envoyé.`));
     }
+  } else if (profitAccount.onlyProfitAccount()) { // 30/12 (Daniel) : vers HoPetSit Benefices, et vers aucun autre compte
+    return fail(refuse(409, profitAccount.NOT_CONNECTED.code, profitAccount.NOT_CONNECTED.error));
   } else {
     if (!configured || configured.length < 6 || ['undefined', 'null'].includes(configured)) {
       return fail(refuse(400, 'DESTINATION_NOT_CONFIGURED', 'Compte société non configuré sur le serveur (COMPANY_AIRWALLEX_BENEFICIARY_ID). Rien n\'a été envoyé.'));
@@ -167,7 +172,7 @@ async function requestCompanyWithdrawal({
   // Garde-fou « jamais vers le compte des paiements » (lecture wallet_info, mise en cache) AVANT toute réservation.
   if (profit) {
     const bad = await profitAccount.checkNotPaymentsAccount(profit, { airwallex });
-    if (bad) return fail(refuse(bad.code === 'SOURCE_UNVERIFIED' ? 409 : 400, bad.code, bad.error));
+    if (bad) return fail(refuse(bad.code === 'DESTINATION_NOT_PROFIT' ? 409 : 400, bad.code, bad.error));
   }
 
   let reserved;

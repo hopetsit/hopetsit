@@ -6,6 +6,7 @@ process.env.AIRWALLEX_CLIENT_ID = 'fake-client-id-for-tests';
 process.env.AIRWALLEX_API_KEY = 'fake-api-key-for-tests';
 process.env.AIRWALLEX_BASE_URL = 'https://airwallex.test.invalid';
 process.env.COMPANY_AIRWALLEX_BENEFICIARY_ID = 'ben_company_legacy_test';
+process.env.COMPANY_SWEEP_ONLY_PROFIT_3012 = 'off'; // 30/12 — ces essais portent sur l'ANCIEN chemin (bénéficiaire), fermé par défaut depuis
 jest.mock('../src/services/notificationSender', () => ({ sendNotification: jest.fn(async () => ({ ok: true })) }));
 
 const mongoose = require('mongoose');
@@ -13,6 +14,7 @@ const { MongoMemoryServer } = require('mongodb-memory-server');
 
 const PAYMENTS_WALLET = '1111222233334444'; // numéro Airwallex Pay (factice) du compte des paiements
 const PROFIT_WALLET = '5555666677778888'; // numéro Airwallex Pay (factice) du compte Bénéfices
+process.env.COMPANY_PROFIT_TEST_NUMBER = PROFIT_WALLET;
 const MIN = 60000;
 
 const awx = {
@@ -136,12 +138,17 @@ describe('retrait société → compte HoPetSit Bénéfices (COMPANY_PROFIT_ACCO
     expect(awx.creates().length).toBe(1);
   });
 
-  test('source invérifiable (wallet_info refusé, pas de numéro de secours) → refus, rien envoyé', async () => {
+  // 30/12 — avant : refus « source invérifiable ». Le numéro est maintenant reconnu comme celui de HoPetSit Benefices.
+  test('wallet_info refusé : un numéro inconnu est refusé, le bon numéro part', async () => {
     awx.walletInfo = 'denied';
-    const r = await ask({ amount: 10, idempotencyKey: 'profit-unv-001' });
-    expect(r.body.code).toBe('SOURCE_UNVERIFIED');
+    for (const faux of ['9999000011112222', PAYMENTS_WALLET, '5555666677778880']) {
+      setProfit(faux);
+      expect((await ask({ amount: 10, idempotencyKey: `profit-unv-${faux.slice(-4)}` })).body.code).toBe('DESTINATION_NOT_PROFIT');
+    }
     expect(awx.creates().length).toBe(0);
     expect(await CompanySweep.countDocuments({})).toBe(0);
+    setProfit(PROFIT_WALLET);
+    expect((await ask({ amount: 10, idempotencyKey: 'profit-unv-bon' })).outcome).toBe('sent');
   });
 
   test('identifiant du tableau de bord (UUID) au lieu du numéro Airwallex Pay → refus explicite', async () => {
