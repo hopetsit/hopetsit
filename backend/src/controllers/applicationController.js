@@ -925,9 +925,10 @@ const createApplication = async (req, res) => {
     }).catch(() => {});
     if (grouped2610) appEmail2610.onApplicationCreated(application).catch(() => {});
     // 2511 — le gardien dont la candidature part en « tarif à venir » reçoit tout de suite la marche à suivre (9 langues).
+    // 30/12 — le message nomme le tarif qui manque vraiment (jour, visite ou promenade) : utils/rateMissingTemplate3012.
     if (pricing620 && pricing620.stale === true) {
       sendNotification({
-        userId: sitterId.toString(), role: providerRole === 'walker' ? 'walker' : 'sitter', type: 'application_service_changed', templateType: 'rate_to_confirm_2511', // ce type ouvre « Mes tarifs » dans l'app déjà installée
+        userId: sitterId.toString(), role: providerRole === 'walker' ? 'walker' : 'sitter', type: 'application_service_changed', templateType: require('../utils/rateMissingTemplate3012').rateMissingTemplate({ providerRole, unit: unit2511b, tbd: tbd620 }), // ce type ouvre « Mes tarifs » dans l'app déjà installée
         data: { applicationId: application._id.toString(), ...(application.postId ? { postId: String(application.postId._id || application.postId) } : {}) },
       }).catch(() => {});
     }

@@ -599,7 +599,31 @@
     "title": "💶 1日の料金を追加しましょう",
     "body": "応募は送信されました。「料金設定」に料金を入力すると、応募が自動で更新されます。",
     "emailSubject": "1日の料金が未設定です（20秒）",
-    "emailBody": "<p>応募は送信されました 🎉 ただし1日の料金がまだないため、飼い主には「料金準備中」と表示されています。</p><p><strong>3ステップ、20秒：</strong></p><ol style=\"padding-left:20px;line-height:1.6\"><li><strong>「料金設定」</strong>を開きます（アプリ：プロフィール、サイト：ダッシュボードの「料金と IBAN」）。</li><li>1日の料金の欄へ進みます — アプリ：<strong>「お預かり — 1日または1泊ごと」</strong>、サイト：<strong>「自宅でのお世話」</strong>（「1日あたり · …」）。</li><li><strong>1日の料金</strong>を入力して保存します。</li></ol><p>これで完了です。応募は自動で更新され、飼い主に通知されます。複数日のお預かりをしない場合は、空欄のまま応募を取り下げてください。</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#2563EB;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">依頼を見る</a></p>"
+    "emailBody": "<p>応募は送信されました 🎉 ただし1日の料金がまだないため、飼い主には「料金準備中」と表示されています。</p><p><strong>3ステップ、20秒：</strong></p><ol style=\"padding-left:20px;line-height:1.6\"><li><strong>「料金設定」</strong>を開きます（アプリ：プロフィール、サイト：ダッシュボードの「サービス別の料金」）。</li><li>1日の料金の欄へ進みます — アプリ：<strong>「お預かり — 1日または1泊ごと」</strong>、サイト：<strong>「自宅でのお世話」</strong>（「1日あたり · …」）。</li><li><strong>1日の料金</strong>を入力して保存します。</li></ol><p>これで完了です。応募は自動で更新され、飼い主に通知されます。複数日のお預かりをしない場合は、空欄のまま応募を取り下げてください。</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#2563EB;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">依頼を見る</a></p>"
+  },
+  "rate_walk_offer_3012": {
+    "title": "💶 お散歩の金額を提案しましょう",
+    "body": "料金なしで応募が送信されました。予約 › 依頼 › 応募一覧 › 自分の金額を提案する",
+    "emailSubject": "このお散歩の料金が未設定です",
+    "emailBody": "<p>応募は送信されました 🎉 ただしこの依頼は<strong>お散歩</strong>で、ペットシッターのプロフィールにはお散歩の料金がありません。飼い主には「料金準備中」と表示されています。</p><p><strong>3ステップ：</strong></p><ol style=\"padding-left:20px;line-height:1.6\"><li>アプリで<strong>予約</strong>を開き、<strong>「依頼」</strong>タブ、<strong>「応募一覧」</strong>の順に押します。</li><li>この依頼の<strong>「自分の金額を提案する」</strong>を押します。</li><li><strong>依頼全体</strong>で受け取りたい金額を入力して送ります。</li></ol><p>これで完了です。飼い主に通知され、その金額であなたを選べます。お散歩をしない場合は、応募を取り下げてください。</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#2563EB;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">依頼を見る</a></p>"
+  },
+  "rate_walk_dates_3012": {
+    "title": "💶 お散歩の金額を伝えましょう",
+    "body": "料金なしで応募が送信されました。飼い主にメッセージで金額を伝えてください。",
+    "emailSubject": "このお散歩の料金が未設定です",
+    "emailBody": "<p>応募は送信されました 🎉 ただしこの依頼は<strong>お散歩</strong>で、ペットシッターのプロフィールにはお散歩の料金がありません。飼い主には「料金準備中」と表示されています。日程がまだ決まっていないため、今は金額を送れません。</p><p><strong>3ステップ：</strong></p><ol style=\"padding-left:20px;line-height:1.6\"><li>アプリで<strong>予約</strong>を開き、<strong>「依頼」</strong>タブ、<strong>「応募一覧」</strong>の順に押します。</li><li>この依頼から飼い主にメッセージを送り、<strong>金額を伝えます</strong>。日程が決まったら知らせてもらうよう頼みましょう。</li><li>日程が決まったら、同じ場所で<strong>「自分の金額を提案する」</strong>を押します。</li></ol><p>お散歩をしない場合は、応募を取り下げてください。</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#2563EB;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">依頼を見る</a></p>"
+  },
+  "rate_walk_3012": {
+    "title": "💶 お散歩の料金を追加しましょう",
+    "body": "応募は送信されました。「料金設定」に料金を入力すると、応募が自動で更新されます。",
+    "emailSubject": "お散歩の料金が未設定です（20秒）",
+    "emailBody": "<p>応募は送信されました 🎉 ただしお散歩の料金がまだないため、飼い主には「料金準備中」と表示されています。</p><p><strong>3ステップ、20秒：</strong></p><ol style=\"padding-left:20px;line-height:1.6\"><li>アプリ：<strong>プロフィール</strong>を開き、<strong>「料金」</strong>を押します。サイト：ダッシュボードの<strong>「サービス別の料金」</strong>。</li><li>該当する欄へ進みます — アプリ：<strong>「お散歩 — 1回ごと」</strong>、サイト：<strong>「お散歩」</strong>。サイトでは先にサービスにチェックを入れます。</li><li><strong>30分と60分の料金</strong>を入力して保存します。</li></ol><p>これで完了です。応募は自動で更新され、飼い主に通知されます。</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#2563EB;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">依頼を見る</a></p>"
+  },
+  "rate_visit_3012": {
+    "title": "💶 訪問1回の料金を追加しましょう",
+    "body": "応募は送信されました。「料金設定」に料金を入力すると、応募が自動で更新されます。",
+    "emailSubject": "訪問1回の料金が未設定です（20秒）",
+    "emailBody": "<p>応募は送信されました 🎉 ただし訪問1回の料金がまだないため、飼い主には「料金準備中」と表示されています。</p><p><strong>3ステップ、20秒：</strong></p><ol style=\"padding-left:20px;line-height:1.6\"><li>アプリ：<strong>プロフィール</strong>を開き、<strong>「料金」</strong>を押します。サイト：ダッシュボードの<strong>「サービス別の料金」</strong>。</li><li>該当する欄へ進みます — アプリ：<strong>「訪問ケア — 1回ごと」</strong>、サイト：<strong>「自宅訪問」</strong>。サイトでは先にサービスにチェックを入れます。</li><li><strong>訪問1回の料金</strong>を入力して保存します。</li></ol><p>これで完了です。応募は自動で更新され、飼い主に通知されます。訪問をしない場合は、応募を取り下げてください。</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#2563EB;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">依頼を見る</a></p>"
   },
   "application_new_stale_2511": {
     "title": "{{candidateTitle663}}",
