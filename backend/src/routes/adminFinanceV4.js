@@ -391,6 +391,15 @@ router.get('/journal', requireAdmin, async (req, res) => {
   }
 });
 
+// 30/12/2026 (BOB) — essai à blanc du retrait vers HoPetSit Benefices : contrôlé par Airwallex, aucun virement créé.
+router.get('/company-withdrawal-dry-run', requireAdmin, async (req, res) => {
+  try {
+    res.json(await require('../services/companyWithdrawalV4').dryRunCompanyWithdrawal({ amount: req.query.amount || 1, currency: req.query.currency || 'EUR' }));
+  } catch (e) {
+    logger.error('[admin/finance-v4/company-withdrawal-dry-run]', e);
+    res.status(500).json({ error: e.message });
+  }
+});
 router.post('/reconcile-company-withdrawals', requireAdmin, async (req, res) => {
   try {
     const r = await require('../services/companyWithdrawalV4').reconcileCompanyWithdrawals({ actor: `admin:${(req.user && req.user.id) || '?'}` });

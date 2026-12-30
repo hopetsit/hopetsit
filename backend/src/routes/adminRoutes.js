@@ -5414,7 +5414,7 @@ async function syncInitiatedSweeps() {
     .limit(10);
   for (const sweep of pending) {
     try {
-      const t = await airwallex.retrievePayout(sweep.payoutId);
+      const t = await airwallex.retrievePayout(sweep.payoutId, { airwallexPay: String(sweep.beneficiaryId || '').startsWith('awxpay:') });
       const st = String(t?.status || '').toUpperCase();
       if (SWEEP_DONE_ST.has(st)) {
         sweep.status = 'completed';

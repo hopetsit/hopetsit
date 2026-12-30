@@ -19,7 +19,7 @@ const MIN = 60000;
 
 const awx = {
   calls: [], transfers: [], walletInfo: 'ok',
-  reset() { this.calls = []; this.transfers = []; this.walletInfo = 'ok'; require('../src/services/airwallexService')._resetOwnWalletCache(); },
+  reset() { this.calls = []; this.transfers = []; this.walletInfo = 'ok'; this.refuse = false; require('../src/services/airwallexService')._resetOwnWalletCache(); },
   creates() { return this.calls.filter((c) => c.method === 'POST' && c.path === '/api/v1/transfers/create'); },
 };
 const respond = (status, data) => ({ ok: status >= 200 && status < 300, status, text: async () => JSON.stringify(data), json: async () => data });
@@ -28,12 +28,18 @@ global.fetch = jest.fn(async (url, opts = {}) => {
   expect(u.hostname).toBe('airwallex.test.invalid');
   const body = opts.body ? JSON.parse(opts.body) : null;
   const method = opts.method || 'GET';
-  awx.calls.push({ method, path: u.pathname, body });
+  const version = String((opts.headers || {})['x-api-version'] || '');
+  awx.calls.push({ method, path: u.pathname, body, version });
   if (u.pathname === '/api/v1/authentication/login') return respond(200, { token: 't', expires_at: new Date(Date.now() + 3600e3).toISOString() });
   if (u.pathname === '/api/v1/account/wallet_info') {
     if (awx.walletInfo === 'denied') return respond(403, { code: 'access_denied', message: 'missing permission' });
     return respond(200, { account_name: 'CARDELLI HERMANOS LIMITED', account_number: PAYMENTS_WALLET });
   }
+  // 30/12 — comme le vrai : DIGITAL_WALLET n'existe pas avant la version 2025-04-25 (1er retrait réel refusé ce jour-là).
+  if (/^\/api\/v1\/transfers\/(create|validate)$/.test(u.pathname) && method === 'POST' && body.beneficiary && (version < '2025-04-25' || awx.refuse)) {
+    return respond(400, { code: 'validation_failed', message: 'The request failed our schema validation. Refer to the errors object for erroneous fields, codes and parameters.', details: { errors: [{ source: 'beneficiary.digital_wallet.id_value', code: 'invalid_argument', params: { v: body.beneficiary.digital_wallet.id_value } }] } });
+  }
+  if (u.pathname === '/api/v1/transfers/validate' && method === 'POST') return respond(200, 'OK');
   if (u.pathname === '/api/v1/transfers/create' && method === 'POST') {
     if (awx.transfers.some((t) => t.request_id === body.request_id)) return respond(400, { code: 'duplicate_request', message: 'request_id already used' });
     await new Promise((r) => setTimeout(r, 30));
@@ -88,6 +94,8 @@ describe('retrait société → compte HoPetSit Bénéfices (COMPANY_PROFIT_ACCO
     const b = c[0].body;
     expect(b.beneficiary_id).toBeUndefined();
     expect(b.beneficiary).toMatchObject({ type: 'DIGITAL_WALLET', digital_wallet: { provider: 'AIRWALLEX', id_type: 'account_number', id_value: PROFIT_WALLET, account_name: 'HoPetSit Benefices' } });
+    expect(c[0].version).toBe('2025-04-25'); // version où Airwallex Pay existe
+    expect(Object.keys(b.beneficiary).sort()).toEqual(['digital_wallet', 'type']); // comme l'exemple officiel
     expect(b).toMatchObject({ transfer_method: 'LOCAL', source_currency: 'EUR', transfer_currency: 'EUR', transfer_amount: 30, reason: 'transfer_to_own_account' });
     const doc = await CompanySweep.findOne({ idempotencyKey: 'company:profit-cmd-0001' }).lean();
     expect(b.request_id).toBe(doc.requestId); // request_id persisté AVANT l'appel
@@ -173,6 +181,35 @@ describe('retrait société → compte HoPetSit Bénéfices (COMPANY_PROFIT_ACCO
     expect(r.outcome).toBe('sent');
     expect((await CompanySweep.findById(dead._id).lean())).toMatchObject({ status: 'initiated', payoutId: 'tr_lost' });
     expect(awx.creates().length).toBe(1); // seulement le nouveau
+    expect(awx.calls.find((c) => c.method === 'GET' && c.path === '/api/v1/transfers').version).toBe('2025-04-25');
+  });
+
+  test('30/12 — refus d\'Airwallex : le champ est nommé, sans numéro de compte, et l\'argent redevient disponible', async () => {
+    awx.refuse = true;
+    const r = await ask({ amount: 1, idempotencyKey: 'profit-schema-1' });
+    expect(r).toMatchObject({ outcome: 'failed', httpStatus: 502 });
+    expect(r.body.error).toContain('Champs refusés : beneficiary.digital_wallet.id_value (invalid_argument). Rien n\'est parti.');
+    const d = await CompanySweep.findOne({ idempotencyKey: 'company:profit-schema-1' }).lean();
+    expect(d.status).toBe('failed'); expect(d.failureReason).toContain('beneficiary.digital_wallet.id_value');
+    expect(JSON.stringify([r.body, d])).not.toContain(PROFIT_WALLET);
+    awx.refuse = false;
+    expect((await ask({ amount: 73, idempotencyKey: 'profit-schema-2' })).outcome).toBe('sent');
+  });
+
+  test('30/12 — essai à blanc : contrôlé par Airwallex, aucun virement, rien en base ; mêmes refus de destination', async () => {
+    const { dryRunCompanyWithdrawal } = require('../src/services/companyWithdrawalV4');
+    expect(await dryRunCompanyWithdrawal({ amount: 1 })).toEqual({ ok: true, step: 'airwallex' });
+    const v = awx.calls.find((c) => c.path === '/api/v1/transfers/validate');
+    expect(v).toMatchObject({ version: '2025-04-25', body: { transfer_amount: 1, beneficiary: { digital_wallet: { id_value: PROFIT_WALLET } } } });
+    awx.refuse = true;
+    const ko = await dryRunCompanyWithdrawal({ amount: 1 });
+    expect(ko).toMatchObject({ ok: false, step: 'airwallex', fields: ['beneficiary.digital_wallet.id_value (invalid_argument)'] });
+    expect(JSON.stringify(ko)).not.toContain(PROFIT_WALLET);
+    setProfit('9999000011112222');
+    expect(await dryRunCompanyWithdrawal({ amount: 1 })).toMatchObject({ ok: false, step: 'destination', code: 'DESTINATION_NOT_PROFIT' });
+    expect(await dryRunCompanyWithdrawal({ amount: 0 })).toMatchObject({ ok: false, step: 'montant' });
+    expect(awx.creates().length).toBe(0);
+    expect(await CompanySweep.countDocuments({})).toBe(0);
   });
 });
 
@@ -185,6 +222,7 @@ describe('sans COMPANY_PROFIT_ACCOUNT_ID : comportement d\'avant inchangé', () 
     expect(b.beneficiary_id).toBe('ben_company_legacy_test');
     expect(b.beneficiary).toBeUndefined();
     expect(awx.calls.some((c) => c.path === '/api/v1/account/wallet_info')).toBe(false);
+    expect(awx.creates()[0].version).toBe('2024-09-27'); // les virements vers une banque ne changent pas de version
     expect(r.body.destination).toMatchObject({ mode: 'beneficiary' });
   });
 });

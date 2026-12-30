@@ -90,7 +90,7 @@ async function reconcileCompanyWithdrawals({ currency = null, airwallex = requir
     if (now.getTime() - since < ASK_PROVIDER_AFTER_MS) { stillUncertain.push(sweepView(s)); continue; }
     if (!s.requestId) { stillUncertain.push(sweepView(s)); continue; }
     let found;
-    try { found = await airwallex.findTransferByRequestId(s.requestId); } catch (e) {
+    try { found = await airwallex.findTransferByRequestId(s.requestId, { airwallexPay: String(s.beneficiaryId || '').startsWith('awxpay:') }); } catch (e) {
       stillUncertain.push({ ...sweepView(s), lookupError: String(e && e.message).slice(0, 200) });
       continue;
     }
@@ -255,14 +255,41 @@ async function requestCompanyWithdrawal({
     return { outcome: 'sent', httpStatus: 200, body: { swept: [{ currency: cur, amount: v.amount, payoutId: v.payoutId }], skipped: [], partial: !all, sweepId: v.id, sweep: v, accountMasked: maskAccount(configured), destination } };
   } catch (e) {
     if (isDefinitiveRefusal(e)) {
+      // 30/12 — le nom du champ refusé, pour ne plus chercher à l'aveugle (jamais de numéro de compte).
+      const fields = require('./airwallexService').refusedFields(e);
+      const champs = fields.length ? ` Champs refusés : ${fields.join(', ')}.` : '';
       await CompanySweep.updateOne({ _id: claimed._id, status: 'sending' },
-        { $set: { status: 'failed', failureReason: String(e.message || e).slice(0, 400), lastProof: `refus Airwallex ${e.status}`, lastProofAt: now() } });
+        { $set: { status: 'failed', failureReason: (String(e.message || e).slice(0, 400) + champs).slice(0, 800), lastProof: `refus Airwallex ${e.status}`, lastProofAt: now() } });
       await journal({ scope: 'company', actor, action: 'failed', decision: `provider_refused:${e.status}`, currency: cur, amountMinor: claimed.amountMinor, ref: String(claimed._id), requestId: claimed.requestId });
-      return { outcome: 'failed', httpStatus: 502, body: { error: `Airwallex a refusé le virement : ${String(e.message || e).slice(0, 300)}. Rien n'est parti.`, code: 'PROVIDER_REFUSED' } };
+      return { outcome: 'failed', httpStatus: 502, body: { error: `Airwallex a refusé le virement : ${String(e.message || e).slice(0, 300).replace(/[.\s]+$/, '')}.${champs} Rien n'est parti.`, code: 'PROVIDER_REFUSED' } };
     }
     await journal({ scope: 'company', actor, action: 'uncertain', decision: 'uncertain', currency: cur, amountMinor: claimed.amountMinor, ref: String(claimed._id), requestId: claimed.requestId, detail: { error: String(e && e.message).slice(0, 200) } });
     return { outcome: 'uncertain', httpStatus: 202, body: { error: 'Pas de réponse claire d\'Airwallex : le retrait est compté comme engagé et sera vérifié auprès d\'Airwallex avant toute nouvelle demande. Ne pas relancer.', code: 'UNCERTAIN', sweep: sweepView(claimed) } };
   }
 }
 
-module.exports = { requestCompanyWithdrawal, reconcileCompanyWithdrawals, isDefinitiveRefusal };
+/**
+ * 30/12/2026 (BOB) — ESSAI À BLANC du retrait société : les mêmes contrôles de destination, puis la même demande soumise
+ * au contrôle d'Airwallex, qui ne crée AUCUN virement. Rien n'est réservé, rien n'est écrit en base.
+ * @returns {Promise<{ ok:boolean, step:string, code?:string, why?:string, fields?:string[] }>}
+ */
+async function dryRunCompanyWithdrawal({ amount = 1, currency = 'EUR', airwallex = require('./airwallexService'), now = () => new Date() } = {}) {
+  const cur = normCurrency(currency || 'EUR'); const minor = isCurrency(cur) ? toMinor(amount, cur) : null;
+  if (!(minor > 0)) return { ok: false, step: 'montant', code: 'INVALID_AMOUNT', why: 'Montant ou devise invalide.' };
+  const profit = profitAccount.profitAccountConfig();
+  if (!profit) return { ok: false, step: 'destination', code: profitAccount.NOT_CONNECTED.code, why: profitAccount.NOT_CONNECTED.error };
+  const bad = await profitAccount.checkNotPaymentsAccount(profit, { airwallex });
+  if (bad) return { ok: false, step: 'destination', code: bad.code, why: bad.error };
+  try {
+    await airwallex.validateAirwallexPayTransfer({
+      accountNumber: profit.accountNumber, accountName: profit.accountName, currency: cur, amount: Math.round(fromMinor(minor, cur) * 100),
+      reason: 'transfer_to_own_account', reference: `HoPetSit benefices ${now().toISOString().slice(0, 10)}`.slice(0, 35),
+      metadata: { type: 'company_sweep_dry_run' }, requestId: `hps-essai-${now().getTime()}`,
+    });
+    return { ok: true, step: 'airwallex' };
+  } catch (e) {
+    return { ok: false, step: 'airwallex', code: String((e && (e.code || e.status)) || 'ERREUR'), why: String((e && e.message) || e).replace(/\d{6,}/g, '…').slice(0, 300), fields: require('./airwallexService').refusedFields(e) };
+  }
+}
+
+module.exports = { dryRunCompanyWithdrawal, requestCompanyWithdrawal, reconcileCompanyWithdrawals, isDefinitiveRefusal };

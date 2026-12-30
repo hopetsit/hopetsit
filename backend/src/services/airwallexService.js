@@ -1023,11 +1023,11 @@ async function createPayout({
  * GET /api/v1/transfers?request_id=… (page=0 : pas de limite des 30 jours). Renvoie le virement, ou null s'il
  * n'existe pas chez Airwallex. Lève une erreur si la lecture échoue (statut alors toujours incertain).
  */
-async function findTransferByRequestId(requestId) {
+async function findTransferByRequestId(requestId, { airwallexPay = false } = {}) {
   if (!requestId) throw new Error('requestId is required');
   const r = await awxFetch('/api/v1/transfers', {
     query: { request_id: String(requestId), page: 0, page_size: 10 },
-    headers: { 'x-api-version': '2024-09-27' },
+    headers: { 'x-api-version': airwallexPay ? AIRWALLEX_PAY_VERSION : '2024-09-27' }, // 30/12 : un virement se relit dans la version qui l'a créé
   });
   const items = Array.isArray(r) ? r : (r && Array.isArray(r.items) ? r.items : []);
   return items.find((t) => t && String(t.request_id || '') === String(requestId)) || null;
@@ -1048,32 +1048,52 @@ async function findTransferByRequestId(requestId) {
  * @param {string} p.currency
  * @param {string} p.requestId      persisté AVANT l'appel par l'appelant (obligatoire ici : jamais d'identifiant aléatoire)
  */
-async function createAirwallexPayTransfer({ accountNumber, accountName, amount, currency, reason, reference, metadata = {}, requestId }) {
+// 30/12/2026 (BOB) — le bénéficiaire « DIGITAL_WALLET » (Airwallex Pay) n'existe que depuis la version d'API 2025-04-25
+// (doc : « for API version 2025-04-25 or later »). Avec 2024-09-27, le 1er retrait réel de Daniel a été refusé : « schema
+// validation ». Cette version ne sert QU'À Airwallex Pay ; les virements vers les banques gardent la leur, inchangée.
+const AIRWALLEX_PAY_VERSION = '2025-04-25';
+
+function airwallexPayBody({ accountNumber, accountName, amount, currency, reason, reference, metadata = {}, requestId }) {
   if (!accountNumber || !accountName) throw new Error('accountNumber et accountName sont requis');
   if (!requestId) throw new Error('requestId is required');
   if (!Number.isFinite(amount) || amount <= 0) throw new Error('Amount must be a positive integer in cents');
   const cur = String(currency || '').toUpperCase();
   const awxMetadata = {};
   for (const [k, v] of Object.entries(metadata || {})) if (v !== undefined && v !== null) awxMetadata[k] = String(v);
-  return awxFetch('/api/v1/transfers/create', {
-    method: 'POST',
-    headers: { 'x-api-version': '2024-09-27' },
-    body: {
-      request_id: String(requestId).slice(0, 64),
-      beneficiary: {
-        type: 'DIGITAL_WALLET',
-        entity_type: 'COMPANY',
-        digital_wallet: { provider: 'AIRWALLEX', id_type: 'account_number', id_value: String(accountNumber), account_name: String(accountName) },
-      },
-      transfer_method: 'LOCAL',
-      source_currency: cur,
-      transfer_currency: cur,
-      transfer_amount: centsToMajor(amount, cur),
-      reason: reason || 'transfer_to_own_account',
-      reference: (reference || 'HoPetSit benefices').slice(0, 35),
-      metadata: awxMetadata,
+  return { // mêmes champs que l'exemple officiel « Create a transfer via Airwallex Pay »
+    request_id: String(requestId).slice(0, 64),
+    beneficiary: {
+      type: 'DIGITAL_WALLET',
+      digital_wallet: { provider: 'AIRWALLEX', id_type: 'account_number', id_value: String(accountNumber), account_name: String(accountName) },
     },
-  });
+    transfer_method: 'LOCAL',
+    source_currency: cur,
+    transfer_currency: cur,
+    transfer_amount: centsToMajor(amount, cur),
+    reason: reason || 'transfer_to_own_account',
+    reference: (reference || 'HoPetSit benefices').slice(0, 35),
+    metadata: awxMetadata,
+  };
+}
+
+async function createAirwallexPayTransfer(p) {
+  return awxFetch('/api/v1/transfers/create', { method: 'POST', headers: { 'x-api-version': AIRWALLEX_PAY_VERSION }, body: airwallexPayBody(p) });
+}
+
+/**
+ * 30/12/2026 (BOB) — la MÊME demande, soumise au contrôle d'Airwallex SANS créer de virement (doc « Validate a Transfer » :
+ * POST /api/v1/transfers/validate, 200 « OK » ou 400 avec les champs refusés). Aucun argent ne bouge.
+ */
+async function validateAirwallexPayTransfer(p) {
+  return awxFetch('/api/v1/transfers/validate', { method: 'POST', headers: { 'x-api-version': AIRWALLEX_PAY_VERSION }, body: airwallexPayBody(p) });
+}
+
+/** Les champs refusés par Airwallex, lisibles et sans numéro de compte : « beneficiary.type (invalid_argument) ». */
+function refusedFields(e) {
+  const d = (e && e.details) || {};
+  const nested = d.details && typeof d.details === 'object' ? d.details : {};
+  const list = [d.errors, nested.errors].find(Array.isArray) || (d.source ? [d] : []);
+  return list.slice(0, 6).map((x) => `${String((x && (x.source || x.field || x.parameter)) || '?')} (${String((x && (x.code || x.message)) || 'refusé')})`.replace(/\d{6,}/g, '…').slice(0, 120));
 }
 
 /**
@@ -1099,14 +1119,14 @@ async function listGlobalAccounts() {
  * Retrieve a Payout by ID — used by the reconciliation cron to confirm
  * actual settlement before flagging the booking `paid_out=true`.
  */
-async function retrievePayout(id) {
+async function retrievePayout(id, { airwallexPay = false } = {}) {
   if (!id) throw new Error('payout id is required');
   // v23.1.304 — ressource Transfers (l'ancien /api/v1/payouts/{id} est déprécié).
   // v23.1.386 — même version d'API épinglée que transfers/create pour que le
   // champ `status` ait un schéma déterministe (utilisé par la sync des
   // retraits prestataires + sweeps société).
   return awxFetch(`/api/v1/transfers/${encodeURIComponent(id)}`, {
-    headers: { 'x-api-version': '2024-09-27' },
+    headers: { 'x-api-version': airwallexPay ? AIRWALLEX_PAY_VERSION : '2024-09-27' },
   });
 }
 
@@ -1442,6 +1462,7 @@ async function getBeneficiaryApiSchema({
 
 module.exports = {
   findTransferByRequestId,
+  AIRWALLEX_PAY_VERSION, validateAirwallexPayTransfer, refusedFields, // 30/12
   createAirwallexPayTransfer, // 21/12 — retrait société vers le 2e compte Airwallex (Airwallex Pay)
   getOwnWalletInfo, // 21/12 — lecture seule
   _resetOwnWalletCache,

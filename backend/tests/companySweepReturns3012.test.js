@@ -22,7 +22,7 @@ global.fetch = jest.fn(async (url, o = {}) => { const u = new URL(url);
   if (u.pathname.endsWith('/login')) return rep(200, { token: 't', expires_at: new Date(Date.now() + 3e6).toISOString() });
   if (u.pathname === '/api/v1/balances/current') return rep(200, [{ currency: 'EUR', available_amount: monde.dispo, total_amount: monde.dispo }]);
   if (u.pathname === '/api/v1/account/wallet_info') return monde.wallet ? rep(200, { account_name: 'CARDELLI HERMANOS LIMITED', account_number: PAIEMENTS }) : rep(403, { code: 'access_denied' });
-  if (u.pathname === '/api/v1/transfers/create') { envois.push(JSON.parse(o.body)); return rep(201, { id: `tr${envois.length}`, status: 'SCHEDULED' }); }
+  if (u.pathname === '/api/v1/transfers/create') { if (String((o.headers || {})['x-api-version']) < '2025-04-25') return rep(400, { code: 'validation_failed', message: 'schema' }); envois.push(JSON.parse(o.body)); return rep(201, { id: `tr${envois.length}`, status: 'SCHEDULED' }); }
   return rep(404, {}); });
 
 const mongoose = require('mongoose'); const { MongoMemoryServer } = require('mongodb-memory-server');

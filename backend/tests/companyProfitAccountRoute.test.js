@@ -33,7 +33,7 @@ global.fetch = jest.fn(async (url, o = {}) => { const u = new URL(url);
   if (u.pathname === '/api/v1/global_accounts') return respond(200, { items: [{ id: 'ga1', iban: 'DK0000000000003745' }] });
   if (u.pathname === '/api/v1/balances/current') return respond(200, [{ currency: 'EUR', available_amount: 720, total_amount: 720 }]);
   if (u.pathname === '/api/v1/account/wallet_info') return respond(200, { account_name: 'CARDELLI HERMANOS LIMITED', account_number: '1111222233334444' });
-  if (u.pathname === '/api/v1/transfers/create') { await new Promise((r) => setTimeout(r, 50)); creates.push(JSON.parse(o.body)); return respond(201, { id: 'tr' + creates.length, status: 'SCHEDULED' }); }
+  if (u.pathname === '/api/v1/transfers/create') { if (String((o.headers || {})['x-api-version']) < '2025-04-25') return respond(400, { code: 'validation_failed', message: 'schema' }); await new Promise((r) => setTimeout(r, 50)); creates.push(JSON.parse(o.body)); return respond(201, { id: 'tr' + creates.length, status: 'SCHEDULED' }); }
   return respond(404, {}); });
 const mongoose = require('mongoose'); const { MongoMemoryServer } = require('mongodb-memory-server');
 let mongo; let app;
