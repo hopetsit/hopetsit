@@ -151,6 +151,9 @@ const COPY: Record<RecruitLang, Copy> = {
         // 29/12 (GUS) — Colombes et Massy : les mots cherchés (pet sitter, garde de chien, garde chat, promeneur).
         : c.slug === "colombes" || c.slug === "massy"
         ? `Pet sitter à ${c.name} : garde de chien, chat, promeneur`
+        // 31/12 (GUS) — Levallois et Courbevoie (pub propriétaires du 30/12) : même famille de mots.
+        : c.slug === "levallois-perret" || c.slug === "courbevoie"
+        ? `Pet sitter à ${c.name} : garde de chien et de chat`
         : parisEntry(c.slug)
         ? `Garde de chien et chat à ${c.name} : pet sitters près de chez toi`
         : `Garde d'animaux à ${c.name} : pet sitter, garde de chien et de chat`,
@@ -161,6 +164,10 @@ const COPY: Record<RecruitLang, Copy> = {
         ? "Pet sitter à Paris 17e : Ternes, Batignolles, Épinettes, Plaine-Monceau. Garde de chien, visites de chat, promenades. Rencontre gratuite, prix total affiché."
         : c.slug === "colombes" || c.slug === "massy"
         ? `Garde de chien à domicile, visites de chat et promeneur de chien à ${c.name}. Rencontre gratuite avant de réserver, prix total affiché, demande gratuite.`
+        : c.slug === "levallois-perret"
+        ? "Pet sitter à Levallois : garde de chien à domicile, visites de chat, promenade du midi. Rencontre gratuite avant de réserver, prix total affiché."
+        : c.slug === "courbevoie"
+        ? "Pet sitter à Courbevoie, de Bécon à La Défense : garde de chien, visites de chat, promenades. Rencontre gratuite avant de réserver, prix total affiché."
         : parisEntry(c.slug)
         ? `Pet sitters à ${c.name} : garde de chien à domicile, visites de chat, promenades. Chaque gardien fixe son prix. Demande gratuite, tu paies à la réservation.`
         : `Garde d'animaux à ${c.name} : pet sitters et dog sitters pour la garde de chien à domicile, les visites de chat et les promenades. Demande gratuite, tu paies à la réservation.`,

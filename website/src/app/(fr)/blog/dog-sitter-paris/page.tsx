@@ -144,7 +144,7 @@ export default function ArticleDogSitterParis() {
         mainEntityOfPage: URL,
         datePublished: "2026-10-28",
         image: { "@type": "ImageObject", url: COVER, width: 1200, height: 630 },
-        dateModified: "2026-12-24",
+        dateModified: "2026-12-31",
         author: { "@type": "Organization", name: "HoPetSit" },
         publisher: {
           "@type": "Organization",
@@ -409,6 +409,20 @@ export default function ArticleDogSitterParis() {
           Les 20 arrondissements
         </Link>
       </div>
+      <p className="mt-4 leading-relaxed text-ink-muted">
+        Juste à côté du 16e et du 17e, voyez aussi les pages{" "}
+        <Link href="/garde-animaux/levallois-perret" className="font-semibold text-owner underline">
+          pet sitter à Levallois-Perret
+        </Link>,{" "}
+        <Link href="/garde-animaux/courbevoie" className="font-semibold text-owner underline">
+          pet sitter à Courbevoie
+        </Link>{" "}
+        et{" "}
+        <Link href="/garde-animaux/neuilly-sur-seine" className="font-semibold text-owner underline">
+          pet sitter à Neuilly-sur-Seine
+        </Link>
+        .
+      </p>
 
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">Questions fréquentes</h2>
       <div className="mt-6 space-y-4">

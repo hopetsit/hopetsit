@@ -113,6 +113,45 @@ const FAQ: Record<string, () => Faq[]> = {
       a: `Chaque promeneur fixe son prix, et tu vois le total avant de réserver.${prixParis()}`,
     },
   ],
+  // 31/12/2026 (GUS) — Levallois-Perret et Courbevoie : zones de la pub propriétaires depuis le 30/12. Les 2 pages sont
+  // indexées mais relues par Google début novembre, 0 affichage en France sur 28 j, et ne disaient rien de local.
+  // Lieux, gares et communes voisines relevés sur Wikipédia ; aucune règle « chiens » affirmée faute de source.
+  "levallois-perret": () => [
+    {
+      q: "Comment trouver un pet sitter à Levallois-Perret ?",
+      a: "Publie ta demande avec tes dates et ton quartier (Front de Seine, Eiffel, Collange, côté Clichy ou côté Neuilly) : les gardiens de Levallois, de Neuilly, de Clichy et du 17e peuvent te répondre avec leur prix. Tu lis leur profil, tu discutes par messages, et tu peux proposer une rencontre gratuite avant de réserver.",
+    },
+    {
+      q: "Mon chien reste seul la journée à Levallois : promenade ou garde ?",
+      a: "Pour une journée de bureau, une promenade ou une visite à midi suffit souvent à un chien adulte ; pour un chiot, demande deux passages courts. Si tu pars plusieurs jours, demande plutôt un gardien qui dort chez toi. Précise si l'immeuble a un ascenseur, un digicode ou un concierge : c'est utile dès le premier passage.",
+    },
+    {
+      q: "Qui peut garder mon chat à Levallois pendant mes vacances ?",
+      a: "Un cat sitter qui passe chez toi une ou deux fois par jour : repas, eau fraîche, litière, jeu, puis des nouvelles après chaque visite. Ton chat garde son appartement et ses habitudes. Dis dans ta demande s'il se cache avec les inconnus, s'il prend un traitement et si le balcon doit rester fermé.",
+    },
+    {
+      q: "Quel prix pour une garde de chien ou de chat à Levallois ?",
+      a: `Chaque gardien fixe son prix, et tu vois le total avant de réserver. Un gardien de Paris peut aussi venir, s'il l'accepte : la ligne 3 du métro dessert Louise Michel, Anatole France et Pont de Levallois-Bécon.${prixParis()}`,
+    },
+  ],
+  courbevoie: () => [
+    {
+      q: "Où trouver un pet sitter à Courbevoie, de Bécon à La Défense ?",
+      a: "Décris ton animal, tes dates et ton quartier (Bécon, Cœur de Ville, Gambetta, Faubourg de l'Arche) : les gardiens de Courbevoie et des communes voisines (Asnières, Bois-Colombes, La Garenne-Colombes, Puteaux, Levallois) peuvent te répondre avec leur prix. Tu compares les profils et tu choisis.",
+    },
+    {
+      q: "Je travaille tard à La Défense : qui sort mon chien ?",
+      a: "Un promeneur du quartier peut passer le midi ou en fin d'après-midi, un jour précis ou toutes les semaines. Indique l'heure à laquelle ton chien sort d'habitude et comment entrer dans la résidence. Tu suis la balade en direct sur la carte, du départ au retour.",
+    },
+    {
+      q: "Garde de chat à Courbevoie : combien de visites par jour ?",
+      a: "Une visite par jour convient à beaucoup de chats adultes pour une courte absence ; deux sont plus prudentes pour un chaton, un chat âgé ou un chat qui mange de la pâtée. S'il prend un traitement, note l'heure et la dose, et montre le geste au gardien pendant la rencontre, gratuite, avant la réservation.",
+    },
+    {
+      q: "Quel est le prix d'une garde de chien à Courbevoie ?",
+      a: `Il n'y a pas de tarif imposé par ville : le gardien annonce le sien et le total s'affiche avant le paiement. Donne ta gare ou ton arrêt le plus proche (Courbevoie, Bécon-les-Bruyères, Esplanade de La Défense, Faubourg de l'Arche), pour que chacun sache s'il peut venir facilement.${prixParis()}`,
+    },
+  ],
 };
 
 /** Questions de propriétaires propres à la zone, à placer en tête de la FAQ existante. */

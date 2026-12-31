@@ -200,6 +200,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // change. On ne date que les pages dont on connaît la vraie dernière
   // modification (pages propriétaires Paris : cartes de gardiens le 26/09).
   const PAGES_DATEES: Array<[RegExp, Date]> = [
+    // 31/12/2026 (GUS) — vraies dates de dernière modification du texte (journal git) ; la première ligne qui correspond gagne.
+    [/^\/garde-animaux\/(levallois-perret|courbevoie)$/, new Date("2026-12-31T12:00:00Z")],
+    [/^\/blog\/dog-sitter-paris$/, new Date("2026-12-31T12:00:00Z")],
+    [/^\/garde-animaux\/(colombes|massy)$/, new Date("2026-12-29T12:00:00Z")],
+    [/^\/garde-animaux\/(paris-16|paris-17|neuilly-sur-seine)$/, new Date("2026-12-27T12:00:00Z")],
+    [/^\/pet-sitting\/san-francisco$/, new Date("2026-12-26T12:00:00Z")],
+    [/^\/pet-sitting\/dallas$/, new Date("2026-12-10T12:00:00Z")],
+    [/^\/pet-sitting\/seattle$/, new Date("2026-12-08T12:00:00Z")],
     [/^\/garde-animaux\//, new Date("2026-09-26T12:00:00Z")],
   ];
   const dateDe = (path: string) => PAGES_DATEES.find(([rx]) => rx.test(path))?.[1];
