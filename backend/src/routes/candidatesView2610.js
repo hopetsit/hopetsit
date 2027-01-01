@@ -38,8 +38,9 @@ async function isOwnerOf(user, post) {
   const ownerId = String(post.ownerId && (post.ownerId._id || post.ownerId));
   if (ownerId === String(user.id)) return true;
   try {
-    const { identityGroup } = require('../utils/identityGroup');
-    const g = await identityGroup(user.id);
+    // ZOE 01/01/2027 (proposition D2) — même règle que le 676 : un profil jamais confirmé créé à part n'est pas « la même
+    // personne » (utils/conversationIdentity599). Avant : le groupe brut de utils/identityGroup (même e-mail).
+    const g = await require('../utils/conversationIdentity599').personForWrite676(user.id);
     return !!(g && g.set && g.set.has(ownerId));
   } catch (_) {
     return false;
@@ -52,7 +53,7 @@ router.post('/candidates-view', requireAuth, async (req, res) => {
     const postId = await resolvePostId(body);
     if (!postId) return res.status(204).end();
     const Post = require('../models/Post');
-    const post = await Post.findById(postId).select('ownerId postType').lean();
+    const post = await Post.findById(postId).select('ownerId postType silentAsked2712At').lean();
     if (!post || !(await isOwnerOf(req.user, post))) return res.status(204).end();
     const origin = classifyOrigin(req);
     const channel = origin === 'app' ? 'app' : origin === 'web' ? 'web' : '';
@@ -60,7 +61,11 @@ router.post('/candidates-view', requireAuth, async (req, res) => {
     const CandidatesView = require('../models/CandidatesView2610');
     const ownerId = String(post.ownerId && (post.ownerId._id || post.ownerId));
     const now = new Date();
-    const recent = await CandidatesView.findOne({ ownerId, postId, origin, at: { $gte: new Date(now - DEDUP_MS) } })
+    // ZOE 01/01/2027 (proposition D1) — la fusion ne traverse jamais la question « Tu cherches toujours ? » : une
+    // réouverture faite APRÈS la question n'est pas fondue dans une ouverture d'AVANT (sinon la règle du 01/01 ne la voit pas).
+    const asked0101 = post.silentAsked2712At ? new Date(post.silentAsked2712At).getTime() : 0;
+    const mergeSince = new Date(Math.max(now.getTime() - DEDUP_MS, Number.isNaN(asked0101) ? 0 : asked0101 + 1));
+    const recent = await CandidatesView.findOne({ ownerId, postId, origin, at: { $gte: mergeSince } })
       .select('_id source').lean();
     if (recent) {
       // Même ouverture (double rendu, rafraîchissement) : on garde la provenance la plus parlante.

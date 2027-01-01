@@ -13,6 +13,13 @@
  *      ne change : le propriétaire garde sa demande et ses candidats, les candidats déjà là gardent leur candidature ;
  *   3. remise en ligne : « Oui » de l'e-mail (tout de suite), ou une vraie réponse à un candidat (au passage suivant,
  *      30 min au plus). « Oui » sans jamais répondre à personne → même question 7 jours plus tard ;
+ *      01/01/2027 (BOB, « Oui, après le 676 » de Daniel) — REVENIR REGARDER SES CANDIDATS APRÈS LA QUESTION VAUT « OUI » :
+ *      une vraie ouverture de la page des candidats de CETTE demande (site ou app, jamais un script ; repère
+ *      CandidatesView2610, le même que « vues » dans l'admin) postérieure à la question retire la question, remet la
+ *      demande en ligne si elle était masquée, et compte comme un « Oui » (`silentAnswer2712: 'viewed'`, daté de
+ *      l'ouverture) : même question 7 jours plus tard si la personne n'a toujours répondu à aucun candidat. Mesure du
+ *      01/01 : 17 questions, 0 réponse par les boutons, 2 propriétaires revenues regarder leurs candidats. Appliqué au
+ *      passage suivant (30 min au plus). Aucun message envoyé. Coupe-circuit : STILL_LOOKING_VIEW_0101=off ;
  *   4. « Non, j'ai trouvé » (confirmé sur la page : un robot de messagerie qui ouvre le lien ne ferme rien) → demande
  *      close (`closedReason: 'owner_found_2712'`), effacée 48 h après par le planificateur habituel.
  * Jamais la nuit (heure du pays du compte), jamais aux comptes de test ni à l'équipe, 20 questions au plus par passage.
@@ -35,6 +42,10 @@ const TYPE = 'still_looking_2712';
 const LANGS = ['fr', 'en', 'es', 'de', 'it', 'pt', 'pl', 'ko', 'ja'];
 
 const enabled = (env = process.env) => String(env.STILL_LOOKING_2712 || '').trim().toLowerCase() !== 'off';
+// 01/01/2027 — « revenir regarder ses candidats vaut Oui » : coupé seul par STILL_LOOKING_VIEW_0101=off (le reste de la règle tient).
+const viewEnabled = (env = process.env) => enabled(env) && String(env.STILL_LOOKING_VIEW_0101 || '').trim().toLowerCase() !== 'off';
+// Réponses qui valent « je cherche toujours » : le bouton « Oui », ou un retour sur la page des candidats après la question.
+const STILL_YES = ['yes', 'viewed'];
 // Adresse de la page de réponse. Elle est montée SOUS /price-offer (routes/priceOffer2211.js) : c'est une page servie
 // par ce serveur dont le bouton renvoie un formulaire au même serveur, et app.js n'accepte l'origine « null » de
 // certains navigateurs (messageries) que sur /sitter-free/ et /price-offer/ (panne du 10/11 ; contrôle de ZOE du 27/12).
@@ -391,7 +402,7 @@ function decide(post, apps, ownerAnswerAt, now = new Date()) {
   if (post.silentMasked2712At) return { state: 'masked', ...out };
   const asked = ms(post.silentAsked2712At);
   if (asked) return { state: now.getTime() - asked >= MASK_AFTER_MS ? 'mask' : 'asked', ...out };
-  const yesAt = post.silentAnswer2712 === 'yes' ? ms(post.silentAnswer2712At) : 0;
+  const yesAt = STILL_YES.includes(post.silentAnswer2712) ? ms(post.silentAnswer2712At) : 0;
   const due = yesAt && yesAt > since ? yesAt + REASK_AFTER_YES_MS : since + ASK_AFTER_MS;
   return { state: now.getTime() >= due ? 'ask' : 'wait', ...out };
 }
@@ -408,6 +419,21 @@ async function lastOwnerMessageAt(ownerId, apps) {
   const last = await Message.findOne({ conversationId: { $in: convs.map((c) => c._id) }, senderRole: 'owner', deletedAt: null })
     .sort({ createdAt: -1 }).select('createdAt').lean();
   return last ? last.createdAt : null;
+}
+
+/**
+ * 01/01/2027 — dernière VRAIE ouverture de la page des candidats de cette demande par son propriétaire, APRÈS la
+ * question (Date ou null). « Vraie » = origine site ou app décidée par le serveur (utils/ownerReturn2610.isRealOrigin) :
+ * un script, un banc sans tête ou une ouverture d'avant la question ne comptent jamais. Lecture seule.
+ */
+async function viewedSinceAsked(post) {
+  const asked = post && post.silentAsked2712At ? new Date(post.silentAsked2712At) : null;
+  if (!asked || Number.isNaN(asked.getTime()) || !post._id || !post.ownerId) return null;
+  const v = await require('../models/CandidatesView2610')
+    .findOne({ postId: String(post._id), ownerId: String(post.ownerId), origin: { $in: ['app', 'web'] }, at: { $gt: asked } })
+    .sort({ at: -1 }).select('at').lean();
+  const at = v && v.at ? new Date(v.at) : null;
+  return at && !Number.isNaN(at.getTime()) ? at : null;
 }
 
 /** Cloche + téléphone (jamais d'e-mail ici). Best-effort. */
@@ -450,7 +476,7 @@ async function runOnce(opts = {}) {
   const now = opts.now instanceof Date ? opts.now : new Date();
   const dryRun = opts.dryRun === true;
   const maxAsk = Number.isFinite(opts.maxAsk) ? opts.maxAsk : MAX_ASK_PER_RUN;
-  const report = { dryRun, examined: 0, asked: 0, wouldAsk: 0, masked: 0, wouldMask: 0, cleared: 0, skipped: {} };
+  const report = { dryRun, examined: 0, asked: 0, wouldAsk: 0, masked: 0, wouldMask: 0, cleared: 0, viewed: 0, wouldView: 0, skipped: {} };
   const skip = (why) => { report.skipped[why] = (report.skipped[why] || 0) + 1; };
   if (!enabled() || !process.env.JWT_SECRET) return { ...report, off: true };
   const Post = require('../models/Post');
@@ -480,6 +506,27 @@ async function runOnce(opts = {}) {
         }
       }
       continue;
+    }
+    // 01/01/2027 — revenir regarder ses candidats après la question vaut « Oui » (en-tête, point 3). Avant le masquage.
+    if ((d.state === 'asked' || d.state === 'mask' || d.state === 'masked') && viewEnabled()) {
+      // eslint-disable-next-line no-await-in-loop
+      const viewAt = await viewedSinceAsked(post);
+      if (viewAt) {
+        if (dryRun) { report.wouldView += 1; continue; }
+        // Seulement si la question est toujours celle-là et la demande toujours ouverte : un « Oui » ou un « Non » arrivés
+        // entre la lecture et l'écriture priment (rien n'est écrasé). Un message à un candidat arrivé dans ce court
+        // intervalle est noté « viewed » au lieu de « replied » : même effet pour la personne (en ligne, plus de question).
+        // eslint-disable-next-line no-await-in-loop
+        const r = await Post.updateOne(
+          { _id: post._id, status: { $ne: 'closed' }, silentAsked2712At: post.silentAsked2712At },
+          { $set: { silentAnswer2712: 'viewed', silentAnswer2712At: viewAt, silentAsked2712At: null, silentMasked2712At: null } },
+        );
+        if (r && (r.modifiedCount || r.nModified)) {
+          report.viewed += 1;
+          logger.info(`[stillLooking2712] demande ${post._id} : candidats regardés après la question, compte comme « oui »${post.silentMasked2712At ? ' (remise en ligne)' : ''}`);
+        } else skip('raced');
+        continue;
+      }
     }
     if (d.state === 'wait' || d.state === 'asked' || d.state === 'masked') { skip(d.state); continue; }
     if (d.state === 'mask') {
@@ -524,7 +571,7 @@ async function runOnce(opts = {}) {
     report.asked += 1;
     logger.info(`[stillLooking2712] question posée pour la demande ${post._id} (${d.waiting} candidature(s) sans réponse depuis ${days} j, ${lang})`);
   }
-  if (report.asked || report.masked || report.cleared || report.wouldAsk || report.wouldMask) logger.info(`[stillLooking2712] ${JSON.stringify(report)}`);
+  if (report.asked || report.masked || report.cleared || report.viewed || report.wouldAsk || report.wouldMask || report.wouldView) logger.info(`[stillLooking2712] ${JSON.stringify(report)}`);
   return report;
 }
 
@@ -729,12 +776,13 @@ router.post('/', express.urlencoded({ extended: false }), async (req, res) => {
 async function stats() {
   const Post = require('../models/Post');
   const open = { postType: 'request', status: { $ne: 'closed' }, hidden: { $ne: true } };
-  const [asked, masked, yes, replied, no] = await Promise.all([
+  const [asked, masked, yes, replied, no, viewed] = await Promise.all([
     Post.countDocuments({ ...open, silentAsked2712At: { $ne: null }, silentMasked2712At: null }),
     Post.countDocuments({ ...open, silentMasked2712At: { $ne: null } }),
     Post.countDocuments({ silentAnswer2712: 'yes' }),
     Post.countDocuments({ silentAnswer2712: 'replied' }),
     Post.countDocuments({ silentAnswer2712: 'no' }),
+    Post.countDocuments({ silentAnswer2712: 'viewed' }), // 01/01/2027 — revenus regarder leurs candidats après la question
   ]);
   // 28/12 — « Non » confirmés et leurs raisons, comptés sur la trace durable (les demandes closes sont effacées 48 h après).
   let noWhy = null;
@@ -744,7 +792,7 @@ async function stats() {
     const by = Object.fromEntries(rows.map((r) => [r._id || 'none', r.n]));
     noWhy = { enabled: whyEnabled(), confirmed: rows.reduce((s, r) => s + r.n, 0), relative: by.relative || 0, other_site: by.other_site || 0, hopetsit: by.hopetsit || 0, no_need: by.no_need || 0, notAnswered: by.none || 0 };
   } catch (_) { noWhy = null; }
-  return { enabled: enabled(), waitingAnswer: asked, masked, answers: { yes, replied, no }, noWhy, next: await runOnce({ dryRun: true }), generatedAt: new Date() };
+  return { enabled: enabled(), viewEnabled: viewEnabled(), waitingAnswer: asked, masked, answers: { yes, replied, no, viewed }, noWhy, next: await runOnce({ dryRun: true }), generatedAt: new Date() };
 }
 
 let timer = null;
@@ -762,7 +810,7 @@ function stopStillLookingScheduler() { if (timer) { clearInterval(timer); timer 
 
 module.exports = {
   TYPE, LANGS, T, ASK_AFTER_MS, MASK_AFTER_MS, REASK_AFTER_YES_MS,
-  enabled, feedFilter, token, answerUrl, buildMail, decide, runOnce, applyAnswer, repairClosedBooked, stats, router, PAGE_PATH, quietOk,
+  enabled, viewEnabled, viewedSinceAsked, feedFilter, token, answerUrl, buildMail, decide, runOnce, applyAnswer, repairClosedBooked, stats, router, PAGE_PATH, quietOk,
   W, WHYS, whyEnabled, whyPending, applyWhy,
   startStillLookingScheduler, stopStillLookingScheduler,
 };
