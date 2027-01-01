@@ -688,7 +688,7 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
     final loc = MaterialLocalizations.of(context);
     final a = loc.formatMediumDate(s);
     if (s == e) return a;
-    return '$a → ${loc.formatMediumDate(e)}';
+    return noBreak663('$a → ${loc.formatMediumDate(e)}'); // 677
   }
 
   /// 652 — un repère par champ : l'écran défile jusqu'au 1er oubli.

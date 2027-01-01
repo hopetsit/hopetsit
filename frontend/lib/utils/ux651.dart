@@ -8,6 +8,7 @@
 //   4.   « Tu as choisi … ! » quand c'est le propriétaire qui a choisi ;
 //   5.   « Traduire » masqué sous un message déjà dans la langue de l'app ;
 //   6.   titre du bandeau de l'accueil prestataire selon la liste.
+import 'package:hopetsit/utils/slot663.dart' show noBreak663;
 import 'package:get/get.dart';
 import 'package:hopetsit/utils/provider_distance655.dart' show serverKm655;
 import 'package:intl/intl.dart';
@@ -44,6 +45,10 @@ String serviceLabel651(String? raw) {
 ///     « 25 → 28 déc. 2026 », « 28 nov. → 2 déc. 2026 » (676) ;
 ///   · deux années différentes : « 15 déc. 2027 → 18 janv. 2028 » (écrites) ;
 ///   · un seul jour : « 15 déc. 2026 » (comme avant).
+///
+/// 677 (Daniel : plus aucune date coupée) — le texte rendu est INSÉCABLE (`noBreak663`) : la ligne passe avant ou après la
+/// plage, jamais dedans. Pour comparer ou envoyer du texte : `slotPlain663`.
+/// [weekday] : la forme longue, avec le jour de la semaine (« dim. 3 janv. → mar. 5 janv. »).
 String dateRange651({
   String? startDate,
   String? serviceDate,
@@ -52,6 +57,28 @@ String dateRange651({
   String? endDay,
   bool? dayOnly,
   DateTime? now,
+  bool weekday = false,
+}) =>
+    noBreak663(_dateRange651(
+      startDate: startDate,
+      serviceDate: serviceDate,
+      serviceDay: serviceDay,
+      endDate: endDate,
+      endDay: endDay,
+      dayOnly: dayOnly,
+      now: now,
+      weekday: weekday,
+    ));
+
+String _dateRange651({
+  String? startDate,
+  String? serviceDate,
+  String? serviceDay,
+  String? endDate,
+  String? endDay,
+  bool? dayOnly,
+  DateTime? now,
+  required bool weekday,
 }) {
   final s = BookingDateFormat.serviceDayDate(
       _nullIfEmpty(startDate), serviceDate, serviceDay, dayOnly);
@@ -71,6 +98,15 @@ String dateRange651({
   }
 
   final year = (now ?? DateTime.now()).year;
+  // Deux années différentes : les années prennent la place des jours de la semaine (« 30 déc. 2027 → 2 janv. 2028 »).
+  if (weekday && (e == null || s.year == e.year || !e.isAfter(s))) {
+    String short(DateTime d) => fmt(DateFormat.MMMEd, d);
+    String long(DateTime d) => fmt(DateFormat.yMMMEd, d);
+    if (e == null || !e.isAfter(s)) return s.year == year ? short(s) : long(s);
+    if (s.year == year && e.year == year) return '${short(s)} → ${short(e)}';
+    // Même autre année : écrite une fois, en tête (ko, ja) ou en queue.
+    return long(s).endsWith(short(s)) ? '${long(s)} → ${short(e)}' : '${short(s)} → ${long(e)}';
+  }
   if (e == null || !e.isAfter(s)) {
     // ZOE P3 (06/12) — un seul jour : MÊME format qu'une plage (« 28 déc. »
     // l'année en cours, l'année seulement pour une autre année). Avant, la
@@ -219,6 +255,8 @@ class MyApplication651 {
     required this.serviceType,
     required this.status,
     required this.dates,
+    this.serviceLocation = '',
+    this.placeChosen667 = false,
     this.ownerAvatarUrl = '',
     this.ownerId = '',
     this.postId = '',
@@ -276,6 +314,10 @@ class MyApplication651 {
   final String petName;
   final String serviceType;
 
+  /// 677 — lieu de la garde, et « vraiment choisi » (absent du serveur = pas choisi).
+  final String serviceLocation;
+  final bool placeChosen667;
+
   /// pending | accepted | rejected.
   final String status;
   final String dates;
@@ -321,6 +363,8 @@ class MyApplication651 {
       postId: _str651(j['postId'] is Map ? (j['postId']['_id'] ?? j['postId']['id']) : j['postId']),
       petName: pet,
       serviceType: _str651(j['serviceType']),
+      serviceLocation: _str651(j['serviceLocation']),
+      placeChosen667: j['placeChosen667'] == true,
       status: _str651(j['status']).toLowerCase(),
       dates: dateRange651(
         startDate: _str651(j['startDate']),
@@ -407,7 +451,7 @@ String statusKey651(String status) {
 
 // ───────────── 3. cloche du propriétaire : de quelle demande ? ─────────────
 
-/// Ligne « Garde à domicile · Rex · 15 déc. 2026 → 18 janv. 2027 » pour une
+/// Ligne « Garde · Rex · 15 déc. 2026 → 18 janv. 2027 » pour une
 /// notification qui porte `applicationId` (ou `postId`) d'une candidature
 /// reçue. '' quand on ne sait pas (la carte reste comme avant).
 String requestLine651(

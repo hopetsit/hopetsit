@@ -2,6 +2,7 @@
 // une carte COURTE (service · animal, dates, « à 2 km », « Tu reçois 600 € »
 // en gros, bouton « Voir ») ; la fiche complète s'ouvre au toucher, en place.
 // Les annonces sont classées de la plus proche à la plus lointaine.
+import 'package:hopetsit/widgets/care_text677.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:hopetsit/views/shared/my_price665.dart';
 import 'package:hopetsit/widgets/status0912.dart';
@@ -616,7 +617,7 @@ class _Fact661 extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(text, maxLines: 3, style: T661.bodyStrong(context).copyWith(fontWeight: FontWeight.w500)),
+            child: CareText677(text, maxLines: 3, style: T661.bodyStrong(context).copyWith(fontWeight: FontWeight.w500)),
           ),
         ],
       ),

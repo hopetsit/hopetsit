@@ -27,6 +27,7 @@ import 'package:hopetsit/views/map/pawmap_rates.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/cand655.dart';
 import 'package:hopetsit/views/service_provider/widgets/provider_action_bar.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'plain_dates677.dart' show slotPlain663;
 
 const _langs = <String>['fr', 'en', 'es', 'de', 'it', 'pt', 'ko', 'ja', 'pl'];
 
@@ -230,7 +231,7 @@ void main() {
   group('3. résumé du fil et actions selon le rôle', () {
     test('propriétaire, candidature en attente : résumé, pas de doublon avec le bandeau 628', () {
       final c = ChatContext0812.tryParse(_ctx({}))!;
-      final line = chatSummaryLine0812(c, now: DateTime(2026, 12, 8));
+      final line = slotPlain663(chatSummaryLine0812(c, now: DateTime(2026, 12, 8)));
       expect(line, startsWith('Hélios · '));
       expect(line, contains('20 déc.'));
       expect(line.replaceAll('\u00A0', ' ').replaceAll('\u2060', ''), endsWith('18 h'));

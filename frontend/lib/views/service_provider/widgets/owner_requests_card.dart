@@ -1,7 +1,7 @@
 // v586 (point 9 de Daniel, 25/09/2026) — carte « Demandes en cours » sur la
 // fiche d'un PROPRIÉTAIRE vue par un gardien / promeneur : service, dates,
 // animal, budget, ville · distance (jamais l'adresse exacte) et la
-// candidature en UN appui (« Proposer mes services », bouton signature à la
+// candidature en UN appui (« Postuler », bouton signature à la
 // couleur du rôle du SPECTATEUR). Widget PUR : l'écran fournit les demandes,
 // les états et le rappel.
 import 'package:hopetsit/widgets/ui661.dart';
@@ -15,7 +15,7 @@ import 'package:hopetsit/services/propose_services_service.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/conclure1011.dart';
 import 'package:hopetsit/utils/post_date_label.dart';
-import 'package:hopetsit/utils/service_type_translator.dart';
+import 'package:hopetsit/utils/care677.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_buttons.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_pins.dart';
 import 'package:hopetsit/views/service_provider/widgets/profile_kit670.dart';
@@ -103,7 +103,16 @@ class _RequestTile extends StatelessWidget {
 
   String get _service {
     if (request.serviceTypes.isEmpty) return 'pawmap586b_request_generic'.tr;
-    return request.serviceTypes.map(translateServiceType).join(' · ');
+    // 677 — « Garde · chez toi » : aucun autre endroit de la carte ne dit le lieu.
+    if (request.serviceTypes.length == 1) {
+      return careLabel677(
+        serviceType: request.serviceTypes.first,
+        location: request.serviceLocation,
+        chosen: request.placeChosen667,
+        viewerIsOwner: false,
+      );
+    }
+    return careNames677(request.serviceTypes, separator: ' · ');
   }
 
   String get _place {
@@ -127,7 +136,7 @@ class _RequestTile extends StatelessWidget {
       OwnerRequestApplyState.already => ('pawmap586b_already'.tr, Icons.check_circle_rounded, false),
       OwnerRequestApplyState.accepted => ('pawmap586b_accepted'.tr, Icons.verified_rounded, false),
       OwnerRequestApplyState.rejected => ('pawmap586b_rejected'.tr, Icons.do_not_disturb_on_rounded, false),
-      _ => ('pawmap586b_propose'.tr, Icons.send_rounded, true),
+      _ => ('apply661_apply'.tr, Icons.send_rounded, true),
     };
 
     return Column(

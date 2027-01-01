@@ -16,11 +16,14 @@
 // Rangement : `booking_hub0812.dart` (pur) ; textes : `hub_labels664.dart` ;
 // candidats et candidatures : `hub_requests664.dart` ; gestes :
 // `booking_actions0812.dart` (appels existants).
+import 'package:hopetsit/widgets/care_text677.dart';
+import 'package:hopetsit/utils/care677.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import 'package:hopetsit/controllers/applications_controller.dart';
 import 'package:hopetsit/models/application_model.dart';
@@ -34,7 +37,7 @@ import 'package:hopetsit/utils/ux651.dart' show MyApplication651;
 import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/views/booking/widgets/booking667_kit.dart';
 import 'package:hopetsit/views/booking/handover/return_status667.dart';
-import 'package:hopetsit/views/booking/handover/handover_kit667.dart' show hoName667, hoPet667, hoWith667;
+import 'package:hopetsit/views/booking/handover/handover_kit667.dart' show hoName667, hoPet667, hoService677, hoWith667;
 import 'package:hopetsit/views/booking/widgets/hub_change667.dart';
 import 'package:hopetsit/views/chat_shared/chat667_kit.dart' show pop667;
 import 'package:hopetsit/views/shared/availability_calendar_screen.dart';
@@ -120,7 +123,7 @@ String hubStatusText0812(BookingModel b, Hub0812State s, {required bool isOwner}
   final pet = hubPetName0812(b);
   String r(String key) => key.tr
       .nom667('{name}', other)
-      .nom667('{pet}', pet.isNotEmpty ? pet : 'bh0812_pet_fallback'.tr);
+      .nom667('{pet}', pet.isNotEmpty ? pet : anyPet677(isOwner: isOwner));
   switch (s.situation) {
     case Hub0812Situation.requestPending:
       return r(isOwner ? 'bh0812_o_request' : 'bh0812_p_request');
@@ -167,7 +170,7 @@ String hubNextText0812(BookingModel b, Hub0812State s, {required bool isOwner}) 
   final pet = hubPetName0812(b);
   String r(String key) => key.tr
       .nom667('{name}', other)
-      .nom667('{pet}', pet.isNotEmpty ? pet : 'bh0812_pet_fallback'.tr);
+      .nom667('{pet}', pet.isNotEmpty ? pet : anyPet677(isOwner: isOwner));
   switch (s.situation) {
     case Hub0812Situation.requestPending:
       return r(isOwner ? 'bh0812_n_o_request' : 'bh0812_n_p_request');
@@ -400,7 +403,9 @@ class BookingHubCard0812 extends StatelessWidget {
     final pets = bookingPets655(b.pets);
     final String petLine = hubPetLine0812(b);
     final String otherName = (isOwner ? b.sitter.name : b.owner.name).trim();
-    final String service = (hubIsWalk664(b) ? 'bh0812_step_walk' : 'bh0812_step_sit').tr;
+    final String service = hoService677(b);
+    // 677 — « Garde · chez le gardien ». La demande à laquelle répondre écrit déjà « Chez toi » sous l'animal : le nom seul.
+    final String serviceAt = hubIsWalk664(b) ? service : careLabelOfBooking677(b, viewerIsOwner: isOwner);
     final action = hubPrimaryAction0812(context, b, s,
         role: role, accent: accent, openDetail: openDetail);
     final String concrete = hubActionLabel664(b, s, isOwner: isOwner);
@@ -444,12 +449,12 @@ class BookingHubCard0812 extends StatelessWidget {
                 Text(
                   due > 0
                       ? 'dem667_to_pay'.tr.replaceAll('{amount}', CurrencyHelper.format(b.pricing?.currency ?? b.sitter.currency, due))
-                      : (isOwner ? service : <String>[service, length].where((x) => x.isNotEmpty).join(' · ')),
+                      : (isOwner ? serviceAt : <String>[service, length].where((x) => x.isNotEmpty).join(' · ')),
                   key: ValueKey<String>('dem667_title_${b.id}'),
                   style: T661.title(context, 20),
                 ),
                 const SizedBox(height: 4),
-                Text(
+                CareText677(
                   isOwner
                       ? (hubIsWalk664(b) ? 'dem667_confirm_walk' : 'dem667_confirm_sit').tr
                       : <String>[when.day, hours].where((x) => x.isNotEmpty).join(' · '),
@@ -545,7 +550,7 @@ class BookingHubCard0812 extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
-                            Text(when.day, style: T661.title(context, 18)),
+                            CareText677(when.day, style: hubDayStyle677(T661.title(context, 18))),
                             if (when.time.isNotEmpty) ...<Widget>[
                               const SizedBox(height: 2),
                               Text(when.time,
@@ -591,17 +596,22 @@ class BookingHubCard0812 extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text(
+                    CareText677(
                       ask
-                          ? hoWith667(hoPet667(b), hoName667(b, isOwner: isOwner))
-                          : <String>[service, petLine].where((x) => x.isNotEmpty).join(' · '),
+                          ? hoWith667(hoPet667(b, isOwner: isOwner), hoName667(b, isOwner: isOwner))
+                          : (serviceAt != service ? serviceAt : <String>[service, petLine].where((x) => x.isNotEmpty).join(' · ')),
                       style: T661.bodyStrong(context).copyWith(fontSize: 15.5),
                     ),
+                    // 677 — « Garde · chez le gardien » a sa ligne, l'animal la suivante (jamais « · Corgi » seul dessous).
+                    if (!ask && serviceAt != service && petLine.isNotEmpty) ...<Widget>[
+                      const SizedBox(height: 2),
+                      Text(petLine, style: G662.secondary(context).copyWith(fontSize: 14.5)),
+                    ],
                     if (ask) ...<Widget>[
                       const SizedBox(height: 2),
                       KeyedSubtree(
                         key: ValueKey<String>('bh0812_when_${b.id}'),
-                        child: Text(
+                        child: CareText677(
                           (isOwner
                                   ? <String>[when.day, bookingMultiDay655(b) ? length : when.time]
                                   : <String>[breed, rdvPlaceOf667(b)])
@@ -1109,7 +1119,7 @@ class _BookingHubView0812State extends State<BookingHubView0812> {
             pose: RexPose667.happy,
             lines: <RexLine667>[
               RexLine667(<String>[
-                (hubIsWalk664(last!) ? 'bh0812_step_walk' : 'bh0812_step_sit').tr,
+                hoService677(last!),
                 hubPetLine0812(last),
               ].where((x) => x.isNotEmpty).join(' · ')),
             ],
@@ -1170,6 +1180,13 @@ class _BookingHubView0812State extends State<BookingHubView0812> {
     ]);
   }
 }
+
+/// 677 — le style d'un titre qui porte une plage de dates : Poppins n'a pas de flèche, celle d'Inter la remplace (au lieu
+/// de celle, imprévisible, du téléphone).
+TextStyle hubDayStyle677(TextStyle s) => s.copyWith(fontFamilyFallback: <String>[
+      if (GoogleFonts.inter(fontWeight: FontWeight.w700).fontFamily case final String inter) inter,
+      ...?s.fontFamilyFallback,
+    ]);
 
 /// « Décembre 2026 », au jour de la prestation ('' sans date). Pure.
 String hubMonth667(BookingModel b) {

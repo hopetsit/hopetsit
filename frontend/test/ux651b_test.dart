@@ -2,7 +2,7 @@
 // tout ») :
 //   1 · plage de dates (« 15 → 18 déc. ») dans la cloche du propriétaire et
 //       dans « Mes candidatures », prénom de l'animal sans « · » orphelin ;
-//   2 · « Pet-Sitting » → libellé du site (« Garde à domicile »), 9 langues ;
+//   2 · « Pet-Sitting » → libellé du site (« Garde »), 9 langues ;
 //   3 · bandeau de l'accueil prestataire : pas d'invitation sur une demande
 //       déjà postulée (« Tu as postulé… ») ;
 //   4 · carte « Mes candidatures » rechargée au retour au premier plan et à
@@ -22,12 +22,13 @@ import 'package:hopetsit/localization/app_translations.dart';
 import 'package:hopetsit/localization/v565/ux651_i18n.dart';
 import 'package:hopetsit/models/application_model.dart';
 import 'package:hopetsit/services/deep_link_service.dart';
-import 'package:hopetsit/utils/ux651.dart';
+import 'package:hopetsit/utils/ux651.dart' hide dateRange651;
 import 'package:hopetsit/views/notifications/notifications_screen.dart';
 import 'package:hopetsit/views/pet_sitter/applications/my_applications651_screen.dart';
 import 'package:hopetsit/views/shared/widgets/home_hero3110.dart';
 
 import 'lotd_harness.dart';
+import 'plain_dates677.dart';
 
 const _langs = <String>['en', 'fr', 'es', 'de', 'it', 'pt', 'ko', 'ja', 'pl'];
 final DateTime _now = DateTime(2026, 12, 1, 10);
@@ -200,8 +201,8 @@ void main() {
         final a = _ownerApp();
         expect(a.endDay, '2026-12-18');
         expect(a.endDate, '2026-12-18T18:00:00.000Z');
-        final line = requestLine651({'applicationId': a.id}, [a]);
-        expect(line, contains('Garde à domicile'));
+        final line = slotPlain663(requestLine651({'applicationId': a.id}, [a]));
+        expect(line, contains('Garde · '));
         expect(line, contains('Rex'));
         expect(line, contains('15 → 18 déc'));
         // copie locale (proposition de prix) : la fin est gardée
@@ -212,20 +213,20 @@ void main() {
     test('sans prénom d\'animal : pas de « · » orphelin', () {
       _lang('fr');
       final a = _ownerApp(petName: '');
-      final line = requestLine651({'applicationId': a.id}, [a]);
+      final line = slotPlain663(requestLine651({'applicationId': a.id}, [a]));
       expect(line, isNot(contains('·  ·')));
       expect(line, isNot(contains('· ·')));
       expect(line.trimRight(), isNot(endsWith('·')));
-      expect(line, contains('Garde à domicile · 15 → 18 déc'));
+      expect(line, contains('Garde · 15 → 18 déc'));
     });
 
     test('Mes candidatures (modèle) : plage quand la demande a une fin', () {
       _lang('fr');
       final m = MyApplication651.fromJson(_app(), now: _now);
-      expect(m.dates, startsWith('15 → 18 déc'));
+      expect(slotPlain663(m.dates), startsWith('15 → 18 déc'));
       final single = MyApplication651.fromJson(_app(endDay: null), now: _now);
       expect(
-        single.dates,
+        slotPlain663(single.dates),
         DateFormat.MMMd('fr').format(DateTime(2026, 12, 15)), // ZOE P3 06/12
       );
     });
@@ -252,7 +253,7 @@ void main() {
         expect(tester.takeException(), isNull);
         final texts = tester
             .widgetList<Text>(find.byType(Text))
-            .map((t) => t.data ?? t.textSpan?.toPlainText() ?? '')
+            .map((t) => slotPlain663(t.data ?? t.textSpan?.toPlainText() ?? ''))
             .toList();
         expect(
           texts.where((t) => t.startsWith('Rex · 15 → 18 déc')),
@@ -277,17 +278,17 @@ void main() {
     test(
       '9 langues, comme website/src/lib/i18n/dates620.ts (svc_house_sitting)',
       () {
+        // 677 — « Garde » partout (contrat_mots.md, B1) ; le site prend les mêmes 9 valeurs.
         const site = <String, String>{
-          'fr': 'Garde à domicile',
-          'en': 'House sitting',
-          'es': 'Cuidado a domicilio',
-          'de': 'Betreuung zu Hause',
-          'it': 'Custodia a domicilio',
-          'pt': 'Cuidado ao domicílio',
-          // ZOE 01/12 : le site dit « 방문 펫시팅 » (= visite) → à corriger côté site.
-          'ko': '펫시팅',
-          'ja': '自宅でのお世話',
-          'pl': 'Opieka w domu',
+          'fr': 'Garde',
+          'en': 'Pet sitting',
+          'es': 'Cuidado',
+          'de': 'Betreuung',
+          'it': 'Custodia',
+          'pt': 'Guarda',
+          'ko': '돌봄',
+          'ja': 'お世話',
+          'pl': 'Opieka',
         };
         for (final l in _langs) {
           _lang(l);
@@ -306,7 +307,7 @@ void main() {
       expect(heroStatusForFeed651(total: 0, open: 0), isNull);
       final none = heroStatusForFeed651(total: 2, open: 2)!;
       expect(none.title, '2 demandes près de chez toi');
-      expect(none.subtitle, fr['ux651_hero_found_sub']);
+      expect(none.subtitle, 'Regarde juste en dessous et postule'); // 677
       final part = heroStatusForFeed651(total: 3, open: 1)!;
       expect(part.title, fr['ux651_hero_open_one']);
       final partN = heroStatusForFeed651(total: 5, open: 3)!;

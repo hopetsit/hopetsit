@@ -1,3 +1,4 @@
+import 'package:hopetsit/utils/care677.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:hopetsit/utils/pet_age_format.dart';
 import 'package:hopetsit/widgets/status0912.dart';
@@ -13,7 +14,6 @@ import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/models/post_model.dart';
-import 'package:hopetsit/utils/service_location587.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/post_price_estimator.dart';
 import 'package:hopetsit/views/pet_sitter/widgets/post_card_kit.dart';
@@ -118,6 +118,9 @@ class PetPostCard extends StatelessWidget {
   /// 'at_sitter' | 'both'). Affiché comme une case de la grille de
   /// réservation. Null/vide ⇒ la case est masquée.
   final String? serviceLocation;
+
+  /// 677 — le propriétaire a vraiment choisi ce lieu (`placeChosen667`).
+  final bool placeChosen;
 
   /// 667 — le lieu de la garde en une phrase (prestataire) ; '' = rien.
   final String placeSentence;
@@ -243,6 +246,7 @@ class PetPostCard extends StatelessWidget {
     this.pets,
     this.ownerBio,
     this.serviceLocation,
+    this.placeChosen = false,
     this.placeSentence = '',
     this.meetingPoint,
     this.meetingPointHidden = false,
@@ -549,10 +553,8 @@ class PetPostCard extends StatelessWidget {
     }
     return PostPill(
       key: _apply661 ? const ValueKey<String>('apply661_card_apply') : null,
-      label: _apply661
-          ? 'apply661_apply'.tr
-          : _isProviderView
-          ? 'post569_offer_service'.tr
+      label: _apply661 || _isProviderView
+          ? 'apply661_apply'.tr // 677 — « Postuler » partout
           : (requestButtonText ?? 'send_request_button'.tr),
       color: _accent,
       icon: Icons.volunteer_activism_rounded,
@@ -825,7 +827,7 @@ class PetPostCard extends StatelessWidget {
                       title: 'apply661_pet_sheet'.tr.nom667('{pet}',
                           pets!.map((p) => p.petName.trim()).where((n) => n.isNotEmpty).join(', ').isNotEmpty
                               ? pets!.map((p) => p.petName.trim()).where((n) => n.isNotEmpty).join(', ')
-                              : 'bh0812_pet_fallback'.tr),
+                              : (_isProviderView ? 'pet_any677' : 'bh0812_pet_fallback').tr),
                       icon: Icons.pets_rounded,
                       accent: _accent,
                       child: PetSheets655(
@@ -2084,7 +2086,13 @@ class PetPostCard extends StatelessWidget {
         raw.contains('cuidado') ||
         raw.contains('guardia') ||
         raw.contains('betreuung') ||
-        raw.contains('custodia');
+        raw.contains('custodia') ||
+        // 677 — le nom court dans les autres langues.
+        raw.contains('guarda') ||
+        raw.contains('opieka') ||
+        raw.contains('돌봄') ||
+        raw.contains('世話') ||
+        raw.contains('お預かり');
     if (isSitting) return const Color(0xFF2B6AFD);
     return null;
   }
@@ -2320,7 +2328,7 @@ class PetPostCard extends StatelessWidget {
           return 'post_card_service_dog_walking'.tr;
         case 'pet sitting':
         case 'pet_sitting':
-          return 'service_pet_sitting'.tr; // 655 (audit P3-25) — un seul nom : « Garde à domicile »
+          return 'service_pet_sitting'.tr; // 677 — « Garde », le lieu a sa case
         case 'pet grooming':
         case 'pet_grooming':
           return 'post_card_service_pet_grooming'.tr;
@@ -2337,7 +2345,7 @@ class PetPostCard extends StatelessWidget {
           return s;
       }
     }
-    return items.map(map).join(', ');
+    return items.map(map).toSet().join(', ');
   }
 
   // v435 — mappe la valeur backend de serviceLocation vers un libellé court
@@ -2345,9 +2353,24 @@ class PetPostCard extends StatelessWidget {
   // v587 (point 8) — libellés NEUTRES (le prestataire lisait « Chez moi »
   // alors qu'il s'agit du domicile du propriétaire) + promenade : prise en
   // charge au domicile / point de rendez-vous (avec l'adresse).
-  String _localizedServiceLocation(String raw) =>
-      serviceLocationDisplay(raw,
-          meetingPoint: meetingPoint, meetingHidden: meetingPointHidden);
+  // 677 — et selon QUI LIT, seulement si le lieu est sûr (`carePlaceLine677`).
+  String _localizedServiceLocation(String raw) => carePlaceLine677(
+        serviceType: _locationService677(raw),
+        location: raw,
+        chosen: placeChosen,
+        viewerIsOwner: !_isProviderView,
+        meetingPoint: meetingPoint,
+        meetingHidden: meetingPointHidden,
+      );
+
+  /// La carte reçoit le service déjà traduit : la famille se lit dans la valeur du lieu ; la visite, dans son nom.
+  String _locationService677(String raw) {
+    if (raw == 'pickup' || raw == 'meeting_point') return 'dog_walking';
+    final String label = (serviceTypes ?? '').trim();
+    return label.isNotEmpty && (label == 'service_home_visit'.tr || label.toLowerCase() == 'home_visit')
+        ? 'home_visit'
+        : 'pet_sitting';
+  }
 
 
   /// Session v17.1 — tiny "Reserved" pill rendered in the card header when

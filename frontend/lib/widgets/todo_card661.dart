@@ -21,10 +21,11 @@
 // Où le poser : voir `TodoCard661.auto` (lit tout seul le bon contrôleur et ne
 // rend rien quand il n'y a rien à faire ou quand l'ouverture est
 // « Automatique »).
+import 'package:hopetsit/widgets/care_text677.dart';
+import 'package:hopetsit/utils/care677.dart';
 import 'package:hopetsit/views/booking/handover/handover_kit667.dart' show hoPet667;
 import 'package:hopetsit/views/booking/handover/send_code672.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:hopetsit/utils/service_type_translator.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -47,6 +48,8 @@ import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/views/shared/widgets/home667_kit.dart';
 // 661 (suivi prestataire) — proposition de prix en attente = « À faire ».
 import 'package:hopetsit/utils/currency_helper.dart';
+import 'package:hopetsit/utils/publish_draft600.dart' show kDefaultEndHour600, kDefaultStartHour600;
+import 'package:hopetsit/utils/service_day650.dart';
 import 'package:hopetsit/utils/suivi661.dart';
 import 'package:hopetsit/utils/slot_display663.dart'; // 663 — créneau unique d'une promenade
 import 'package:hopetsit/utils/ux651.dart' show MyApplication651;
@@ -94,30 +97,42 @@ class Todo661 {
 }
 
 /// 676 (ZOE, lot I) — ce candidat peut-il encore servir ? Faux seulement quand la
-/// garde ou la promenade est TERMINÉE : le serveur garde ces candidatures en
-/// attente jusqu'à 48 h après la fin et accepterait le choix (rien à faire
-/// garder, mais une réservation à payer). Commencée et pas finie, ou sans date :
-/// vrai. Pure.
+/// garde ou la promenade est TERMINÉE. Commencée et pas finie, ou sans date : vrai.
+/// 677 — MÊME règle que le refus du serveur (`finishedStay676`, backend
+/// `utils/hiddenLink2912.js`) : une vraie heure de fin fait foi ; sinon le dernier
+/// JOUR compte en entier. « 8 h → 20 h » = heures remplies par l'app, pas un choix :
+/// le jour entier. Seul écart : l'app ne connaît pas le fuseau du lieu, elle prend
+/// celui du téléphone. Pure.
 bool candStillUseful676(ApplicationModel a, {DateTime? now}) {
   final DateTime n = (now ?? DateTime.now()).toLocal();
-  String two(int v) => v.toString().padLeft(2, '0');
-  final String today = '${n.year}-${two(n.month)}-${two(n.day)}';
-  final RegExp ymd = RegExp(r'^\d{4}-\d{2}-\d{2}');
-  String dayOf(String? v) => ymd.stringMatch((v ?? '').trim()) ?? '';
-  // Heure précise : l'instant de fin fait foi.
+  final DateTime? start = DateTime.tryParse((a.startDate ?? '').trim());
   final DateTime? end = DateTime.tryParse((a.endDate ?? '').trim());
-  if (a.dayOnly == false && end != null) return end.isAfter(n);
-  // Sinon le JOUR du calendrier : toute la journée de fin reste utile.
-  for (final String d in <String>[
-    dayOf(a.endDay),
-    dayOf(a.endDate),
-    dayOf(a.serviceDay),
-    dayOf(a.startDate),
-    dayOf(a.serviceDate),
-  ]) {
-    if (d.isNotEmpty) return d.compareTo(today) >= 0;
+  if (a.dayOnly == false && start != null && end != null && end.isAfter(start) && !filledByApp677(start, end)) {
+    return end.isAfter(n);
   }
-  return true;
+  // Le jour écrit prime (à un jour près de sa date, comme le serveur) ; sinon le
+  // jour de l'instant : minuit UTC pile = jour seul, sinon l'heure du téléphone.
+  DateTime? dayOf(String written, DateTime? inst) {
+    final DateTime? w = ServiceDay650.parse(written);
+    if (inst == null) return w;
+    final DateTime utc = ServiceDay650.dayOf(inst, bare: true)!;
+    if (w != null && DateTime.utc(w.year, w.month, w.day).difference(DateTime.utc(utc.year, utc.month, utc.day)).inDays.abs() <= 1) {
+      return w;
+    }
+    return ServiceDay650.dayOf(inst, bare: a.dayOnly == true || ServiceDay650.isMidnightUtc(inst));
+  }
+
+  final DateTime? last = dayOf(a.endDay, end) ??
+      dayOf(a.serviceDay, start) ??
+      dayOf('', DateTime.tryParse((a.serviceDate ?? '').trim()));
+  return last == null || !last.isBefore(DateTime(n.year, n.month, n.day));
+}
+
+/// 677 — « 8 h → 20 h » : l'app remplit ces heures quand la personne n'en choisit
+/// aucune (`filledByApp` du serveur, `dayRule667.js`). À l'heure du téléphone. Pure.
+bool filledByApp677(DateTime start, DateTime end) {
+  final DateTime s = start.toLocal(), e = end.toLocal();
+  return s.hour == kDefaultStartHour600 && s.minute == 0 && e.hour == kDefaultEndHour600 && e.minute == 0;
 }
 
 /// Les candidatures à montrer : tout, sauf celles EN ATTENTE d'une garde finie. Pure.
@@ -303,7 +318,7 @@ class Card661Text extends StatelessWidget {
           ),
         if (subtitle.isNotEmpty) ...<Widget>[
           if (title.isNotEmpty) const SizedBox(height: 6),
-          Text(
+          CareText677(
             subtitle,
             key: const ValueKey<String>('card661_subtitle'),
             style: T661.secondary(context).copyWith(fontSize: dense ? 14 : 15),
@@ -617,7 +632,7 @@ class TodoCard661 extends StatelessWidget {
       await refreshTodo661(role);
     }
     final String sendTitle =
-        'todo676_send_title'.tr.nom667('{name}', hubFirstName0812(b.sitter.name)).nom667('{pet}', hoPet667(b));
+        'todo676_send_title'.tr.nom667('{name}', hubFirstName0812(b.sitter.name)).nom667('{pet}', hoPet667(b, isOwner: true));
     return Card661(
       key: ValueKey<String>('todo661_card_${b.id}'),
       onTap: () => open(b),
@@ -632,9 +647,9 @@ class TodoCard661 extends StatelessWidget {
             Row(
               children: <Widget>[
                 Expanded(
-                  child: Text(
+                  child: CareText677(
                     hubWhenLabel0812(b, now: now).toUpperCase(),
-                    key: const ValueKey<String>('todo676_when'),
+                    textKey: const ValueKey<String>('todo676_when'),
                     style: T661.bodyStrong(context, color: D667.accent(context, roleAccent))
                         .copyWith(fontSize: 12.5, letterSpacing: 0.6),
                   ),
@@ -656,12 +671,13 @@ class TodoCard661 extends StatelessWidget {
                 Expanded(
                   child: Card661Text(
                     title: 'acc676_with'.tr
-                        .nom667('{pet}', hoPet667(b))
+                        .nom667('{pet}', hoPet667(b, isOwner: true))
                         .nom667('{name}', hubFirstName0812(b.sitter.name)),
                     subtitle: <String>[
-                      translateServiceType(b.serviceType ?? ''),
+                      careLabelOfBooking677(b, viewerIsOwner: isOwner), // 677
                       if (b.pets.isNotEmpty) b.pets.first.breed,
-                    ].where((String x) => x.trim().isNotEmpty).join(' · '),
+                      // 677 — le lieu prend la place : la race passe à la ligne, jamais « · Corgi » seul au bout.
+                    ].where((String x) => x.trim().isNotEmpty).join('\n'),
                     size: 20,
                   ),
                 ),

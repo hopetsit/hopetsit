@@ -10,6 +10,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:hopetsit/data/network/api_exception.dart';
 import 'package:hopetsit/localization/app_translations.dart';
 import 'package:hopetsit/localization/v565/lot657_i18n.dart';
+import 'package:hopetsit/localization/v565/mots677_i18n.dart';
+import 'package:hopetsit/localization/v565/roles677_i18n.dart';
 import 'package:hopetsit/localization/v565/v565_i18n.dart';
 import 'package:hopetsit/utils/km655.dart';
 import 'package:hopetsit/utils/post_date_label.dart';
@@ -26,6 +28,7 @@ import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:hopetsit/widgets/ret655_widgets.dart';
 
 import 'lotd_harness.dart';
+import 'plain_dates677.dart' show slotPlain663;
 
 const List<String> _langs = <String>['fr', 'en', 'es', 'de', 'it', 'pt', 'ko', 'ja', 'pl'];
 const Map<String, Locale> _locales = <String, Locale>{
@@ -83,7 +86,9 @@ void main() {
       for (final String l in _langs) {
         final Map<String, String> merged = v565For(l);
         for (final MapEntry<String, String> e in lot657I18n[l]!.entries) {
-          expect(merged[e.key], e.value, reason: '$l ${e.key}');
+          // 677 — les mots choisis par Daniel (« Garde », « Postuler ») recouvrent quelques clés, exprès.
+          if (mots677I18n[l]!.containsKey(e.key)) continue;
+          expect(merged[e.key], roles677I18n[l]![e.key] ?? e.value, reason: '$l ${e.key}'); // 677 — noms de rôle (ZOE)
         }
       }
       expect(v565For('pt')['post_input_hint'], 'Escreve aqui o teu pedido…');
@@ -171,7 +176,7 @@ void main() {
       addTearDown(() => PostDateLabel.countryForTests = null);
       expect(PostDateLabel.build(DateTime(2026, 6, 20, 14), DateTime(2026, 6, 20, 15)),
           '20/06/2026 · de 14 h à 15 h');
-      expect(PostDateLabel.build(DateTime(2026, 6, 20, 14), DateTime(2026, 6, 21, 15)),
+      expect(slotPlain663(PostDateLabel.build(DateTime(2026, 6, 20, 14), DateTime(2026, 6, 21, 15))!),
           '20/06/2026 à 14 h → 21/06/2026 à 15 h');
       expect(PostDateLabel.build(DateTime(2026, 6, 20), DateTime(2026, 6, 20)), '20/06/2026');
       Get.locale = const Locale('en', 'US');

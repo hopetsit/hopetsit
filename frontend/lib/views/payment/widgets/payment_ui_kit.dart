@@ -991,8 +991,8 @@ class PayNextSteps extends StatelessWidget {
       decoration: BoxDecoration(
         color: D667.card(context), // 676 (maquette) — carte à filet fin
         borderRadius: BorderRadius.circular(D667.rCard),
-        border: Border.all(color: D667.line(context, AppColors.ownerAccent)),
-        boxShadow: D667.cardShadow(context, AppColors.ownerAccent),
+        border: Border.all(color: D667.line(context, accent)),
+        boxShadow: D667.cardShadow(context, accent),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

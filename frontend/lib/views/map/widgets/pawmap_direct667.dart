@@ -7,6 +7,7 @@
 //     (gardien / promeneur : lancer, arrêter ; propriétaire : voir).
 // Les actions restent celles de ces deux services. [pawDirectState667] est une
 // fonction pure, testée état par état.
+import '../../../utils/de_nom667.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -120,7 +121,10 @@ PawDirectState667 pawDirectState667({
   }
 
   String pet(LiveWalkItem0912 i) =>
-      i.petLabel.isEmpty ? 'pm667_bar_pet'.tr : i.petLabel;
+      i.petLabel.isNotEmpty
+          ? i.petLabel
+          // 677 — « L'animal » chez le prestataire ; « Ton animal » reste au propriétaire.
+          : (provider ? '{pet}'.nom667('{pet}', 'pet_any677'.tr) : 'pm667_bar_pet'.tr);
 
   if (provider) {
     final live = firstWhere((i) => i.isLive);

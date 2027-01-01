@@ -20,6 +20,7 @@
 //   · [BookingPriceRow] — bloc prix bien lisible.
 // Mode sombre : aucune couleur en dur pour les textes et les fonds ; les
 // pastilles de statut sont éclaircies en sombre pour rester lisibles.
+import 'package:hopetsit/widgets/care_text677.dart';
 import 'package:hopetsit/utils/server_error_message.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'dart:math' as math;
@@ -882,7 +883,7 @@ class BookingInfoRow extends StatelessWidget {
           Expanded(
             child: Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: Text(
+              child: CareText677(
                 value.trim().isNotEmpty ? value : '—',
                 style: T661.bodyStrong(context).copyWith(fontSize: 14),
               ),

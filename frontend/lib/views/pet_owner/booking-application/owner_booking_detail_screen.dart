@@ -1,4 +1,5 @@
 import 'package:hopetsit/views/service_provider/open_profile676.dart';
+import 'package:hopetsit/utils/care677.dart';
 import 'package:hopetsit/views/booking/widgets/rdv661.dart' show hubAllDayText664;
 import 'package:hopetsit/utils/nbsp655.dart';
 import 'package:hopetsit/views/booking/widgets/booking_actions0812.dart';
@@ -19,7 +20,6 @@ import 'package:hopetsit/views/shared/pet_sheet655.dart';
 import 'package:hopetsit/views/pet_owner/booking/provider_sheet656.dart';
 import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
-import 'package:hopetsit/utils/service_location587.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -499,17 +499,13 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
                           : 'owner_no_service_type'.tr,
                     ),
                     // v587 (point 8) — lieu du service recopié de l'annonce.
-                    if (serviceLocationDisplay(booking.serviceLocation,
-                            meetingPoint: booking.meetingPoint,
-                            meetingHidden: booking.meetingPointHidden655)
+                    if (carePlaceLineOfBooking677(booking, viewerIsOwner: true)
                         .isNotEmpty) ...[
                       SizedBox(height: 12.h),
                       _buildInfoRow(
                         Icons.home_rounded,
                         'svc587_field'.tr,
-                        serviceLocationDisplay(booking.serviceLocation,
-                            meetingPoint: booking.meetingPoint,
-                            meetingHidden: booking.meetingPointHidden655),
+                        carePlaceLineOfBooking677(booking, viewerIsOwner: true),
                       ),
                     ],
                     SizedBox(height: 12.h),

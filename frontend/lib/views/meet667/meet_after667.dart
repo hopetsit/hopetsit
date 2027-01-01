@@ -24,7 +24,7 @@ import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/utils/meet_time667.dart';
-import 'package:hopetsit/utils/ux651.dart' show serviceLabel651;
+import 'package:hopetsit/utils/care677.dart';
 import 'package:hopetsit/views/booking/widgets/booking667_kit.dart' show ResaDetailBar667;
 import 'package:hopetsit/views/chat_shared/chat667_kit.dart' show inter667, pop667;
 import 'package:hopetsit/views/chat_shared/chat_change667.dart';
@@ -442,7 +442,14 @@ class _MeetAfterScreen667State extends State<MeetAfterScreen667> {
   Widget _recapCard(BuildContext context) {
     final ChatContext0812? x = _ctx;
     final PreMeet667? m = _conv!.meet;
-    final String service = x == null ? '' : serviceLabel651(x.serviceType);
+    final String service = x == null
+        ? ''
+        : careLabel677(
+            serviceType: x.serviceType,
+            location: x.serviceLocation,
+            chosen: x.placeChosen,
+            viewerIsOwner: x.isOwner,
+          );
     final String slot = x == null ? '' : chatSlotLabel0812(x, now: widget.now);
     Widget line(String label, String value, {Key? key, bool total = false}) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
@@ -516,7 +523,7 @@ class _MeetAfterScreen667State extends State<MeetAfterScreen667> {
             ],
           ),
           Divider661(vertical: 12),
-          if (service.isNotEmpty) line('meet667_l_service'.tr, service),
+          if (service.isNotEmpty) line('meet667_l_service'.tr, loosePlace677(service)),
           if (slot.isNotEmpty) line('meet667_l_dates'.tr, slot),
           if (_price?.price != null) line('meet667_l_price'.tr, _price!.money(_price!.price!), key: const ValueKey<String>('meet667_price')),
           if (_price?.fee != null) line('meet667_l_fee'.tr, _price!.money(_price!.fee!), key: const ValueKey<String>('meet667_fee')),

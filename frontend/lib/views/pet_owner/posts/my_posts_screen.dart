@@ -1,3 +1,5 @@
+import 'package:hopetsit/utils/care677.dart';
+import 'package:hopetsit/widgets/care_text677.dart';
 import 'package:hopetsit/views/profile/edit_pet_screen.dart';
 import 'package:hopetsit/views/pet_owner/pet_profile/open_pet_gallery655.dart';
 import 'dart:io';
@@ -38,7 +40,6 @@ import 'package:hopetsit/widgets/ui661.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:hopetsit/utils/owner_price661.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
-import 'package:hopetsit/utils/service_location587.dart';
 import 'package:hopetsit/widgets/net_image620.dart';
 import 'package:hopetsit/widgets/paw_icons.dart';
 import 'package:hopetsit/views/pet_owner/reservation_request/widgets/pub662_kit.dart';
@@ -140,7 +141,7 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
           .split('_')
           .map((w) => w.isEmpty ? w : w[0].toUpperCase() + w.substring(1))
           .join(' ');
-    }).join(', ');
+    }).toSet().join(', ');
   }
 
   // v443 — Daniel : la cellule « Dates » n'affiche plus que la DATE ; l'heure
@@ -410,6 +411,7 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
         pets: post.pets,
         ownerBio: post.owner.bio,
         serviceLocation: post.serviceLocation,
+        placeChosen: post.placeChosen667,
         meetingPoint: post.meetingPoint,
         budgetLabel: post.budgetLabel,
         hoursLabel: post.hoursLabel, // 1011
@@ -682,7 +684,7 @@ class _OwnerPostCard662 extends StatelessWidget {
               child: Icon(icon, size: 18, color: P662.accentText(context)),
             ),
             const SizedBox(width: 12),
-            Expanded(child: Text(text, style: P662.strong(context, size: 14.5).copyWith(fontWeight: FontWeight.w500))),
+            Expanded(child: CareText677(text, style: P662.strong(context, size: 14.5).copyWith(fontWeight: FontWeight.w500))),
           ],
         ),
       );
@@ -732,7 +734,14 @@ class _OwnerPostCard662 extends StatelessWidget {
     final String petNames = post.pets.map((p) => p.petName.trim()).where((n) => n.isNotEmpty).join(', ');
     final String cur = post.budgetCurrency.isNotEmpty ? post.budgetCurrency : 'EUR';
     final OwnerPrice661? price = post.budget > 0 ? OwnerPrice661.of(post.budget, cur) : null;
-    final String place = serviceLocationDisplay(post.serviceLocation, meetingPoint: post.meetingPoint);
+    // 677 — « Chez moi » / « Chez le gardien », et rien quand personne n'a choisi.
+    final String place = carePlaceLine677(
+      serviceType: first,
+      location: post.serviceLocation,
+      chosen: post.placeChosen667,
+      viewerIsOwner: true,
+      meetingPoint: post.meetingPoint,
+    );
     final String when = [
       if ((dateLabel ?? '').trim().isNotEmpty) dateLabel!.trim(),
       if ((timeLabel ?? '').trim().isNotEmpty) timeLabel!.trim(),

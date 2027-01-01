@@ -13,6 +13,7 @@ import 'package:get/get.dart';
 import 'package:hopetsit/controllers/quick_request649.dart' show Published649;
 import 'package:hopetsit/controllers/send_request_controller.dart';
 import 'package:hopetsit/localization/v565/near668_i18n.dart';
+import 'package:hopetsit/localization/v565/roles677_i18n.dart';
 import 'package:hopetsit/localization/v565/v565_i18n.dart';
 import 'package:hopetsit/services/funnel654.dart';
 import 'package:hopetsit/services/live_map_service.dart';
@@ -423,7 +424,8 @@ void main() {
       expect(m['near668_when'], contains('{when}'), reason: l);
       for (final String x in keys) {
         expect(m[x]!.trim(), isNotEmpty, reason: '$l $x');
-        expect(v565For(l)[x], m[x], reason: '$l $x');
+        // 677 — les noms de rôle unifiés (roles677, ZOE) recouvrent « near668_title » (de) et « near668_title_walk » (ja), exprès.
+        expect(v565For(l)[x], roles677I18n[l]![x] ?? m[x], reason: '$l $x');
       }
     });
     expect(near668I18n['fr']!.values.join(' ').toLowerCase(), isNot(contains('sitter')));

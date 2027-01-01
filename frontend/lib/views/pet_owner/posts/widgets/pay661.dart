@@ -13,6 +13,8 @@
 // est ensuite recontrôlé à la création du paiement (feuille « Le total a
 // changé », inchangée).
 
+import 'package:hopetsit/widgets/care_text677.dart';
+import 'package:hopetsit/utils/care677.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -352,12 +354,17 @@ class _PayRecapScreen661State extends State<PayRecapScreen661> {
     // contrôle du montant (« Le montant a changé »), même « payer plus tard ».
     const Color owner = AppColors.primaryColor;
     final r = widget.recap;
-    final String service = serviceLabel651(
-      _a.serviceType.isNotEmpty
+    // 677 — « Garde · chez le gardien ». La candidature recopie le lieu sans dire s'il a été choisi : sans la demande,
+    // seul « chez le gardien » est sûr.
+    final String service = careLabel677(
+      serviceType: _a.serviceType.isNotEmpty
           ? _a.serviceType
           : (widget.post?.serviceTypes.isNotEmpty == true
                 ? widget.post!.serviceTypes.first
                 : ''),
+      location: widget.post?.serviceLocation ?? _a.serviceLocation,
+      chosen: widget.post?.placeChosen667 ?? false,
+      viewerIsOwner: true,
     );
     final String when = payWhen661(_a, post: widget.post);
     final String pet = _a.petName.trim();
@@ -390,7 +397,7 @@ class _PayRecapScreen661State extends State<PayRecapScreen661> {
                       flex: 60,
                       child: KeyedSubtree(
                         key: valueKey,
-                        child: Text(
+                        child: CareText677(
                           value,
                           textAlign: TextAlign.end,
                           maxLines: 3,

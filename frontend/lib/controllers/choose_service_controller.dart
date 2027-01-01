@@ -206,7 +206,7 @@ class ChooseServiceController extends GetxController {
   final List<ServiceOption> _petOwnerServices = [
     ServiceOption(
       titleKey: 'choose_service_card_pet_sitting_title',
-      subtitleKey: 'choose_service_card_subtitle_at_owners_home',
+      subtitleKey: 'svc587_show_both',
       value: 'pet_sitting',
     ),
     ServiceOption(
@@ -224,7 +224,7 @@ class ChooseServiceController extends GetxController {
   final List<ServiceOption> _petSitterServices = [
     ServiceOption(
       titleKey: 'choose_service_card_pet_sitting_title',
-      subtitleKey: 'choose_service_card_subtitle_at_owners_home',
+      subtitleKey: 'svc587_show_both',
       value: 'pet_sitting',
     ),
     ServiceOption(

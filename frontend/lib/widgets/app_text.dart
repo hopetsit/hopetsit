@@ -1,6 +1,7 @@
 // 655 (BOB, 06/12) — avant paiement, le serveur envoie « Nora L. » : une
 // phrase qui finit par le nom donnerait « Nora L.. ». [nameDots655] le
 // ramène à un seul point, partout où passent ces textes.
+import 'package:hopetsit/widgets/care_text677.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -35,24 +36,28 @@ class PoppinsText extends StatelessWidget {
   });
   @override
   Widget build(BuildContext context) {
+    final TextStyle style = GoogleFonts.poppins(
+      fontSize: (fontSize ?? 14).sp,
+      letterSpacing: letterSpacing,
+      fontStyle: fontStyle,
+      decoration: textDecoration,
+      fontWeight: fontWeight,
+      // Audit mode sombre — le repli était `blackColor` en dur : tout texte
+      // sans couleur explicite devenait noir sur noir. `textPrimary` renvoie
+      // exactement `blackColor` en thème clair (aucun changement en clair).
+      color: color ?? AppColors.textPrimary(context),
+      height: height,
+    ).copyWith(fontFamilyFallback: cjkFontFallback);
+    // 677 — une plage de dates (« 8 → 11 janv. ») n'est jamais coupée : elle passe entière à la ligne, ou rétrécit.
+    if (text.contains('→') && CareText677.glued(text)) {
+      return CareText677(nameDots655(text), textAlign: textAlign, overflow: overflow, maxLines: maxLines, style: style);
+    }
     return Text(
       nameDots655(text),
       textAlign: textAlign,
       overflow: overflow,
       maxLines: maxLines,
-
-      style: GoogleFonts.poppins(
-        fontSize: (fontSize ?? 14).sp,
-        letterSpacing: letterSpacing,
-        fontStyle: fontStyle,
-        decoration: textDecoration,
-        fontWeight: fontWeight,
-        // Audit mode sombre — le repli était `blackColor` en dur : tout texte
-        // sans couleur explicite devenait noir sur noir. `textPrimary` renvoie
-        // exactement `blackColor` en thème clair (aucun changement en clair).
-        color: color ?? AppColors.textPrimary(context),
-        height: height,
-      ).copyWith(fontFamilyFallback: cjkFontFallback),
+      style: style,
     );
   }
 }
@@ -85,22 +90,26 @@ class InterText extends StatelessWidget {
   });
   @override
   Widget build(BuildContext context) {
+    final TextStyle style = GoogleFonts.inter(
+      fontSize: (fontSize ?? 14).sp,
+      letterSpacing: letterSpacing,
+      fontStyle: fontStyle,
+      decoration: textDecoration,
+      fontWeight: fontWeight,
+      // Audit mode sombre — cf. PoppinsText : repli thémé au lieu de noir pur.
+      color: color ?? AppColors.textPrimary(context),
+      height: height,
+    ).copyWith(fontFamilyFallback: cjkFontFallback);
+    // 677 — une plage de dates (« 8 → 11 janv. ») n'est jamais coupée : elle passe entière à la ligne, ou rétrécit.
+    if (text.contains('→') && CareText677.glued(text)) {
+      return CareText677(nameDots655(text), textAlign: textAlign, overflow: overflow, maxLines: maxLines, style: style);
+    }
     return Text(
       nameDots655(text),
       textAlign: textAlign,
       overflow: overflow,
       maxLines: maxLines,
-
-      style: GoogleFonts.inter(
-        fontSize: (fontSize ?? 14).sp,
-        letterSpacing: letterSpacing,
-        fontStyle: fontStyle,
-        decoration: textDecoration,
-        fontWeight: fontWeight,
-        // Audit mode sombre — cf. PoppinsText : repli thémé au lieu de noir pur.
-        color: color ?? AppColors.textPrimary(context),
-        height: height,
-      ).copyWith(fontFamilyFallback: cjkFontFallback),
+      style: style,
     );
   }
 }

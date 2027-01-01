@@ -68,7 +68,7 @@ class PaymentResultScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = (isSuccess || pending654) ? _resolveAccentColor() : AppColors.primaryColor;
+    final accent = _viewerAccent677();
     final resultMessage = message ??
         (pending654
             ? 'pay654_pending_body'.tr
@@ -248,8 +248,7 @@ class PaymentResultScreen extends StatelessWidget {
               // Back to Home
               ProfileSecondaryButton(
                 label: 'common_back_to_home'.tr,
-                accent:
-                    isSuccess ? AppColors.textSecondary(context) : accent,
+                accent: accent,
                 icon: Icons.home_rounded,
                 onTap: () => Get.until(
                   (route) =>
@@ -292,15 +291,19 @@ class PaymentResultScreen extends StatelessWidget {
   /// Jour de la remise, dans la langue de l'app. Vide si la réservation n'en
   /// porte pas (on affiche alors la version générique).
   /// 676 — même règle que « Mon rendez-vous » : le jour rendu par le serveur
-  /// prime, puis son marqueur `dayOnly` ; sinon l'heure locale, comme avant.
+  /// prime, puis son marqueur `dayOnly` ; 677 — sans l'un ni l'autre, minuit
+  /// UTC pile = un jour seul ; sinon l'heure du téléphone.
   /// (À Dallas, une garde du 10 enregistrée à minuit UTC disait « le 9 ».)
   String _handoverDate() {
     final raw = (booking?.date ?? '').trim();
     final known = ServiceDay650.parse(booking?.serviceDay);
     if (known == null && raw.isEmpty) return '';
     try {
-      final day = known ??
-          ServiceDay650.dayOf(DateTime.parse(raw), bare: booking?.dayOnly ?? false)!;
+      final day = ServiceDay650.shown(
+        day: booking?.serviceDay,
+        inst: known == null ? DateTime.parse(raw) : null,
+        dayOnly: booking?.dayOnly,
+      )!;
       // Date courte, l'année seulement si ce n'est pas l'année en cours.
       return dateRange651(serviceDay: ServiceDay650.format(day));
     } catch (_) {
@@ -316,8 +319,8 @@ class PaymentResultScreen extends StatelessWidget {
         // 676 (maquette) — la carte à filet fin des écrans de paiement.
         color: D667.card(context),
         borderRadius: BorderRadius.circular(D667.rCard),
-        border: Border.all(color: D667.line(context, AppColors.ownerAccent)),
-        boxShadow: D667.cardShadow(context, AppColors.ownerAccent),
+        border: Border.all(color: D667.line(context, _viewerAccent677())),
+        boxShadow: D667.cardShadow(context, _viewerAccent677()),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -355,7 +358,7 @@ class PaymentResultScreen extends StatelessWidget {
             PriceRecapCard0812(
               key: const Key('st0912_paid_recap'),
               recap: _paidRecap0912()!,
-              accent: _resolveAccentColor(),
+              accent: _viewerAccent677(),
               showNote: false,
               maquette676: true,
               flat676: true,
@@ -388,26 +391,10 @@ class PaymentResultScreen extends StatelessWidget {
     return DateFormat.yMMMd(Get.locale?.languageCode).format(date);
   }
 
-  /// v18.5 — #17 : resolve the role accent color (green for walker,
-  /// blue for sitter, fallback primary). Used to color the "back to home"
-  /// button on the payment success screen so it matches the role that was
-  /// just paid.
-  ///
-  /// v18.9.8 — utilise les constantes centralisées AppColors (walkerAccent /
-  /// sitterAccent) au lieu de Color(0xFF16A34A) / Color(0xFF2563EB) dupliqués.
-  Color _resolveAccentColor() {
-    if (booking == null) return AppColors.primaryColor;
-    final service = (booking!.serviceType ?? '').toLowerCase();
-    if (service.contains('dog_walking') || service.contains('walking')) {
-      return AppColors.walkerAccent;
-    }
-    if (service.contains('sitting') ||
-        service.contains('day_care') ||
-        service.contains('boarding')) {
-      return AppColors.sitterAccent;
-    }
-    return AppColors.primaryColor;
-  }
+  /// 677 — la couleur de la personne qui REGARDE (propriétaire orange,
+  /// gardien bleu, promeneur vert), comme tout le reste du paiement. Avant :
+  /// celle du prestataire réservé, donc du bleu chez un propriétaire.
+  Color _viewerAccent677() => AppColors.activeRoleAccent();
 
   // ─── v20.1 — chat auto-open after payment ──────────────────────────────
 

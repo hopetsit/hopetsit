@@ -552,7 +552,7 @@ void main() {
           final w = sendCodeWhen676(BookingModel.fromJson(_booking(service: s, days: s == 'pet_sitting' ? 3 : 0)));
           expect(w, startsWith('Rex · '), reason: l);
           expect(w, isNot(matches(RegExp(r'[a-z]+\d{3}_'))), reason: l);
-          expect(w, isNot(contains('→')));
+          expect(w.contains('→'), s == 'pet_sitting', reason: '$l : $w'); // 677 — la même flèche que partout
         }
       }
       Get.locale = const Locale('fr');

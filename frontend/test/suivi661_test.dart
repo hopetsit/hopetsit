@@ -508,11 +508,11 @@ void main() {
         tester,
         OverflowBox(
           alignment: Alignment.topCenter,
-          maxHeight: 1640,
+          maxHeight: 1900,
           child: RepaintBoundary(
             key: k,
             child: SizedBox(
-              height: 1640,
+              height: 1900,
               child: MyApplications651Screen(role: 'walker', loader: () async => _screenList()),
             ),
           ),

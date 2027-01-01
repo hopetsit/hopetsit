@@ -2,6 +2,7 @@
 // (maquette `Demandes`) : les DEUX fenêtres de la conversation, rien de neuf.
 // Possible seulement quand la réservation vient d'une demande publiée et n'est
 // pas payée ; une réservation directe n'a pas cette ligne.
+import 'package:hopetsit/utils/care677.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/controllers/applications_controller.dart';
@@ -25,7 +26,8 @@ ApplicationModel? appOfBooking667(String bookingId) {
 /// Où, vu du prestataire : « Chez toi », « Chez Camille », '' si le dossier ne
 /// le dit pas (jamais supposé). Pure (hors `.tr`).
 String rdvPlaceOf667(BookingModel b) {
-  final String v = '${b.serviceLocation ?? ''} ${b.houseSittingVenue ?? ''}'.toLowerCase();
+  // 677 — le lieu trié par le serveur ; `owners_home` seul est posé d'office par une candidature, on ne l'affirme pas.
+  final String v = bookingPlace677(b).toLowerCase();
   if (v.contains('both')) return '';
   if (v.contains('at_sitter') || v.contains('sitters_home')) return 'rdv661_place_you'.tr;
   if (v.contains('at_owner') || v.contains('owners_home')) {
@@ -48,7 +50,7 @@ Future<void> openHubChange667(BuildContext context, BookingModel b, ApplicationM
         RexPanel667(
           accent: accent,
           eyebrow: '',
-          title: hoWith667(hoPet667(b), name),
+          title: hoWith667(hoPet667(b, isOwner: true), name),
           pose: RexPose667.heart,
           lines: <RexLine667>[RexLine667(w.day)],
         ),

@@ -8,6 +8,7 @@
 //   · i18n : 9 langues, 0 manquante.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/localization/v565/chat671_i18n.dart';
 import 'package:hopetsit/controllers/publish_reservation_request_controller.dart';
@@ -102,6 +103,7 @@ void main() {
     PublishReservationRequestController.moreOpenDefault661 = false;
   });
 
+  setUpAll(() async => initializeDateFormatting()); // 677 — l'app charge les mois au démarrage (main.dart)
   setUpAll(() {
     Get.testMode = true;
     Get.addTranslations(<String, Map<String, String>>{

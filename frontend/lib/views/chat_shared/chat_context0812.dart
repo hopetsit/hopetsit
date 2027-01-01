@@ -8,6 +8,7 @@
 // demande la plus utile entre les deux personnes (action attendue d'abord) et
 // donne le prix vu par chacun : total frais compris côté propriétaire, net
 // côté gardien / promeneur.
+import 'package:hopetsit/utils/care677.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -19,7 +20,6 @@ import 'package:hopetsit/views/chat_shared/chat_api.dart';
 import 'package:hopetsit/views/chat_shared/chat_role676.dart';
 import 'package:hopetsit/utils/slot663.dart';
 import 'package:hopetsit/utils/time_phrase656.dart';
-import 'package:hopetsit/utils/service_location587.dart';
 import 'package:hopetsit/utils/nbsp655.dart' show label671;
 import 'package:hopetsit/views/chat_shared/chat_card671.dart';
 import 'package:hopetsit/data/network/api_client.dart';
@@ -39,6 +39,7 @@ import 'package:hopetsit/views/chat_shared/chat_open0812.dart';
 import 'package:hopetsit/views/chat_shared/pawfollow_widgets.dart' show PawFollowPill;
 import 'package:hopetsit/views/notifications/notification_post_view_screen.dart';
 import 'package:hopetsit/widgets/app_text.dart';
+import 'package:hopetsit/widgets/care_text677.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/utils/de_nom667.dart';
 
@@ -277,16 +278,21 @@ String chatSummaryHead667(ChatContext0812 c) => <String>[
       serviceLabel651(c.serviceType),
     ].where((s) => s.trim().isNotEmpty).join(' · ');
 
-/// 671 — « Garde chez toi », « Garde chez Julie » : seulement si le lieu est vraiment connu ; sinon le nom du service. Pure (hors `.tr`).
+/// 671, 677 — « Garde chez Julie » quand on connaît le prénom ; sinon « Garde · chez moi » (propriétaire) ou « Garde · chez
+/// toi » (gardien). Seulement si le lieu est vraiment connu ; sinon le nom du service. Pure (hors `.tr`).
 String chatServiceTitle671(ChatContext0812 c, String peerFirst) {
   final String label = serviceLabel651(c.serviceType);
-  if (serviceLocationFamily(c.serviceType) != ServiceLocationFamily.sitting || label != 'service_pet_sitting'.tr) return label;
-  final String raw = c.serviceLocation.trim().toLowerCase();
-  final bool atSitter = raw == 'at_sitter';
-  if (!atSitter && !(raw == 'at_owner' && c.placeChosen)) return label;
-  final bool mine = atSitter != c.isOwner; // chez le gardien vu par lui, ou chez le propriétaire vu par lui
-  if (mine) return 'c671_home_you'.tr;
-  return peerFirst.trim().isEmpty ? label : 'c671_home_name'.tr.nom667('{name}', peerFirst.trim());
+  final String full = careLabel677(
+    serviceType: c.serviceType,
+    location: c.serviceLocation,
+    chosen: c.placeChosen,
+    viewerIsOwner: c.isOwner,
+  );
+  if (full == label) return label;
+  final bool mine = (c.serviceLocation.trim().toLowerCase() == 'at_sitter') != c.isOwner;
+  // La garde en journée garde son nom : pas de phrase avec prénom pour elle.
+  if (mine || peerFirst.trim().isEmpty || label != 'svc677_care'.tr) return full;
+  return 'c671_home_name'.tr.nom667('{name}', peerFirst.trim());
 }
 
 /// Première ligne : animal · service · créneau. Pure.
@@ -737,8 +743,9 @@ class _ChatContextBar0812State extends State<ChatContextBar0812> with WidgetsBin
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text(head.isEmpty ? 'c0812_ctx_label'.tr : head,
-            key: const Key('chat0812_summary'), maxLines: 2, overflow: TextOverflow.ellipsis, style: pop667(size: narrow ? 15 : 17, color: ink, height: 1.22)),
+        // 677 — trois lignes : « Rex · Garde en journée · chez le propriétaire » perdait la fin du lieu.
+        CareText677(head.isEmpty ? 'c0812_ctx_label'.tr : head,
+            textKey: const Key('chat0812_summary'), maxLines: 3, overflow: TextOverflow.ellipsis, style: pop667(size: narrow ? 15 : 17, color: ink, height: 1.22)),
         if (days676.isNotEmpty || hours676.isNotEmpty)
           ChatSlot676(days: days676, hours: hours676, color: D667.dark(context) ? ink : const Color(0xFF5A2410), size: narrow ? 13 : 14, textKey: const Key('chat667_summary_slot')),
         if (status.isNotEmpty && !_typing)

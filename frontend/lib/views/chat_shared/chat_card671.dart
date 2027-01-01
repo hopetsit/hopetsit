@@ -1,6 +1,8 @@
 // 671 (20/12/2026, pack « Chat Sitter Walker » de Daniel) — habillage de la carte de la prestation : pastel du métier (bleu
 // gardien, vert promeneur, pêche propriétaire), vraie photo de l'animal, créneau avec calendrier, état, boutons dans la carte.
 // Rien que du dessin : les actions, leurs conditions et leurs appels restent dans chat_context0812 et chat_thread667.
+import 'package:hopetsit/utils/slot663.dart' show noBreak663, slotPlain663;
+import 'package:hopetsit/widgets/care_text677.dart';
 import 'package:flutter/material.dart';
 import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/views/chat_shared/chat667_kit.dart' show inter667, pop667;
@@ -188,9 +190,12 @@ class ChatSlot676 extends StatelessWidget {
     final String full = <String>[days, hours].where((String x) => x.isNotEmpty).join(' · ');
     return Padding(
       padding: const EdgeInsets.only(top: 4),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
-        Padding(padding: const EdgeInsets.only(top: 1), child: Icon(Icons.calendar_today_rounded, size: size + 3, color: color)),
-        const SizedBox(width: 6),
+      child: LayoutBuilder(builder: (BuildContext context, BoxConstraints outer) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+        // 677 — petit téléphone, deux années écrites : le calendrier laisse sa place à la date, qui reste lisible.
+        if (CareText677.fit(context, days, style, outer.maxWidth - size - 9).$2 > 0.9) ...<Widget>[
+          Padding(padding: const EdgeInsets.only(top: 1), child: Icon(Icons.calendar_today_rounded, size: size + 3, color: color)),
+          const SizedBox(width: 6),
+        ],
         Expanded(
           child: LayoutBuilder(builder: (BuildContext context, BoxConstraints box) {
             bool fits(String text) {
@@ -206,11 +211,12 @@ class ChatSlot676 extends StatelessWidget {
             }
 
             if (days.isEmpty || hours.isEmpty || fits(full)) {
-              final Text one = Text(full, key: textKey, maxLines: hours.isEmpty ? 3 : 1, softWrap: hours.isEmpty, style: style);
-              return hours.isEmpty || days.isNotEmpty ? one : FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: one);
+              if (hours.isEmpty) return CareText677(full, textKey: textKey, maxLines: 3, style: style); // 677
+              final Text one = Text(full, key: textKey, maxLines: 1, softWrap: false, style: style);
+              return days.isNotEmpty ? one : FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: one);
             }
             return Column(key: textKey, crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
-              Text(days, key: const Key('chat676_slot_days'), maxLines: 3, style: style),
+              CareText677(days, textKey: const Key('chat676_slot_days'), maxLines: 3, style: style),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: AlignmentDirectional.centerStart,
@@ -219,16 +225,19 @@ class ChatSlot676 extends StatelessWidget {
             ]);
           }),
         ),
-      ]),
+      ])),
     );
   }
 }
 
 /// « 2 janv. 2027 → 5 janv. 2027 » → « 2 → 5 janv. 2027 » quand seul le jour change. Autres écritures : inchangées. Pure.
 String shortRange671(String s) {
-  final List<String> p = s.split(' → ');
+  final String plain = slotPlain663(s);
+  final List<String> p = plain.split(' → ');
   if (p.length != 2) return s;
   final RegExp day = RegExp(r'^(\d{1,2}\.?) (.+)$');
   final RegExpMatch? a = day.firstMatch(p[0].trim()), b = day.firstMatch(p[1].trim());
-  return a != null && b != null && a.group(2) == b.group(2) ? '${a.group(1)} → ${b.group(0)}' : s;
+  if (a == null || b == null || a.group(2) != b.group(2)) return s;
+  final String out = '${a.group(1)} → ${b.group(0)}';
+  return plain == s ? out : noBreak663(out); // 677 — insécable comme son entrée
 }

@@ -16,6 +16,9 @@ class OwnerActiveRequest {
   final String id;
   final String ownerId;
   final List<String> serviceTypes;
+  /// 677 — lieu de la garde, et « vraiment choisi par le propriétaire » (absent du serveur = pas choisi).
+  final String serviceLocation;
+  final bool placeChosen667;
   final DateTime? startDate;
   final DateTime? endDate;
   final String city;
@@ -43,6 +46,8 @@ class OwnerActiveRequest {
     required this.id,
     required this.ownerId,
     this.serviceTypes = const <String>[],
+    this.serviceLocation = '',
+    this.placeChosen667 = false,
     this.startDate,
     this.endDate,
     this.city = '',
@@ -81,6 +86,8 @@ class OwnerActiveRequest {
       id: (j['id'] ?? j['_id'] ?? '').toString(),
       ownerId: (j['ownerId'] ?? '').toString(),
       serviceTypes: ((j['serviceTypes'] as List?) ?? const []).map((e) => e.toString()).toList(),
+      serviceLocation: (j['serviceLocation'] ?? '').toString(),
+      placeChosen667: j['placeChosen667'] == true,
       startDate: d(j['startDate']),
       endDate: d(j['endDate']),
       city: (j['city'] ?? '').toString(),

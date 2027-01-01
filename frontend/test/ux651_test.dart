@@ -18,6 +18,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
+import 'package:hopetsit/localization/v565/mots677_i18n.dart';
+import 'package:hopetsit/localization/v565/roles677_i18n.dart';
 import 'package:hopetsit/controllers/applications_controller.dart';
 import 'package:hopetsit/data/network/api_exception.dart';
 import 'package:hopetsit/localization/app_translations.dart';
@@ -137,7 +139,8 @@ void main() {
             .firstWhere((e) => e.key.split('_').first == l)
             .value;
         for (final k in ref) {
-          expect(loc[k], ux651I18n[l]![k], reason: '$l $k');
+          // 677 — « postule » recouvre « propose tes services », exprès.
+          expect(loc[k], mots677I18n[l]![k] ?? roles677I18n[l]![k] ?? ux651I18n[l]![k], reason: '$l $k');
         }
       }
     });

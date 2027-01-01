@@ -33,7 +33,6 @@ import 'package:hopetsit/views/service_provider/widgets/profile_kit670.dart';
 import 'package:hopetsit/views/service_provider/widgets/public_profile_kit.dart' show PublicProfileHero;
 
 import 'package:hopetsit/utils/video655.dart';
-import 'package:hopetsit/utils/ux651.dart' show dateRange651;
 import 'package:hopetsit/views/booking/booking_agreement_screen.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_sheets.dart';
 import 'package:hopetsit/views/service_provider/widgets/owner_requests_card.dart';
@@ -41,6 +40,7 @@ import 'package:hopetsit/views/service_provider/widgets/owner_requests_card.dart
 import 'lotd_harness.dart';
 import 'meet667_bench.dart';
 import 'zoe676i_dates.dart';
+import 'plain_dates677.dart';
 
 const List<String> _langs = <String>['fr', 'en', 'es', 'de', 'it', 'pt', 'ko', 'ja', 'pl'];
 const String _ownerId = '64b0000000000000000000a1';
@@ -502,7 +502,7 @@ void main() {
           Fmt('dates_$lang', lang: lang, w: 320, h: 640));
       expect(t.takeException(), isNull, reason: lang);
       final Finder row = find.ancestor(of: find.byIcon(Icons.event_rounded), matching: find.byType(Row)).first;
-      return t.widget<RichText>(find.descendant(of: row, matching: find.byType(RichText)).last).text.toPlainText();
+      return slotPlain663(t.widget<RichText>(find.descendant(of: row, matching: find.byType(RichText)).last).text.toPlainText());
     }
 
     testWidgets('français : la forme courte, l\'année une fois, un seul jour, deux années', (t) async {

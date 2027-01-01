@@ -35,6 +35,9 @@
 //    événements socket `booking:paid` / `booking:accepted` / `booking:cancelled`
 //    avec un handler NOMMÉ (un `off(event)` global casserait les listeners de
 //    BookingsController / PostsController).
+import 'package:hopetsit/widgets/care_text677.dart';
+import 'package:hopetsit/utils/care677.dart';
+import 'package:hopetsit/utils/service_location587.dart';
 import 'package:hopetsit/utils/extra_pets667.dart';
 import 'package:hopetsit/utils/server_error_message.dart' show displayError667;
 import 'package:hopetsit/widgets/code_soon672.dart';
@@ -136,7 +139,8 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
   String _agreementStartDay = '';
   String _agreementEndDay = '';
   bool? _agreementDayOnly;
-  String? _agreementHouseSittingVenue;
+  /// 677 — le lieu rendu par l'accord (déjà trié par le serveur) ; null = l'accord n'en parle pas.
+  String? _agreementPlace677;
   bool? _serverCanPay;
 
   /// Walk duration from agreement API (minutes: 30 or 60).
@@ -247,7 +251,6 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
         _calculateFinalTotal(safeBase, _platformFee ?? 0.0);
     _netToProvider = p?.netAmount;
     _currency = p?.currency ?? _booking.sitter.currency;
-    _agreementHouseSittingVenue = _booking.houseSittingVenue;
     _agreementStartDate ??= _booking.date;
     _agreementEndDate ??= _booking.endDate;
     if (_agreementStartDay.isEmpty) _agreementStartDay = _booking.serviceDay; // 650f
@@ -358,10 +361,12 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
           ? _booking.endDay
           : ServiceDay650.clean(agreementData['endDay']);
       _agreementDayOnly = ServiceDay650.flag(agreementData['dayOnly']) ?? _booking.dayOnly;
-      _agreementHouseSittingVenue =
-          agreementData['houseSittingVenue'] as String? ??
-              agreementData['house_sitting_venue'] as String? ??
-              _booking.houseSittingVenue;
+      final String place677 = '${agreementData['serviceLocation'] ?? ''}'.trim();
+      if (place677.isNotEmpty) {
+        _agreementPlace677 = place677;
+      } else if (agreementData['houseSittingVenue'] == 'sitters_home') {
+        _agreementPlace677 = 'at_sitter';
+      }
       _agreementDurationMinutes = (agreementData['duration'] as num?)?.toInt();
       final canPay = agreementData['canPay'];
       _serverCanPay = canPay is bool ? canPay : null;
@@ -572,6 +577,16 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
       );
 
   /// v18.9.1 — 'dog_walking' → libellé traduit ; repli lisible sinon.
+  /// 677 — icône de la ligne « Type de service » (la patte est à l'animal) :
+  /// mêmes dessins que le choix du service.
+  IconData _serviceTypeIcon677(String raw) {
+    final String s = raw.trim().toLowerCase();
+    if (s.contains('walking')) return Icons.directions_walk_rounded;
+    if (s.contains('day_care')) return Icons.wb_sunny_rounded;
+    if (s.contains('sitting') || s.contains('boarding')) return Icons.nights_stay_rounded;
+    return Icons.event_note_rounded;
+  }
+
   String _localizedServiceType(String raw) {
     final normalized = raw.trim().toLowerCase();
     if (normalized.isEmpty) return raw;
@@ -952,9 +967,9 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
                   size: 16.sp, color: G662.muted(context)),
               SizedBox(width: 10.w),
               Expanded(
-                child: Text(
+                child: CareText677(
                   hubWhenLabel0812(_booking),
-                  key: const ValueKey<String>('bh0812_fiche_when'),
+                  textKey: const ValueKey<String>('bh0812_fiche_when'),
                   style: T661.bodyStrong(context).copyWith(fontSize: 14),
                 ),
               ),
@@ -1399,13 +1414,16 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
 
   // ── bloc Service ──────────────────────────────────────────────────
   Widget _buildServiceCard(Color accent) {
-    final venue = _agreementHouseSittingVenue ?? _booking.houseSittingVenue;
-    String? venueLabel;
-    if (venue == 'owners_home') {
-      venueLabel = 'house_sitting_venue_owners_home'.tr;
-    } else if (venue == 'sitters_home') {
-      venueLabel = 'house_sitting_venue_sitters_home'.tr;
-    }
+    // 677 — selon QUI LIT : « Chez moi » pour le propriétaire, « Chez le propriétaire » pour le prestataire ; rien
+    // quand personne n'a choisi.
+    final String venueLabel = serviceLocationFamily(_booking.serviceType) != ServiceLocationFamily.sitting
+        ? '' // « Lieu de la garde » : une garde seulement, comme avant
+        : carePlaceLine677(
+            serviceType: _booking.serviceType,
+            location: _agreementPlace677 ?? bookingPlace677(_booking),
+            chosen: true,
+            viewerIsOwner: _isOwnerView,
+          );
 
     final petNames = _booking.pets.isNotEmpty
         ? _booking.pets
@@ -1417,12 +1435,12 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
     final rows = <Widget>[
       if ((_booking.serviceType ?? '').isNotEmpty)
         BookingInfoRow(
-          icon: Icons.pets_rounded,
+          icon: _serviceTypeIcon677(_booking.serviceType!),
           label: 'booking_agreement_service_type_label'.tr,
           value: _localizedServiceType(_booking.serviceType!),
           accent: accent,
         ),
-      if (venueLabel != null)
+      if (venueLabel.isNotEmpty)
         BookingInfoRow(
           icon: Icons.home_rounded,
           label: 'house_sitting_venue_label'.tr,
@@ -1431,7 +1449,7 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
         ),
       if (petNames.isNotEmpty)
         BookingInfoRow(
-          icon: Icons.cruelty_free_rounded,
+          icon: Icons.pets_rounded, // 677 — la patte (avant : un lapin, même pour un chien)
           label: _booking.pets.length > 1
               ? 'agr569_pets'.tr
               : 'bookings_detail_pet_label'.tr,

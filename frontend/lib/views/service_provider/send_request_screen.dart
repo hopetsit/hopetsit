@@ -1136,8 +1136,8 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
 
   Widget _buildHouseSittingVenueSection(SendRequestController controller) {
     const options = <Map<String, String>>[
-      {'value': 'owners_home', 'label': 'house_sitting_venue_owners_home', 'icon': 'owner'},
-      {'value': 'sitters_home', 'label': 'house_sitting_venue_sitters_home', 'icon': 'sitter'},
+      {'value': 'owners_home', 'label': 'svc587_opt_at_owner', 'icon': 'owner'},
+      {'value': 'sitters_home', 'label': 'svc587_opt_at_sitter', 'icon': 'sitter'},
     ];
     return Obx(
       () => Wrap(

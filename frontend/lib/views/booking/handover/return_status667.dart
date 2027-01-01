@@ -8,6 +8,7 @@
 // suite si le propriétaire confirme, sinon 48 h après le « rendu »
 // (`autoReleaseAt`). La date affichée est celle du serveur, jamais calculée
 // ici. Cet écran ne déplace aucun argent.
+import 'package:hopetsit/utils/de_nom667.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -119,9 +120,9 @@ class _ReturnStatus667ScreenState extends State<ReturnStatus667Screen> {
 
   @override
   Widget build(BuildContext context) {
-    final String pet = hoPet667(b);
+    final String pet = hoPet667(b, isOwner: _owner);
     final String name = hoName667(b, isOwner: _owner);
-    String f(String k) => k.tr.replaceAll('{name}', name).replaceAll('{pet}', pet);
+    String f(String k) => k.tr.replaceAll('{name}', name).nom667('{pet}', pet);
     final bool done = _done;
     // Petit téléphone seulement : Rex plus petit, l'état tient au-dessus du bouton.
     final bool small = MediaQuery.sizeOf(context).height < 700;

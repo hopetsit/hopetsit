@@ -75,12 +75,13 @@ String _dayWithYear664(DateTime d) {
     return (day: dayLine(start), time: i < 0 ? '' : full.substring(i + 3));
   }
 
-  // Garde de plusieurs jours : « Demain · 14 – 17 déc. » puis « 4 jours ».
+  // Garde de plusieurs jours : « Demain · 14 → 17 déc. » puis « 4 jours ».
   if (bookingMultiDay655(b)) {
     final String when = bookingWhen655(b);
     final int i = when.lastIndexOf(' · ');
-    // Tiret au lieu de la flèche : la police des titres n'a pas de flèche.
-    final String range = (i < 0 ? when : when.substring(0, i)).replaceAll('→', '–');
+    // 677 — la même flèche que partout (« 9 → 12 janv. ») ; la police des titres n'en a pas, la carte la prend dans Inter
+    // (`hubDayStyle677`).
+    final String range = i < 0 ? when : when.substring(0, i);
     final String days = i < 0 ? '' : when.substring(i + 3);
     final String rel = withYear ? '' : hubRelDay664(b, now: now);
     return (

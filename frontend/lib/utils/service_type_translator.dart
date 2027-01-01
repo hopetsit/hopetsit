@@ -32,5 +32,5 @@ String translateServiceType(String? raw) {
 /// Translates a list of service type keys, joined with `, `.
 String translateServiceTypes(List<String> raws) {
   if (raws.isEmpty) return '';
-  return raws.map(translateServiceType).where((s) => s.isNotEmpty).join(', ');
+  return raws.map(translateServiceType).where((s) => s.isNotEmpty).toSet().join(', ');
 }

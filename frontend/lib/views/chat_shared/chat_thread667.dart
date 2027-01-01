@@ -6,6 +6,7 @@
 //
 // Les raccourcis suivent l'ÉTAPE (contexte du serveur) et le rôle. Aucune
 // nouvelle règle d'argent : chaque geste ouvre ce qui existe.
+import 'package:hopetsit/utils/de_nom667.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -845,7 +846,7 @@ class ChatThread667 {
     final String lang = Get.locale?.languageCode ?? 'fr';
     final DateTime? since = DateTime.tryParse(b.serviceStartedAt ?? b.handover?.pickupProviderAt ?? '')?.toLocal();
     final int minutes = since == null ? 0 : DateTime.now().difference(since).inMinutes;
-    final String title = (_walk ? 'walk667_now_walk' : 'walk667_now_sit').tr.replaceAll('{pet}', hoPet667(b));
+    final String title = (_walk ? 'walk667_now_walk' : 'walk667_now_sit').tr.nom667('{pet}', hoPet667(b, isOwner: false)); // 677 — lu par le prestataire
     final ChatAct667? pick = await showRexSheet667<ChatAct667>(
       context,
       accent: accent,

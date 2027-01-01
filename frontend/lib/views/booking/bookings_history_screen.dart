@@ -1,4 +1,5 @@
 import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/utils/care677.dart';
 import 'package:hopetsit/views/booking/widgets/booking667_kit.dart';
 import 'package:hopetsit/views/shared/widgets/home667_kit.dart' show HomeBackdrop667;
 import 'package:hopetsit/utils/duration_label656.dart';
@@ -13,7 +14,6 @@ import 'package:hopetsit/models/booking_model.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/booking_date_format.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
-import 'package:hopetsit/utils/service_type_translator.dart';
 import 'package:hopetsit/widgets/action_banner_kit.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/views/booking/widgets/booking_ui_kit.dart';
@@ -232,7 +232,11 @@ class _BookingsHistoryScreenState extends State<BookingsHistoryScreen> {
     // trois `AppColors.lightGrey` illisibles en mode sombre.
     // Aucune donnée, aucune condition et aucune navigation ne changent.
     final Color accent = _roleAccent(booking);
-    final String service = translateServiceType(booking.serviceType);
+    // 677 — « Garde · chez le gardien ». La liste est celle du profil ouvert : c'est aussi le rôle dans ces dossiers.
+    final String service = careLabelOfBooking677(
+      booking,
+      viewerIsOwner: (GetStorage().read<String>(StorageKeys.userRole) ?? '').toLowerCase() == 'owner',
+    );
     final bool paid = (booking.paymentStatus ?? '').toLowerCase() == 'paid';
     final String amount = CurrencyHelper.format(
       booking.pricing?.currency ?? booking.sitter.currency,

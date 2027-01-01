@@ -10,6 +10,7 @@ import 'package:hopetsit/views/payment/payment_result_screen.dart';
 import 'lotd_harness.dart';
 import 'meet667_bench.dart';
 import 'meet667_serve.dart';
+import 'plain_dates677.dart';
 
 final int _y = DateTime.now().year;
 
@@ -19,7 +20,7 @@ Map<String, dynamic> _b(String start, String end, {String? date}) => <String, dy
       'owner': <String, dynamic>{'id': 'u-test', 'name': 'Camille Durand'}, 'sitter': <String, dynamic>{'id': kPeerId, 'name': 'Léa Bernard', 'currency': 'EUR'}, 'providerRole': 'sitter',
     };
 
-String _screen(WidgetTester t) => <String>[for (final RichText w in t.widgetList<RichText>(find.byType(RichText, skipOffstage: false))) w.text.toPlainText()].join('\n');
+String _screen(WidgetTester t) => <String>[for (final RichText w in t.widgetList<RichText>(find.byType(RichText, skipOffstage: false))) slotPlain663(w.text.toPlainText())].join('\n');
 
 Future<String> _show(WidgetTester t, Map<String, dynamic> b, String lang, {bool paid = false}) async {
   await t.runAsync(() => bSetUp('owner'));
@@ -95,9 +96,9 @@ void main() {
       await bTearDown();
       expect(await line(t, <String, dynamic>{'date': at, 'serviceDay': '', 'dayOnly': false, 'dayOnly661': false}), 'Remise de l\'animal le 10 janv.');
     });
-    testWidgets('sans jour du serveur : l\'heure locale, comme avant (fuseau $tz)', (t) async {
+    testWidgets('sans jour du serveur : minuit UTC pile = jour seul (677), sinon l\'heure locale (fuseau $tz)', (t) async {
       for (final String at in <String>['$_y-01-10T00:00:00.000Z', '$_y-01-10T18:00:00.000Z']) {
-        final int local = DateTime.parse(at).toLocal().day;
+        final int local = at.contains('T00:00:00') ? 10 : DateTime.parse(at).toLocal().day;
         expect(await line(t, <String, dynamic>{'date': at, 'serviceDay': '', 'dayOnly': null, 'dayOnly661': null}), 'Remise de l\'animal le $local janv.');
         await bTearDown();
       }

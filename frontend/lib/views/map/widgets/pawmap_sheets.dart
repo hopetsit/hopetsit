@@ -388,7 +388,7 @@ class PawMapMemberSheet extends StatelessWidget {
     } else if (member.hasOpenRequest && viewerRole != 'owner') {
       primary = PawSignatureButton(
         key: const ValueKey<String>('member_primary_propose'),
-        label: 'pawmap_request_propose'.tr,
+        label: 'apply661_apply'.tr,
         icon: Icons.volunteer_activism_rounded,
         color: viewerColor,
         onTap: viewerLoggedIn ? onPropose : onSignup,
@@ -1329,6 +1329,7 @@ class PawMapRequestSheet extends StatelessWidget {
     required this.onOpenMine,
     required this.onOwnerProfile,
     this.locationLabel = '',
+    this.serviceLabel = '',
     this.estimateLine,
     this.hoursLabel = '',
     this.ownerNoCar = false,
@@ -1339,6 +1340,9 @@ class PawMapRequestSheet extends StatelessWidget {
 
   /// 665 — « Proposer un autre prix » avant d'envoyer (null = pas proposé).
   final VoidCallback? onProposePrice665;
+
+  /// 677 — le nom du service (« Garde », « Garde en journée ») ; '' = l'ancien choix promenade / garde.
+  final String serviceLabel;
 
   /// Lot 10 — animaux de la demande (serveur 06/12, `pets[]` sur nearby) :
   /// vignette à la place du rond, « Rex · Corgi · 3 ans » en titre, puis la
@@ -1383,12 +1387,12 @@ class PawMapRequestSheet extends StatelessWidget {
     final Color viewerColor = PawMapLegend.roleColor(viewerRole);
     final String service = walking
         ? 'pawmap_request_walk'.tr
-        : 'pawmap_request_care'.tr;
+        : (serviceLabel.isNotEmpty ? serviceLabel : 'pawmap_request_care'.tr);
     final String proposeLabel = switch (proposeState) {
       PawProposeState.sent =>
         'post655_applied'.tr, // 655 — même mot que l'accueil, sans ✓ doublé
       PawProposeState.already => 'pawmap_request_already'.tr,
-      _ => 'pawmap_request_propose'.tr,
+      _ => 'apply661_apply'.tr,
     };
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(18.w, 12.h, 18.w, 16.h),

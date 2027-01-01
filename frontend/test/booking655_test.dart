@@ -11,6 +11,7 @@ import 'package:hopetsit/models/booking_model.dart';
 import 'package:hopetsit/views/booking/widgets/booking_ui_kit.dart';
 import 'package:hopetsit/views/booking/widgets/booking_when655.dart';
 import 'zoe676i_dates.dart';
+import 'plain_dates677.dart';
 
 /// 676 (lot I) — garde du 25 au 28 décembre de l'année EN COURS : « 25 → 28 déc. », sans année.
 BookingModel _b({bool oneDay = false,
@@ -46,17 +47,17 @@ void main() {
     expect(bookingMultiDay655(b), isTrue);
     // 667 (Daniel, « 2 jours partout ») — le nombre du SERVEUR, jamais recompté.
     expect(bookingDays655(b), 3);
-    expect(bookingWhen655(b), '25 → 28 déc. · 3 jours');
+    expect(slotPlain663(bookingWhen655(b)), '25 → 28 déc. · 3 jours');
     expect(bookingShowsSlot655(b), isFalse);
     expect(bookingDays655(_b()), isNull);
-    expect(bookingWhen655(_b()), '25 → 28 déc.', reason: 'serveur muet : les dates, aucun nombre');
+    expect(slotPlain663(bookingWhen655(_b())), '25 → 28 déc.', reason: 'serveur muet : les dates, aucun nombre');
   });
 
   test('un seul jour : date et créneau comme avant', () {
     final b = _b(oneDay: true);
     expect(bookingMultiDay655(b), isFalse);
     expect(bookingShowsSlot655(b), isTrue);
-    expect(bookingWhen655(b), isNot(contains('→')));
+    expect(slotPlain663(bookingWhen655(b)), isNot(contains('→')));
   });
 
   test('acceptée non payée : « À payer » (propriétaire) / « Paiement attendu » (prestataire)', () {

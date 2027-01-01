@@ -22,6 +22,8 @@ class NearbyRequestPost {
   final String body;
   final List<String> serviceTypes;
   final String serviceLocation;
+  /// 677 — lieu vraiment choisi par le propriétaire (absent du serveur = pas choisi).
+  final bool placeChosen667;
   /// v587 (point 8) — point de rendez-vous d'une promenade ('' sinon).
   final String meetingPoint;
   /// BOB 06/12 — lieu de RDV masqué par le serveur (promeneur sans réservation payée).
@@ -85,6 +87,7 @@ class NearbyRequestPost {
     required this.body,
     required this.serviceTypes,
     required this.serviceLocation,
+    this.placeChosen667 = false,
     this.meetingPoint = '',
     this.meetingPointHidden655 = false,
     required this.startDate,
@@ -192,6 +195,7 @@ class NearbyRequestPost {
       body: (j['body'] ?? '').toString(),
       serviceTypes: services.map((s) => s.toString()).toList(),
       serviceLocation: (j['serviceLocation'] ?? '').toString(),
+      placeChosen667: j['placeChosen667'] == true,
       meetingPoint: (j['meetingPoint'] ?? '').toString(),
       meetingPointHidden655: j['meetingPointHidden655'] == true,
       startDate: parseDate(j['startDate']),

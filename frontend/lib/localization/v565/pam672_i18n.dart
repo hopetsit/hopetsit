@@ -3,6 +3,7 @@
 //   · `rev672_*` : la carte « Avis reçu » de l'accueil (3 profils) ;
 //   · `send672_*` : « Envoyer mon code à {name} » (propriétaire) et la carte du code dans le chat
 //     (« Valider la remise » / « Valider le retour » en un appui chez le gardien / promeneur).
+//   · `send677_card_*_any` : la même carte sans nom d'animal, chez le gardien / promeneur (677).
 // `{name}` = prénom, `{pet}` = nom de l'animal.
 const Map<String, Map<String, String>> pam672I18n = <String, Map<String, String>>{
   'fr': <String, String>{
@@ -20,6 +21,8 @@ const Map<String, Map<String, String>> pam672I18n = <String, Map<String, String>
     'send672_sent': "Code envoyé à {name} dans la conversation",
     'send672_card_pickup': "Pour la remise de {pet}",
     'send672_card_return': "Pour le retour de {pet}",
+    'send677_card_pickup_any': "Pour la remise de l’animal",
+    'send677_card_return_any': "Pour le retour de l’animal",
     'send672_card_sent_to': "Envoyé à {name}",
     'send672_validate_pickup': "Valider la remise",
     'send672_validate_return': "Valider le retour",
@@ -44,6 +47,8 @@ const Map<String, Map<String, String>> pam672I18n = <String, Map<String, String>
     'send672_sent': "Code sent to {name} in your chat",
     'send672_card_pickup': "For {pet}’s pickup",
     'send672_card_return': "For {pet}’s return",
+    'send677_card_pickup_any': "For the pet’s pickup",
+    'send677_card_return_any': "For the pet’s return",
     'send672_card_sent_to': "Sent to {name}",
     'send672_validate_pickup': "Confirm pickup",
     'send672_validate_return': "Confirm return",
@@ -68,6 +73,8 @@ const Map<String, Map<String, String>> pam672I18n = <String, Map<String, String>
     'send672_sent': "Código enviado a {name} en vuestra conversación",
     'send672_card_pickup': "Para la entrega de {pet}",
     'send672_card_return': "Para la vuelta de {pet}",
+    'send677_card_pickup_any': "Para la entrega de la mascota",
+    'send677_card_return_any': "Para la vuelta de la mascota",
     'send672_card_sent_to': "Enviado a {name}",
     'send672_validate_pickup': "Validar la entrega",
     'send672_validate_return': "Validar la vuelta",
@@ -92,6 +99,8 @@ const Map<String, Map<String, String>> pam672I18n = <String, Map<String, String>
     'send672_sent': "Codice inviato a {name} nella vostra chat",
     'send672_card_pickup': "Per la consegna di {pet}",
     'send672_card_return': "Per il ritorno di {pet}",
+    'send677_card_pickup_any': "Per la consegna dell’animale",
+    'send677_card_return_any': "Per il ritorno dell’animale",
     'send672_card_sent_to': "Inviato a {name}",
     'send672_validate_pickup': "Conferma la consegna",
     'send672_validate_return': "Conferma il ritorno",
@@ -116,6 +125,8 @@ const Map<String, Map<String, String>> pam672I18n = <String, Map<String, String>
     'send672_sent': "Code an {name} in eurem Chat gesendet",
     'send672_card_pickup': "Für die Übergabe von {pet}",
     'send672_card_return': "Für die Rückgabe von {pet}",
+    'send677_card_pickup_any': "Für die Übergabe des Tieres",
+    'send677_card_return_any': "Für die Rückgabe des Tieres",
     'send672_card_sent_to': "An {name} gesendet",
     'send672_validate_pickup': "Übergabe bestätigen",
     'send672_validate_return': "Rückgabe bestätigen",
@@ -140,6 +151,8 @@ const Map<String, Map<String, String>> pam672I18n = <String, Map<String, String>
     'send672_sent': "Código enviado a {name} na vossa conversa",
     'send672_card_pickup': "Para a entrega de {pet}",
     'send672_card_return': "Para o regresso de {pet}",
+    'send677_card_pickup_any': "Para a entrega do animal",
+    'send677_card_return_any': "Para o regresso do animal",
     'send672_card_sent_to': "Enviado a {name}",
     'send672_validate_pickup': "Validar a entrega",
     'send672_validate_return': "Validar o regresso",
@@ -164,6 +177,8 @@ const Map<String, Map<String, String>> pam672I18n = <String, Map<String, String>
     'send672_sent': "Kod wysłany w waszej rozmowie ({name})",
     'send672_card_pickup': "Do przekazania: {pet}",
     'send672_card_return': "Do zwrotu: {pet}",
+    'send677_card_pickup_any': "Do przekazania zwierzęcia",
+    'send677_card_return_any': "Do zwrotu zwierzęcia",
     'send672_card_sent_to': "Wysłano do: {name}",
     'send672_validate_pickup': "Potwierdź przekazanie",
     'send672_validate_return': "Potwierdź zwrot",
@@ -188,6 +203,8 @@ const Map<String, Map<String, String>> pam672I18n = <String, Map<String, String>
     'send672_sent': "대화방에서 {name}님에게 코드를 보냈어요",
     'send672_card_pickup': "{pet} 인계용",
     'send672_card_return': "{pet} 귀가용",
+    'send677_card_pickup_any': "반려동물 인계용",
+    'send677_card_return_any': "반려동물 귀가용",
     'send672_card_sent_to': "{name}님에게 보냄",
     'send672_validate_pickup': "인계 확인",
     'send672_validate_return': "귀가 확인",
@@ -212,6 +229,8 @@ const Map<String, Map<String, String>> pam672I18n = <String, Map<String, String>
     'send672_sent': "トークで{name}さんにコードを送りました",
     'send672_card_pickup': "{pet}のお預け用",
     'send672_card_return': "{pet}のお迎え用",
+    'send677_card_pickup_any': "ペットのお預け用",
+    'send677_card_return_any': "ペットのお迎え用",
     'send672_card_sent_to': "{name}さんに送信済み",
     'send672_validate_pickup': "お預けを確認",
     'send672_validate_return': "お迎えを確認",

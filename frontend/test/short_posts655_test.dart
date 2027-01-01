@@ -137,7 +137,7 @@ void main() {
     await lotdSettle(t, frames: 6);
     expect(find.byType(PetPostCard), findsOneWidget);
     expect(find.byType(ShortPostCard655), findsNWidgets(2));
-    expect(find.text('home628_offer_services'.tr), findsOneWidget, reason: 'action « Proposer mon service » intacte');
+    expect(find.text('apply661_apply'.tr), findsOneWidget, reason: 'action « Proposer mon service » intacte');
     await t.ensureVisible(_k('short655_close_moyen'));
     await t.tap(_k('short655_close_moyen'));
     await lotdSettle(t, frames: 6);

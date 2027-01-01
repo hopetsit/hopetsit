@@ -743,6 +743,7 @@ class _NotificationPostViewScreenState
               pets: post.pets,
               ownerBio: post.owner.bio,
               serviceLocation: post.serviceLocation,
+              placeChosen: post.placeChosen667,
               placeSentence: isProvider ? _place667(post) : '',
               meetingPoint: post.meetingPoint,
               meetingPointHidden: post.meetingPointHidden655,
@@ -805,7 +806,7 @@ class _NotificationPostViewScreenState
                   isProvider ? () => _onSendOrCancel646(post) : null,
               requestButtonText: applied646
                   ? 'request_cancel_button'.tr
-                  : 'home628_offer_services'.tr,
+                  : 'apply661_apply'.tr,
               isCancelRequest: applied646,
               isRequestLoading: _applyBusy646,
               // 661 — résumé du haut, feuille courte, suivi.

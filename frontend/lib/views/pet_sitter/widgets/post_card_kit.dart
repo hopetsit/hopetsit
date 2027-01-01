@@ -9,6 +9,7 @@
 //    pas de BackdropFilter, pas d'animation permanente, `const` partout où
 //    c'est possible, ombres à blur très court (cf. AppColors.cardShadow) ;
 //  • accessibilité : toute cible tactile fait au moins 44 px.
+import 'package:hopetsit/widgets/care_text677.dart';
 import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/utils/design667.dart';
@@ -136,7 +137,7 @@ class PostBullet extends StatelessWidget {
           const SizedBox(width: 12),
           if (label.isEmpty)
             // 656 — puce sans libellé (l'heure : « à 8 h ») : la valeur seule.
-            Expanded(child: Text(value, maxLines: 3, style: v))
+            Expanded(child: CareText677(value, maxLines: 3, style: v))
           else ...[
             Flexible(
               flex: 4,
@@ -147,7 +148,7 @@ class PostBullet extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               flex: 6,
-              child: Text(value, maxLines: 3, textAlign: TextAlign.end, style: v),
+              child: CareText677(value, maxLines: 3, textAlign: TextAlign.end, style: v),
             ),
           ],
         ],

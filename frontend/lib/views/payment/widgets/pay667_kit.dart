@@ -8,6 +8,7 @@
 //     « Réservation confirmée » et la fiche du rendez-vous).
 //
 // HABILLAGE SEULEMENT : aucun appel au serveur, aucun montant calculé ici.
+import 'package:hopetsit/utils/de_nom667.dart';
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
@@ -302,7 +303,7 @@ class PaidSheet667 extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: <Widget>[
                             Text(
-                              'pay667_with'.tr.replaceAll('{pet}', pet.isEmpty ? 'bh0812_pet_fallback'.tr : pet)
+                              'pay667_with'.tr.nom667('{pet}', pet.isEmpty ? 'bh0812_pet_fallback'.tr : pet)
                                   .replaceAll('{name}', first.isEmpty ? '—' : first),
                               style: T661.title(context, 16),
                             ),

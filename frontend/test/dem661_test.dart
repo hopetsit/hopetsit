@@ -17,6 +17,7 @@ import 'package:hopetsit/controllers/home_controller.dart';
 import 'package:hopetsit/controllers/publish_reservation_request_controller.dart';
 import 'package:hopetsit/controllers/quick_request649.dart' show Published649;
 import 'package:hopetsit/localization/v565/dem661_i18n.dart';
+import 'package:hopetsit/localization/v565/roles677_i18n.dart';
 import 'package:hopetsit/localization/v565/v565_i18n.dart';
 import 'package:hopetsit/services/supply_city600.dart';
 import 'package:hopetsit/utils/publish_draft600.dart';
@@ -204,7 +205,8 @@ void main() {
           for (final ph in <String>['{what}', '{n}']) {
             if (dem661I18n['fr']![k]!.contains(ph)) expect(m[k], contains(ph), reason: '$l $k $ph');
           }
-          expect(v565For(l)[k], m[k], reason: 'paquet branché ($l $k)');
+          // 677 — les noms de rôle unifiés (roles677, ZOE) recouvrent quelques clés, exprès.
+          expect(v565For(l)[k], roles677I18n[l]![k] ?? m[k], reason: 'paquet branché ($l $k)');
         }
       }
     });

@@ -81,10 +81,11 @@ class OwnerReach655 {
       lng: loc is Map ? d(loc['lng']) : null,
       // 676 (ZOE) — garde ou promenade finie : plus « en ligne », même si le serveur la garde encore 48 h (même règle que ses
       // candidats, [candStillUseful676]).
+      // 677 — « dates à prévoir » : jamais finie, comme le serveur.
       open: (j['status'] ?? 'open').toString() != 'closed' &&
-          candStillUseful676(ApplicationModel.fromJson(<String, dynamic>{
+          ('${j['dateMode'] ?? ''}'.toLowerCase() == 'tbd' || candStillUseful676(ApplicationModel.fromJson(<String, dynamic>{
             for (final String k in const <String>['startDate', 'endDate', 'endDay', 'serviceDate', 'serviceDay', 'dayOnly']) k: j[k],
-          })),
+          }))),
     );
   }
 }

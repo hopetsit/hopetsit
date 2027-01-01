@@ -1,4 +1,5 @@
 import 'package:hopetsit/views/shared/my_price665.dart';
+import 'package:hopetsit/utils/care677.dart';
 import 'package:hopetsit/widgets/todo_card661.dart' show TodoCard661;
 import 'package:hopetsit/utils/apply_pets655.dart';
 import 'package:hopetsit/views/shared/pet_sheet655.dart';
@@ -25,7 +26,6 @@ import 'package:hopetsit/views/shared/rate_sheet646.dart';
 import 'package:hopetsit/views/shared/photo_nudge644.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
-import 'package:hopetsit/utils/service_location587.dart';
 import 'package:hopetsit/controllers/auth_controller.dart';
 import 'package:hopetsit/controllers/friend_controller.dart';
 import 'package:hopetsit/controllers/map_report_controller.dart';
@@ -9087,9 +9087,16 @@ class _PawMapScreenState extends State<PawMapScreen>
               ? _requestSlotLabel663(r)
               : _requestDateLabel(r),
           // v587 (point 8) — où se passe le service (chez moi, point de RDV…).
-          locationLabel: serviceLocationDisplay(r.serviceLocation,
-              meetingPoint: r.meetingPoint,
-              meetingHidden: r.meetingPointHidden655),
+          // 677 — selon qui lit, et seulement si le propriétaire l'a choisi.
+          serviceLabel: careNames677(r.serviceTypes),
+          locationLabel: carePlaceLine677(
+            serviceType: r.serviceTypes.isEmpty ? null : r.serviceTypes.first,
+            location: r.serviceLocation,
+            chosen: r.placeChosen667,
+            viewerIsOwner: mine,
+            meetingPoint: r.meetingPoint,
+            meetingHidden: r.meetingPointHidden655,
+          ),
           budgetLabel: r.budgetLabel,
           // 621 — « à partir de 12 €/visite · estimation ~86 € » sur MA
           // demande ouverte (serveur 620b) ; rien pour la demande d'un autre.
@@ -11053,7 +11060,8 @@ class _PawMapScreenState extends State<PawMapScreen>
                 owner: petLine655(r.pets).isNotEmpty ? r.ownerName : '',
                 service: r.serviceTypes.contains('dog_walking')
                     ? 'pawmap589_req_walk'.tr
-                    : 'pawmap589_req_sitting'.tr,
+                    // 677 — la garde en journée garde son nom.
+                    : (r.serviceTypes.contains('day_care') ? 'service_day_care' : 'pawmap589_req_sitting').tr,
                 km: _reqKmLabel655(r),
                 // 655 (audit 19) — le prestataire lit ce qu'il reçoit ; sinon le budget du propriétaire.
                 gain: _providerGain655
@@ -13236,7 +13244,7 @@ class _PawMapScreenState extends State<PawMapScreen>
       } else if (_isSitterOrWalker && _requests.isNotEmpty) {
         button = PawSignatureButton(
           key: const ValueKey<String>('pawmap_primary'),
-          label: 'pawmap_primary_propose'.tr,
+          label: 'apply661_apply'.tr,
           icon: Icons.volunteer_activism_rounded,
           color: roleColor,
           onTap: () {

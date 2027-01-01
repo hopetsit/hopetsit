@@ -10,6 +10,7 @@
 //     proposé : il faut au moins le code OU la photo OU la position pour valider.
 //
 // Renvoie `null` si l'utilisateur annule, sinon [HandoverActionResult].
+import 'package:hopetsit/utils/care677.dart';
 import 'package:hopetsit/utils/server_error_message.dart';
 import 'dart:async';
 import 'dart:io';
@@ -375,7 +376,7 @@ class _HandoverActionSheetState extends State<HandoverActionSheet> {
     return h > 240 ? h : double.infinity;
   }
 
-  String get _pet => widget.petName.trim().isNotEmpty ? widget.petName.trim() : 'bh0812_pet_fallback'.tr;
+  String get _pet => widget.petName.trim().isNotEmpty ? widget.petName.trim() : anyPet677(isOwner: false); // 677 — lu par le prestataire
   String get _name => widget.callName.trim().isNotEmpty ? widget.callName.trim() : 'role_owner'.tr;
   bool get _walk => widget.booking != null ? hubIsWalk664(widget.booking!) : widget.role == 'walker';
   RexPose667 get _pose {
@@ -398,7 +399,7 @@ class _HandoverActionSheetState extends State<HandoverActionSheet> {
   /// cases restent visibles.
   Widget _panel(BuildContext context, {required bool compact}) {
     final BookingModel? b = widget.booking;
-    final String service = (_walk ? 'bh0812_step_walk' : 'bh0812_step_sit').tr;
+    final String service = b != null ? hoService677(b) : (_walk ? 'bh0812_step_walk' : 'bh0812_step_sit').tr;
     if (!widget.isPickup) {
       return RexPanel667(
         accent: widget.accent,

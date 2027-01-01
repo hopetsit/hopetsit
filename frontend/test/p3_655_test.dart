@@ -8,6 +8,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:hopetsit/localization/v565/cand655_i18n.dart';
 import 'package:hopetsit/utils/ux651.dart';
 import 'package:hopetsit/views/pet_sitter/widgets/pet_post_card.dart';
+import 'plain_dates677.dart';
 
 void main() {
   test('P3-22 : le corps par défaut est reconnu, un vrai texte non', () {
@@ -72,7 +73,7 @@ void main() {
       'owner': {'id': 'o1', 'name': 'Camille', 'email': '', 'avatar': ''}, 'pets': [],
       'startDate': '$y-12-25T00:00:00Z', 'endDate': '$y-12-28T00:00:00Z', 'dayOnly': true,
     });
-    final t = PostDateLabel.dateOnly(p)!;
+    final t = slotPlain663(PostDateLabel.dateOnly(p)!);
     expect(t, '25 → 28 déc.');
     expect(t.contains('/'), isFalse);
   });

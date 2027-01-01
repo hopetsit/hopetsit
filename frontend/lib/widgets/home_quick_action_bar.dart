@@ -23,6 +23,7 @@
 // Insert directly under the AppBar in each home screen's body, before the
 // existing scrollable content. NOTHING else needs to change.
 
+import 'package:hopetsit/utils/care677.dart';
 import 'dart:async';
 
 import 'package:hopetsit/views/service_provider/open_profile676.dart';
@@ -1746,7 +1747,7 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
               SizedBox(height: 14.h),
               if (b.petName.isNotEmpty) _sheetRow(Icons.pets, b.petName),
               if (_serviceLabel(b.serviceType).isNotEmpty)
-                _sheetRow(Icons.work_outline, _serviceLabel(b.serviceType)),
+                _sheetRow(Icons.work_outline, careLabelOfBooking677(b, viewerIsOwner: isOwner)), // 677
               if (_dateLabel(b).isNotEmpty)
                 _sheetRow(Icons.event_outlined, _dateLabel(b)),
               SizedBox(height: 8.h),
@@ -2216,7 +2217,7 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
     final petLabel = b.petName;
     final dateLbl = _dateLabel(b);
     final timeLbl = BookingDateFormat.localizedTime(b.timeSlot);
-    final svcLbl = _serviceLabel(b.serviceType);
+    final svcLbl = careLabelOfBooking677(b, viewerIsOwner: false); // 677 — feuille du prestataire
     // BookingModel has no locationType getter; we just use owner.address.
     final addressLbl = b.owner.address.isNotEmpty ? b.owner.address : '';
     // v569 — « nouvelle demande » = état à traiter → ambre, pour les 2 rôles.

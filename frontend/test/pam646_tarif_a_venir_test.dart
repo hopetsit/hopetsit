@@ -499,7 +499,7 @@ void main() {
       opened.clear();
 
       // 2. « Proposer mes services » : l'app ne bloque plus, la demande part au serveur.
-      final Finder offer = find.text('Proposer mes services');
+      final Finder offer = find.text('Postuler');
       expect(offer, findsOneWidget);
       await tester.ensureVisible(offer);
       await tester.pump();
@@ -583,7 +583,7 @@ void main() {
       expect(find.text('Ajoute ton prix par visite pour voir ton gain.'), findsOneWidget);
       expect(find.text('post_gain_you_get'.tr), findsNothing);
 
-      final Finder offer = find.text('Proposer mes services');
+      final Finder offer = find.text('Postuler');
       await tester.ensureVisible(offer);
       await tester.pump();
       await tester.tap(offer);
@@ -680,14 +680,14 @@ void main() {
       await tester.pumpWidget(lotdApp(NotificationPostViewScreen(post: PostModel.fromJson(json))));
       await lotdSettle(tester, frames: 10);
       expect(tester.takeException(), isNull);
-      expect(find.text('Proposer mes services'), findsOneWidget);
+      expect(find.text('Postuler'), findsOneWidget);
       expect(find.text('post_gain_you_get'.tr), findsNothing, reason: 'avant : « Vous recevez 50 € », calculé à la journée');
       expect(find.text('Ajoute ton prix par visite pour voir ton gain.'), findsOneWidget);
 
       // Le bouton envoie bien la candidature.
-      await tester.ensureVisible(find.text('Proposer mes services'));
+      await tester.ensureVisible(find.text('Postuler'));
       await tester.pump();
-      await tester.tap(find.text('Proposer mes services'));
+      await tester.tap(find.text('Postuler'));
       await lotdSettle(tester, frames: 10);
       final List<LotdRequest> sent = lotdRequests.where((LotdRequest r) => r.method == 'POST' && r.path.endsWith('/applications')).toList();
       expect(sent, hasLength(1));
@@ -772,7 +772,7 @@ void main() {
                   priceHintTitle: titleKey?.tr,
                   onPriceHintTap: () {},
                   onSendRequest: () {},
-                  requestButtonText: 'home628_offer_services'.tr,
+                  requestButtonText: 'apply661_apply'.tr,
                 ),
               );
           for (final List<String?> c in <List<String?>>[

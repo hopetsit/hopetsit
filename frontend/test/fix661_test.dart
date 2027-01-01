@@ -34,6 +34,7 @@ import 'package:intl/date_symbol_data_local.dart';
 
 import 'lotd_harness.dart';
 import 'zoe676i_dates.dart';
+import 'plain_dates677.dart' show slotPlain663;
 
 const List<String> _langs = <String>['fr', 'en', 'es', 'de', 'it', 'pt', 'ko', 'ja', 'pl'];
 
@@ -360,15 +361,15 @@ void main() {
     });
 
     test('5 · promenade d\'1 h : la durée, « Dans la journée » sans heure, l\'heure si fixée', () {
-      final noHour = payWhen661(ApplicationModel.fromJson(_appJson()));
+      final noHour = slotPlain663(payWhen661(ApplicationModel.fromJson(_appJson())));
       expect(noHour, '17 déc. · 1 h · dans la journée'); // 671 — au milieu d'une ligne
       expect(noHour, isNot(contains('Toute la journée')));
-      final slot = payWhen661(ApplicationModel.fromJson(_appJson(timeSlot: '09:30')));
+      final slot = slotPlain663(payWhen661(ApplicationModel.fromJson(_appJson(timeSlot: '09:30'))));
       expect(slot, startsWith('17 déc. · 1 h · '));
       expect(slot, contains('9'));
       expect(slot.toLowerCase(), isNot(contains('dans la journée')));
       // Garde : inchangé (dates + créneau).
-      final sit = payWhen661(ApplicationModel.fromJson(_appJson(walker: false, hours: null)));
+      final sit = slotPlain663(payWhen661(ApplicationModel.fromJson(_appJson(walker: false, hours: null))));
       expect(sit, startsWith('17 déc.'));
       expect(sit, isNot(contains('1 h')));
     });

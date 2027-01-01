@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'package:hopetsit/utils/service_day650.dart';
+import 'package:hopetsit/utils/ux651.dart' show dateRange651;
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -1597,8 +1599,20 @@ class PublishReservationRequestController extends GetxController {
           .replaceAll('@a', formattedStartDate)
           .replaceAll('@b', formattedEndDate);
     }
-    return '$formattedStartDate $formattedStartTime'
-        ' → $formattedEndDate $formattedEndTime';
+    // 677 — comme le reste de l'app : « dim. 3 janv. → mar. 5 janv. », l'année seulement si ce n'est pas celle en cours ;
+    // les heures, si elles sont précisées, après : « … · 8 h → 18 h ».
+    final DateTime s = startDate.value!;
+    final DateTime e = endDate.value ?? s;
+    String days;
+    try {
+      days = dateRange651(serviceDay: ServiceDay650.format(s), endDay: ServiceDay650.format(e), weekday: true);
+    } catch (_) {
+      // Mois de la langue pas encore chargés : l'écriture chiffrée de [_formatDate].
+      days = noBreak663(s == e ? formattedStartDate : '$formattedStartDate → $formattedEndDate');
+    }
+    final String from = formattedStartTime, to = formattedEndTime;
+    final String hours = from.isEmpty || to.isEmpty || from == to ? '$from${from == to ? '' : to}' : '$from → $to';
+    return <String>[days, noBreak663(hours)].where((String x) => x.isNotEmpty).join(' · ');
   }
 
   /// Noms des animaux sélectionnés (résumé).

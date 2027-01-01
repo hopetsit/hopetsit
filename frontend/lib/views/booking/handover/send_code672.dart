@@ -9,6 +9,7 @@
 //   · la carte suit son état serveur : active → « Remise validée » / « Retour validé » (used), ou « Un code plus récent
 //     a été envoyé » (replaced). Mise à jour en direct par `message:updated`.
 // Couleurs : celles du rôle qui REGARDE (propriétaire orange, gardien bleu, promeneur vert). Aucun gris.
+import 'package:hopetsit/utils/de_nom667.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -46,19 +47,19 @@ Future<Map<String, dynamic>> Function(String bookingId)? sendCodeForTest672;
 @visibleForTesting
 Future<bool> Function()? confirmForTest672;
 
-/// 676 (liste du ZIP du 21/12 : « nom + animal + dates ») — « Rex · Demain · 14 – 17 déc. · 4 jours » : la réservation
+/// 676 (liste du ZIP du 21/12 : « nom + animal + dates ») — « Rex · Demain · 14 → 17 déc. · 4 jours » : la réservation
 /// dont le code part. Mêmes mots que la carte de Réservations ; '' si aucune date n'est connue.
 String sendCodeWhen676(BookingModel b, {DateTime? now}) {
   if (hubServiceDay664(b) == null) return '';
   final w = hubWhenLines664(b, now: now);
-  return <String>[hoPet667(b), w.day, w.time].where((x) => x.trim().isNotEmpty).join(' · ');
+  return <String>['{pet}'.nom667('{pet}', hoPet667(b, isOwner: true)), w.day, w.time].where((x) => x.trim().isNotEmpty).join(' · ');
 }
 
 /// « Envoyer mon code à Paul » : confirmation courte, envoi, bannière. Vrai si la carte est partie.
 Future<bool> sendMyCode672(BuildContext context, BookingModel b, {Color accent = AppColors.ownerAccent}) async {
   final String name = hoName667(b, isOwner: true);
-  final String pet = hoPet667(b);
-  String f(String k) => k.tr.replaceAll('{name}', name).replaceAll('{pet}', pet);
+  final String pet = hoPet667(b, isOwner: true);
+  String f(String k) => k.tr.replaceAll('{name}', name).nom667('{pet}', pet);
   final Future<bool> Function()? ask = confirmForTest672;
   final bool ok;
   if (ask != null) {
@@ -184,12 +185,16 @@ class HandoverCodeCard672 extends StatelessWidget {
     final String code = '${md['code'] ?? ''}'.trim();
     final String step = '${md['step'] ?? 'pickup'}' == 'return' ? 'return' : 'pickup';
     final String status = '${md['status'] ?? 'active'}';
-    final String pet = '${md['petName'] ?? ''}'.trim().isNotEmpty ? '${md['petName']}'.trim() : 'bh0812_pet_fallback'.tr;
+    final String petName = '${md['petName'] ?? ''}'.trim();
+    final String pet = petName.isNotEmpty ? petName : 'bh0812_pet_fallback'.tr;
     final String provider = '${md['providerName'] ?? ''}'.trim();
     final bool mine = message.isFromCurrentUser; // le propriétaire qui l'a envoyée
     final Role667 r = D667.of(accent);
     final bool active = status == 'active';
-    final String stepLine = (step == 'return' ? 'send672_card_return' : 'send672_card_pickup').tr.replaceAll('{pet}', pet);
+    // 677 — sans nom d'animal, « ton animal » n'est vrai que chez le propriétaire : phrase neutre chez le prestataire.
+    final String stepLine = !mine && petName.isEmpty
+        ? (step == 'return' ? 'send677_card_return_any' : 'send677_card_pickup_any').tr
+        : (step == 'return' ? 'send672_card_return' : 'send672_card_pickup').tr.nom667('{pet}', pet);
     final String doneLine = (step == 'return' ? 'send672_done_return' : 'send672_done_pickup').tr;
 
     final Widget body = Container(

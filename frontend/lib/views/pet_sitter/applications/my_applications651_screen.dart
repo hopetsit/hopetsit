@@ -8,6 +8,9 @@
 // answer). Avant, le prestataire ne pouvait répondre que par le lien de
 // l'e-mail. Ouvert depuis l'accueil (carte « Mes candidatures ») et depuis la
 // notification `price_offer_2211` (route `/my-applications`).
+import 'package:hopetsit/widgets/care_text677.dart';
+import 'package:hopetsit/utils/service_location587.dart';
+import 'package:hopetsit/utils/care677.dart';
 import 'dart:async';
 import 'package:hopetsit/views/service_provider/open_profile676.dart';
 import 'package:hopetsit/views/shared/my_price665.dart';
@@ -359,7 +362,16 @@ class _MyApplications651ScreenState extends State<MyApplications651Screen> {
   }
 
   Widget _tile(BuildContext context, MyApplication651 a, Color accent) {
-    final svc = serviceLabel651(a.serviceType);
+    final svc = careName677(a.serviceType);
+    // 677 — « Chez toi » / « Chez le propriétaire », sur sa ligne : le titre, à côté de la pastille, est étroit.
+    final place = serviceLocationFamily(a.serviceType) != ServiceLocationFamily.sitting
+        ? ''
+        : carePlaceLine677(
+            serviceType: a.serviceType,
+            location: a.serviceLocation,
+            chosen: a.placeChosen667,
+            viewerIsOwner: false,
+          );
     final name =
         a.ownerFirstName.isNotEmpty ? a.ownerFirstName : 'ux651_owner_fallback'.tr;
     final booking = _bookingOf(a);
@@ -426,20 +438,8 @@ class _MyApplications651ScreenState extends State<MyApplications651Screen> {
                       ),
                     ),
                     const SizedBox(height: 2),
-                    KeyedSubtree(
-                      // Lot 9 (BOB B) — « à ~8 km », le chiffre du serveur.
-                      key: ValueKey<String>('ux651_app_line_${a.id}'),
-                      child: Text(<String>[
-                        a.petName,
-                        _slots663[a.id] ?? a.dates, // 663 (D2) — créneau d'une promenade, sinon les dates
-                        if (a.distanceKm655 != null)
-                          'post655_dist'.tr.replaceAll(
-                              '{d}', approxKm655(a.distanceKm655!)),
-                      ]
-                          .where((s) => s.isNotEmpty)
-                          .join(' · '),
-                          style: G662.caption(context)),
-                    ),
+                    if (place.isNotEmpty)
+                      Text(place, key: ValueKey<String>('app677_place_${a.id}'), style: G662.caption(context)),
                   ],
                 ),
               ),
@@ -455,6 +455,22 @@ class _MyApplications651ScreenState extends State<MyApplications651Screen> {
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 8),
+          // 677 — l'animal et les dates sur toute la largeur : à côté de la pastille, la plage était coupée.
+          KeyedSubtree(
+            // Lot 9 (BOB B) — « à ~8 km », le chiffre du serveur.
+            key: ValueKey<String>('ux651_app_line_${a.id}'),
+            child: CareText677(<String>[
+              a.petName,
+              _slots663[a.id] ?? a.dates, // 663 (D2) — créneau d'une promenade, sinon les dates
+              if (a.distanceKm655 != null)
+                'post655_dist'.tr.replaceAll(
+                    '{d}', approxKm655(a.distanceKm655!)),
+            ]
+                .where((s) => s.isNotEmpty)
+                .join(' · '),
+                style: G662.caption(context)),
           ),
           // 661 — statut · ce que tu touches · prochaine étape (qui agit) ·
           // un bouton au plus. Remplace la ligne « autre profil retenu »

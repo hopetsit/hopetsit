@@ -1,4 +1,5 @@
 import 'package:hopetsit/utils/time_phrase656.dart';
+import 'package:hopetsit/utils/slot663.dart' show noBreak663;
 import 'package:hopetsit/utils/ux651.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/models/post_model.dart';
@@ -165,7 +166,7 @@ class PostDateLabel {
       } catch (_) {
         // Données de langue absentes (tests sans initialisation) : format chiffré.
       }
-      return '${_date(s)} → ${_date(e)}';
+      return noBreak663('${_date(s)} → ${_date(e)}');
     }
     if (s != null) return _date(s);
     if (e != null) return _date(e);
@@ -243,7 +244,8 @@ class PostDateLabel {
         if (st.isEmpty && et.isEmpty) return _date(s);
         return '${_date(s)} · ${timePhrase656(s, e)}';
       }
-      return '${_dateWithTime(s)} → ${_dateWithTime(e)}';
+      // 677 — jamais coupé dans une date ; avec des heures, la ligne peut passer avant la flèche.
+      return '${noBreak663(_dateWithTime(s))} ${noBreak663('→ ${_dateWithTime(e)}')}';
     }
     if (s != null) return _dateWithTime(s);
     if (e != null) return _dateWithTime(e);

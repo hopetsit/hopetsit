@@ -1048,6 +1048,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return types
         .map(translateServiceType)
         .where((s) => s.isNotEmpty)
+        .toSet()
         .join(', ');
   }
 
@@ -1953,6 +1954,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ownerBio: post.owner.bio,
               // v435 — lieu de garde affiché dans la grille.
               serviceLocation: post.serviceLocation,
+              placeChosen: post.placeChosen667,
               meetingPoint: post.meetingPoint,
               budgetLabel: post.budgetLabel,
               postBody: post.body,

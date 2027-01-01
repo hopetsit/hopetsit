@@ -1,4 +1,6 @@
 import 'package:hopetsit/utils/note671.dart';
+import 'package:hopetsit/widgets/care_text677.dart';
+import 'package:hopetsit/utils/care677.dart';
 import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/utils/slot_display663.dart';
 import 'package:hopetsit/utils/units657.dart';
@@ -26,7 +28,6 @@ import 'package:hopetsit/widgets/action_banner_kit.dart';
 import 'package:hopetsit/widgets/vehicle_badge1011.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
-import 'package:hopetsit/utils/service_location587.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/cand644.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/cand645.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/cand655.dart';
@@ -1165,8 +1166,14 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
             tbd: tbd);
         final period = fast == null ? null : guaranteePeriod628(fast, _post);
         final String place = all
-            .map((a) => serviceLocationDisplay(a.serviceLocation,
-                meetingPoint: a.meetingPoint))
+            // 677 — « Chez moi » / « Chez le gardien », jamais un lieu que personne n'a choisi.
+            .map((a) => carePlaceLine677(
+                  serviceType: a.serviceType,
+                  location: a.serviceLocation,
+                  chosen: _post?.placeChosen667 ?? false,
+                  viewerIsOwner: true,
+                  meetingPoint: a.meetingPoint,
+                ))
             .firstWhere((t) => t.isNotEmpty, orElse: () => '');
         // 655 — petite carte des candidats (demande + pastilles floutées).
         final PostLocation? loc = _post?.location;
@@ -2714,7 +2721,7 @@ class CandPetReminder655 extends StatelessWidget {
           PetThumbStack655(pets: pets, size: 40.w),
           SizedBox(width: 12.w),
           Expanded(
-            child: Text(text, style: T661.bodyStrong(context)),
+            child: CareText677(text, style: T661.bodyStrong(context)),
           ),
         ],
       ),

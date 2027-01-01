@@ -1,4 +1,9 @@
 
+import 'package:hopetsit/views/chat_shared/chat667_kit.dart' show inter667;
+import 'package:hopetsit/utils/service_day650.dart';
+import 'package:hopetsit/utils/ux651.dart' show dateRange651;
+import 'package:hopetsit/widgets/care_text677.dart';
+import 'package:hopetsit/utils/care677.dart';
 import 'package:hopetsit/utils/time_phrase656.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/owner_price661.dart';
@@ -35,6 +40,12 @@ import 'package:hopetsit/widgets/app_dialog_kit.dart';
 import 'package:hopetsit/widgets/time_sheet667.dart' show ceilToStep667;
 import 'package:hopetsit/widgets/maquette676l.dart';
 import 'package:hopetsit/widgets/rex667.dart';
+
+/// 677 — une case de la paire « Du / Au » ([date] vide = rien de choisi encore).
+typedef _DateCell677 = ({Key key, String label, String empty, String date, VoidCallback onTap});
+
+/// Largeur d'une case de date hors texte : marges (2 × 10), contour (2 × 1,5), disque (30), écart (8).
+const double _kDateCellFixed677 = 61;
 
 class PublishReservationRequestScreen extends StatefulWidget {
   const PublishReservationRequestScreen({
@@ -328,7 +339,7 @@ class _PublishReservationRequestScreenState
     final String names = controller.selectedPetNames.trim();
     return Hero676(
       key: const Key('l676_pub_hero'),
-      eyebrow: controller.selectedServiceLabel,
+      eyebrow: _service677(), // 677 — « Garde · chez le gardien »
       title: st == null
           ? l676('l676_hero_start')
           : l676(walk ? 'l676_hero_walk' : 'l676_hero_care')
@@ -337,6 +348,26 @@ class _PublishReservationRequestScreenState
       pose: st == null ? RexPose667.heart : (walk ? RexPose667.leash : RexPose667.house),
     );
   }
+
+  /// 677 — le service tel que le propriétaire le lit une fois choisi : « Garde · chez le gardien ». Les tuiles du choix,
+  /// elles, gardent une durée (« Garde multi-jours »).
+  String _service677() => careLabel677(
+        serviceType: controller.selectedServiceType.value,
+        location: controller.serviceLocationDone ? controller.serviceLocationToSend : null,
+        chosen: true, // ce qu'il lit ici est ce qui part
+        viewerIsOwner: true,
+      );
+
+  /// 677 — « Chez moi » / « Chez le gardien » / « Point de rendez-vous · … » ; '' tant que rien n'est choisi.
+  String _place677() => controller.serviceLocationDone
+      ? carePlaceLine677(
+          serviceType: controller.selectedServiceType.value,
+          location: controller.serviceLocationToSend,
+          chosen: true,
+          viewerIsOwner: true,
+          meetingPoint: controller.meetingPointText.value,
+        )
+      : '';
 
   /// 676 (maquette) — l'étape [step] est la prochaine à remplir : contour
   /// orange. Même règle que la ligne « Il manque : … » du bas.
@@ -633,10 +664,7 @@ class _PublishReservationRequestScreenState
         child: _buildServiceLocationSection(),
       );
     }
-    final label = controller.serviceLocationDone
-        ? serviceLocationDisplay(controller.serviceLocationToSend,
-            meetingPoint: controller.meetingPointText.value)
-        : '';
+    final label = _place677();
     final canChange = serviceLocationFamily(st) != ServiceLocationFamily.visit;
     return _lineRow661(
       key: const Key('dem661_place_line'),
@@ -754,31 +782,11 @@ class _PublishReservationRequestScreenState
     if (mode == DateMode620.tbd) {
       children.add(TbdHint620(accent: _accent));
     } else if (mode == DateMode620.approx) {
-      children.add(Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: _dateOnlyRow(
-              key: const Key('dates620_approx_start'),
-              dateText: controller.formattedStartDate.isEmpty
-                  ? 'dates620_approx_from'.tr
-                  : _short661(controller.startDate.value),
-              onTap: () => _pickDate(isStart: true),
-              placeholder: controller.formattedStartDate.isEmpty,
-            ),
-          ),
-          SizedBox(width: 6.w),
-          Expanded(
-            child: _dateOnlyRow(
-              key: const Key('dates620_approx_end'),
-              dateText: controller.formattedEndDate.isEmpty
-                  ? 'dates620_approx_to'.tr
-                  : _short661(controller.endDate.value),
-              onTap: () => _pickDate(isStart: false),
-              placeholder: controller.formattedEndDate.isEmpty,
-            ),
-          ),
-        ],
+      children.add(_datePair677(
+        (key: const Key('dates620_approx_start'), label: '', empty: 'dates620_approx_from'.tr,
+          date: _short661(controller.startDate.value), onTap: () => _pickDate(isStart: true)),
+        (key: const Key('dates620_approx_end'), label: '', empty: 'dates620_approx_to'.tr,
+          date: _short661(controller.endDate.value), onTap: () => _pickDate(isStart: false)),
       ));
     } else if (controller.isWalkSlot663) {
       // 663 — promenade : trois blocs Jour / Heure de départ / Durée.
@@ -787,27 +795,11 @@ class _PublishReservationRequestScreenState
       final startTxt = twoDays ? _short661(controller.startDate.value) : controller.formattedStartDate;
       final endTxt = twoDays ? _short661(controller.endDate.value) : controller.formattedEndDate;
       if (twoDays) {
-        children.add(Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: _dateOnlyRow(
-                key: const Key('dem661_day_start'),
-                dateText: startTxt.isEmpty ? '${'dem661_from'.tr} …' : '${'dem661_from'.tr} $startTxt',
-                onTap: () => _pickDate(isStart: true),
-                placeholder: startTxt.isEmpty,
-              ),
-            ),
-            SizedBox(width: 6.w),
-            Expanded(
-              child: _dateOnlyRow(
-                key: const Key('dem661_day_end'),
-                dateText: endTxt.isEmpty ? '${'dem661_to'.tr} …' : '${'dem661_to'.tr} $endTxt',
-                onTap: () => _pickDate(isStart: false),
-                placeholder: endTxt.isEmpty,
-              ),
-            ),
-          ],
+        children.add(_datePair677(
+          (key: const Key('dem661_day_start'), label: 'dem661_from'.tr, empty: '${'dem661_from'.tr} …',
+            date: startTxt, onTap: () => _pickDate(isStart: true)),
+          (key: const Key('dem661_day_end'), label: 'dem661_to'.tr, empty: '${'dem661_to'.tr} …',
+            date: endTxt, onTap: () => _pickDate(isStart: false)),
         ));
       } else {
         // 662 — le jour choisi en GRAND (« jeudi 17 décembre »).
@@ -1309,7 +1301,7 @@ class _PublishReservationRequestScreenState
     return Obx(() {
       // v600 NEO — noms des fiches cochées, sinon « 2 · Chien, Chat ».
       final pets = controller.animalSummary;
-      final service = controller.selectedServiceLabel;
+      final service = careName677(controller.selectedServiceType.value); // 677 — le lieu a sa ligne
       controller.dateMode.value; // 620 — lecture réactive
       final dates = controller.datesSummaryLabel; // 620
       final est620 = controller.estimate.value;
@@ -1325,10 +1317,7 @@ class _PublishReservationRequestScreenState
       controller.endTime.value;
       final hours1011 = controller.hoursSummary1011;
       final food639 = controller.foodProvided.value; // 639 — null = non précisé
-      final location = controller.serviceLocationDone
-          ? serviceLocationDisplay(controller.serviceLocationToSend,
-              meetingPoint: controller.meetingPointText.value)
-          : '';
+      final location = _place677();
       final duration = controller.shouldShowDuration
           ? (controller.selectedDuration.value ?? '')
           : '';
@@ -1394,42 +1383,45 @@ class _PublishReservationRequestScreenState
     });
   }
 
-  Widget _summaryRow(IconData icon, String label, String value,
-      {bool last = false, Key? key}) {
+  Widget _summaryRow(IconData icon, String label, String value, {bool last = false, Key? key}) {
     final filled = value.trim().isNotEmpty;
+    final String shown = filled ? value : 'v565_pub_summary_missing'.tr;
+    // 677 — taille fixe : `InterText` appliquait l'échelle une 2e fois (8 points sur un écran de 320).
+    final TextStyle style = inter667(
+      size: 13,
+      weight: filled ? FontWeight.w600 : FontWeight.w400,
+      color: filled ? P662.ink(context) : P662.soft(context),
+    );
+    final Widget lead = Icon(icon, size: 16.sp, color: filled ? P662.owner : P662.paleLine(context, _accent));
+    final Widget name = Text(label, style: inter667(size: 12.5, color: P662.soft(context)));
     return Padding(
       key: key,
       padding: EdgeInsets.only(bottom: last ? 0 : 10.h),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon,
-              size: 16.sp,
-              color: filled
-                  ? P662.owner
-                  : P662.paleLine(context, _accent)),
-          SizedBox(width: 10.w),
-          SizedBox(
-            width: 96.w,
-            child: InterText(
-              text: label,
-              fontSize: 12.sp,
-              color: P662.soft(context),
-            ),
-          ),
-          SizedBox(width: 6.w),
-          Expanded(
-            child: InterText(
-              text: filled ? value : 'v565_pub_summary_missing'.tr,
-              fontSize: 12.5.sp,
-              fontWeight: filled ? FontWeight.w600 : FontWeight.w400,
-              color: filled
-                  ? P662.ink(context)
-                  : P662.soft(context),
-            ),
-          ),
-        ],
-      ),
+      child: LayoutBuilder(builder: (BuildContext context, BoxConstraints box) {
+        final double room = box.maxWidth - 16.sp - 112.w;
+        // Une plage trop longue pour sa colonne (deux années) prend toute la largeur, sous son libellé.
+        final bool under = CareText677.fit(context, shown, style, room).$2 < 0.9;
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            lead,
+            SizedBox(width: 10.w),
+            if (under)
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [name, const SizedBox(height: 2), CareText677(shown, style: style)],
+                ),
+              )
+            else ...[
+              SizedBox(width: 96.w, child: name),
+              SizedBox(width: 6.w),
+              Expanded(child: CareText677(shown, style: style)),
+            ],
+          ],
+        );
+      }),
     );
   }
 
@@ -1513,7 +1505,7 @@ class _PublishReservationRequestScreenState
                     color: P662.pale(context, _accent),
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: Text(
+                  child: CareText677(
                     recap,
                     maxLines: 4,
                     style: P662.strong(context, color: P662.chipFg(context), size: 13.5),
@@ -1605,13 +1597,17 @@ class _PublishReservationRequestScreenState
     final parts = <String>[];
     final pets = controller.animalSummary.trim();
     if (pets.isNotEmpty) parts.add(pets);
-    final svc = controller.selectedServiceLabel.trim();
+    final svc = _service677();
     if (svc.isNotEmpty) parts.add(svc);
     final d = controller.startDate.value;
     if (d != null) {
       final e = controller.endDate.value;
-      final a = _short661(d);
-      parts.add(e != null && !_sameDay(d, e) ? '$a – ${_short661(e)}' : a);
+      // 677 — « 3 → 5 janv. » (un seul jour : « sam. 19 déc. »), jamais coupé.
+      parts.add(dateRange651(
+        serviceDay: ServiceDay650.format(d),
+        endDay: e == null ? null : ServiceDay650.format(e),
+        weekday: e == null || _sameDay(d, e),
+      ));
     }
     final cur = controller.budgetCurrency;
     final p = OwnerPrice661.of(controller.budgetAmount, cur);
@@ -2167,6 +2163,54 @@ class _PublishReservationRequestScreenState
     );
   }
 
+  /// 677 — les deux dates d'une garde : « Du » / « Au » en petit AU-DESSUS de la
+  /// date. Côte à côte quand les deux dates tiennent chacune sur UNE ligne, sinon
+  /// l'une sous l'autre (petit écran, gros caractères, langue longue) : une date
+  /// n'est jamais coupée ni renvoyée à la ligne. On MESURE, on ne devine pas.
+  Widget _datePair677(_DateCell677 a, _DateCell677 b) {
+    const double gap = 8;
+    return LayoutBuilder(builder: (BuildContext ctx, BoxConstraints box) {
+      final double room = (box.maxWidth - gap) / 2 - _kDateCellFixed677;
+      double widthOf(String text, TextStyle style) {
+        final TextPainter p = TextPainter(
+          text: TextSpan(text: text, style: style),
+          textDirection: Directionality.of(ctx),
+          textScaler: MediaQuery.textScalerOf(ctx),
+          locale: Localizations.maybeLocaleOf(ctx),
+          maxLines: 1,
+        )..layout();
+        final double w = p.width;
+        p.dispose();
+        return w;
+      }
+
+      bool fits(_DateCell677 c) =>
+          widthOf(c.date.isEmpty ? c.empty : c.date, P662.strong(ctx, size: 14.5)) + 1 <= room;
+      Widget cell(_DateCell677 c) => _dateOnlyRow(
+            key: c.key,
+            label: c.date.isEmpty ? '' : c.label,
+            dateText: c.date.isEmpty ? c.empty : c.date,
+            onTap: c.onTap,
+            placeholder: c.date.isEmpty,
+            oneLine: true,
+          );
+      if (fits(a) && fits(b)) {
+        // Même hauteur pour les deux, même si une seule est remplie.
+        return IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [Expanded(child: cell(a)), const SizedBox(width: gap), Expanded(child: cell(b))],
+          ),
+        );
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [cell(a), const SizedBox(height: gap), cell(b)],
+      );
+    });
+  }
+
   /// 620 — case de date. 662 : crème teinté à contour orange pâle ; une
   /// fois remplie, contour orange plein, disque orange + jour en grand.
   Widget _dateOnlyRow({
@@ -2175,11 +2219,14 @@ class _PublishReservationRequestScreenState
     required VoidCallback onTap,
     required bool placeholder,
     bool big = false,
+    String label = '',
+    bool oneLine = false,
   }) {
     final filled = !placeholder;
+    final TextStyle small = P662.strong(context, color: filled ? _ink : P662.chipFg(context), size: 14.5);
     return Semantics(
       button: true,
-      label: dateText,
+      label: label.isEmpty ? dateText : '$label $dateText',
       child: GestureDetector(
         key: key,
         onTap: onTap,
@@ -2219,10 +2266,19 @@ class _PublishReservationRequestScreenState
                             ? P662.big(context)
                             : P662.strong(context, color: P662.chipFg(context), size: 16),
                       )
-                    : Text(
-                        dateText,
-                        maxLines: 2,
-                        style: P662.strong(context, color: filled ? _ink : P662.chipFg(context), size: 14.5),
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (label.isNotEmpty)
+                            Text(label, maxLines: 1, style: P662.caption(context).copyWith(fontSize: 12, height: 1.2)),
+                          // La paire a déjà mesuré la place ; OneLine657 = filet pour un texte encore plus grand.
+                          if (oneLine)
+                            OneLine657(child: Text(dateText, maxLines: 1, softWrap: false, style: small))
+                          else
+                            Text(dateText, maxLines: 2, style: small),
+                        ],
                       ),
               ),
               if (big)
@@ -2548,8 +2604,8 @@ class _PublishReservationRequestScreenState
   // ignore: unused_element
   Widget _buildHouseSittingVenueSection() {
     const options = <Map<String, String>>[
-      {'value': 'owners_home', 'label': 'house_sitting_venue_owners_home'},
-      {'value': 'sitters_home', 'label': 'house_sitting_venue_sitters_home'},
+      {'value': 'owners_home', 'label': 'svc587_opt_at_owner'},
+      {'value': 'sitters_home', 'label': 'svc587_opt_at_sitter'},
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

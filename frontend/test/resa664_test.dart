@@ -52,6 +52,7 @@ import 'package:hopetsit/widgets/status0912.dart';
 
 import 'lotd_harness.dart';
 import 'raffine661_harness.dart';
+import 'plain_dates677.dart';
 
 const List<String> _langs = <String>['fr', 'en', 'es', 'de', 'it', 'pt', 'ko', 'ja', 'pl'];
 
@@ -353,15 +354,15 @@ void main() {
       expect(_s(b, owner: true, at: t.add(const Duration(hours: 2))).situation, Hub0812Situation.expired);
     });
 
-    test('garde de plusieurs jours : « Demain · 14 – 17 déc. », « 3 jours · Toute la journée »', () {
+    test('garde de plusieurs jours : « Demain · 14 → 17 déc. », « 3 jours · Toute la journée »', () {
       // 667 (Daniel, « 2 jours partout ») — le nombre de jours vient du SERVEUR.
       final Map<String, dynamic> raw = _raw('m', day: '2026-12-14', endDay: '2026-12-17', opensAt: '2026-12-13T23:00:00.000Z');
       expect(hubWhenLines664(_b(raw), now: _atParis(13, 12)).time, isNot(contains('jours')), reason: 'serveur muet : aucun nombre');
       raw['pricing'] = <String, dynamic>{...(raw['pricing'] as Map<String, dynamic>? ?? const <String, dynamic>{}), 'totalDays': 3};
       final b = _b(raw);
       final w = hubWhenLines664(b, now: _atParis(13, 12));
-      expect(w.day, startsWith('Demain · 14'));
-      expect(w.day, contains('17 déc'));
+      expect(slotPlain663(w.day), startsWith('Demain · 14 → 17')); // 677 — la flèche, comme partout
+      expect(slotPlain663(w.day), contains('17 déc'));
       expect(w.time, '3 jours · toute la journée');
       // En cours : plus « demain », et toujours pas « passée ».
       expect(hubWhenLines664(b, now: _atParis(16, 12)).day, startsWith('14'));

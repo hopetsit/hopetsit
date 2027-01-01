@@ -78,7 +78,7 @@ void main() {
       expect(find.textContaining('Rex'), findsOneWidget);
       expect(find.textContaining('Budget'), findsOneWidget);
       expect(find.textContaining('Paris · à 3 km'), findsOneWidget);
-      expect(find.text('Proposer mes services'), findsOneWidget);
+      expect(find.text('Postuler'), findsOneWidget);
       expect(_message, findsOneWidget);
       await tester.tap(_propose);
       await lotdSettle(tester);

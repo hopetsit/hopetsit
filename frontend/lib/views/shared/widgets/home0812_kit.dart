@@ -20,6 +20,7 @@
 //
 // Pas de ScreenUtil ici (tailles fixes, comme le hero 3110) : le kit se teste
 // sans initialisation d'écran.
+import 'package:hopetsit/utils/care677.dart';
 import 'package:hopetsit/views/booking/widgets/rdv661.dart' show hubAllDayText664;
 import 'package:hopetsit/views/payment/money_open0812.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -44,7 +45,6 @@ import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:hopetsit/utils/pet_species_color.dart';
-import 'package:hopetsit/utils/service_type_translator.dart';
 import 'package:hopetsit/views/pet_owner/pet_profile/pet_profile_screen.dart';
 import 'package:hopetsit/views/profile/my_pets_screen.dart';
 import 'package:hopetsit/views/profile/widgets/my_profiles_card.dart';
@@ -919,7 +919,7 @@ class _VisitRow0812 extends StatelessWidget {
   Widget build(BuildContext context) {
     final b = visit.booking;
     final owner = b.owner.name.trim().split(RegExp(r'\s+')).first;
-    final service = translateServiceType(b.serviceType);
+    final service = careLabelOfBooking677(b, viewerIsOwner: false); // 677 — accueil du prestataire
     final line = <String>[
       service,
       b.petName.trim(),

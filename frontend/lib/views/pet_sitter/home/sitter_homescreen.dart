@@ -1107,7 +1107,8 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
       final sameDay =
           sl.year == el.year && sl.month == el.month && sl.day == el.day;
       if (sameDay) return _formatDateShort(sl);
-      return '${_formatDateShort(sl)} → ${_formatDateShort(el)}';
+      // 677 — la même plage que partout : « 8 → 11 janv. », insécable.
+      return PostDateLabel.dateOnly(post);
     }
     if (s != null) return _formatDateShort(PostDateLabel.shown650(post, s)!);
     if (e != null) return _formatDateShort(PostDateLabel.shown650(post, e)!);
@@ -1134,7 +1135,7 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
   // Maintenant on mappe chaque valeur canonique vers une clé i18n existante.
   static String _serviceTypesDisplay(List<String> types) {
     if (types.isEmpty) return '';
-    return types.map(_localizeServiceType).join(', ');
+    return types.map(_localizeServiceType).toSet().join(', ');
   }
 
   static String _localizeServiceType(String raw) {
@@ -2038,6 +2039,7 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
         pets: post.pets,
         ownerBio: post.owner.bio,
         serviceLocation: post.serviceLocation,
+        placeChosen: post.placeChosen667,
         placeSentence: place667,
         meetingPoint: post.meetingPoint,
         meetingPointHidden: post.meetingPointHidden655,
@@ -2187,7 +2189,7 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
         // demandait quelque chose : il PROPOSE ses services au propriétaire.
         requestButtonText: isCancelMode
             ? 'request_cancel_button'.tr
-            : 'home628_offer_services'.tr,
+            : 'apply661_apply'.tr,
         isCancelRequest: isCancelMode,
         isRequestLoading:
             _loadingStates[post.id] ?? false,

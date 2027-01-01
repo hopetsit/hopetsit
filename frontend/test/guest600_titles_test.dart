@@ -20,7 +20,7 @@ import 'package:hopetsit/widgets/paw_button_kit.dart';
 /// role_pet_walker / guest_role_guest), copiés des traductions.
 const Map<String, List<String>> kRoleTitles = <String, List<String>>{
   'en': ['Pet Owner', 'Pet Sitter', 'Dog walker', 'Guest'],
-  'fr': ['Propriétaire', "Garde d'animaux", 'Promeneur', 'Invité'],
+  'fr': ['Propriétaire', 'Gardien', 'Promeneur', 'Invité'], // 677 — le rôle, plus le nom du service
   'de': ['Tierhalter', 'Tiersitter', 'Gassigeher', 'Gast'],
   'es': ['Dueño', 'Cuidador', 'Paseador', 'Invitado'],
   'it': ['Proprietario', 'Pet sitter', 'Dog walker', 'Ospite'],

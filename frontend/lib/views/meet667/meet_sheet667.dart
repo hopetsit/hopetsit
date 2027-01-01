@@ -25,7 +25,8 @@ import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/utils/meet_time667.dart';
 import 'package:hopetsit/utils/slot663.dart' show durationText663;
 import 'package:hopetsit/utils/time_phrase656.dart';
-import 'package:hopetsit/utils/ux651.dart' show serviceLabel651;
+import 'package:hopetsit/utils/care677.dart';
+import 'package:hopetsit/widgets/care_text677.dart';
 import 'package:hopetsit/views/chat_shared/chat667_kit.dart' show inter667, pop667;
 import 'package:hopetsit/views/chat_shared/chat_context0812.dart';
 import 'package:hopetsit/views/chat_shared/chat_open0812.dart';
@@ -574,7 +575,14 @@ class _MeetSheet667State extends State<MeetSheet667> {
   Widget _who(BuildContext context) {
     final String first = ChatOpen0812.firstNameOf(widget.peerName);
     final String pet = chatPetsLabel0812(_ctx?.petNames ?? const <String>[]);
-    final String service = _ctx == null ? '' : serviceLabel651(_ctx!.serviceType);
+    final String service = _ctx == null
+        ? ''
+        : careLabel677(
+            serviceType: _ctx!.serviceType,
+            location: _ctx!.serviceLocation,
+            chosen: _ctx!.placeChosen,
+            viewerIsOwner: _ctx!.isOwner,
+          );
     final String slot = _ctx == null ? '' : chatSlotLabel0812(_ctx!, now: widget.now);
     final String sub = <String>[service, slot].where((String s) => s.trim().isNotEmpty).join(' · ');
     return Container(
@@ -599,7 +607,7 @@ class _MeetSheet667State extends State<MeetSheet667> {
                 ),
                 if (sub.isNotEmpty) ...<Widget>[
                   const SizedBox(height: 2),
-                  Text(sub, style: inter667(size: 13.5, weight: FontWeight.w600, color: D667.onTint(context, widget.accent))),
+                  CareText677(sub, style: inter667(size: 13.5, weight: FontWeight.w600, color: D667.onTint(context, widget.accent))),
                 ],
               ],
             ),

@@ -5,6 +5,9 @@
 //
 // HABILLAGE SEULEMENT. La couleur est celle du RÔLE qui regarde : rouge chez
 // le propriétaire, bleu chez le gardien, vert chez le promeneur.
+import 'package:hopetsit/widgets/care_text677.dart';
+import 'package:hopetsit/utils/care677.dart';
+import 'package:hopetsit/utils/de_nom667.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -21,10 +24,18 @@ import 'package:hopetsit/views/booking/widgets/rdv661.dart' show hubIsWalk664, r
 import 'package:hopetsit/views/chat_shared/chat667_kit.dart' show inter667, pop667;
 import 'package:hopetsit/views/shared/pet_sheet655.dart' show PetSpeciesArt655, PetThumbStack655, bookingPets655;
 
-/// « Rex », ou « ton animal » quand le dossier n'a pas de nom.
-String hoPet667(BookingModel? b, {String fallback = ''}) {
+/// « Rex » ; sans nom dans le dossier : « ton animal » pour le propriétaire, « l'animal » pour le prestataire (677).
+/// À poser dans une phrase avec `nom667` (contractions, majuscule en tête).
+String hoPet667(BookingModel? b, {required bool isOwner, String fallback = ''}) {
   final String n = b == null ? fallback.trim() : hubPetName0812(b).trim();
-  return n.isNotEmpty ? n : 'bh0812_pet_fallback'.tr;
+  return n.isNotEmpty ? n : anyPet677(isOwner: isOwner);
+}
+
+/// 677 — le nom court du service sur une fiche de remise : « Garde », « Garde en journée », « Promenade ».
+String hoService677(BookingModel b) {
+  if (hubIsWalk664(b)) return 'bh0812_step_walk'.tr;
+  final String name = careName677(b.serviceType);
+  return name.isEmpty ? 'svc677_care'.tr : name;
 }
 
 /// Prénom de l'autre personne, ou son rôle quand le dossier n'a pas de nom.
@@ -36,13 +47,13 @@ String hoName667(BookingModel b, {required bool isOwner}) {
 
 /// « Rex avec Camille ».
 String hoWith667(String pet, String name) =>
-    name.trim().isEmpty ? pet : 'ho667_with'.tr.replaceAll('{pet}', pet).replaceAll('{name}', name.trim());
+    (name.trim().isEmpty ? '{pet}' : 'ho667_with'.tr.replaceAll('{name}', name.trim())).nom667('{pet}', pet);
 
 /// « Garde · 24 déc. – 1er janv. » / « Promenade · Demain · 11 h–11 h 30 ».
 String hoLine667(BookingModel b, {DateTime? now}) {
   final w = hubWhenLines664(b, now: now);
   return <String>[
-    (hubIsWalk664(b) ? 'bh0812_step_walk' : 'bh0812_step_sit').tr,
+    hoService677(b),
     w.day,
     if (hubIsWalk664(b)) w.time.split(' · ').first,
   ].where((String s) => s.trim().isNotEmpty).join(' · ');
@@ -97,12 +108,12 @@ class HandoverPet667 extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  hoWith667(hoPet667(booking), rdvOtherFirstName661(booking, isOwner: isOwner)),
+                  hoWith667(hoPet667(booking, isOwner: isOwner), rdvOtherFirstName661(booking, isOwner: isOwner)),
                   key: const ValueKey<String>('ho667_pet_name'),
                   style: pop667(size: 17, color: D667.ink(context), height: 1.25),
                 ),
                 const SizedBox(height: 2),
-                Text(hoLine667(booking, now: now), style: inter667(size: 13.5, color: D667.soft(context), height: 1.35)),
+                CareText677(hoLine667(booking, now: now), style: inter667(size: 13.5, color: D667.soft(context), height: 1.35)),
               ],
             ),
           ),

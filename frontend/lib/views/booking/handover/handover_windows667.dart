@@ -36,8 +36,8 @@ Widget _rendezVous(BookingModel b, Color accent, String name) {
   final String hour = walk ? w.time.split(' · ').first : '';
   return RexPanel667(
     accent: accent,
-    eyebrow: <String>[(walk ? 'bh0812_step_walk' : 'bh0812_step_sit').tr, if (hour.isNotEmpty) hour].join(' · '),
-    title: hoWith667(hoPet667(b), name),
+    eyebrow: <String>[hoService677(b), if (hour.isNotEmpty) hour].join(' · '),
+    title: hoWith667(hoPet667(b, isOwner: true), name),
     pose: RexPose667.heart,
     lines: <RexLine667>[RexLine667(w.day)],
   );
@@ -64,7 +64,7 @@ Future<void> showHandoverCode667(
 }) async {
   final String code = (b.handoverCode ?? '').trim();
   if (code.isEmpty) return;
-  final String pet = hoPet667(b);
+  final String pet = hoPet667(b, isOwner: true);
   final String name = hoName667(b, isOwner: true);
   String f(String k) => k.tr.nom667('{name}', name).nom667('{pet}', pet);
   bool help = false;
@@ -151,10 +151,10 @@ Future<bool> showOwnerReturn667(
   final String? r = await showRexSheet667<String>(
     context,
     accent: accent,
-    title: 'ho667_back_title'.tr.nom667('{pet}', hoPet667(b)),
+    title: 'ho667_back_title'.tr.nom667('{pet}', hoPet667(b, isOwner: true)),
     sheetKey: const ValueKey<String>('ho667_owner_return'),
     body: (BuildContext s) {
-      final String pet = hoPet667(b);
+      final String pet = hoPet667(b, isOwner: true);
       final String name = hoName667(b, isOwner: true);
       String f(String k) => k.tr.nom667('{name}', name).nom667('{pet}', pet);
       return Column(
@@ -265,7 +265,7 @@ class _OwnerReturnBar667State extends State<_OwnerReturnBar667> {
             ),
           Primary661(
             key: const ValueKey<String>('ho667_owner_ok'),
-            label: 'ho667_btn_back'.tr.nom667('{pet}', hoPet667(widget.booking)),
+            label: 'ho667_btn_back'.tr.nom667('{pet}', hoPet667(widget.booking, isOwner: true)),
             icon: Icons.check_rounded,
             accent: widget.accent,
             loading: _busy,

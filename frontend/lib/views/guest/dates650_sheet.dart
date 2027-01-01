@@ -6,6 +6,7 @@
 // Ici : un appui = un jour ; un 2e appui plus tard = la fin de la période ;
 // « OK » est disponible dès le 1er appui. Promenade et garde à la journée :
 // un seul jour, un appui.
+import 'package:hopetsit/utils/slot663.dart' show noBreak663;
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -115,7 +116,7 @@ class _Dates650SheetState extends State<_Dates650Sheet> {
       return (widget.single ? 'need650_dates_single' : 'need650_dates_range').tr;
     }
     final a = loc.formatMediumDate(s);
-    return s == e ? a : '$a → ${loc.formatMediumDate(e)}';
+    return noBreak663(s == e ? a : '$a → ${loc.formatMediumDate(e)}'); // 677
   }
 
   @override

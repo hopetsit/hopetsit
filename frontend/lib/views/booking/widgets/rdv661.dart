@@ -19,6 +19,8 @@
 // champ absent = pas de ligne et pas de bouton ; `meeting661` null (non payé,
 // verrou contacts, serveur d'avant 661) = aucun bloc, l'affichage d'avant.
 // ⚠️ Jamais de numéro de téléphone dans un journal.
+import 'package:hopetsit/utils/care677.dart';
+import 'package:hopetsit/utils/de_nom667.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -242,13 +244,13 @@ String rdvOtherPhone661(BookingModel b, {required bool isOwner}) {
 /// « Suivre Rex en direct ».
 String rdvFollowLabel661(BookingModel b) {
   final pet = hubPetName0812(b);
-  return 'rdv661_follow_live'.tr.replaceAll('{pet}', pet.isNotEmpty ? pet : 'bh0812_pet_fallback'.tr);
+  return 'rdv661_follow_live'.tr.nom667('{pet}', pet.isNotEmpty ? pet : 'bh0812_pet_fallback'.tr);
 }
 
 /// « J'ai rendu Rex » (gardien / promeneur).
 String rdvReturnedLabel661(BookingModel b) {
   final pet = hubPetName0812(b);
-  return 'rdv661_p_returned'.tr.replaceAll('{pet}', pet.isNotEmpty ? pet : 'bh0812_pet_fallback'.tr);
+  return 'rdv661_p_returned'.tr.nom667('{pet}', pet.isNotEmpty ? pet : anyPet677(isOwner: false));
 }
 
 /// Fin du service (heure locale) : retour confirmé, sinon rendu, sinon fin

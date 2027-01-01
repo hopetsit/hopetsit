@@ -6,6 +6,7 @@
 // une phrase d'état, UN bouton plein, des liens.
 //
 // HABILLAGE SEULEMENT : libellés déjà traduits, aucun appel au serveur.
+import 'package:hopetsit/widgets/care_text677.dart';
 import 'package:flutter/material.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/utils/design667.dart';
@@ -89,9 +90,9 @@ class RexPanel667 extends StatelessWidget {
                             const SizedBox(width: 7),
                           ],
                           Expanded(
-                            child: Text(
+                            child: CareText677(
                               l.text,
-                              key: l.textKey,
+                              textKey: l.textKey,
                               style: inter667(size: 14, weight: FontWeight.w600, color: fg, height: 1.3),
                             ),
                           ),

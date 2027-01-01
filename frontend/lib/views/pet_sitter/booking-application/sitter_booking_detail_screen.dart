@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:hopetsit/utils/care677.dart';
 import 'package:hopetsit/views/service_provider/open_profile676.dart';
 import 'package:hopetsit/views/booking/widgets/rdv661.dart' show hubAllDayText664;
 import 'package:hopetsit/utils/nbsp655.dart';
@@ -18,7 +19,6 @@ import 'package:hopetsit/views/shared/pet_sheet655.dart';
 import 'package:flutter/material.dart';
 import 'package:hopetsit/views/booking/widgets/hub_labels664.dart' show hubWhenLines664;
 import 'package:hopetsit/utils/service_day650.dart';
-import 'package:hopetsit/utils/service_location587.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/widgets/cancel_72h_sheet.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -496,20 +496,12 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
                             : 'sitter_no_service_type'.tr,
                       ),
                       // v587 (point 8) — lieu du service recopié de l'annonce.
-                      if (serviceLocationDisplay(
-                        booking.serviceLocation,
-                        meetingPoint: booking.meetingPoint,
-                        meetingHidden: booking.meetingPointHidden655,
-                      ).isNotEmpty) ...[
+                      if (carePlaceLineOfBooking677(booking, viewerIsOwner: false).isNotEmpty) ...[
                         SizedBox(height: 12.h),
                         _buildInfoRow(
                           Icons.home_rounded,
                           'svc587_field'.tr,
-                          serviceLocationDisplay(
-                            booking.serviceLocation,
-                            meetingPoint: booking.meetingPoint,
-                            meetingHidden: booking.meetingPointHidden655,
-                          ),
+                          carePlaceLineOfBooking677(booking, viewerIsOwner: false),
                         ),
                       ],
                       SizedBox(height: 12.h),

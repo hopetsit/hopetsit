@@ -128,7 +128,9 @@ void main() {
     expect(find.text('Postuler'), findsNothing);
     await t.tap(find.byKey(const Key('chat667_chevron')));
     await lotdSettle(t);
-    expect(find.text('Tu gardes son chien chez Corinne'), findsOneWidget);
+    // 677 — la garde en journée garde son nom et reçoit le lieu : il est dans le titre, pas répété dessous.
+    expect(find.textContaining(RegExp('Garde en journée · chez.le.propriétaire')), findsOneWidget);
+    expect(find.byKey(const Key('chat667_place')), findsNothing);
     expect(find.text('Postuler'), findsOneWidget);
     // Retour haptique : le canal plateforme répond (sinon il n'aboutit jamais en test).
     t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async => null);
