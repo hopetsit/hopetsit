@@ -281,7 +281,12 @@ const modelFor = (role) => (role === 'walker' ? models().Walker : models().Sitte
 async function siblingOf(role, doc) {
   if (!doc || !doc.email) return null;
   const Other = role === 'walker' ? models().Sitter : models().Walker;
-  return Other.findOne({ email: doc.email }).select('_id payoutMethod');
+  const sibling = await Other.findOne({ email: doc.email }).select('_id payoutMethod');
+  if (!sibling) return null;
+  // 676 (ZOE, A2) — ARGENT : la même adresse ne suffit plus. Un profil jamais confirmé, créé à part, écrivait son compte
+  // bancaire sur la vraie gardienne (et la sienne sur lui). Lecture impossible : l'action échoue, rien n'est écrit à moitié.
+  const allowed = await require('./conversationIdentity599').allowedByEmail676(doc);
+  return !allowed || allowed.has(String(sibling._id)) ? sibling : null;
 }
 
 /**

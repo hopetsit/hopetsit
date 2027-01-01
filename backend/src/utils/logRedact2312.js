@@ -58,7 +58,9 @@ const URL_HEADERS = ['referer', 'x-original-url', 'x-original-uri', 'x-forwarded
 // ───────────────────────────── adresses ─────────────────────────────
 // Paramètres toujours secrets, quelle que soit la route (le nom les contient / le nom est exactement celui-là).
 const SECRET_PARAM_PART = /token|secret|passw(?:or)?d|signature|jwt|api[-_]?key/;
-const SECRET_PARAM_EXACT = new Set(['sig', 'hmac', 'key', 'auth', 'authorization', 'otp', 'ott', 'pwd', 'pass']);
+const SECRET_PARAM_EXACT = new Set(['sig', 'hmac', 'key', 'auth', 'authorization', 'otp', 'ott', 'pwd', 'pass',
+  // 01/01/2027 (ZOE, N7) — itinéraire (/pawspots/directions) : d'où part la personne et où elle va, donc un domicile.
+  'tolat', 'tolng', 'fromlat', 'fromlng']);
 // « code » = code du lien de vérification d'e-mail (/auth/verify-link). Masqué partout, SAUF là où c'est un code
 // postal (/geo/postal) : un futur « ?code= » secret est ainsi protégé sans qu'on ait à y penser.
 const CODE_IS_PUBLIC = /\/geo\/+postal(?:[/?#]|$)/i;

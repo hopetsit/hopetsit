@@ -41,8 +41,9 @@ async function isClosed(role, id) {
 }
 
 /** Faut-il taire cette notification ? Vrai seulement pour le chat, vers un profil fermé. */
-async function mutedChat({ role, userId, type }) {
-  if (!isChatType(type)) return false;
+async function mutedChat({ role, userId, type, data }) {
+  // 676 — le fil de l'équipe HoPetSit aussi (services/teamChat676 refuse déjà d'écrire à un compte fermé).
+  if (!isChatType(type) && String((data && data.teamChat) || '') !== '1') return false;
   return isClosed(role, userId);
 }
 

@@ -58,6 +58,8 @@ const V = {
   u: '6a0000000000000000000005',
 };
 const { b, c, p, a, r, s, u } = V;
+/** Type dont l'e-mail et l'app n'ouvrent volontairement pas le même écran (voir le test « il manque ton prix »). */
+const PRIX_MANQUANT = 'application_service_changed';
 const IOS602 = [{ token: 't1', platform: 'ios', appBuild: 602 }];
 
 describe('parité avec le routeur de l\'app 602', () => {
@@ -84,8 +86,25 @@ describe('parité avec le routeur de l\'app 602', () => {
     const diffs = rows
       .map(([t, role, data, want]) => [t, role, buildEmailRoute(t, data, { role, devices: IOS602 }), want])
       // 2610 : le paramètre de mesure ?from=email (ADA) ne change pas la route lue par l'app
-      .filter(([, , got, want]) => got.split('?from=email')[0] !== want);
+      .filter(([, , got, want]) => got.split('?from=email')[0] !== want)
+      .filter(([t]) => t !== PRIX_MANQUANT); // écart VOULU, jugé ligne par ligne juste après
     expect(diffs).toEqual([]);
+  });
+
+  // 676 (01/01/2027) — SEUL écart voulu entre l'e-mail et l'app : « il manque ton prix ».
+  //  · l'APP ouvre l'endroit où écrire le prix (« Mes tarifs », « Mes candidatures ») ;
+  //  · l'E-MAIL garde la demande : son bouton dit « Voir la demande », et /rates et /my-applications n'existent ni sur
+  //    le site (page introuvable) ni dans les liens déclarés par les apps installées (Android et iPhone).
+  // Le serveur n'envoie ce type qu'aux gardiens et promeneurs ; la ligne « owner » est un filet.
+  test('« il manque ton prix » : l\'app ouvre le prix, l\'e-mail la demande (écart voulu, exact)', () => {
+    if (!fs.existsSync(dartFile)) return;
+    const mine = rows.filter(([t]) => t === PRIX_MANQUANT);
+    expect(mine.length).toBeGreaterThanOrEqual(7);
+    for (const [t, role, data, app] of mine) {
+      const mail = buildEmailRoute(t, data, { role, devices: IOS602 }).split('?from=email')[0];
+      expect([role, mail]).toEqual([role, role === 'owner' ? `/application/${a}` : `/post/${p}`]);
+      expect(app).toMatch(role === 'owner' ? /^\/post\// : /^\/(rates|my-applications)(\/|\?|$)/);
+    }
   });
 
   test('anciennes notifications sans id : même repli que l\'app', () => {

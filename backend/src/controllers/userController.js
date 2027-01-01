@@ -238,10 +238,12 @@ const updateProfile = async (req, res) => {
       // (switchRole), lire l'Owner en premier ramenait le nom du mauvais doc.
       let currentForName = {};
       for (const r of roleSearchOrder(req)) {
-        const d = await ROLE_MODELS[r].findById(id).select('name firstName lastName').lean().catch(() => null);
+        const d = await ROLE_MODELS[r].findById(id).select('name firstName lastName appLocale language').lean().catch(() => null);
         if (d) { currentForName = d; break; }
       }
       const nameUpdate = buildNameUpdate(body, currentForName);
+      const r676 = nameUpdate && require('../utils/reservedName676').refusal({ name: nameUpdate.name, current: currentForName.name, lang: currentForName.appLocale || currentForName.language });
+      if (r676) return res.status(400).json(r676); // 676 — nom réservé à l'équipe
       if (nameUpdate) Object.assign(update, nameUpdate);
     }
 
@@ -720,9 +722,15 @@ const deleteAccount = async (req, res) => {
         { 'familyMembers.userId': userId },
         { $pull: { familyMembers: { userId } } },
       );
+      // 676 (ZOE, A5 ; BOB, 01/01/2027) — la cloche d'un compte effacé RESTAIT en base : le champ s'appelle `recipientRole`
+      // (rôle en minuscules), pas `recipientModel`, et un filtre sur un champ inconnu ne trouve rien. Le rôle reste dans le
+      // filtre : un même identifiant peut servir à deux profils de la personne (changement de rôle), seul celui qu'on
+      // efface perd sa cloche.
+      // La 2e ligne (`actorModel`, même erreur de nom) n'a jamais rien effacé non plus. Laissée TELLE QUELLE exprès : la
+      // corriger retirerait des lignes de la cloche des AUTRES personnes, sans retour possible. À trancher après la sortie.
       await Notification.deleteMany({
         $or: [
-          { recipientId: userId, recipientModel: roleModel },
+          { recipientId: userId, recipientRole: role },
           { actorId: userId, actorModel: roleModel },
         ],
       });
@@ -816,6 +824,9 @@ const deleteAccount = async (req, res) => {
     } catch (e) {
       logger.warn(`[deleteAccount] reason journal failed (continuing): ${e?.message || e}`);
     }
+
+    // 676 — le fil privé avec l'équipe HoPetSit part avec le dernier profil de la personne (services/teamChat676).
+    try { await require('../services/teamChat676').forgetProfile(userId, role); } catch (e) { logger.warn(`[deleteAccount] fil de l'équipe non purgé : ${e?.message || e}`); }
 
     if (role === 'owner') {
       await Pet.deleteMany({ ownerId: userId });
@@ -1728,8 +1739,8 @@ const unregisterFcmToken = async (req, res) => {
       try {
         let ids = [String(req.user.id)];
         try {
-          const g2 = await identityGroup(String(req.user.id));
-          ids = [...new Set([...ids, ...Array.from((g2 && g2.set) || []).map(String)])];
+          // 676 — jamais rangé chez la vraie personne si ce profil n'a pas confirmé l'adresse (même règle que le chat).
+          ids = [...new Set([...ids, ...(await require('../utils/conversationIdentity599').identityIds(req.user.id))])];
         } catch (_) { /* profil seul */ }
         const buildMatch = String(req.headers['x-app-version'] || '').match(/(?:\+|^)(\d{1,6})$/);
         keptSignedOut = await require('../services/pushTrace663').keepSignedOut({
@@ -1954,7 +1965,8 @@ const _sendEmailChangeCode = async (Model, doc, userId, newEmail) => {
     pendingEmailSentAt: new Date(),
   };
   // Posé sur les 3 docs : la confirmation peut venir d'un autre rôle.
-  const g = await identityGroup(userId);
+  // 676 (ZOE, A1) — jamais sur ceux de la vraie personne si ce profil n'a pas confirmé l'adresse (personForWrite676).
+  const g = await require('../utils/conversationIdentity599').personForWrite676(userId);
   await Promise.all(g.docs.map((d) => {
     const M = MODEL_BY_NAME[d.model];
     return M ? M.updateOne({ _id: d.id }, { $set: pending }) : null;
@@ -1981,7 +1993,7 @@ const requestEmailChange = async (req, res) => {
       return res.status(400).json({ error: 'This is already your email address.', code: 'EMAIL_SAME' });
     }
     // Unicité sur les 3 collections, hors comptes frères (même personne).
-    const g = await identityGroup(req.user.id);
+    const g = await require('../utils/conversationIdentity599').personForWrite676(req.user.id); // 676
     const taken = (await Promise.all([Owner, Sitter, Walker].map((M) =>
       M.find({ $or: [{ email: newEmail }, { pendingEmail: newEmail }] }).select('_id email').lean(),
     ))).flat().filter((d) => !g.set.has(String(d._id)) && String(d.email).toLowerCase() === newEmail);
@@ -2025,7 +2037,9 @@ const confirmEmailChange = async (req, res) => {
     }
     tries2912.clear('email_change', newEmail);
     // Groupe d'identité calculé AVANT de changer l'e-mail (clé de liaison).
-    const g = await identityGroup(req.user.id);
+    // 676 (ZOE, A1) — PRISE DE COMPTE fermée : un profil jamais confirmé, créé à part, ne change que SON adresse. Avant,
+    // celle de tous les profils de la vraie personne changeait avec, « confirmée ».
+    const g = await require('../utils/conversationIdentity599').personForWrite676(req.user.id);
     const taken = (await Promise.all([Owner, Sitter, Walker].map((M) =>
       M.find({ email: newEmail }).select('_id').lean(),
     ))).flat().filter((d) => !g.set.has(String(d._id)));

@@ -105,9 +105,11 @@ const SHARED_FIELDS = [
  *                               partagés de ce payload.
  * @param {'owner'|'sitter'|'walker'} opts.excludeRole - rôle qui vient de
  *                               faire l'update (on ne se re-update pas).
+ * @param {Set<string>|null} [opts.onlyIds] - 676 : seuls profils permis (conversationIdentity599.allowedByEmail676) ;
+ *                               null = tous ceux de l'adresse, comme avant.
  * @returns {Promise<{synced: string[], targets: string[]}>}
  */
-async function syncSharedFields({ email, update, excludeRole }) {
+async function syncSharedFields({ email, update, excludeRole, onlyIds = null }) {
   const safe = { synced: [], targets: [] };
 
   if (!email || typeof email !== 'string') {
@@ -131,7 +133,7 @@ async function syncSharedFields({ email, update, excludeRole }) {
   safe.synced = Object.keys(payload);
 
   const normalizedEmail = email.toLowerCase().trim();
-  const filter = { email: normalizedEmail };
+  const filter = { email: normalizedEmail, ...(onlyIds ? { _id: { $in: [...onlyIds] } } : {}) };
 
   // Map rôle → modèle Mongoose.
   const models = {

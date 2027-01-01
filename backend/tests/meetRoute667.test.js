@@ -50,3 +50,70 @@ test('lieu écrit à la main (sans position) : jamais ; coupe-circuit : non', as
   const n = await mk(); process.env.MEET_ROUTE_667 = 'off';
   expect(await allowed({ userId: n.ownerId, toLat: PARC.lat, toLng: PARC.lng, now: NOW })).toBe(false);
 });
+
+describe('676 — rencontre « chez moi » : gratuit vers ce domicile seulement, une fois acceptée', () => {
+  const R = require('../src/utils/meetRoute667');
+  const ADDR = '12 rue Jean Robert, 75018 Paris'; const HOME = { lat: 48.8871, lng: 2.3572 };
+  const now = Date.now();
+  let asked; let logs; let spy;
+  const mkHome = (extra = {}) => mk({ placeKind: 'home', homeAddress: ADDR, placeLabel: 'Chez Max', lat: null, lng: null, startAt: new Date(now + 24 * H), ...extra });
+  const go = (userId, at = HOME, when = now) => allowed({ userId, toLat: at.lat, toLng: at.lng, now: when });
+  beforeEach(() => {
+    asked = []; logs = [];
+    R._test676.reset();
+    R._test676.setFetch(async (url) => { asked.push(url); return [{ lat: '40.0', lon: '-3.0', address: { city: 'Ailleurs' } }, { lat: String(HOME.lat), lon: String(HOME.lng), address: { road: 'Rue Jean Robert', house_number: '12' } }]; });
+    spy = jest.spyOn(require('../src/utils/logger'), 'warn').mockImplementation((m) => logs.push(String(m)));
+  });
+  afterEach(() => { spy.mockRestore(); R._test676.reset(); });
+
+  test('acceptée : les deux participants, oui ; un tiers, non', async () => {
+    const m = await mkHome();
+    expect(await go(m.providerId)).toBe(true);
+    expect(await go(m.ownerId)).toBe(true);
+    expect(await go(oid())).toBe(false);
+    expect(asked.length).toBe(1); // une seule recherche, gardée en mémoire
+  });
+  test('quelques dizaines de mètres : oui ; une autre destination : non', async () => {
+    const m = await mkHome();
+    expect(await go(m.providerId, { lat: HOME.lat + 0.0005, lng: HOME.lng })).toBe(true);
+    expect(await go(m.providerId, { lat: HOME.lat + 0.002, lng: HOME.lng })).toBe(false);
+    expect(await go(m.providerId, PARC)).toBe(false);
+  });
+  test('en attente, refusée, annulée, expirée, terminée, remplacée : non, et rien n’est cherché', async () => {
+    for (const x of [{ status: 'PENDING' }, { status: 'RESCHEDULE_PROPOSED' }, { status: 'DECLINED' }, { status: 'CANCELLED' }, { status: 'EXPIRED' }, { status: 'COMPLETED' }, { status: 'NO_SHOW' }, { active: false }]) {
+      const m = await mkHome(x);
+      expect([x, await go(m.providerId)]).toEqual([x, false]);
+    }
+    expect(asked).toEqual([]);
+  });
+  test('pendant la rencontre : oui ; passée : non', async () => {
+    const m = await mkHome({ startAt: new Date(now - 20 * 60000) });
+    expect(await go(m.providerId)).toBe(true);
+    expect(await go(m.providerId, HOME, now + 11 * 60000)).toBe(false);
+  });
+  test('adresse introuvable, ville seule ou panne : non, et l’adresse n’est jamais au journal', async () => {
+    const m = await mkHome();
+    R._test676.setFetch(async () => [{ lat: String(HOME.lat), lon: String(HOME.lng), address: { city: 'Paris' } }]);
+    expect(await go(m.providerId)).toBe(false);
+    R._test676.reset(); R._test676.setFetch(async (url) => { throw new Error(`échec ${url}`); });
+    expect(await go(m.providerId)).toBe(false);
+    expect(logs.length).toBe(1);
+    expect(logs.join(' ')).not.toMatch(/Jean|75018|rue/i);
+  });
+  test('coupe-circuit : non', async () => {
+    const m = await mkHome(); process.env.MEET_ROUTE_667 = 'off';
+    expect(await go(m.providerId)).toBe(false);
+  });
+  test('deux adresses possibles : la plus proche du propriétaire', async () => {
+    const o = await require('../src/models/Owner').collection.insertOne({ name: 'Max', location: { type: 'Point', coordinates: [HOME.lng, HOME.lat] } });
+    R._test676.setFetch(async () => [{ lat: '43.3', lon: '5.4', address: { road: 'Rue Jean Robert' } }, { lat: String(HOME.lat), lon: String(HOME.lng), address: { road: 'Rue Jean Robert' } }]);
+    const m = await mkHome({ ownerId: o.insertedId });
+    expect(await go(m.providerId)).toBe(true);
+  });
+  test('étage, appartement et code de porte ne sortent pas du serveur', () => {
+    expect(R.streetOnly676('12 rue Jean Robert, bât B2, 3e étage, code 45A12, 75018 Paris')).toBe('12 rue Jean Robert, 75018 Paris');
+    expect(R.streetOnly676('4200 Main St Apt 4B, Dallas, TX 75201')).toBe('4200 Main St, Dallas, TX 75201');
+    expect(R.streetOnly676('4200 Main St #12, Dallas')).toBe('4200 Main St, Dallas');
+    for (const a of [ADDR, '10 Floor St, Dallas', 'Calle Mayor 5, 28013 Madrid', '3 rue du Code Civil, Paris']) expect(R.streetOnly676(a)).toBe(a);
+  });
+});

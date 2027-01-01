@@ -142,4 +142,4 @@ const billedDays = (stay) => {
   return Math.max(1, Math.ceil(span / DAY_MS));
 };
 
-module.exports = { CALENDAR, SLICES, DAY_MS, POST_FIELDS, switchDate, datedAt, ruleOf, active, zoneOf, wallMs, billedDays };
+module.exports = { CALENDAR, SLICES, DAY_MS, POST_FIELDS, switchDate, datedAt, ruleOf, active, zoneOf, wallMs, filledByApp, billedDays };

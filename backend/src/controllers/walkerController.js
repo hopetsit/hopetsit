@@ -534,8 +534,10 @@ const updateMyWalkerProfile = async (req, res) => {
     try {
       const { buildNameUpdate } = require('../utils/personName');
       const current = await Walker.findById(req.user.id)
-        .select('name firstName lastName').lean();
+        .select('name firstName lastName appLocale language').lean();
       const nameUpdate = buildNameUpdate(req.body || {}, current || {});
+      const r676 = nameUpdate && require('../utils/reservedName676').refusal({ name: nameUpdate.name, current: current && current.name, lang: current && (current.appLocale || current.language) });
+      if (r676) return res.status(400).json(r676); // 676 — nom réservé à l'équipe
       if (nameUpdate) Object.assign(update, nameUpdate);
     } catch (nameErr) {
       return res.status(400).json({ error: nameErr.message || 'Name must be a non-empty string.' });

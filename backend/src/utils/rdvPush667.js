@@ -66,7 +66,7 @@ const T = {
   },
   ko: {
     soonWalk: ['{m}분 뒤 {pet} 산책', '{time}에 {other}님과 만나요.'], soonCare: ['{m}분 뒤 {pet} 돌봄', '{time}에 {other}님과 만나요.'],
-    ownerWalk: ['{pet} 산책이 확정됐어요', '{other}님이 {pet}와(과) 산책해요: {when}.'], ownerCare: ['{pet} 돌봄이 확정됐어요', '{other}님이 {pet}을(를) 돌봐요: {when}.'],
+    ownerWalk: ['{pet} 산책이 확정됐어요', '{other}님과 {pet} 산책: {when}.'], ownerCare: ['{pet} 돌봄이 확정됐어요', '{other}님의 {pet} 돌봄: {when}.'],
     provWalk: ['{pet} 산책이 확정됐어요', '{other}님이 결제했어요. 일정: {when}. 당일에는 「코드 입력」을 눌러 주세요.'],
     provCare: ['{pet} 돌봄이 확정됐어요', '{other}님이 결제했어요. 일정: {when}. 당일에는 「코드 입력」을 눌러 주세요.'],
     started: ['{pet} 산책 중', '{other}님과 출발했어요! PawMap에서 실시간으로 경로를 볼 수 있어요.'], open: '산책 보기', write: '{other}님에게 메시지',

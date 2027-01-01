@@ -21,6 +21,8 @@ const { encrypt, decrypt } = require('../utils/encryption');
 const airwallex = require('../services/airwallexService');
 const logger = require('../utils/logger');
 const bank = require('../utils/bankAccount0912');
+// 676 (ZOE, A2) — le compte bancaire ne se recopie qu'entre profils de la même PERSONNE, plus de la même adresse seulement.
+const { allowedByEmail676 } = require('../utils/conversationIdentity599');
 
 const router = express.Router();
 
@@ -40,7 +42,8 @@ async function payoutInProgressFor661(role, doc) {
   if (doc.email) {
     const Other = role === 'walker' ? Sitter : Walker;
     const sib = await Other.findOne({ email: doc.email }).select('_id').lean();
-    if (sib) ids.push(sib._id);
+    const allowed = sib ? await allowedByEmail676(doc) : null; // 676
+    if (sib && (!allowed || allowed.has(String(sib._id)))) ids.push(sib._id);
   }
   return payoutInProgress(ids);
 }
@@ -281,6 +284,7 @@ router.put('/iban', requireAuth, requireProviderRole, async (req, res) => {
           airwallexBeneficiaryCurrency: beneficiaryId ? account.currency : '',
         },
         excludeRole: req.user.role,
+        onlyIds: await allowedByEmail676(provider),
       });
     } catch (syncErr) {
       // Non-bloquant.
@@ -355,7 +359,7 @@ router.delete('/iban', requireAuth, requireProviderRole, async (req, res) => {
     await Model.updateOne({ _id: req.user.id }, update);
     try {
       const { syncSharedFields } = require('../utils/userSyncService');
-      await syncSharedFields({ email: provider.email, update: cleared, excludeRole: req.user.role });
+      await syncSharedFields({ email: provider.email, update: cleared, excludeRole: req.user.role, onlyIds: await allowedByEmail676(provider) });
     } catch (_) { /* non bloquant */ }
     res.json({ message: 'IBAN deleted.' });
   } catch (e) {

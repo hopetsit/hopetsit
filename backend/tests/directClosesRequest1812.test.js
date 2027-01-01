@@ -79,3 +79,84 @@ test('promenade du jour, sans type écrit sur la réservation', () => {
   expect(matchRequest({ walkerId: oid(), startDate: '2027-01-10T17:00:00Z' }, [p])).toBe(p);
   expect(coverage({ startDate: 'x' }, p)).toBe(0); expect(matchRequest({}, null)).toBeNull();
 });
+
+// 676 — fin de la garde : la demande d'une réservation DIRECTE se ferme (avant : jamais, effacée 48 h après sa fin).
+describe('676 : réservation directe terminée', () => {
+  const svc = require('../src/services/directBookingClosesRequest1812');
+  const wait = () => new Promise((r) => setTimeout(r, 150));
+  const reservedOne = async (more = {}) => {
+    const id = await post(); const b = await booking(more); await pay(b);
+    expect(await reserved(id, String(b._id))).toBe(String(b._id)); return { id, b };
+  };
+  test('retour confirmé : fermée, toujours reliée à sa réservation ; rappelée : rien de plus', async () => {
+    const { id, b } = await reservedOne(); const autre = await post({ startDay: '2027-03-01', endDay: '2027-03-02' });
+    b.confirmationStatus = 'confirmed'; await b.save({ validateBeforeSave: false }); await wait();
+    await svc.onDirectBookingFinished(b);
+    const p = await Post.findById(id).lean();
+    expect(p.status).toBe('closed'); expect(p.closedAt).toBeInstanceOf(Date); expect(p.closedReason).toBe('booking_completed');
+    expect(String(p.reservedBy.bookingId)).toBe(String(b._id));
+    expect((await Post.findById(autre).lean()).status).toBe('open');
+    expect(await svc.onDirectBookingFinished(b)).toBe(0);
+  });
+  test('garde en cours, en attente ou en litige : rien ne se ferme', async () => {
+    const { id, b } = await reservedOne();
+    for (const cs of ['awaiting_start', 'in_progress', 'awaiting_confirmation', 'disputed']) {
+      b.confirmationStatus = cs; expect(await svc.onDirectBookingFinished(b)).toBe(0);
+    }
+    expect((await Post.findById(id).lean()).status).toBe('open');
+  });
+  test('annulée : jamais fermée, même si un retour était confirmé', () => {
+    expect(svc.isFinished({ status: 'refunded', paymentStatus: 'refunded', confirmationStatus: 'confirmed' })).toBe(false);
+    expect(svc.isFinished({ status: 'paid', paymentStatus: 'paid', confirmationStatus: 'confirmed' })).toBe(true);
+    expect(svc.isFinished(null)).toBe(false);
+  });
+  test('venue d\'une candidature : ce chemin ne touche à rien', async () => {
+    const b = await booking({ status: 'paid', paymentStatus: 'paid', confirmationStatus: 'confirmed' });
+    const id = await post({ reservedBy: { bookingId: b._id, providerRole: 'sitter' } });
+    await db.collection('applications').insertOne({ bookingId: b._id, postId: id });
+    expect(await svc.onDirectBookingFinished(b)).toBe(0); expect((await Post.findById(id).lean()).status).toBe('open');
+  });
+
+  // Par le VRAI modèle : rien n'est appelé à la main, seule une sauvegarde déclenche.
+  describe('par une vraie sauvegarde', () => {
+    const closed = async (id) => {
+      for (let i = 0; i < 40; i += 1) { if ((await Post.findById(id).lean()).status === 'closed') return true; await new Promise((r) => setTimeout(r, 25)); }
+      return false;
+    };
+    const save = async (b, more) => { Object.assign(b, more); await b.save({ validateBeforeSave: false }); };
+    afterEach(() => { jest.restoreAllMocks(); delete process.env.DIRECT_CLOSES_REQUEST_1812; });
+    test.each([['retour confirmé', { confirmationStatus: 'confirmed' }], ['ancien statut « terminée »', { status: 'completed' }]])('directe, %s : sa demande se ferme', async (_n, end) => {
+      const { id, b } = await reservedOne();
+      await save(b, end); expect(await closed(id)).toBe(true);
+    });
+    test('remise, garde, rendu : toujours ouverte avant la confirmation', async () => {
+      const { id, b } = await reservedOne(); const fin = jest.spyOn(svc, 'onDirectBookingFinished');
+      for (const cs of ['awaiting_start', 'in_progress', 'awaiting_confirmation']) await save(b, { confirmationStatus: cs });
+      await wait(); expect(fin).not.toHaveBeenCalled(); expect((await Post.findById(id).lean()).status).toBe('open');
+    });
+    test('née d\'une candidature, terminée : sa demande ne change en rien', async () => {
+      const id = await post(); const b = await booking();
+      await Post.collection.updateOne({ _id: id }, { $set: { reservedBy: { bookingId: b._id, providerRole: 'sitter' } } });
+      await db.collection('applications').insertOne({ bookingId: b._id, postId: id }); await pay(b); await wait();
+      const before = await Post.collection.findOne({ _id: id });
+      await save(b, { confirmationStatus: 'confirmed' }); await save(b, { status: 'completed' }); await wait();
+      expect(await Post.collection.findOne({ _id: id })).toEqual(before);
+    });
+    test.each([['annulée', { status: 'cancelled' }], ['remboursée', { status: 'refunded', paymentStatus: 'refunded' }]])('directe %s : la demande rouvre comme avant', async (_n, end) => {
+      const { id, b } = await reservedOne(); const fin = jest.spyOn(svc, 'onDirectBookingFinished');
+      await save(b, end); expect(await reserved(id, null)).toBeNull();
+      expect((await Post.findById(id).lean()).status).toBe('open'); expect(fin).not.toHaveBeenCalled();
+    });
+    test('sauvegarde sans changement de statut ni de confirmation : aucun appel', async () => {
+      const { b } = await reservedOne(); await save(b, { confirmationStatus: 'confirmed' }); await wait();
+      const calls = ['onDirectBookingPaid', 'onDirectBookingFinished', 'onDirectBookingCancelled'].map((k) => jest.spyOn(svc, k));
+      await save(b, { timeSlot: '10:00' }); await save(b, { confirmationStatus: 'confirmed' }); await wait();
+      for (const c of calls) expect(c).not.toHaveBeenCalled();
+    });
+    test('DIRECT_CLOSES_REQUEST_1812=off : rien ne se ferme', async () => {
+      const { id, b } = await reservedOne(); process.env.DIRECT_CLOSES_REQUEST_1812 = 'off';
+      await save(b, { confirmationStatus: 'confirmed' }); await wait();
+      expect((await Post.findById(id).lean()).status).toBe('open');
+    });
+  });
+});

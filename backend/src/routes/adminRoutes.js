@@ -778,8 +778,14 @@ router.patch('/sitters/:id/verify', requireAdmin, async (req, res) => {
 });
 
 // ─── DELETE USER ─────────────────────────────────────────────────────────────
+// 676 — le fil privé avec l'équipe HoPetSit part avec le DERNIER profil de la personne, comme quand elle efface elle-même son
+// compte (services/teamChat676). Avant l'effacement du profil ; un échec n'empêche jamais l'effacement demandé.
+const forgetTeam676 = async (role, id) => {
+  try { await require('../services/teamChat676').forgetProfile(id, role); } catch (e) { logger.warn(`[admin] fil de l'équipe non purgé (${role}) : ${e?.message || e}`); }
+};
 router.delete('/sitters/:id', requireAdmin, async (req, res) => {
   try {
+    await forgetTeam676('sitter', req.params.id);
     const doc = await Sitter.findByIdAndDelete(req.params.id);
     // v530 — journal des désinscriptions (bloc « Dernières désinscriptions »).
     if (doc) {
@@ -795,6 +801,7 @@ router.delete('/sitters/:id', requireAdmin, async (req, res) => {
 
 router.delete('/owners/:id', requireAdmin, async (req, res) => {
   try {
+    await forgetTeam676('owner', req.params.id);
     const doc = await Owner.findByIdAndDelete(req.params.id);
     // v530 — journal des désinscriptions.
     if (doc) {
@@ -920,6 +927,7 @@ router.patch('/walkers/:id/verify', requireAdmin, async (req, res) => {
 
 router.delete('/walkers/:id', requireAdmin, async (req, res) => {
   try {
+    await forgetTeam676('walker', req.params.id);
     const doc = await Walker.findByIdAndDelete(req.params.id);
     // v530 — journal des désinscriptions.
     if (doc) {

@@ -131,9 +131,8 @@ const _senderIdsOf = async (senderId) => {
   const set = new Set(senderId ? [String(senderId)] : []);
   if (!senderId) return set;
   try {
-    const { identityGroup } = require('../utils/identityGroup');
-    const g = await identityGroup(senderId);
-    for (const id of g.ids) set.add(String(id));
+    // 676 — le texte d'un message ne part jamais vers un profil jamais confirmé de la même adresse (identityIds).
+    for (const id of await require('../utils/conversationIdentity599').identityIds(senderId)) set.add(String(id));
   } catch (_) { /* best-effort */ }
   return set;
 };
@@ -277,6 +276,27 @@ const emitToUsersAllRoles = (userIds, event, payload) => {
   return ids.length;
 };
 
+/**
+ * 01/01/2027 (NEO, build 676, défaut vu par LEO) — accusés (`message:read`, `message:delivered`) en vue « par personne » :
+ * un message écrit au nom de MON PROFIL DU FIL renvoyait son « Lu » à ce profil seul ; connecté sous un autre de mes
+ * profils, je ne le voyais qu'au rechargement. En PLUS de l'envoi habituel, l'accusé va donc aux prises de mes AUTRES
+ * profils confirmés (identityIds) qui emploient cette vue (`par676`, posé par conversation:join avec par=personne).
+ * Une app qui ne l'emploie pas ne reçoit rien de plus ; interrupteur éteint : rien du tout. Même forme d'événement.
+ */
+const emitToPersonView676 = async (senderId, event, payload) => {
+  try {
+    if (!ioInstance || !senderId || !require('../services/personThreads676').on()) return 0;
+    const me = String(senderId);
+    const ids = await require('../utils/conversationIdentity599').identityIds(me);
+    ids.delete(me); // déjà servi par l'envoi habituel
+    if (!ids.size) return 0;
+    const rooms = [...ids].flatMap((id) => ROLE_KEYS.map((r) => userRoom(r, id)));
+    const list = (await ioInstance.in(rooms).fetchSockets()).filter((s) => s.data && s.data.par676 === true);
+    for (const s of list) s.emit(event, payload);
+    return list.length;
+  } catch (_) { return 0; } // au mieux : l'accusé revient au rechargement
+};
+
 // v448 — AUDIT MESSAGERIE : présence en ligne pour le gating des emails.
 // Un utilisateur est « en ligne » (= app ouverte/connectée) s'il a au moins un
 // socket dans l'une de ses 3 rooms de rôle. On teste les 3 rôles car le même
@@ -373,6 +393,12 @@ const getOnlineUserIds = async () => {
 // Dans le doute, la notification part (un bandeau de trop vaut mieux qu'un
 // message manqué).
 const OPEN_CONFIRM_MS = 60 * 1000;
+// 676 — vue « par personne » : plusieurs fils ouverts à la fois sur le même écran (`openConversationIds`).
+const hasOpen676 = (s, conversationId) => {
+  const d = (s && s.data) || {};
+  const open = Array.isArray(d.openConversationIds) && d.openConversationIds.length ? d.openConversationIds : [d.openConversationId];
+  return open.some((id) => id && String(id) === String(conversationId));
+};
 const isConversationOpenFor = async (conversationId, userIds) => {
   if (!ioInstance || !conversationId) return false;
   const ids = new Set((userIds || []).map((v) => (v ? String(v._id || v) : '')).filter(Boolean));
@@ -384,8 +410,7 @@ const isConversationOpenFor = async (conversationId, userIds) => {
       const uid = socketUserId(s);
       if (!uid || !ids.has(uid)) continue;
       if (!isSocketPresent(s, now)) continue;
-      const open = s.data && s.data.openConversationId;
-      if (!open || String(open) !== String(conversationId)) continue;
+      if (!hasOpen676(s, conversationId)) continue;
       const at = Number((s.data && s.data.openConversationAt) || 0);
       if (at && now - at < OPEN_CONFIRM_MS) return true;
     }
@@ -409,7 +434,7 @@ const touchConversationOpen = async (conversationId, userIds) => {
     for (const s of sockets) {
       const uid = socketUserId(s);
       if (!uid || !ids.has(uid)) continue;
-      if (!s.data || String(s.data.openConversationId || '') !== String(conversationId)) continue;
+      if (!hasOpen676(s, conversationId)) continue;
       s.data.openConversationAt = now;
       n += 1;
     }
@@ -560,6 +585,7 @@ module.exports = {
   emitToWalk,
   emitChatMessage,
   emitToUsersAllRoles,
+  emitToPersonView676,
   isUserOnline,
   userRoom,
   walkRoom,

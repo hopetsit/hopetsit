@@ -34,7 +34,9 @@ const historyDoubles670 = (rows) => {
 };
 exports.historyDoubles670 = historyDoubles670;
 
-const MIN_WITHDRAWAL = 5.0; // Vinted-style : évite les frais SEPA bas montant.
+// Vinted-style : évite les frais SEPA bas montant. 676 (décision de Daniel, 01/01/2027) — l'équivalent de 5 € dans la
+// monnaie du portefeuille (avant : « 5 » partout, donc « ₩5 » ou « ¥5 »). L'app affiche ce nombre tel quel.
+const { minWithdrawalFor } = require('../utils/minWithdrawal676');
 
 const _requireProvider = (req, res) => {
   const role = req.user?.role;
@@ -132,7 +134,7 @@ exports.getWallet = async (req, res) => {
       // v23.1.349 — montant bloqué (séquestre) affiché dans le bandeau cadenas.
       pendingEscrowTotal, // dans `currency`
       ...(only667.some((c) => c !== data.currency) ? { pendingEscrowByCurrency: escrow667 } : {}), // 667 — autres devises
-      minWithdrawal: MIN_WITHDRAWAL,
+      minWithdrawal: minWithdrawalFor(data.currency), // 676 — dans `currency`
     });
   } catch (e) {
     logger.error('[wallet.getWallet]', e);
@@ -191,12 +193,17 @@ exports.requestWithdrawal = async (req, res) => {
     const amount = Number(req.body?.amount);
     const method = req.body?.method;
 
-    if (!Number.isFinite(amount) || amount < MIN_WITHDRAWAL) {
-      return res.status(400).json({
-        error: `Minimum withdrawal is ${MIN_WITHDRAWAL} EUR.`,
+    const belowMin = (currency) => {
+      const min = minWithdrawalFor(currency);
+      if (Number.isFinite(amount) && amount >= min) return false;
+      res.status(400).json({
+        error: `Minimum withdrawal is ${min} ${currency}.`,
         code: 'MIN_WITHDRAWAL', // 09/12 — l'app affiche un texte traduit au lieu de cette phrase anglaise
+        minWithdrawal: min,
+        currency,
       });
-    }
+      return true;
+    };
     // 29/12/2026 (BOB, ordre de Daniel : « fais-le de suite ») — retrait par VIREMENT BANCAIRE seulement. L'ancienne
     // option « paypal » dormait ici : l'app ne la propose plus depuis le build 662, aucun envoi PayPal automatique
     // n'existe (il aurait fallu le payer à la main), aucun retrait de ce type en 2 ans (relevé de ZOE, 29/12), et
@@ -213,6 +220,9 @@ exports.requestWithdrawal = async (req, res) => {
       'ibanHolder ibanVerified paypalEmail walletBalance walletCurrency email billingMandateAcceptedAt billingMandateVersion',
     );
     if (!user) return res.status(404).json({ error: 'User not found.' });
+
+    // 676 — le minimum dépend de la monnaie du portefeuille : il se juge donc une fois le compte lu, et avant tout le reste.
+    if (belowMin(String(user.walletCurrency || 'EUR').toUpperCase())) return undefined;
 
     // 616 (FLO, demande Daniel 10/10) — pas de retrait sans mandat de facturation
     // accepté explicitement (case cochée dans l'app → POST /wallet/billing-mandate).

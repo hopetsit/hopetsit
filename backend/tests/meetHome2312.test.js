@@ -128,4 +128,28 @@ describe('rencontre chez le propriétaire', () => {
     expect(await code(svc.propose(w2.conversationId, w2.owner, home()))).toBe('MEET_PLACE_REQUIRED');
     expect((await svc.propose(w2.conversationId, w2.owner, slot())).meet.placeKind).toBe('');
   });
+
+  test('676 — la position du domicile suit l\'adresse : rien avant l\'accord, aux deux après, plus rien une fois annulée', async () => {
+    const R = require('../src/utils/meetRoute667'); const asked = [];
+    R._test676.reset(); R._test676.setFetch(async (u) => { asked.push(u); return [{ lat: '48.8871', lon: '2.3572', address: { road: 'Rue Jean Robert' } }]; });
+    try {
+      const w = await world();
+      const a = await svc.propose(w.conversationId, w.owner, home());
+      for (const u of [w.owner, w.prov]) expect(await seenBy(w, u)).not.toHaveProperty('homeLat676');
+      expect(asked).toEqual([]);
+      await svc.act(a.meet.id, w.prov, 'accept');
+      for (const u of [w.owner, w.prov]) expect(await seenBy(w, u)).toMatchObject({ homeLat676: 48.8871, homeLng676: 2.3572, lat: null, lng: null });
+      expect(JSON.stringify((await card(w)).metadata)).not.toContain('homeLat676');
+      await svc.act(a.meet.id, w.prov, 'reschedule', { day: dayIn(4), time: '10:30' });
+      expect(await seenBy(w, w.prov)).not.toHaveProperty('homeLat676');
+      await svc.act(a.meet.id, w.owner, 'cancel');
+      expect(await seenBy(w, w.prov)).not.toHaveProperty('homeLat676');
+    } finally { R._test676.reset(); }
+  });
+  test('676 — un lieu public : la réponse est exactement celle d\'avant', async () => {
+    const w = await world();
+    const a = await svc.propose(w.conversationId, w.owner, slot());
+    await svc.act(a.meet.id, w.prov, 'accept');
+    expect(Object.keys(await seenBy(w, w.prov)).filter((k) => /676/.test(k))).toEqual([]);
+  });
 });

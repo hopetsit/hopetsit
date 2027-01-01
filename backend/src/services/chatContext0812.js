@@ -122,6 +122,7 @@ const endMsOf = (slot) => {
 };
 
 const OPEN_BOOKING = new Set(['pending', 'accepted', 'agreed', 'payment_failed']);
+const { finishedStay676 } = require('../utils/hiddenLink2912');
 const DEAD_BOOKING = new Set(require('../utils/hiddenLink2912').DEAD_BOOKING_2912); // refusée, annulée, remboursée : une seule liste
 
 /** Dernière proposition de prix (lecture de priceOffer2211.offers), statut effectif à `now`. */
@@ -182,8 +183,13 @@ function describe({ app = null, booking = null, post = null, viewerSide, now = n
   }
 
   const owner = viewerSide === 'owner';
+  // 676 (ZOE, N1) — la MÊME fonction que le refus du serveur (applicationController) : l'écran et le refus disent pareil.
+  const shut676 = !!post && (post.status === 'closed' || finishedStay676(post, now));
   if (booking && !DEAD_BOOKING.has(out.bookingStatus)) {
     const paid = out.paymentStatus === 'paid' || out.bookingStatus === 'paid' || out.bookingStatus === 'completed';
+    // 676 (PAM, points 5 et 22) — retour confirmé : l'app 676 dit « Terminée ». Champ AJOUTÉ : `state` ne change pas, une
+    // app installée ne reçoit jamais un état qu'elle ne connaît pas. Absent dans tous les autres cas.
+    if (paid && booking.confirmationStatus === 'confirmed') out.serviceDone676 = true;
     if (out.bookingStatus === 'completed') {
       out.state = 'booking_done';
       out.nextAction = 'view_booking';
@@ -217,12 +223,16 @@ function describe({ app = null, booking = null, post = null, viewerSide, now = n
         out.state = 'offer_waiting_provider';
         out.awaiting = 'provider';
         out.nextAction = owner ? null : 'answer_offer';
+        // 676 (PAM) — demande masquée, close ou garde finie pendant qu'un prix attend le gardien : l'app 676 retire « Réserver ». Absent sinon.
+        if (owner && post && (post.hidden === true || shut676)) out.requestOffline676 = true;
         return out;
       }
       out.state = 'application_waiting_owner';
       out.awaiting = 'owner';
       // 2912 (C5) — demande masquée : le choix est refusé par le serveur (REQUEST_OFFLINE), il n'est donc plus proposé.
       out.nextAction = owner && !(post && post.hidden === true) ? 'choose' : null;
+      // 676 — demande close ou garde FINIE : le choix est refusé aussi (409 REQUEST_OFFLINE), mais `nextAction` ne change pas pour les apps en vente.
+      if (owner && shut676) out.requestOffline676 = true;
       return out;
     }
   }
@@ -334,21 +344,24 @@ const hiddenForCandidate2812 = ({ post, booking, viewerSide, gone }) => viewerSi
  * `withInternal2812` (usage SERVEUR seulement) : ajoute `internal2812`, le même calcul sans rien retirer (jamais
  * renvoyé tel quel), et `common2912`, le calcul sans AUCUNE demande hors ligne, quel que soit le lecteur — toujours
  * un sous-ensemble de `context`, donc renvoyable (voir hiddenForCandidate2812).
+ * 676 — `threadOfPair676` (vue « par personne ») : donne le fil d'une paire { ownerId, providerId, viewerSide } ; ajoute
+ * `thread676` (le fil de la demande affichée, null s'il n'existe pas) et `byThread676` (Map fil → résumé de ce fil seul).
  * @returns {Promise<{forbidden?:true, context:null|object, internal2812?:null|object, common2912?:null|object}>}
  */
-async function contextFor({ conversation, viewerId, viewerRole = '', now = new Date(), withInternal2812 = false }) {
+async function contextFor({ conversation, viewerId, viewerRole = '', now = new Date(), withInternal2812 = false, threadOfPair676 = null }) {
   const Application = require('../models/Application');
   const Booking = require('../models/Booking');
   const myIds = await identity599.identityIds(viewerId);
   const side = identity599.sideOf(conversation, myIds);
   if (!side.side) return { forbidden: true, context: null };
-  if (!side.otherIds.length) return { context: null };
+  const none676 = threadOfPair676 ? { context: null, thread676: null, byThread676: new Map() } : { context: null };
+  if (!side.otherIds.length) return none676;
   const otherIds = new Set();
   for (const o of side.otherIds) for (const id of await identity599.identityIds(o)) otherIds.add(String(id));
   for (const id of myIds) otherIds.delete(String(id));
   const A = [...myIds].map(oid).filter(Boolean);
   const B = [...otherIds].map(oid).filter(Boolean);
-  if (!A.length || !B.length) return { context: null };
+  if (!A.length || !B.length) return none676;
   const pairs = [
     { ownerId: { $in: A }, sitterId: { $in: B } }, { ownerId: { $in: A }, walkerId: { $in: B } },
     { ownerId: { $in: B }, sitterId: { $in: A } }, { ownerId: { $in: B }, walkerId: { $in: A } },
@@ -360,12 +373,12 @@ async function contextFor({ conversation, viewerId, viewerRole = '', now = new D
     animalCount: Number(post && post.animalCount) > 0 ? Number(post.animalCount) : (petIds || []).length,
     animalTypes: Array.isArray(post && post.animalTypes) ? post.animalTypes : [],
   });
-  const BOOKING_FIELDS = 'ownerId sitterId walkerId petIds serviceType startDate endDate date timeSlot serviceDay endDay dayOnly status paymentStatus pricing updatedAt createdAt';
+  const BOOKING_FIELDS = 'ownerId sitterId walkerId petIds serviceType startDate endDate date timeSlot serviceDay endDay dayOnly status paymentStatus confirmationStatus pricing updatedAt createdAt';
   const [apps, bookings] = await Promise.all([
     Application.find({ archivedAt: null, $or: pairs })
       .sort({ updatedAt: -1 }).limit(20)
       .select('ownerId sitterId walkerId postId bookingId petIds serviceType serviceDate startDate endDate serviceDay endDay timeSlot status pricing priceOffer2211 updatedAt')
-      .populate({ path: 'postId', select: `${POST_FIELDS} hidden` }) // 2812 : + masquée (lu pour la règle, jamais renvoyé)
+      .populate({ path: 'postId', select: `${POST_FIELDS} hidden location` }) // 2812 : + masquée ; 676 : + lieu (fuseau de « garde finie »). Lus pour la règle, jamais renvoyés
       .populate({ path: 'bookingId', select: BOOKING_FIELDS })
       .lean(),
     Booking.find({ $or: pairs }).sort({ updatedAt: -1 }).limit(10).select(BOOKING_FIELDS).lean(),
@@ -386,6 +399,7 @@ async function contextFor({ conversation, viewerId, viewerRole = '', now = new D
   const entries = [];
   const plain = (full) => ({ full, alt: null, masked: false, off: false });
   const seenBookings = new Set();
+  const pairOf676 = (x, viewerSide) => ({ ownerId: idOf(x.ownerId), providerId: idOf(x.sitterId) || idOf(x.walkerId), viewerSide });
   for (const app of apps) {
     const booking = app.bookingId && typeof app.bookingId === 'object' && app.bookingId._id ? app.bookingId : null;
     if (booking) seenBookings.add(idOf(booking));
@@ -401,10 +415,10 @@ async function contextFor({ conversation, viewerId, viewerRole = '', now = new D
     const off = offline2912({ post, booking, gone });
     const at = new Date(app.updatedAt || 0).getTime();
     entries.push({
-      full: { d: { ...d, ...animals667(post, petIds), ...place671 }, viewerSide, at, petIds },
+      full: { d: { ...d, ...animals667(post, petIds), ...place671 }, viewerSide, at, petIds, pair: pairOf676(app, viewerSide) },
       // 2912 (C8) — réservation refusée, annulée ou remboursée sur une demande hors ligne : elle reste dans le résumé par
       // ELLE-MÊME (jour, prix, animaux de la réservation, « voir la réservation »), sans plus rien de la demande.
-      alt: off && booking ? { d: { ...describe({ booking, viewerSide, now }), ...animals667(null, booking.petIds) }, viewerSide, at, petIds: booking.petIds || [] } : null,
+      alt: off && booking ? { d: { ...describe({ booking, viewerSide, now }), ...animals667(null, booking.petIds) }, viewerSide, at, petIds: booking.petIds || [], pair: pairOf676(app, viewerSide) } : null,
       masked: hiddenForCandidate2812({ post, booking, viewerSide, gone }) || (gone && off),
       off,
     });
@@ -413,7 +427,7 @@ async function contextFor({ conversation, viewerId, viewerRole = '', now = new D
     if (seenBookings.has(idOf(booking))) continue;
     const viewerSide = mine.has(idOf(booking.ownerId)) ? 'owner' : 'provider';
     const d = describe({ booking, viewerSide, now });
-    entries.push(plain({ d: { ...d, ...animals667(null, booking.petIds) }, viewerSide, at: new Date(booking.updatedAt || booking.createdAt || 0).getTime(), petIds: booking.petIds || [] }));
+    entries.push(plain({ d: { ...d, ...animals667(null, booking.petIds) }, viewerSide, at: new Date(booking.updatedAt || booking.createdAt || 0).getTime(), petIds: booking.petIds || [], pair: pairOf676(booking, viewerSide) }));
   }
   // 667 — sa demande en ligne, pas encore de candidature de ma part. Jamais bloquant.
   let open667 = [];
@@ -433,6 +447,7 @@ async function contextFor({ conversation, viewerId, viewerRole = '', now = new D
       viewerSide: 'provider',
       at: -i667, // ordre d'openRequests667
       petIds: post.petIds && post.petIds.length ? post.petIds : (post.petId ? [post.petId] : []),
+      pair: { ownerId: idOf(post.ownerId), providerId: String(viewerId), viewerSide: 'provider' },
     }));
   }
   const build2812 = async (list) => {
@@ -452,6 +467,18 @@ async function contextFor({ conversation, viewerId, viewerRole = '', now = new D
   const pick = (fn) => entries.map(fn).filter(Boolean);
   // 2812 — ce que le lecteur peut lire : sans les candidatures d'une demande masquée (ni dans le compte des autres).
   const context = await build2812(pick((e) => (e.masked ? e.alt : e.full)));
+  if (threadOfPair676) {
+    const byThread = new Map();
+    const shown = pick((e) => (e.masked ? e.alt : e.full)).sort((x, y) => (rankOf(y.d, now) - rankOf(x.d, now)) || (y.at - x.at));
+    for (const e of shown) {
+      const t = threadOfPair676(e.pair);
+      if (t) byThread.set(t, [...(byThread.get(t) || []), e]);
+    }
+    const byThread676 = new Map();
+    // eslint-disable-next-line no-await-in-loop
+    for (const [t, list] of byThread) byThread676.set(t, await build2812(list));
+    return { context, thread676: shown.length ? threadOfPair676(shown[0].pair) : null, byThread676 };
+  }
   if (!withInternal2812) return { context };
   return {
     context,

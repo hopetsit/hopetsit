@@ -1221,8 +1221,10 @@ const respondToApplication = async (req, res) => {
       {
         let offline2912 = !!application.archivedAt;
         if (!offline2912 && application.postId) {
-          const p2912 = await require('../models/Post').findById(application.postId).select('hidden').lean();
-          offline2912 = !p2912 || p2912.hidden === true;
+          const link2912 = require('../utils/hiddenLink2912');
+          const p2912 = await require('../models/Post').findById(application.postId).select(`hidden status ${link2912.FINISHED_FIELDS_676}`).lean();
+          offline2912 = !p2912 || p2912.hidden === true || p2912.status === 'closed' // 676 — close (« Non, j'ai trouvé », terminée)
+            || link2912.finishedStay676(p2912); // 676 — garde FINIE ; une garde commencée reste choisissable
         }
         if (offline2912) {
           logger.info(`[respondToApplication] acceptation refusée : demande plus en ligne (candidature ${id})`);

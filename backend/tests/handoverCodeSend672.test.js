@@ -167,3 +167,81 @@ describe('672 — envoyer mon code', () => {
     expect(buildAppRoute('handover_code_sent_672', { conversationId: '64b0000000000000000000c1', bookingId: BK })).toBe('/chat/64b0000000000000000000c1');
   });
 });
+
+// 676 (BOB, 01/01/2027) — LE NOM DE L'ANIMAL SUR LA CARTE. Le schéma Booking n'a que `petIds` : le double `paid()` plus
+// haut porte un `petName` qu'une vraie réservation n'a pas, et la carte écrivait « ton animal » chez tout le monde.
+// Ici les réservations ont la forme des vraies : des `petIds`, pas de `petName`.
+describe('676 — la carte du code nomme l\'animal de la réservation', () => {
+  const P1 = '64b0000000000000000000e1';
+  const P2 = '64b0000000000000000000e2';
+  const P3 = '64b0000000000000000000e3';
+  const real = (petIds, extra = {}) => { const b = paid({ petIds, ...extra }); delete b.petName; return b; };
+  const pets = (rows, seen = []) => ({
+    find: (q) => { seen.push(q); return { select() { return this; }, lean: async () => rows }; },
+  });
+  const card = async (booking, Pet) => {
+    const w = world({ booking });
+    const r = await svc.sendCode({ bookingId: BK, userId: OWNER, userRole: 'owner' }, { ...w.over, Pet });
+    return { r, m: w.messages[0], w };
+  };
+
+  test('un animal : son nom, lu dans sa fiche', async () => {
+    const seen = [];
+    const { m, r } = await card(real([P1]), pets([{ _id: P1, petName: '  Rex ' }], seen));
+    expect(r).toMatchObject({ ok: true, step: 'pickup' });
+    expect(m.metadata.petName).toBe('Rex');
+    expect(seen).toHaveLength(1);
+    expect(seen[0]._id.$in.map(String)).toEqual([P1]);
+  });
+
+  test('deux ou trois animaux : « Rex & Mia », dans l\'ordre de la réservation, jamais plus de trois', async () => {
+    // La base rend les fiches dans un autre ordre : c'est celui de la réservation qui compte.
+    const two = await card(real([P1, P2]), pets([{ _id: P2, petName: 'Mia' }, { _id: P1, petName: 'Rex' }]));
+    expect(two.m.metadata.petName).toBe('Rex & Mia');
+    const three = await card(real([P1, P2, P3]), pets([{ _id: P3, petName: 'Tom' }, { _id: P1, petName: 'Rex' }, { _id: P2, petName: 'Mia' }]));
+    expect(three.m.metadata.petName).toBe('Rex, Mia & Tom');
+    const seen = [];
+    await card(real([P1, P2, P3, '64b0000000000000000000e4']), pets([{ _id: P1, petName: 'Rex' }], seen));
+    expect(seen[0]._id.$in).toHaveLength(3);
+  });
+
+  test('aucun animal, fiche effacée ou sans nom : champ vide (phrase générale), et la carte part quand même', async () => {
+    const seen = [];
+    const none = await card(real([]), pets([], seen));
+    expect(none.m.metadata.petName).toBe('');
+    expect(seen).toHaveLength(0); // rien à chercher : la base n'est pas lue
+    const gone = await card(real([P1]), pets([]));
+    expect(gone.m.metadata).toMatchObject({ petName: '', code: '5228', status: 'active' });
+    const blank = await card(real([P1, P2]), pets([{ _id: P1, petName: '   ' }, { _id: P2, petName: 'Mia' }]));
+    expect(blank.m.metadata.petName).toBe('Mia');
+  });
+
+  test('la fiche est illisible (base en panne) : le code part quand même, sans nom', async () => {
+    const broken = { find: () => ({ select() { return this; }, lean: async () => { throw new Error('boom'); } }) };
+    const { r, m } = await card(real([P1]), broken);
+    expect(r).toMatchObject({ ok: true, already: false, step: 'pickup' });
+    expect(m.metadata).toMatchObject({ petName: '', code: '5228' });
+  });
+
+  test('une ancienne réservation qui porte encore `petName` : il est gardé, la base n\'est pas lue', async () => {
+    const seen = [];
+    const { m } = await card(paid({ petIds: [P1] }), pets([{ _id: P1, petName: 'Autre' }], seen));
+    expect(m.metadata.petName).toBe('Rex');
+    expect(seen).toHaveLength(0);
+  });
+
+  test('jamais plus de 40 caractères, et des ids peuplés ({ _id }) sont compris', async () => {
+    const long = await card(real([P1]), pets([{ _id: P1, petName: 'A'.repeat(90) }]));
+    expect(long.m.metadata.petName).toHaveLength(40);
+    const populated = await card(real([{ _id: P1 }, { _id: P2 }]), pets([{ _id: P1, petName: 'Rex' }, { _id: P2, petName: 'Mia' }]));
+    expect(populated.m.metadata.petName).toBe('Rex & Mia');
+  });
+
+  test('le nom ne sort ni dans la réponse, ni dans l\'aperçu, ni dans la notification : seulement sur la carte', async () => {
+    const { r, m, w } = await card(real([P1]), pets([{ _id: P1, petName: 'Rex' }]));
+    expect(JSON.stringify(r)).not.toContain('Rex');
+    expect(m.body).not.toContain('Rex');
+    expect(w.convs[0].lastMessage).not.toContain('Rex');
+    expect(JSON.stringify(w.notifs)).not.toContain('Rex');
+  });
+});

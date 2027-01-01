@@ -6,6 +6,9 @@
 // Vraie application, vraie base en mémoire, aucun réseau. Règles de PRODUCTION (interrupteurs à leur valeur par défaut).
 process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET = 'test_jwt_secret_'.padEnd(64, 'x');
+// 01/01/2027 (676) — ces essais inscrivent sans preuve pour fabriquer les comptes d'AVANT ; la règle « preuve à toute
+// inscription » a ses propres essais (secu676.test.js).
+process.env.SIGNUP_PROOF_ALL_676 = 'off';
 process.env.ENCRYPTION_KEY = process.env.ENCRYPTION_KEY || 'fa6e6fa345a9f83cb9f350828e1308f5cb9b7d7750202fb316dce12ed3702113';
 delete process.env.SIGNUP_SIBLING_2912;
 delete process.env.ACCOUNT_GONE_2812;

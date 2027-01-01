@@ -6,6 +6,9 @@
 // Vraie application, vraie base en mémoire, aucun réseau. Firebase est remplacé par un faux qui rend le jeton décodé voulu.
 process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET = 'test_jwt_secret_'.padEnd(64, 'x');
+// 01/01/2027 (676) — ces essais inscrivent sans preuve pour fabriquer les comptes d'AVANT ; la règle « preuve à toute
+// inscription » a ses propres essais (secu676.test.js).
+process.env.SIGNUP_PROOF_ALL_676 = 'off';
 process.env.ENCRYPTION_KEY = process.env.ENCRYPTION_KEY || 'fa6e6fa345a9f83cb9f350828e1308f5cb9b7d7750202fb316dce12ed3702113';
 for (const k of ['SESSION_CUT_2912', 'SWITCH_GUARD_2912', 'SIGNUP_SIBLING_2912', 'SOCIAL_TOKEN_2912', 'CODE_TRIES_2912', 'ACCOUNT_GONE_2812']) delete process.env[k];
 
@@ -353,7 +356,7 @@ describe('mot de passe refait : pour toute la personne, et les accès d\'avant s
     expect((await call('post', '/auth/forgot-password', { body: { email } })).status).toBe(200);
     await VC.findOneAndUpdate({ email, purpose: 'password_reset' }, { email, purpose: 'password_reset', code: hashCode('123456'), expiresAt: dayjs().add(10, 'minute').toDate(), verified: false }, { upsert: true });
     expect((await call('post', '/auth/verify-password-reset-otp', { body: { email, code: '123456' } })).status).toBe(200);
-    return call('post', '/auth/reset-password', { body: { email, newPassword } });
+    return call('post', '/auth/reset-password', { body: { email, code: '123456', newPassword } });
   };
   test('trois profils aux mots de passe différents : après « mot de passe oublié », les trois prennent le nouveau, et leurs trois jetons d\'avant sont morts', async () => {
     const email = newEmail();

@@ -109,7 +109,8 @@ router.get('/owners/:id/public', requireAuth, async (req, res) => {
     // elle-même, prénom + initiale. Avant, l'id du propriétaire (présent sur chaque carte d'annonce) suffisait à
     // relire ici son nom de famille complet.
     let self655 = false;
-    try { self655 = (await require('../utils/identityGroup').selfIdSet(req)).has(String(req.params.id)); } catch (_) { self655 = false; }
+    // 676 — « c'est moi » par la règle du chat : un profil jamais confirmé de la même adresse lit prénom + initiale, comme un tiers.
+    try { self655 = (await require('../utils/conversationIdentity599').identityIds(req.user.id)).has(String(req.params.id)); } catch (_) { self655 = false; }
     if (!self655) {
       const pub = require('../utils/publicName2809').publicNameFields(owner);
       owner.name = pub.name;
@@ -986,7 +987,9 @@ router.get(
         Review.find({ reviewerId: userId, reviewerModel: modelName }).lean(),
         Review.find({ revieweeId: userId, revieweeModel: modelName }).lean(),
         Message.find({ conversationId: { $in: conversationIds } }).lean(),
-        Notification.find({ recipientId: userId, recipientModel: modelName }).lean(),
+        // 676 (BOB, 01/01/2027) — même erreur de nom que dans l'effacement du compte (`recipientModel` n'existe pas) :
+        // l'export ne contenait jamais la cloche de la personne.
+        Notification.find({ recipientId: userId, recipientRole: role }).lean(),
         Invoice.find({ [role === 'owner' ? 'ownerId' : role === 'sitter' ? 'sitterId' : 'walkerId']: userId }).lean(),
         WalletTransaction.find({ userId, userModel: modelName }).lean(),
         UserSubscription.find({ userId, userModel: modelName }).lean(),

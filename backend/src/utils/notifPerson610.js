@@ -41,9 +41,16 @@ async function personProfiles(userId, role) {
   try {
     const { identityGroup } = require('./identityGroup');
     const g = await identityGroup(userId);
+    // 01/01/2027 (NEO, build 676) — un profil JAMAIS CONFIRMÉ créé à part avec l'adresse de quelqu'un d'autre ne lit, ne
+    // compte, ne marque lu ni n'efface plus la cloche de la vraie personne. Même règle que les fils (identityIds).
+    // Une personne en règle ne voit aucune différence. Coupe-circuit : CHAT_VERIFIED_676=off.
+    // Contrôle illisible (panne de lecture) : comme avant, pour ne jamais priver quelqu'un de sa propre cloche.
+    const mine676 = g && g.set
+      ? await require('./conversationIdentity599').keepConfirmed676(userId, g).catch((e) => { logger.warn(`[notif.person] profils confirmés illisibles : ${e && e.message}`); return null; })
+      : null;
     for (const d of (g && g.docs) || []) {
       const r = ROLE_BY_MODEL[d.model];
-      if (!r) continue;
+      if (!r || (mine676 && !mine676.has(String(d.id)))) continue;
       if (!out.some((p) => p.role === r && p.id === String(d.id))) out.push({ role: r, id: String(d.id) });
     }
   } catch (e) {

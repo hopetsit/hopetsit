@@ -249,7 +249,9 @@ function liveResolver({ forceLiveIds = [], forceOffIds = [] } = {}) {
 
 /** État par sens de la conversation pour le lecteur [viewerId]. */
 async function readConversationState(conversationId, viewerId, opts = {}) {
-  const [msgs, viewerIds] = await Promise.all([requestsOf(conversationId), idsOfPerson(viewerId)]);
+  let [msgs, viewerIds] = await Promise.all([requestsOf(conversationId), idsOfPerson(viewerId)]); // eslint-disable-line prefer-const
+  // 676 — prestation finie depuis la dernière lecture : le suivi se termine ici, pour toutes les versions de l'app.
+  if (msgs.some((m) => effectiveStatus(m) === 'accepted') && await endAfterService676(msgs)) msgs = await requestsOf(conversationId);
   const r = liveResolver(opts);
   const sharers = [...new Set(msgs
     .filter((m) => effectiveStatus(m) === 'accepted')
@@ -376,6 +378,118 @@ async function endPawfollowForSharer(userId, { reason = 'live_stopped', now = ne
   }
 }
 
+// ─────────────── 676 (Daniel, 23/12 : « quand on valide l'animal ou service fini il devrait partir ») ───────────────
+// Un suivi accepté pour une prestation se termine AVEC elle : au « rendu » déclaré par le prestataire (le serveur ferme
+// déjà le suivi à ce moment-là : bookingController.isServiceTrackingClosed, bookingLive589) ou à l'annulation.
+//   · entre AMIS, rien ne change ;
+//   · une autre prestation en cours entre les deux mêmes personnes garde le suivi ;
+//   · une demande acceptée APRÈS la fin (abonnés PawFollow) n'est pas touchée.
+// Coupe-circuit : FOLLOW_SERVICE_END_676=off.
+const followEnd676On = () => String(process.env.FOLLOW_SERVICE_END_676 || '').trim().toLowerCase() !== 'off';
+const ms676 = (v) => { const t = v ? new Date(v).getTime() : NaN; return Number.isFinite(t) ? t : 0; };
+const DEAD_676 = ['cancelled', 'refunded', 'rejected', 'completed'];
+
+/** La prestation est en cours : commencée, animal pas encore rendu. Pure. */
+function serviceRunning676(b) {
+  if (!b || DEAD_676.includes(String(b.status || '').toLowerCase())) return false;
+  const h = b.handover || {};
+  if (h.returnProviderAt || b.serviceEndedAt) return false;
+  const cs = String(b.confirmationStatus || 'none');
+  return cs === 'in_progress' || (cs === 'none' && !!(h.pickupProviderAt || b.serviceStartedAt));
+}
+
+/** Instant où la prestation s'est finie (rendu déclaré, annulation…), 0 si elle n'est pas finie. Pure. */
+function serviceEndedAt676(b) {
+  if (!b || serviceRunning676(b)) return 0;
+  const h = b.handover || {};
+  return ms676(h.returnProviderAt) || ms676(b.serviceEndedAt) || ms676(b.cancelledAt) || ms676(b.refundedAt)
+    || ms676(b.ownerConfirmedAt) || ms676(h.adminReleasedAt669);
+}
+
+/** Cette demande acceptée doit-elle se terminer, vu les réservations entre ces deux personnes ? Pure. */
+function followOver676(message, bookings) {
+  if (effectiveStatus(message) !== 'accepted') return false;
+  if ((bookings || []).some(serviceRunning676)) return false;
+  const since = ms676((message.metadata || {}).respondedAt) || ms676(message.createdAt);
+  return (bookings || []).some((b) => serviceEndedAt676(b) > since);
+}
+
+/**
+ * Termine, parmi [messages], les suivis dont la prestation est finie ; coupe aussi le direct du prestataire s'il est
+ * parti PENDANT cette prestation et que plus personne d'autre n'est en service avec lui (un partage lancé avant, ou
+ * relancé après, reste à lui). Ne lève jamais. Renvoie le nombre de suivis terminés.
+ */
+async function endAfterService676(messages, { now = new Date() } = {}) {
+  if (!followEnd676On()) return 0;
+  let n = 0;
+  try {
+    const Booking = require('../models/Booking');
+    const Friendship = require('../models/Friendship');
+    const Message = require('../models/Message');
+    for (const m of messages) {
+      const [sharer, follower] = [sharerIdOf(m), followerIdOf(m)];
+      if (effectiveStatus(m) !== 'accepted' || !sharer || !follower) continue;
+      // eslint-disable-next-line no-await-in-loop
+      const [S, F] = await Promise.all([idsOfPerson(sharer), idsOfPerson(follower)]);
+      const [s, f] = [bothForms(S), bothForms(F)];
+      // eslint-disable-next-line no-await-in-loop
+      const bookings = await Booking.find({ ownerId: { $in: F }, $or: [{ sitterId: { $in: S } }, { walkerId: { $in: S } }] })
+        .sort({ updatedAt: -1 }).limit(20)
+        .select('status paymentStatus confirmationStatus handover serviceStartedAt serviceEndedAt cancelledAt refundedAt ownerConfirmedAt').lean();
+      if (!followOver676(m, bookings)) continue;
+      // eslint-disable-next-line no-await-in-loop
+      const friends = await Friendship.exists({ status: 'accepted', $or: [{ requesterId: { $in: s }, addresseeId: { $in: f } }, { requesterId: { $in: f }, addresseeId: { $in: s } }] });
+      if (friends) continue;
+      // eslint-disable-next-line no-await-in-loop
+      const doc = await Message.findById(m._id);
+      if (!doc || effectiveStatus(doc) !== 'accepted') continue;
+      // eslint-disable-next-line no-await-in-loop
+      await _markEnded(doc, { by: null, reason: 'service_ended', now });
+      n += 1;
+      // eslint-disable-next-line no-await-in-loop
+      const cut = await stopServiceLive676(sharer, S, bookings);
+      // eslint-disable-next-line no-await-in-loop
+      await _notifyConversations(new Map([[String(doc.conversationId), [doc]]]), cut ? { forceOffIds: S } : {});
+    }
+  } catch (e) {
+    logger.warn(`[pawfollowState] fin de prestation : ${e && e.message ? e.message : e}`);
+  }
+  return n;
+}
+
+/** Le direct parti pendant une prestation finie s'arrête avec elle. Renvoie true s'il a été coupé. */
+async function stopServiceLive676(userId, ids, bookings) {
+  const sess = require('../sockets/mapSocket').getLiveSessionForIds(ids);
+  const from = sess ? Number(sess.startedAt) || 0 : 0;
+  if (!from) return false;
+  const mine = (bookings || []).some((b) => {
+    const start = ms676((b.handover || {}).pickupProviderAt) || ms676(b.serviceStartedAt);
+    return start && start <= from && from < serviceEndedAt676(b);
+  });
+  if (!mine || (await require('./bookingLive589').activeServiceOwnersFor(ids)).length) return false;
+  await require('./liveDevices589').stopEverywhere(userId);
+  return true;
+}
+
+/**
+ * La réservation vient de se finir (rendu, annulation, remboursement) : les suivis qui lui tenaient se terminent tout
+ * de suite, sans attendre qu'une conversation soit relue. Ne lève jamais.
+ */
+async function endPawfollowForBooking676(booking) {
+  try {
+    if (!followEnd676On() || !dbReady() || !serviceEndedAt676(booking)) return 0;
+    const provider = idStr(booking.walkerId) || idStr(booking.sitterId);
+    const owner = new Set(await idsOfPerson(idStr(booking.ownerId)));
+    if (!provider || !owner.size) return 0;
+    const ids = await idsOfPerson(provider);
+    const list = (await _acceptedWhereSharer(ids)).filter((m) => owner.has(followerIdOf(m)));
+    return list.length ? await endAfterService676(list) : 0;
+  } catch (e) {
+    logger.warn(`[pawfollowState] endPawfollowForBooking676 : ${e && e.message ? e.message : e}`);
+    return 0;
+  }
+}
+
 /**
  * Le direct de [userId] vient de (re)partir : chaque conversation où une
  * demande acceptée le désigne comme partageur reçoit son nouvel état.
@@ -451,4 +565,8 @@ module.exports = {
   endPawfollowForSharer,
   announceSharerLive,
   endPawfollowInConversation,
+  serviceRunning676,
+  serviceEndedAt676,
+  followOver676,
+  endPawfollowForBooking676,
 };

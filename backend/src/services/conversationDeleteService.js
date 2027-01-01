@@ -109,6 +109,10 @@ const deleteConversationForUser = async ({ conversationId, userId }) => {
   if (allCleared) {
     await Message.deleteMany({ conversationId: conversation._id });
     await Conversation.deleteOne({ _id: conversation._id });
+    // 676 — les anciens fils fusionnés dans celui-ci ne doivent pas rester pointés vers rien.
+    try { await identity599.releaseAbsorbed676(conversation._id); } catch (e) {
+      logger.warn(`[conversation.delete] anciens fils non libérés : ${e && e.message ? e.message : e}`);
+    }
     hardDeleted = true;
   } else if (!alreadyCleared) {
     await Conversation.updateOne(
@@ -141,7 +145,37 @@ const deleteConversationForUser = async ({ conversationId, userId }) => {
   };
 };
 
+/**
+ * 676 (lot K) — vue « par personne » : cache chez moi TOUS les fils avec cette personne, un par un, avec les règles de
+ * deleteConversationForUser (rien ne change chez l'autre). Seul le fil qui reçoit un nouveau message reviendra.
+ */
+const deletePersonForUser676 = async ({ conversationId, userId }) => {
+  const person676 = require('./personThreads676');
+  const asked = await identity599.resolveConversation(conversationId, { lean: true });
+  const group = asked ? await person676.groupFor({ conversation: asked, viewerId: userId }) : null;
+  if (!group) return deleteConversationForUser({ conversationId, userId }); // 403 / 404 habituels
+  const threadIds = [];
+  const failedThreadIds = [];
+  let hardDeleted = false;
+  for (const id of group.threadIds) {
+    try {
+      // eslint-disable-next-line no-await-in-loop
+      const r = await deleteConversationForUser({ conversationId: id, userId });
+      hardDeleted = hardDeleted || r.hardDeleted === true;
+      threadIds.push(id);
+    } catch (e) {
+      logger.warn(`[conversation.delete] fil ${id} non caché : ${e && e.message ? e.message : e}`);
+      failedThreadIds.push(id);
+    }
+  }
+  return {
+    par: person676.PAR, deleted: threadIds.length > 0, ...(hardDeleted ? { hardDeleted: true } : {}),
+    conversationId: group.askedId, threadIds, failedThreadIds,
+  };
+};
+
 module.exports = {
+  deletePersonForUser676,
   deleteConversationForUser,
   ConversationDeleteError,
   participantIdsOf,

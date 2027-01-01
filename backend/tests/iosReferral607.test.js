@@ -5,6 +5,11 @@
 
 process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET = 'test_jwt_secret_'.padEnd(64, 'x');
+// 01/01/2027 (BOB, build 676, série complète de l'assemblage) — ces essais inscrivent SANS preuve de la boîte, avec des
+// apps 606 et 607 : ils éprouvent la règle du PARRAINAGE, pas celle de la preuve. Depuis le 676 une app d'avant la 643
+// ne peut plus créer de compte (400 « mets à jour », tests/secu676.test.js) : la règle 676 est donc coupée ICI, par son
+// interrupteur, comme dans les 5 autres fichiers adaptés par NEO (sessionCut2912, signupSibling2912…).
+process.env.SIGNUP_PROOF_ALL_676 = 'off';
 
 // ── Faux modèles Mongoose (magasin en mémoire) ─────────────────────────────
 const mockStores = { Owner: [], Sitter: [], Walker: [], VerificationCode: [] };

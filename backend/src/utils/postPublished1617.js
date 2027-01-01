@@ -228,10 +228,12 @@ async function gatherTokens(primary, userId) {
     if (primary && primary.email) or.push({ email: primary.email });
     if (primary && primary.oldId != null) or.push({ oldId: primary.oldId });
     const docs = await Promise.all(['Owner', 'Sitter', 'Walker'].map((m) => require(`../models/${m}`)
-      .find({ $or: or }).select('fcmTokens').lean()));
-    for (const d of docs.flat()) for (const t of d.fcmTokens || []) if (t) set.add(t);
+      .find({ $or: or }).select('fcmTokens verified oldId').lean()));
+    // 676 — jamais les téléphones d'un profil non confirmé créé à part avec cette adresse (comme gatherFcmTokens).
+    const mine676 = require('./conversationIdentity599').samePerson676(userId, docs.flat());
+    for (const d of docs.flat()) if (!mine676 || mine676.has(String(d._id))) for (const t of d.fcmTokens || []) if (t) set.add(t);
   } catch (_) { /* jetons du doc principal seulement */ }
   return [...set].filter(Boolean);
 }
 
-module.exports = { TYPE, TEXTS, LANGS, publishedText, notifyOwnerPublished };
+module.exports = { TYPE, TEXTS, LANGS, publishedText, notifyOwnerPublished, ...(process.env.NODE_ENV === 'test' ? { gatherForTest676: gatherTokens } : {}) };

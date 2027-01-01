@@ -25,9 +25,11 @@ const { emitToConversation, emitChatMessage } = require('../sockets/emitter');
 // v566 — accusés de réception / lecture (✓ ✓✓ ✓✓ bleu).
 const receipts = require('../services/messageReceiptService');
 // v583 (lot A) — conversation avec MOI-MÊME (mes autres profils) masquée.
-const { selfIdSet, excludeSelfConversations } = require('../utils/identityGroup');
+const { excludeSelfConversations } = require('../utils/identityGroup');
 // v599 (ZOE) — une conversation par paire de PERSONNES.
 const identity599 = require('../utils/conversationIdentity599');
+// 676 (lot K) — vue « une conversation par personne » (par=personne), éteinte par défaut.
+const person676 = require('../services/personThreads676');
 const logger = require('../utils/logger');
 
 const bufferToDataUri = (file) => `data:${file.mimetype};base64,${file.buffer.toString('base64')}`;
@@ -316,9 +318,8 @@ const getChatList = async (req, res) => {
     // personne apparaissait deux fois (« Daniel C » ×2 chez John).
     // 1) fusion paresseuse des doublons de cette personne (idempotente) ;
     // 2) requête sur tous mes ids, fils fusionnés exclus.
-    let selfIds = new Set();
-    try { selfIds = await selfIdSet(req); } catch (_) { selfIds = new Set(); }
-    if (!selfIds.size) selfIds = new Set([String(userId)]);
+    // 676 — même règle que l'accès aux fils : un profil jamais confirmé ne lit que les siens.
+    const selfIds = await identity599.identityIds(String(userId));
     const myIdList = [...selfIds];
     try {
       const m = await identity599.mergeDuplicatesFor(selfIds);
@@ -496,10 +497,15 @@ const getChatList = async (req, res) => {
       withOthers, selfIds, (c) => c.otherParty && c.otherParty.id, (c) => c.id || c._id,
     );
 
-    res.json({
-      conversations: cleanedConversations,
-      count: cleanedConversations.length,
-    });
+    if (person676.wantedBy(req)) {
+      const g676 = await person676.groupRows({ rows: cleanedConversations, convs: conversations, viewerId: userId, mine: selfIds });
+      res.json({ par: person676.PAR, myIds: g676.trusted, conversations: g676.conversations, count: g676.conversations.length });
+    } else {
+      res.json({
+        conversations: cleanedConversations,
+        count: cleanedConversations.length,
+      });
+    }
 
     // v566 — rattrapage « remis » : la liste vient d'atteindre l'appareil, donc
     // tout ce qui attendait dans les conversations NON LUES est remis (✓✓ gris
@@ -519,6 +525,45 @@ const getChatList = async (req, res) => {
       return res.status(400).json({ error: 'Invalid user id.' });
     }
     res.status(500).json({ error: 'Impossible de charger la liste des conversations. Veuillez réessayer.' });
+  }
+};
+
+/** Ouvrir un fil = le lire : mon compteur repasse à 0 (jamais bloquant). */
+const resetUnreadOnOpen = async ({ conversation, myIds, mySide, myId }) => {
+  try {
+    let changed = false;
+    if (conversation.friendChat === true && Array.isArray(conversation.participants)) {
+      for (const part of conversation.participants) {
+        if (myIds.has(String(part.userId)) && (part.unreadCount || 0) > 0) {
+          part.unreadCount = 0;
+          part.lastReadAt = new Date();
+          changed = true;
+        }
+      }
+    } else {
+      // Booking-style : le provider (sitter ET walker) partage le slot sitter.
+      // v599 — côté par personne (et non par rôle de session).
+      if (mySide.side === 'owner') {
+        if ((conversation.ownerUnreadCount || 0) > 0) {
+          conversation.ownerUnreadCount = 0;
+          conversation.ownerLastReadAt = new Date();
+          changed = true;
+        }
+      } else if ((conversation.sitterUnreadCount || 0) > 0) {
+        conversation.sitterUnreadCount = 0;
+        conversation.sitterLastReadAt = new Date();
+        changed = true;
+      }
+    }
+    if (changed) {
+      await conversation.save();
+      // v599 — ouvrir le fil = le lire : mes autres appareils + cloche.
+      require('../utils/chatReadSync599')
+        .afterConversationRead({ conversationId: conversation._id, readerId: myId, readerIds: [...myIds] })
+        .catch(() => {});
+    }
+  } catch (e) {
+    logger.warn(`[conversation.messages] reset unread failed : ${e?.message || e}`);
   }
 };
 
@@ -573,41 +618,32 @@ const getConversationMessages = async (req, res) => {
     // ses messages via CE endpoint REST (toujours fiable). On remet donc le
     // unreadCount du lecteur à 0 ici aussi. Couvre friendChat (participants[]) ET
     // booking (owner/sitterUnreadCount). Best-effort : n'empêche jamais la réponse.
-    try {
-      let changed = false;
-      if (conversation.friendChat === true && Array.isArray(conversation.participants)) {
-        for (const part of conversation.participants) {
-          if (myIds.has(String(part.userId)) && (part.unreadCount || 0) > 0) {
-            part.unreadCount = 0;
-            part.lastReadAt = new Date();
-            changed = true;
-          }
-        }
-      } else {
-        // Booking-style : le provider (sitter ET walker) partage le slot sitter.
-        // v599 — côté par personne (et non par rôle de session).
-        if (mySide.side === 'owner') {
-          if ((conversation.ownerUnreadCount || 0) > 0) {
-            conversation.ownerUnreadCount = 0;
-            conversation.ownerLastReadAt = new Date();
-            changed = true;
-          }
-        } else if ((conversation.sitterUnreadCount || 0) > 0) {
-          conversation.sitterUnreadCount = 0;
-          conversation.sitterLastReadAt = new Date();
-          changed = true;
-        }
+    if (person676.wantedBy(req) && mySide.side) {
+      // 676 — tous les fils de ces deux personnes, chacun vérifié (personThreads676.groupFor).
+      const group = await person676.groupFor({ conversation, viewerId: myId, user: req.user });
+      for (const c of group.convs) {
+        // eslint-disable-next-line no-await-in-loop
+        const doc = String(c._id) === String(conversation._id) ? conversation : await Conversation.findById(c._id);
+        // eslint-disable-next-line no-await-in-loop
+        if (doc) await resetUnreadOnOpen({ conversation: doc, myIds, mySide: identity599.sideOf(doc, myIds), myId });
       }
-      if (changed) {
-        await conversation.save();
-        // v599 — ouvrir le fil = le lire : mes autres appareils + cloche.
-        require('../utils/chatReadSync599')
-          .afterConversationRead({ conversationId: conversation._id, readerId: myId, readerIds: [...myIds] })
-          .catch(() => {});
-      }
-    } catch (e) {
-      logger.warn(`[conversation.messages] reset unread failed : ${e?.message || e}`);
+      const list676 = await person676.messagesOf(group);
+      return res.json({
+        par: person676.PAR,
+        conversationId: String(conversation._id),
+        mainThreadId: group.threadIds[0],
+        myIds: group.trusted,
+        threadIds: group.threadIds,
+        lockedThreadIds: group.lockedThreadIds,
+        threads: group.threads.map((t) => ({ ...t, unreadCount: 0 })),
+        messages: list676.map((x) => ({
+          ...identity599.personalizeMessage(sanitizeMessage(x.message), myIds, myId),
+          conversationId: x.conversationId, viewerSide: x.viewerSide, authorSide: x.authorSide,
+        })),
+      });
     }
+
+    await resetUnreadOnOpen({ conversation, myIds, mySide, myId });
 
     const messages = await Message.find({ conversationId: conversation._id }).sort({ createdAt: 1 });
 
@@ -759,6 +795,15 @@ const sendFriendMessage = async ({
   return { message: withId, sentMessage: withId };
 };
 
+/** 676 — réponse d'envoi en vue « par personne » : le message est « à moi ». Sinon : réponse inchangée. */
+const echo676 = (req, result) => (req.person676
+  ? {
+    ...result,
+    message: person676.echo(req, result.message),
+    ...(result.sentMessage ? { sentMessage: person676.echo(req, result.sentMessage) } : {}),
+  }
+  : result);
+
 const createConversationMessage = async (req, res) => {
   try {
     const { id } = req.params;
@@ -804,9 +849,10 @@ const createConversationMessage = async (req, res) => {
         triggeredBy: { role: senderRole, userId: senderId },
         ...result,
       });
-      return res.status(201).json(result);
+      return res.status(201).json(echo676(req, result));
     }
 
+    const spamDone676 = await person676.spamGuard(req, convPre, body);
     const result = await sendMessage({
       conversationId: canonicalId,
       senderRole,
@@ -825,7 +871,8 @@ const createConversationMessage = async (req, res) => {
       ...result,
     });
 
-    res.status(201).json(result);
+    spamDone676();
+    res.status(201).json(echo676(req, result));
   } catch (error) {
     logger.error('Create message error', error);
     if (error instanceof HttpError) {
@@ -961,6 +1008,7 @@ const createConversationAttachmentMessage = async (req, res) => {
       return res.status(404).json({ error: 'Conversation not found.' });
     }
     const canonicalId = String(convForEmit._id);
+    const spamDone676 = await person676.spamGuard(req, convForEmit, body);
     let result;
     if (convForEmit?.friendChat === true) {
       result = await sendFriendMessage({
@@ -1001,7 +1049,8 @@ const createConversationAttachmentMessage = async (req, res) => {
       ...result,
     });
 
-    res.status(201).json(result);
+    spamDone676();
+    res.status(201).json(echo676(req, result));
   } catch (error) {
     logger.error('Create attachment message error', error);
     if (error instanceof HttpError) {
@@ -1020,6 +1069,57 @@ const createConversationAttachmentMessage = async (req, res) => {
   }
 };
 
+/** Lit UN fil (compteur, accusés, mes autres appareils) et renvoie ce qui a changé. */
+const readThread = async ({ id, role, userId }) => {
+  const { conversation, updated } = await markConversationReadService({
+    conversationId: id,
+    role,
+    userId,
+  });
+
+  // v566 — « lu » façon WhatsApp : readAt sur tous les messages de l'autre
+  // partie encore non lus + `message:read` à l'expéditeur. Indépendant du
+  // compteur (`updated`) : le compteur peut déjà être à 0 (remis à zéro par
+  // GET /messages) alors que les messages ne sont pas encore marqués lus.
+  // Idempotent : rien à marquer → aucune écriture, aucune émission.
+  const read = await receipts.safely(
+    'markMessagesRead',
+    receipts.markMessagesRead({ conversationId: id, readerId: userId }),
+  );
+  const readInfo = { readCount: read?.count || 0, readAt: read?.readAt || null };
+  // v599 — « lu » synchronisé : mes autres appareils / profils + cloche.
+  try {
+    const canonicalId = await identity599.canonicalIdOf(id);
+    require('../utils/chatReadSync599')
+      .afterConversationRead({ conversationId: canonicalId, readerId: userId })
+      .catch(() => {});
+    // 612 — lire par HTTP (ce que fait l'app à chaque message reçu fil
+    // ouvert) confirme que le fil est à l'écran pour 60 s.
+    const emitter612 = require('../sockets/emitter');
+    if (typeof emitter612.touchConversationOpen === 'function') {
+      identity599.identityIds(String(userId))
+        .then((ids) => emitter612.touchConversationOpen(canonicalId, [...ids]))
+        .catch(() => {});
+    }
+  } catch (_) { /* best-effort */ }
+
+  if (updated) {
+    emitToConversation(
+      id,
+      'conversation:read',
+      {
+        conversationId: id,
+        conversation,
+        triggeredBy: { role, userId },
+      },
+      {
+        exclude: [{ role, userId }],
+      }
+    );
+  }
+  return { conversation, updated, readInfo };
+};
+
 const markConversationRead = async (req, res) => {
   try {
     const { id } = req.params;
@@ -1032,52 +1132,29 @@ const markConversationRead = async (req, res) => {
       return res.status(401).json({ error: 'Authentication required.' });
     }
 
-    const { conversation, updated } = await markConversationReadService({
-      conversationId: id,
-      role,
-      userId,
-    });
-
-    // v566 — « lu » façon WhatsApp : readAt sur tous les messages de l'autre
-    // partie encore non lus + `message:read` à l'expéditeur. Indépendant du
-    // compteur (`updated`) : le compteur peut déjà être à 0 (remis à zéro par
-    // GET /messages) alors que les messages ne sont pas encore marqués lus.
-    // Idempotent : rien à marquer → aucune écriture, aucune émission.
-    const read = await receipts.safely(
-      'markMessagesRead',
-      receipts.markMessagesRead({ conversationId: id, readerId: userId }),
-    );
-    const readInfo = { readCount: read?.count || 0, readAt: read?.readAt || null };
-    // v599 — « lu » synchronisé : mes autres appareils / profils + cloche.
-    try {
-      const canonicalId = await identity599.canonicalIdOf(id);
-      require('../utils/chatReadSync599')
-        .afterConversationRead({ conversationId: canonicalId, readerId: userId })
-        .catch(() => {});
-      // 612 — lire par HTTP (ce que fait l'app à chaque message reçu fil
-      // ouvert) confirme que le fil est à l'écran pour 60 s.
-      const emitter612 = require('../sockets/emitter');
-      if (typeof emitter612.touchConversationOpen === 'function') {
-        identity599.identityIds(String(userId))
-          .then((ids) => emitter612.touchConversationOpen(canonicalId, [...ids]))
-          .catch(() => {});
-      }
-    } catch (_) { /* best-effort */ }
-
-    if (updated) {
-      emitToConversation(
-        id,
-        'conversation:read',
-        {
-          conversationId: id,
-          conversation,
-          triggeredBy: { role, userId },
-        },
-        {
-          exclude: [{ role, userId }],
+    if (person676.wantedBy(req)) {
+      const asked = await identity599.resolveConversation(id, { lean: true });
+      const group = asked ? await person676.groupFor({ conversation: asked, viewerId: userId, user: req.user }) : null;
+      if (group) {
+        const threads = [];
+        for (const t of group.threadIds) {
+          // eslint-disable-next-line no-await-in-loop
+          const r = await readThread({ id: t, role, userId });
+          threads.push({ conversationId: t, updated: r.updated === true, ...r.readInfo });
         }
-      );
+        return res.json({
+          par: person676.PAR,
+          updated: threads.some((t) => t.updated),
+          readCount: threads.reduce((n, t) => n + t.readCount, 0),
+          readAt: threads.map((t) => t.readAt).filter(Boolean).sort().pop() || null,
+          conversationId: group.askedId,
+          threadIds: group.threadIds,
+          threads,
+        });
+      }
     }
+
+    const { conversation, updated, readInfo } = await readThread({ id, role, userId });
 
     if (updated) {
       res.json({ updated: true, conversation, ...readInfo });
@@ -1730,6 +1807,19 @@ const startFriendConversation = async (req, res) => {
   }
 };
 
+// 669 (Daniel) — rappel « pas de numéro » : vrai exactement quand les numéros sont masqués (amis compris depuis la 671, tant que rien n'est payé).
+const safeNoticeOf669 = async (conversation, viewerId) => {
+  const idOf669 = (v) => (v ? String(v._id || v) : null);
+  return conversation.friendChat === true
+    ? !(await require('../services/blockService').friendThreadOpen671(conversation, await identity599.identityIds(viewerId))) // 671
+    : !(await require('../services/conversationService')
+      .hasValidPaidBooking(idOf669(conversation.ownerId), idOf669(conversation.sitterId), idOf669(conversation.walkerId)));
+};
+
+/** 676 — de quoi parle CE fil, en court (petit séparateur de la vue « par personne »). */
+const SUBJECT_676 = ['viewerSide', 'serviceType', 'petNames', 'petPhoto', 'slot', 'state', 'bookingId', 'applicationId', 'postId'];
+const subject676 = (c) => (c ? Object.fromEntries(SUBJECT_676.map((k) => [k, c[k] === undefined ? null : c[k]])) : null);
+
 /**
  * 08/12 (ZOE, lot C) — GET /conversations/:id/context0812 : la demande dont parle ce fil (animal, créneau,
  * candidature, dernière proposition de prix, réservation) et la prochaine action du rôle connecté.
@@ -1739,14 +1829,30 @@ const getConversationContext0812 = async (req, res) => {
   try {
     const conversation = await identity599.resolveConversation(req.params.id);
     if (!conversation) return res.status(404).json({ error: 'Conversation not found.' });
-    const out = await require('../services/chatContext0812').contextFor({ conversation, viewerId: String(req.user?.id || ''), viewerRole: String(req.user?.role || '') });
+    const viewerId = String(req.user?.id || '');
+    const group676 = person676.wantedBy(req) ? await person676.groupFor({ conversation, viewerId, user: req.user }) : null;
+    const out = await require('../services/chatContext0812').contextFor({
+      conversation, viewerId, viewerRole: String(req.user?.role || ''),
+      ...(group676 ? { threadOfPair676: (pair) => person676.threadOfPair(group676, pair) } : {}),
+    });
     if (out.forbidden) return res.status(403).json({ error: 'You are not part of this conversation.' });
-    // 669 (Daniel) — rappel « pas de numéro » : vrai exactement quand les numéros sont masqués (amis compris depuis la 671, tant que rien n'est payé).
-    const idOf669 = (v) => (v ? String(v._id || v) : null);
-    const safeNotice669 = conversation.friendChat === true
-      ? !(await require('../services/blockService').friendThreadOpen671(conversation, await identity599.identityIds(String(req.user?.id || '')))) // 671
-      : !(await require('../services/conversationService')
-        .hasValidPaidBooking(idOf669(conversation.ownerId), idOf669(conversation.sitterId), idOf669(conversation.walkerId)));
+    if (group676) {
+      const threads = await Promise.all(group676.threads.map(async (t, i) => ({
+        ...t, safeNotice669: await safeNoticeOf669(group676.convs[i], viewerId), subject: subject676(out.byThread676.get(t.conversationId)),
+      })));
+      const writeThreadId = out.thread676 || group676.threadIds[0];
+      return res.json({
+        par: person676.PAR,
+        conversationId: String(conversation._id),
+        context: out.context || null,
+        safeNotice669: threads.find((t) => t.conversationId === writeThreadId).safeNotice669,
+        writeThreadId,
+        writeThreadExact: !!out.thread676,
+        threadIds: group676.threadIds,
+        threads,
+      });
+    }
+    const safeNotice669 = await safeNoticeOf669(conversation, viewerId);
     return res.json({ conversationId: String(conversation._id), context: out.context || null, safeNotice669 });
   } catch (error) {
     if (error && error.name === 'CastError') return res.status(400).json({ error: 'Invalid ID format.' });

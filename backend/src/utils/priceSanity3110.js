@@ -107,7 +107,7 @@ const MSG = {
   nl: 'Prijs nog te bevestigen door de oppas: dit totaal lijkt niet te kloppen voor deze data. Stuur een bericht om het te bevestigen, of kies een andere kandidaat.',
   pl: 'Cena do potwierdzenia przez opiekuna: ta kwota wygląda nietypowo dla tych dat. Napisz do niego, aby ją potwierdził, lub wybierz innego kandydata.',
   ko: '펫시터 확인이 필요한 가격입니다: 이 날짜에 비해 총액이 비정상적으로 보입니다. 메시지로 확인하거나 다른 후보를 선택하세요.',
-  ja: 'シッターの確認が必要な料金です：この日程に対して合計が不自然です。メッセージで確認するか、別の候補者を選んでください。',
+  ja: 'シッターの確認が必要な料金です：この日程に対して合計が不自然です。メッセージで確認するか、別の応募者を選んでください。',
 };
 const SHORT = {
   fr: 'Prix à confirmer par le gardien', en: 'Price to be confirmed by the sitter', es: 'Precio por confirmar por el cuidador',

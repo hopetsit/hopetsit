@@ -217,6 +217,46 @@ const asErrorPayload = (error) => ({
   error: error instanceof Error ? error.message : 'Unknown error',
 });
 
+/**
+ * 676 (lot K) — vue « par personne » : rejoint les salles de TOUS les fils des deux mêmes personnes (chacun vérifié,
+ * personThreads676.groupFor) et les note ouverts à l'écran : le téléphone ne sonne pour aucun. null si non demandée.
+ */
+const joinPerson676 = async (socket, { conversationId, canonicalId, role, userId, par }) => {
+  const person676 = require('../services/personThreads676');
+  if (!person676.wanted(par)) return null;
+  const asked = await require('../utils/conversationIdentity599').resolveConversation(canonicalId, { lean: true });
+  const group = asked ? await person676.groupFor({ conversation: asked, viewerId: userId, user: { id: userId, role } }) : null;
+  if (!group) return null;
+  const rooms = [...new Set([String(conversationId), ...group.threadIds, ...group.threads.flatMap((t) => t.aliases)])];
+  for (const r of rooms) {
+    socket.join(r);
+    socket.data.conversationMetadata[r] = { role, userId };
+  }
+  socket.data.openConversationIds = rooms;
+  socket.data.par676 = true; // cet appareil emploie la vue « par personne » (sockets/emitter.emitToPersonView676)
+  // Gardé par groupe : l'app peut entrer dans le nouveau groupe AVANT de quitter l'ancien.
+  socket.data.groups676 = [...(socket.data.groups676 || []).filter((g) => !g.some((r) => rooms.includes(r))), rooms];
+  return { par: person676.PAR, threadIds: group.threadIds, lockedThreadIds: group.lockedThreadIds };
+};
+
+/** Quitte tout le groupe d'un fil. false : rien à quitter de cette façon (comportement d'avant). */
+const leavePerson676 = (socket, { conversationId, par }) => {
+  if (par !== 'personne' || !socket.data) return false;
+  const rooms = (socket.data.groups676 || []).find((g) => g.includes(String(conversationId)));
+  if (!rooms) return false;
+  for (const r of rooms) {
+    socket.leave(r);
+    if (socket.data.conversationMetadata) delete socket.data.conversationMetadata[r];
+  }
+  socket.data.groups676 = socket.data.groups676.filter((g) => g !== rooms);
+  if (rooms.includes(String(socket.data.openConversationId || ''))) {
+    socket.data.openConversationId = null;
+    socket.data.openConversationIds = null;
+    socket.data.openConversationAt = 0;
+  }
+  return true;
+};
+
 const registerChatHandlers = (io, socket) => {
   // v23.1 part 130 — Phase 6 audit P6-1 : helper qui retourne l'identité
   // authentifiée du socket (depuis le JWT validé par io.use), en fallback
@@ -300,6 +340,7 @@ const registerChatHandlers = (io, socket) => {
       // v599 — conversation ouverte à l'écran (pas de push pour ses messages).
       socket.data = socket.data || {};
       socket.data.openConversationId = canonicalId;
+      socket.data.openConversationIds = null; // 676
       socket.data.openConversationAt = Date.now(); // 612 — « ouvert » confirmé (60 s)
       // Also ensure we're in the per-user room for targeted notifications.
       if (role && userId) socket.join(userRoom(role, userId));
@@ -307,9 +348,10 @@ const registerChatHandlers = (io, socket) => {
       socket.data.conversationMetadata = socket.data.conversationMetadata || {};
       socket.data.conversationMetadata[conversationId] = { role, userId };
 
-      socket.emit('conversation:joined', { conversationId });
+      const group676 = await joinPerson676(socket, { conversationId, canonicalId, role, userId, par: payload.par });
+      socket.emit('conversation:joined', { conversationId, ...(group676 ? { par: group676.par, threadIds: group676.threadIds } : {}) });
       if (callback) {
-        callback({ status: 'ok', conversation });
+        callback({ status: 'ok', conversation, ...(group676 || {}) });
       }
     } catch (error) {
       if (error instanceof HttpError && callback) {
@@ -348,6 +390,10 @@ const registerChatHandlers = (io, socket) => {
 
   socket.on('conversation:leave', (payload = {}, callback) => {
     const { conversationId } = payload;
+    if (conversationId && leavePerson676(socket, payload)) {
+      if (callback) callback({ status: 'ok' });
+      return;
+    }
     if (conversationId) {
       socket.leave(conversationId);
       if (socket.data?.conversationMetadata) {
@@ -360,6 +406,7 @@ const registerChatHandlers = (io, socket) => {
         && (String(socket.data.openConversationId) === String(conversationId)
           || !(socket.rooms && socket.rooms.has && socket.rooms.has(String(socket.data.openConversationId))))) {
         socket.data.openConversationId = null;
+        socket.data.openConversationIds = null; // 676
         socket.data.openConversationAt = 0; // 612
       }
     }

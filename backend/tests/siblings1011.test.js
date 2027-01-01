@@ -18,6 +18,9 @@ const jwt = require('jsonwebtoken');
 const mongoose = require('mongoose');
 const { MongoMemoryServer } = require('mongodb-memory-server');
 
+// 01/01/2027 (ZOE, 676) — même durée qu'avant, mais TOUJOURS à venir : une garde finie ne se choisit plus.
+const DEBUT = new Date(Math.floor(Date.now() / 86400000) * 86400000 + 30 * 86400000 + 15 * 3600000);
+const FIN = new Date(DEBUT.getTime() + 2 * 86400000 + 9 * 3600000);
 const NYC = { lat: 40.7128, lng: -74.006 };
 const BRONX = [-73.9097, 40.8361];
 let mongo; let app; let Application; let Post; let Sitter; let Booking; let siblings;
@@ -29,13 +32,13 @@ const mkSitter = async (name) => (await Sitter.collection.insertOne({
 })).insertedId;
 const mkPost = async () => String((await Post.collection.insertOne({
   ownerId: owner, postType: 'request', status: 'open', hidden: false, body: 'Garde de 3 jours', serviceTypes: ['pet_sitting'], petIds: [pet],
-  location: { city: 'New York', ...NYC }, startDate: new Date('2026-12-05T15:00:00Z'), endDate: new Date('2026-12-08T00:00:00Z'),
+  location: { city: 'New York', ...NYC }, startDate: DEBUT, endDate: FIN,
   reservedBy: { bookingId: null }, createdAt: new Date(),
 })).insertedId);
 const applyTo = (postId, sitterId) => request(app).post(`/api/v1/applications?ownerId=${owner}`)
   .set('Authorization', tok(sitterId, 'sitter'))
-  .send({ petIds: [String(pet)], serviceType: 'pet_sitting', serviceDate: '2026-12-05T15:00:00.000Z',
-    startDate: '2026-12-05T15:00:00.000Z', endDate: '2026-12-08T00:00:00.000Z', timeSlot: '15:00', basePrice: 40, duration: 3, postId });
+  .send({ petIds: [String(pet)], serviceType: 'pet_sitting', serviceDate: DEBUT.toISOString(),
+    startDate: DEBUT.toISOString(), endDate: FIN.toISOString(), timeSlot: '15:00', basePrice: 40, duration: 3, postId });
 const respond = (appId, action = 'accept') => request(app).post(`/api/v1/applications/${appId}/respond`).set('Authorization', tok(owner, 'owner')).send({ action });
 const idOf = (r) => String(r.body.application.id || r.body.application._id);
 const statusOf = async (id) => (await Application.findById(id).lean()).status;

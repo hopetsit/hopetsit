@@ -17,12 +17,19 @@
  * les profils visés prennent ce mot de passe (ou un mot de passe au hasard, que personne ne connaît) et leurs accès
  * d'avant sont coupés ; leurs connexions en temps réel sont fermées tout de suite.
  * Coupe-circuit sans republier : SESSION_CUT_2912=off (plus aucun accès coupé, plus aucun mot de passe remplacé).
+ *
+ * 01/01/2027 (NEO, build 676, accord de BOB) — un téléphone coupé recevait encore les notifications du compte, texte des
+ * messages compris : son jeton de notification restait rangé sur les profils, et il ne pouvait plus le retirer lui-même
+ * (401). La coupure retire donc aussi les jetons de notification des profils coupés, dans la MÊME écriture. Le téléphone
+ * qui se reconnecte (ou qui vient de changer le mot de passe) renvoie le sien tout de suite : toutes les apps le font
+ * après une connexion (reRegisterAfterLogin). Coupe-circuit de cette partie seule : PUSH_CUT_676=off.
  */
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 
 const MODELS = () => ({ owner: require('../models/Owner'), sitter: require('../models/Sitter'), walker: require('../models/Walker') });
 
+const pushCutOn = () => String(process.env.PUSH_CUT_676 || '').trim().toLowerCase() !== 'off';
 const on = () => String(process.env.SESSION_CUT_2912 || '').trim().toLowerCase() !== 'off';
 
 /**
@@ -59,7 +66,7 @@ async function cut(profiles, { password, random = false, why = '' } = {}) {
     const list = (profiles || []).filter((p) => p && M[p.role] && p.id);
     if (!list.length) return out;
     const at = new Date();
-    const set = { sessionsValidAfter: at };
+    const set = { sessionsValidAfter: at, ...(pushCutOn() ? { fcmTokens: [], fcmDevices: [] } : {}) };
     const plain = random ? `coupe_${crypto.randomBytes(24).toString('hex')}` : password;
     if (typeof plain === 'string' && plain) set.password = await bcrypt.hash(plain, await bcrypt.genSalt(12));
     for (const p of list) {

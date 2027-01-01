@@ -29,7 +29,7 @@ const DATES_REQUIRED_MSG = {
   it: 'Imposta prima le date della tua richiesta: il prezzo di ogni candidato verrà calcolato, poi potrai scegliere.',
   pt: 'Define primeiro as datas do teu pedido: o preço de cada candidato será calculado e depois podes escolher.',
   ko: '먼저 요청 날짜를 정해 주세요. 각 후보의 가격이 계산된 후 선택할 수 있습니다.',
-  ja: 'まずリクエストの日程を設定してください。各候補者の料金が計算された後に選べます。',
+  ja: 'まずリクエストの日程を設定してください。各応募者の料金が計算された後に選べます。',
   pl: 'Najpierw ustaw daty swojego zgłoszenia: cena każdego kandydata zostanie obliczona, potem wybierzesz.',
 };
 const datesRequiredMessage = (locale) => DATES_REQUIRED_MSG[String(locale || '').slice(0, 2)] || DATES_REQUIRED_MSG.en;

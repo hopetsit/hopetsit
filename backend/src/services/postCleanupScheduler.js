@@ -109,7 +109,9 @@ async function purgeFinishedPosts() {
       endDate: { $in: [null] }, startDate: { $ne: null, $lt: cutoff },
     });
   }
-  const filter = { $or: or };
+  // 01/01/2027 (ZOE, build 676) — une demande close par « Non, j'ai trouvé » mais qui PORTE une réservation (les deux gestes
+  // au même instant) n'est jamais effacée : elle est rouverte par stillLooking2712.
+  const filter = { $or: or, $nor: [{ closedReason: 'owner_found_2712', 'reservedBy.bookingId': { $ne: null } }] };
 
   // Capture the ids first so we can clean up dangling Applications too.
   let ids;

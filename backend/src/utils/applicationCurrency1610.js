@@ -127,16 +127,20 @@ async function checkCurrencies(owner, provider, geocode) {
   return { ok: false, ...base, reason: 'mismatch' };
 }
 
+// 676 (01/01/2027, BOB) — la phrase disait « Change la devise de ton profil » : aucun réglage ne le permet (la monnaie
+// suit le pays, le menu de « Mes tarifs » a disparu, et il ne changeait déjà rien avant). La seule issue réelle, pour
+// quelqu'un dont la monnaie est fausse : nous écrire (POST /admin/currency2312, compte par compte). Rien n'est promis.
+// Les apps installées (675 et avant) et le site affichent cette phrase TELLE QUELLE.
 const FOR_PROVIDER = {
-  fr: 'Ta fiche est en {prov} et cette demande se paie en {own} : tu ne peux pas candidater. Change la devise de ton profil pour les demandes en {own}.',
-  en: 'Your profile is in {prov} and this request is paid in {own}: you cannot apply. Switch your profile currency to apply to {own} requests.',
-  es: 'Tu perfil está en {prov} y esta solicitud se paga en {own}: no puedes presentarte. Cambia la divisa de tu perfil para las solicitudes en {own}.',
-  de: 'Dein Profil ist in {prov}, diese Anfrage wird in {own} bezahlt: du kannst dich nicht bewerben. Ändere die Währung deines Profils für Anfragen in {own}.',
-  it: 'Il tuo profilo è in {prov} e questa richiesta si paga in {own}: non puoi candidarti. Cambia la valuta del tuo profilo per le richieste in {own}.',
-  pt: 'O teu perfil está em {prov} e este pedido paga-se em {own}: não podes candidatar-te. Muda a moeda do teu perfil para pedidos em {own}.',
-  ko: '회원님의 프로필 통화는 {prov}이고 이 요청은 {own}으로 결제됩니다. 지원할 수 없습니다. {own} 요청에 지원하려면 프로필 통화를 변경하세요.',
-  ja: 'あなたのプロフィールは {prov} 建て、この依頼は {own} で支払われます。応募できません。{own} の依頼に応募するにはプロフィールの通貨を変更してください。',
-  pl: 'Twój profil jest w {prov}, a to zgłoszenie jest płatne w {own}: nie możesz się zgłosić. Zmień walutę profilu, aby zgłaszać się do ofert w {own}.',
+  fr: 'Tes tarifs sont en {prov} et cette demande se paie en {own} : tu ne peux pas y candidater. Tu travailles dans un pays où l’on paie en {own} ? Écris à contact@hopetsit.com.',
+  en: 'Your rates are in {prov} and this request is paid in {own}: you cannot apply. Do you work in a country that uses {own}? Write to contact@hopetsit.com.',
+  es: 'Tus tarifas están en {prov} y esta solicitud se paga en {own}: no puedes presentarte. ¿Trabajas en un país donde se paga en {own}? Escribe a contact@hopetsit.com.',
+  de: 'Deine Preise sind in {prov}, diese Anfrage wird in {own} bezahlt: Du kannst dich nicht bewerben. Arbeitest du in einem Land, in dem man in {own} zahlt? Schreib an contact@hopetsit.com.',
+  it: 'Le tue tariffe sono in {prov} e questa richiesta si paga in {own}: non puoi candidarti. Lavori in un paese in cui si paga in {own}? Scrivi a contact@hopetsit.com.',
+  pt: 'As tuas tarifas estão em {prov} e este pedido paga-se em {own}: não podes candidatar-te. Trabalhas num país onde se paga em {own}? Escreve para contact@hopetsit.com.',
+  ko: '내 요금 통화는 {prov}, 이 요청의 결제 통화는 {own}입니다. 통화가 달라서 지원할 수 없어요. {own} 사용 국가에서 일하고 있나요? contact@hopetsit.com으로 알려 주세요.',
+  ja: 'あなたの料金は {prov} 建てで、この依頼は {own} で支払われるため、応募できません。{own} を使う国で働いていますか？contact@hopetsit.com までご連絡ください。',
+  pl: 'Twoje stawki są w {prov}, a to zlecenie jest płatne w {own}: nie możesz się zgłosić. Pracujesz w kraju, w którym płaci się w {own}? Napisz na contact@hopetsit.com.',
 };
 const FOR_OWNER = {
   fr: 'Ce prestataire affiche ses tarifs en {prov} et tu paies en {own} : le prix ne peut pas être calculé correctement. Choisis un prestataire en {own}.',

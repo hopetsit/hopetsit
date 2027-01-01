@@ -17,6 +17,8 @@ const {
 const { requireAuth, requireRole } = require('../middleware/auth');
 const { requirePaidBooking, checkContactsLock } = require('../middleware/chatAccess');
 const logger = require('../utils/logger');
+// 676 (lot K) — vue « une conversation par personne » : écrire avec MON profil du fil (sans effet sans par=personne).
+const person676 = require('../services/personThreads676');
 
 const router = express.Router();
 
@@ -344,7 +346,7 @@ router.get('/:id/messages', requireAuth, requirePaidBooking, getConversationMess
  *       403:
  *         description: Access denied or user blocked
  */
-router.post('/:id/messages', requireAuth, requirePaidBooking, createConversationMessage);
+router.post('/:id/messages', requireAuth, requirePaidBooking, person676.actInThread, createConversationMessage);
 
 /**
  * @swagger
@@ -394,7 +396,7 @@ router.post('/:id/messages', requireAuth, requirePaidBooking, createConversation
  *       403:
  *         description: Access denied
  */
-router.post('/:id/messages/attachments', requireAuth, requirePaidBooking, upload.array('files', 5), createConversationAttachmentMessage);
+router.post('/:id/messages/attachments', requireAuth, requirePaidBooking, person676.actInThread, upload.array('files', 5), createConversationAttachmentMessage);
 
 /**
  * @swagger
@@ -497,8 +499,8 @@ router.post('/:id/delivered', requireAuth, async (req, res) => {
 // appareils). La route ne fait plus que traduire les erreurs en statuts HTTP.
 router.delete('/:id', requireAuth, async (req, res) => {
   try {
-    const { deleteConversationForUser } = require('../services/conversationDeleteService');
-    const result = await deleteConversationForUser({
+    const { deleteConversationForUser, deletePersonForUser676 } = require('../services/conversationDeleteService');
+    const result = await (person676.wantedBy(req) ? deletePersonForUser676 : deleteConversationForUser)({
       conversationId: req.params.id,
       userId: req.user.id,
     });
@@ -720,9 +722,7 @@ const _pf604Participant = async (req, conv) => {
   const { participantIds } = require('../utils/pawfollowRespond599');
   let myIds = [String(req.user?.id || '')];
   try {
-    const { identityGroup } = require('../utils/identityGroup');
-    const g = await identityGroup(req.user.id);
-    if (g && Array.isArray(g.ids) && g.ids.length) myIds = g.ids.map(String);
+    myIds = [...(await require('../utils/conversationIdentity599').identityIds(req.user.id))]; // 676 — jamais un profil non confirmé
   } catch (_) { /* id de session seul */ }
   const parts = participantIds(conv);
   return parts.some((p) => myIds.includes(p));
@@ -794,6 +794,7 @@ const Message = require('../models/Message');
 router.post(
   '/:id/share-phone',
   requireAuth,
+  person676.actInThread,
   requireRole('owner', 'sitter', 'walker'),
   async (req, res) => {
     try {
@@ -876,7 +877,7 @@ router.post(
             : message,
         });
       } catch (_) {/* defensive */}
-      res.status(201).json({ message });
+      res.status(201).json({ message: person676.echo(req, message) });
     } catch (e) {
       logger.error('share-phone error', e);
       res.status(500).json({ error: 'Unable to share phone number.' });
@@ -897,6 +898,7 @@ const Walker = require('../models/Walker');
 router.post(
   '/:id/share-address',
   requireAuth,
+  person676.actInThread,
   requireRole('owner', 'sitter', 'walker'),
   async (req, res) => {
     try {
@@ -999,7 +1001,7 @@ router.post(
         });
       } catch (_) {/* defensive */}
 
-      res.status(201).json({ message });
+      res.status(201).json({ message: person676.echo(req, message) });
     } catch (e) {
       logger.error('share-address error', e);
       res.status(500).json({ error: 'Unable to share address.' });
@@ -1015,6 +1017,7 @@ const { emitToConversation } = require('../sockets/emitter');
 router.delete(
   '/:id/messages/:messageId',
   requireAuth,
+  person676.actInThread,
   async (req, res) => {
     try {
       const { id, messageId } = req.params;
@@ -1048,7 +1051,9 @@ router.delete(
       }
 
       // Only the sender can delete their own message.
-      if (message.senderId.toString() !== userId) {
+      // 676 — ou depuis un autre de MES profils confirmés (vue « par personne »).
+      const mine676 = !!req.person676 && message.senderRole !== 'system' && req.person676.trusted.has(message.senderId.toString());
+      if (message.senderId.toString() !== userId && !mine676) {
         return res.status(403).json({ error: 'Only the sender can delete this message.' });
       }
       if (message.deletedAt) {

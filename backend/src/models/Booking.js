@@ -437,6 +437,7 @@ bookingSchema.pre('save', function (next) {
     if (this.paymentStatus === 'paid' && (this.isNew || this.isModified('paymentStatus'))) this.$locals.direct1812 = 'paid';
     else if (!this.isNew && ((this.isModified('status') && ['cancelled', 'refunded'].includes(this.status))
       || (this.isModified('paymentStatus') && ['cancelled', 'refunded'].includes(this.paymentStatus)))) this.$locals.direct1812 = 'cancelled';
+    else if (!this.isNew && ((this.isModified('confirmationStatus') && this.confirmationStatus === 'confirmed') || (this.isModified('status') && this.status === 'completed'))) this.$locals.direct1812 = 'finished'; // 676 — terminée
   } catch (_) { /* jamais bloquant */ }
   next();
 });
@@ -446,7 +447,7 @@ bookingSchema.post('save', function (doc) {
     if (!step) return;
     doc.$locals.direct1812 = null;
     const svc = require('../services/directBookingClosesRequest1812');
-    (step === 'paid' ? svc.onDirectBookingPaid(doc) : svc.onDirectBookingCancelled(doc)).catch(() => {});
+    (step === 'paid' ? svc.onDirectBookingPaid(doc) : step === 'finished' ? svc.onDirectBookingFinished(doc) : svc.onDirectBookingCancelled(doc)).catch(() => {});
   } catch (_) { /* jamais bloquant */ }
 });
 bookingSchema.post('save', function (doc) {

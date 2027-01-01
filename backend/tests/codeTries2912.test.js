@@ -242,7 +242,7 @@ describe('mot de passe oublié', () => {
     await setCode(email, 'password_reset', '123456', 10);
     expect((await otp(email, '111111')).status).toBe(400);
     expect((await otp(email, '123456')).status).toBe(200);
-    expect((await call('post', '/auth/reset-password', { email, newPassword: 'Nouveau-Mot-De-Passe-2' })).status).toBe(200);
+    expect((await call('post', '/auth/reset-password', { email, code: '123456', newPassword: 'Nouveau-Mot-De-Passe-2' })).status).toBe(200);
     expect((await call('post', '/auth/login', { email, password: 'Nouveau-Mot-De-Passe-2' })).status).toBe(200);
   });
   test('étape 3 appelée en boucle SANS code validé : 5 par heure et par adresse internet, puis 429 ; la vraie personne, ailleurs, n\'est pas gênée', async () => {
@@ -253,7 +253,7 @@ describe('mot de passe oublié', () => {
     expect(st).toEqual([400, 400, 400, 400, 400, 429, 429, 429]);
     // la vraie personne tape son code puis choisit son mot de passe, depuis une autre adresse internet
     expect((await otp(email, '123456')).status).toBe(200);
-    expect((await call('post', '/auth/reset-password', { email, newPassword: 'Le-Vrai-Nouveau-3' })).status).toBe(200);
+    expect((await call('post', '/auth/reset-password', { email, code: '123456', newPassword: 'Le-Vrai-Nouveau-3' })).status).toBe(200);
     expect((await call('post', '/auth/login', { email, password: 'Le-Vrai-Nouveau-3' })).status).toBe(200);
     expect((await call('post', '/auth/login', { email, password: 'Mot-De-L-Intrus-9' })).status).toBe(401);
   });

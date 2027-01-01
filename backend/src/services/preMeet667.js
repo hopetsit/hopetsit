@@ -29,6 +29,15 @@ const HOME = { fr: 'Chez {n}', en: "At {n}'s home", es: 'En casa de {n}', de: 'B
 const HOME_NONAME = { fr: 'Chez le propriétaire', en: "At the owner's home", es: 'En casa del dueño', de: 'Beim Tierhalter zu Hause', it: 'A casa del proprietario', pt: 'Em casa do dono', ko: '보호자 댁', ja: '飼い主さんのご自宅', pl: 'W domu właściciela' };
 /** L'adresse du domicile est-elle visible de l'autre ? Seulement quand les deux sont d'accord (et après la rencontre). */
 const homeShown = (m) => m.placeKind === 'home' && !!m.homeAddress && ['ACCEPTED', 'COMPLETED'].includes(m.status);
+/** 676 — la position du domicile, pour « Voir l'itinéraire » : les MÊMES conditions que l'adresse, jamais avant l'accord. */
+const homePointOf676 = (m) => (homeShown(m) ? require('../utils/meetRoute667').knownPoint676(m) : null);
+/** 676 — la cherche si besoin ; on ne fait jamais attendre la conversation plus de `waitMs`. */
+async function warmHome676(m, waitMs = 0) {
+  if (!m || !homeShown(m) || m.status !== 'ACCEPTED') return;
+  const p = require('../utils/meetRoute667').homePoint676(m).catch(() => null);
+  if (!waitMs) return;
+  let t; await Promise.race([p, new Promise((ok) => { t = setTimeout(ok, waitMs); })]); clearTimeout(t);
+}
 /** Le lieu tel que LES DEUX le lisent (carte du fil, anciennes apps, notifications). */
 const shownPlace = (m) => (homeShown(m) ? str(`${m.placeLabel} · ${m.homeAddress}`, 300) : m.placeLabel);
 const MIN = 60 * 1000; const HOUR = 60 * MIN; const DAY = 24 * HOUR;
@@ -206,6 +215,7 @@ function view(m, side, now = new Date()) {
     // Domicile : le propriétaire lit toujours son adresse ; l'autre seulement une fois les deux d'accord.
     placeLabel: shownPlace(m), lat: m.lat, lng: m.lng, note: m.note || '',
     placeKind: m.placeKind || '', homeAddress: m.placeKind === 'home' && (side === 'owner' || homeShown(m)) ? m.homeAddress || '' : '',
+    ...(homePointOf676(m) ? { homeLat676: homePointOf676(m).lat, homeLng676: homePointOf676(m).lng } : {}),
     history: (m.history || []).slice(-6).map((h) => ({ startAt: h.startAt && new Date(h.startAt).toISOString(), placeLabel: h.placeLabel, by: h.by })),
     outcome: said, after: after || !!said,
     can: {
@@ -443,6 +453,7 @@ async function act(meetId, user, action, input = {}, now = new Date()) {
     await require('../models/Message').updateOne({ _id: next.messageId }, { $set: { metadata: cardMeta(next) } });
   } else await syncCard(next, conv, side);
   if (type) await notify(next, other(side), type);
+  void warmHome676(next);
   return { meet: await shownView2912(next, side, now) };
 }
 
@@ -459,6 +470,7 @@ async function forConversation(conversationId, user, now = new Date()) {
   // 2912 (2e contrôle de ZOE) — une rencontre existante est lue du côté qu'ELLE dit. Tant qu'elle est en cours, c'est
   // aussi le côté de l'écran (la fenêtre « autre créneau » s'en sert pour offrir « chez moi », et `act` juge de même) ;
   // sans rencontre en cours, l'écran sert à en proposer une nouvelle : le côté est celui du fil.
+  await warmHome676(m, 2500);
   const meet = await shownView2912(m, m ? sideIn2912(m, ctx.mine) : ctx.side, now);
   const live = !!(m && m.active && (meet.status === 'ACCEPTED' || OPEN.includes(meet.status)) && !meet.after);
   let allowed = true;
@@ -482,6 +494,7 @@ async function mine(user, now = new Date()) {
     // eslint-disable-next-line no-await-in-loop
     const v = await shownView2912(m, side, now, posts);
     if (v.status === 'EXPIRED') continue;
+    void warmHome676(m);
     const who = await peopleOf(m);
     const mineIsOwner = side === 'owner';
     out.push({ ...v, otherName: mineIsOwner ? who.provider : who.owner, otherPhoto: mineIsOwner ? who.providerPhoto : who.ownerPhoto, otherId: idFor(m, other(side)), otherRole: roleOf(m, other(side)), petName: who.pet });

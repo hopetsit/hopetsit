@@ -93,7 +93,7 @@ test('entrée 1 : « mot de passe oublié » → code par e-mail → nouveau mot
   expect(code).toMatch(/^\d{6}$/);
   expect(m.html || m.text).not.toContain('undefined');
   await request(app).post('/auth/verify-password-reset-otp').send({ email: LEAD.email, code }).expect(200);
-  await request(app).post('/auth/reset-password').send({ email: LEAD.email, newPassword: NEW_PASSWORD }).expect(200);
+  await request(app).post('/auth/reset-password').send({ email: LEAD.email, code, newPassword: NEW_PASSWORD }).expect(200);
   const l = await request(app).post('/auth/login').send({ email: LEAD.email, password: NEW_PASSWORD, role: 'owner' }).expect(200);
   expect(l.body.role).toBe('owner');
   expect(l.body.emailVerified).not.toBe(false); // e-mail prouvé → le paiement (requireVerifiedEmail) ne sera pas refusé

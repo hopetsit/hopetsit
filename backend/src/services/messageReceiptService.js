@@ -15,7 +15,12 @@
 //     conversations amies (friendChat + participants[]) couvertes.
 const Conversation = require('../models/Conversation');
 const Message = require('../models/Message');
-const { emitToUsersAllRoles } = require('../sockets/emitter');
+const emitter = require('../sockets/emitter');
+/** L'expéditeur est prévenu comme toujours ; 676 : ses autres profils aussi, s'ils emploient la vue « par personne ». */
+const tellSender = (senderId, event, payload) => {
+  emitter.emitToUsersAllRoles([senderId], event, payload);
+  if (typeof emitter.emitToPersonView676 === 'function') Promise.resolve(emitter.emitToPersonView676(senderId, event, payload)).catch(() => {});
+};
 const logger = require('../utils/logger');
 // v599 (ZOE) — accusés PAR PERSONNE : mes 3 profils sont « moi » (un message
 // envoyé depuis mon profil gardien n'est pas « remis à moi » sur mon profil
@@ -119,7 +124,7 @@ const markMessagesRead = async ({ conversationId, readerId, conversation = null 
   for (const [senderId, ids] of groupBySender(pending)) {
     ids.reverse(); // ordre chronologique
     allIds.push(...ids);
-    emitToUsersAllRoles([senderId], 'message:read', {
+    tellSender(senderId, 'message:read', {
       conversationId: String(convId),
       readerId: reader,
       readAt,
@@ -169,7 +174,7 @@ const markMessagesDelivered = async ({ conversationId, messageIds, recipientId }
   const out = [];
   for (const [senderId, mids] of groupBySender(pending)) {
     out.push(...mids);
-    emitToUsersAllRoles([senderId], 'message:delivered', {
+    tellSender(senderId, 'message:delivered', {
       conversationId: String(conversationId),
       messageId: mids[mids.length - 1],
       messageIds: mids,
@@ -221,7 +226,7 @@ const markDeliveredForConversations = async ({ conversationIds, recipientId }) =
   for (const [cid, docs] of byConv) {
     for (const [senderId, mids] of groupBySender(docs)) {
       mids.reverse();
-      emitToUsersAllRoles([senderId], 'message:delivered', {
+      tellSender(senderId, 'message:delivered', {
         conversationId: cid,
         messageId: mids[mids.length - 1],
         messageIds: mids,

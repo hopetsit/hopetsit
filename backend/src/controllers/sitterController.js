@@ -1204,6 +1204,8 @@ const updateSitterProfile = async (req, res) => {
     try {
       const { buildNameUpdate } = require('../utils/personName');
       const nameUpdate = buildNameUpdate(req.body || {}, sitter);
+      const r676 = nameUpdate && require('../utils/reservedName676').refusal({ name: nameUpdate.name, current: sitter.name, lang: sitter.appLocale || sitter.language });
+      if (r676) return res.status(400).json(r676); // 676 — nom réservé à l'équipe
       if (nameUpdate) Object.assign(updateData, nameUpdate);
     } catch (nameErr) {
       return res.status(400).json({ error: nameErr.message || 'Name must be a non-empty string.' });

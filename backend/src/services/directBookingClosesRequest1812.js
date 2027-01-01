@@ -4,6 +4,7 @@
  * 18/12/2026 (BOB, accord de Daniel : « oui ») — réservation DIRECTE payée → la demande publiée par le même
  * propriétaire pour le même besoin est marquée « réservée » : plus de candidature, plus d'alerte, plus de relance.
  * Avant le paiement, rien ne change (le gardien peut refuser). Annulée ou remboursée → la demande rouvre.
+ * 676 (01/01/2027) — garde terminée (retour confirmé) → la demande est fermée, comme après une candidature.
  *
  * Même besoin = même genre de service, demande datée, au moins MIN_COVER de ses jours couverts par la réservation,
  * et un animal en commun quand les deux côtés en ont. Plusieurs demandes possibles : une seule, la mieux couverte.
@@ -101,4 +102,31 @@ async function onDirectBookingCancelled(booking) {
   }
 }
 
-module.exports = { onDirectBookingPaid, onDirectBookingCancelled, matchRequest, coverage, familyOf };
+/** Le service est-il fini pour de bon (retour confirmé, ou ancien statut « terminée ») ? Pure. */
+function isFinished(booking) {
+  if (!booking || ['cancelled', 'refunded', 'rejected', 'expired'].includes(booking.status)) return false;
+  return booking.status === 'completed' || (booking.confirmationStatus === 'confirmed' && booking.paymentStatus === 'paid');
+}
+
+/**
+ * 676 — réservation directe TERMINÉE : sa demande se ferme (même écriture que `completeBooking` pour une
+ * candidature). Seulement la demande que CETTE réservation avait réservée. `reservedBy` reste : toutes les apps
+ * installées savent déjà lire une demande fermée. Peut être rappelée sans effet. Ne lève jamais.
+ */
+async function onDirectBookingFinished(booking) {
+  try {
+    if (String(process.env.DIRECT_CLOSES_REQUEST_1812 || 'on').toLowerCase() === 'off') return 0;
+    if (!isFinished(booking) || !(await isDirect(booking))) return 0;
+    const r = await require('../models/Post').updateMany(
+      { 'reservedBy.bookingId': booking._id, postType: 'request', status: { $ne: 'closed' } },
+      { $set: { status: 'closed', closedAt: new Date(), closedReason: 'booking_completed' } },
+    );
+    if (r.modifiedCount) logger.info(`[directClosesRequest1812] demande fermée, réservation directe ${booking._id} terminée`);
+    return r.modifiedCount;
+  } catch (e) {
+    logger.warn(`[directClosesRequest1812] fermeture : ${e.message}`);
+    return 0;
+  }
+}
+
+module.exports = { onDirectBookingPaid, onDirectBookingCancelled, onDirectBookingFinished, isFinished, matchRequest, coverage, familyOf };

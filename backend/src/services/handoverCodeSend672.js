@@ -53,8 +53,35 @@ function stepOf(b) {
   return '';
 }
 
+/**
+ * 676 (BOB, 01/01/2027) — le nom de l'animal écrit sur la carte (« Pour la remise de Rex »), ou ''.
+ * Le schéma Booking n'a PAS de champ `petName` (seulement `petIds`) : depuis la 672 la carte écrivait donc toujours
+ * « ton animal », y compris chez le gardien, pour qui ce n'est pas le sien. Vu sur les images du site du 01/01.
+ * Un animal : son nom. Deux ou trois : « Rex & Mia » (lisible dans les 9 langues). Aucun, ou fiche illisible : ''
+ * (l'app et le site écrivent alors leur phrase générale). Une ancienne réservation qui porte encore `petName` le garde.
+ * Ne bloque jamais l'envoi du code.
+ */
+async function petNameOf(b, Pet) {
+  const clean = (v) => String(v || '').replace(/\s+/g, ' ').trim();
+  const old = clean(b && b.petName);
+  if (old) return old.slice(0, 40);
+  const ids = (Array.isArray(b && b.petIds) ? b.petIds : []).map(idStr).filter(Boolean).slice(0, 3);
+  if (!ids.length) return '';
+  try {
+    const pets = await Pet.find({ _id: { $in: ids } }).select('petName').lean();
+    const byId = new Map((pets || []).map((p) => [idStr(p._id), clean(p.petName)]));
+    const names = ids.map((id) => byId.get(id)).filter(Boolean); // l'ordre de la réservation
+    if (!names.length) return '';
+    return (names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} & ${names[names.length - 1]}`).slice(0, 40);
+  } catch (e) {
+    logger.warn(`[code672] nom de l'animal illisible : ${e.message}`);
+    return '';
+  }
+}
+
 function deps(over = {}) {
   return {
+    Pet: over.Pet || require('../models/Pet'),
     Booking: over.Booking || require('../models/Booking'),
     Conversation: over.Conversation || require('../models/Conversation'),
     Message: over.Message || require('../models/Message'),
@@ -114,7 +141,9 @@ async function sendCode({ bookingId, userId, userRole, now = new Date() }, over 
     await d.Message.updateMany({ _id: { $in: old.map((m) => m._id) } }, { $set: { 'metadata.status': 'replaced' } });
   }
 
-  const [owner, provider] = await Promise.all([d.firstName('owner', idStr(b.ownerId)), d.firstName(providerRole, providerId)]);
+  const [owner, provider, petName] = await Promise.all([
+    d.firstName('owner', idStr(b.ownerId)), d.firstName(providerRole, providerId), petNameOf(b, d.Pet),
+  ]);
   const msg = await d.Message.create({
     conversationId: conv._id,
     senderRole: 'owner',
@@ -126,7 +155,7 @@ async function sendCode({ bookingId, userId, userRole, now = new Date() }, over 
     type: TYPE,
     metadata: {
       kind: KIND, bookingId: String(b._id), step, code: String(b.handoverCode), status: 'active',
-      providerRole, providerName: provider.name, ownerName: owner.name, petName: String(b.petName || '').slice(0, 40),
+      providerRole, providerName: provider.name, ownerName: owner.name, petName,
     },
   });
 
@@ -179,4 +208,4 @@ async function markUsed(bookingId, step, over = {}) {
   }
 }
 
-module.exports = { sendCode, markUsed, stepOf, previewFor, TYPE, KIND, NOTIF };
+module.exports = { sendCode, markUsed, stepOf, previewFor, petNameOf, TYPE, KIND, NOTIF };

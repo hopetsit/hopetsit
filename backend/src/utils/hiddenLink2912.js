@@ -50,10 +50,41 @@ const OFFLINE_MSG_2912 = {
   de: 'Diese Anfrage ist nicht mehr online. Du kannst im Moment keinen Bewerber auswählen.',
   it: 'Questa richiesta non è più online. Per ora non puoi scegliere un candidato.',
   pt: 'Este pedido já não está online. Por agora não podes escolher um candidato.',
-  ko: '이 요청은 더 이상 온라인에 없습니다. 지금은 지원자를 선택할 수 없습니다.',
-  ja: 'この依頼は現在公開されていません。今は候補者を選べません。',
-  pl: 'Ta prośba nie jest już online. Na razie nie możesz wybrać kandydata.',
+  ko: '이 요청은 더 이상 게시되어 있지 않아요. 지금은 지원자를 선택할 수 없어요.',
+  ja: 'この依頼は現在公開されていません。今は応募者を選べません。',
+  pl: 'To ogłoszenie nie jest już online. Na razie nie możesz wybrać kandydata.',
 };
 const requestOfflineMessage2912 = (locale) => OFFLINE_MSG_2912[String(locale || '').slice(0, 2).toLowerCase()] || OFFLINE_MSG_2912.en;
 
-module.exports = { DEAD_BOOKING_2912, maskedForCandidate2912, closedForLink2912, requestOfflineMessage2912 };
+/**
+ * 01/01/2027 (build 676, trouvé par PAM) — LA GARDE EST-ELLE FINIE ? Choisir un candidat pour une garde finie créait une
+ * réservation « à payer » pour un service qui ne peut plus avoir lieu. Une garde COMMENCÉE reste choisissable, jusqu'au bout.
+ * Même règle que l'app (`candStillUseful676`) : avec une vraie heure (`dayOnly` faux et une fin après le début), l'instant de
+ * fin fait foi ; sinon le dernier JOUR compte en entier, à l'heure du LIEU de la garde. Lieu inconnu : ce jour doit être
+ * passé partout dans le monde. Sans aucune date, ou « dates à prévoir » : jamais finie. Dans le doute, on laisse choisir.
+ * 676 (ZOE, N2) — « 8 h → 20 h » : l'app remplit ces heures quand la personne n'en choisit pas. Elles ne disent pas que la
+ * garde finit à 20 h : le dernier jour compte en entier.
+ * `stay` = la demande. Une candidature sans demande n'est pas concernée, comme pour le reste du garde. Pur.
+ */
+const FINISHED_FIELDS_676 = 'dateMode startDate endDate startDay endDay dayOnly location';
+function finishedStay676(stay, now = new Date()) {
+  const { toDate, utcDay, dayFor } = require('./serviceDay650');
+  const { zoneOf, wallMs, filledByApp } = require('./dayRule667');
+  const p = stay || {};
+  if (String(p.dateMode || '').toLowerCase() === 'tbd') return false;
+  const start = toDate(p.startDate);
+  const end = toDate(p.endDate);
+  const last = end || start;
+  if (!last) return false;
+  const tz = zoneOf(p.location);
+  if (p.dayOnly === false && end && start && end > start && !filledByApp({ ...p, dayOnly: undefined }, start, end, tz)) return end <= now;
+  const day = dayFor(end ? p.endDay : p.startDay, last)
+    || (tz && p.dayOnly !== true && last.getTime() % 86400000 !== 0 ? new Date(wallMs(last, tz)).toISOString().slice(0, 10) : utcDay(last));
+  // Lieu inconnu : l'heure du fuseau le plus en retard du monde (UTC−12).
+  const today = new Date(tz ? wallMs(now, tz) : now.getTime() - 12 * 3600000).toISOString().slice(0, 10);
+  return day < today;
+}
+
+module.exports = {
+  DEAD_BOOKING_2912, maskedForCandidate2912, closedForLink2912, requestOfflineMessage2912, FINISHED_FIELDS_676, finishedStay676,
+};

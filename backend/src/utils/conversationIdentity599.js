@@ -186,6 +186,7 @@ const resolveConversation = async (conversationId, { select = null, populate = n
   let id = idOf(conversationId);
   if (!id) return null;
   let conv = null;
+  let last676 = null;
   for (let hop = 0; hop < 4; hop += 1) {
     let q = Conversation.findById(id);
     if (select) q = q.select(select);
@@ -193,7 +194,10 @@ const resolveConversation = async (conversationId, { select = null, populate = n
     if (lean) q = q.lean();
     // eslint-disable-next-line no-await-in-loop
     conv = await q;
-    if (!conv) return null;
+    // 676 — le fil gardé a été effacé par les deux personnes : l'ancien fil redevient un fil à part entière, au lieu de
+    // mener à rien (le gardien ne pouvait plus « Écrire »). Rien n'est écrit ici.
+    if (!conv) return last676;
+    last676 = conv;
     const next = idOf(conv.mergedInto);
     if (!next || next === id) return conv;
     // 21/12 — fusionné dans un fil de l'AUTRE sens : on le sépare et on le rend tel quel.
@@ -311,7 +315,9 @@ const mergeInto = async (canonical, dups, personIdsA, personIdsB) => {
     };
     addTo(sideOf(canonical, personIdsA), unreadOf(sideA, dup));
     addTo(sideOf(canonical, personIdsB), unreadOf(sideB, dup));
-    const set = { mergedInto: canonical._id };
+    // 676 — compteurs reportés ci-dessus : l'ancien fil repart de zéro, pour que `carryStray676` ne recompte rien.
+    const set = { mergedInto: canonical._id, ownerUnreadCount: 0, sitterUnreadCount: 0 };
+    (Array.isArray(dup.participants) ? dup.participants : []).forEach((p, i) => { set[`participants.${i}.unreadCount`] = 0; });
     const dupAt = new Date(dup.lastMessageAt || 0).getTime();
     const canAt = new Date(canonical.lastMessageAt || 0).getTime();
     const setCanon = {};
@@ -333,6 +339,65 @@ const mergeInto = async (canonical, dups, personIdsA, personIdsB) => {
 };
 
 /**
+ * 01/01/2027 (NEO, build 676) — NON-LU PERDU : une carte (code de remise, paiement) écrite dans un fil déjà fusionné
+ * était ramenée dans le bon fil sans son compteur ni son aperçu. On les ramène avec elle. `stray` = les messages
+ * ramenés à l'instant : on ne compte jamais plus que les non-lus de CES messages-là (un ancien fil garde parfois son
+ * compteur d'avant la fusion). Un fil effacé chez quelqu'un revient, comme pour tout nouveau message.
+ */
+const carryStray676 = async (dup, canon, mine, stray) => {
+  const side = (ids) => ({ from: sideOf(dup, ids), to: sideOf(canon, ids) });
+  const others = (c) => [...memberIdsOf(c)].filter((id) => !mine.has(id));
+  const inc = {};
+  const carry = (s, unread) => {
+    if (!s.from.side || !s.to.side || !unread) return;
+    const had = s.from.side === 'participant'
+      ? s.from.participantIndexes.reduce((n, i) => n + (dup.participants[i].unreadCount || 0), 0)
+      : (s.from.side === 'owner' ? dup.ownerUnreadCount : dup.sitterUnreadCount) || 0;
+    const n = Math.min(had, unread);
+    if (!n) return;
+    let field = s.to.side === 'owner' ? 'ownerUnreadCount' : 'sitterUnreadCount';
+    if (s.to.side === 'participant') field = `participants.${s.to.participantIndexes[0]}.unreadCount`;
+    inc[field] = (inc[field] || 0) + n;
+  };
+  const unread = stray.filter((m) => !m.readAt);
+  const isMine = (m) => mine.has(idOf(m.senderId));
+  carry(side(mine), unread.filter((m) => m.senderRole === 'system' || !isMine(m)).length);
+  carry(side(new Set([...others(dup), ...others(canon)])), unread.filter((m) => m.senderRole === 'system' || isMine(m)).length);
+  const newer = new Date(dup.lastMessageAt || 0) > new Date(canon.lastMessageAt || 0);
+  await Conversation.updateOne({ _id: canon._id }, {
+    $set: {
+      clearedFor: [],
+      ...(newer ? { lastMessage: dup.lastMessage || '', lastMessageKind: dup.lastMessageKind || '', lastMessageAt: dup.lastMessageAt } : {}),
+    },
+    ...(Object.keys(inc).length ? { $inc: inc } : {}),
+  });
+  const zero = { ownerUnreadCount: 0, sitterUnreadCount: 0 };
+  (Array.isArray(dup.participants) ? dup.participants : []).forEach((p, i) => { zero[`participants.${i}.unreadCount`] = 0; });
+  await Conversation.updateOne({ _id: dup._id }, { $set: zero });
+};
+
+/**
+ * 676 — à appeler quand un fil vient d'être effacé pour de bon (les deux personnes l'ont supprimé) : les anciens fils
+ * fusionnés dedans ne doivent plus pointer vers lui. Vides : ils partent avec lui (ils font partie de la même
+ * conversation ; le prochain échange en crée un neuf). S'ils portent encore un message, ils redeviennent visibles.
+ */
+const releaseAbsorbed676 = async (deletedId, hop = 0) => {
+  const olds = await Conversation.find({ mergedInto: deletedId }).select('_id').lean();
+  for (const o of olds || []) {
+    // eslint-disable-next-line no-await-in-loop
+    const left = await Message.find({ conversationId: o._id }).select('_id').lean();
+    // eslint-disable-next-line no-await-in-loop
+    if (left && left.length) await Conversation.updateOne({ _id: o._id }, { $set: { mergedInto: null } });
+    else {
+      // eslint-disable-next-line no-await-in-loop
+      await Conversation.deleteOne({ _id: o._id });
+      // eslint-disable-next-line no-await-in-loop
+      if (hop < 4) await releaseAbsorbed676(o._id, hop + 1);
+    }
+  }
+};
+
+/**
  * Fusion paresseuse pour une personne (ses ids de rôle) : regroupe ses fils
  * par correspondant et fusionne les doublons. Ramène aussi dans le fil
  * canonique les messages qu'un ancien chemin (webhook, app 598) aurait posés
@@ -343,9 +408,11 @@ const mergeDuplicatesFor = async (myIds) => {
   if (!mine.length) return { merged: 0, moved: 0 };
   try {
     const inMine = { $in: mine };
-    const all = await Conversation.find({
+    const readAll = () => Conversation.find({
       $or: [{ ownerId: inMine }, { sitterId: inMine }, { walkerId: inMine }, { 'participants.userId': inMine }],
     });
+    let all = await readAll();
+    let changed676 = false;
     if (!all || !all.length) return { merged: 0, moved: 0 };
     // 1) Balayage : messages restés dans un fil fusionné → canonique.
     let moved = 0;
@@ -356,13 +423,29 @@ const mergeDuplicatesFor = async (myIds) => {
       const canonId = await canonicalIdOf(target);
       // 21/12 — fusion ancienne entre deux sens : on la défait au lieu d'y verser les messages.
       // eslint-disable-next-line no-await-in-loop
-      const canonDoc = String(canonId) === String(c._id) ? null : await Conversation.findById(canonId).select('ownerId sitterId walkerId friendChat').lean();
+      const canonDoc = String(canonId) === String(c._id) ? null : await Conversation.findById(canonId).select('ownerId sitterId walkerId friendChat participants lastMessageAt').lean();
       // eslint-disable-next-line no-await-in-loop
       if (canonDoc && await crossDirection(c, canonDoc)) { moved += await unmergeCross(c, canonDoc._id); c.mergedInto = null; continue; }
       // eslint-disable-next-line no-await-in-loop
+      const stray = await Message.find({ conversationId: c._id }).select('senderId senderRole readAt').lean();
+      if (!stray || !stray.length) continue;
+      if (!canonDoc) {
+        // 676 — le fil gardé n'existe plus (effacé par les deux) : on n'envoie plus les messages vers rien, ce fil revit.
+        if (String(canonId) === String(c._id)) continue;
+        // eslint-disable-next-line no-await-in-loop
+        await Conversation.updateOne({ _id: c._id }, { $set: { mergedInto: null } });
+        changed676 = true;
+        continue;
+      }
+      // eslint-disable-next-line no-await-in-loop
       const r = await Message.updateMany({ conversationId: c._id }, { $set: { conversationId: canonId } });
-      moved += (r && (r.modifiedCount || r.nModified)) || 0;
+      const n = (r && (r.modifiedCount || r.nModified)) || 0;
+      moved += n;
+      // Deux lectures au même instant : seule celle qui a déplacé les messages reporte leur compteur.
+      // eslint-disable-next-line no-await-in-loop
+      if (n) { await carryStray676(c, canonDoc, new Set(mine), stray); changed676 = true; }
     }
+    if (changed676) all = await readAll(); // compteurs et fils à jour avant le regroupement
     // 2) Regroupement par correspondant.
     const live = all.filter((c) => !idOf(c.mergedInto));
     if (live.length < 2) return { merged: 0, moved };
@@ -375,9 +458,13 @@ const mergeDuplicatesFor = async (myIds) => {
     if (!otherIds.size) return { merged: 0, moved };
     const arr = [...otherIds];
     const docs = (await Promise.all([Owner, Sitter, Walker].map((M) =>
-      M.find({ _id: { $in: arr } }).select('email oldId').lean(),
+      M.find({ _id: { $in: arr } }).select('email oldId verified').lean(),
     ))).flat();
-    const keyById = new Map(docs.map((d) => [String(d._id), personKeyOf(d)]));
+    // 676 — un profil jamais confirmé n'est pas confondu avec la vraie personne de cette adresse (voir identityIds).
+    const real676 = confirmed676() ? docs.filter((d) => d.verified === true && d.email) : [];
+    const impostor676 = (d) => d.verified === false && real676.some((r) => personKeyOf(r) === personKeyOf(d))
+      && !real676.some((r) => personKeyOf(r) === personKeyOf(d) && linkOf676(r) === linkOf676(d));
+    const keyById = new Map(docs.map((d) => [String(d._id), impostor676(d) ? `i:${idOf(d)}` : personKeyOf(d)]));
     const groups = new Map(); // personKey → { convs, ids }
     for (const c of live) {
       const others = [...memberIdsOf(c)].filter((id) => !mineSet.has(id));
@@ -445,17 +532,93 @@ const personalizeMessage = (message, myIds, myCurrentId) => {
   return out;
 };
 
+/**
+ * 01/01/2027 (NEO, build 676, exigence de BOB) — un profil créé avec l'adresse de quelqu'un d'autre, jamais confirmée,
+ * ne lit rien, n'écrit rien et ne regroupe rien dans les fils de la vraie personne. Jusqu'ici la même adresse suffisait.
+ * « Mes profils » pour le chat = celui demandé, ceux créés par le changement de profil (lien `oldId`, posé seulement par
+ * la personne elle-même, comme SWITCH_GUARD_2912), et ceux de la même adresse quand NI eux NI lui ne sont marqués
+ * « jamais confirmé » (`verified: false`). La règle joue dès que l'un des profils de cette adresse est confirmé. Confirmer son adresse confirme ses trois profils d'un coup : une personne en
+ * règle ne voit aucune différence. Coupe-circuit sans republier : CHAT_VERIFIED_676=off.
+ */
+const confirmed676 = () => String(process.env.CHAT_VERIFIED_676 || '').trim().toLowerCase() !== 'off';
+const CONFIRMED_TTL_676 = 60 * 1000;
+const _confirmed = new Map(); // id → { at, ids } (mêmes 60 s que utils/identityGroup)
+const linkOf676 = (d) => String(d.oldId != null ? d.oldId : d._id);
+
+/**
+ * La règle elle-même (pure) : parmi les profils d'une adresse ({ _id, verified, oldId }), les identifiants qui sont à la
+ * même personne que `userId` ; null = rien à écarter. Une seule définition, pour les fils (ci-dessous) et pour les
+ * téléphones qui reçoivent les notifications (services/notificationSender, gatherFcmTokens).
+ */
+const samePerson676 = (userId, docs) => {
+  const me = String(userId);
+  // Personne n'a confirmé cette adresse : rien ne dit qui est la vraie personne, rien ne change (comptes anciens).
+  if (!confirmed676() || !docs.some((d) => d.verified === true)) return null;
+  const mineDocs = docs.filter((d) => String(d._id) === me);
+  const myLinks = new Set(mineDocs.map(linkOf676));
+  const iAmConfirmed = mineDocs.some((d) => d.verified !== false);
+  const ids = new Set([me]);
+  for (const d of docs) if (myLinks.has(linkOf676(d)) || (iAmConfirmed && d.verified !== false)) ids.add(String(d._id));
+  return ids;
+};
+
+const MODELS_676 = () => ['Owner', 'Sitter', 'Walker'].map((m) => require(`../models/${m}`));
+/**
+ * La même règle pour une ÉCRITURE qui touche toute la personne (compte bancaire, adresse e-mail) : lue en base à l'instant,
+ * sans mémoire d'une minute, et qui ÉCHOUE si la base ne répond pas. Se tromper ici laisserait les profils d'une même
+ * personne avec des valeurs différentes : mieux vaut un refus qu'une moitié d'écriture.
+ */
+/** Profils de la même ADRESSE que `doc` ({ _id, email }) : null = aucun à écarter, sinon les seuls identifiants permis. */
+const allowedByEmail676 = async (doc) => {
+  if (!doc || !doc.email || !confirmed676()) return null;
+  const docs = (await Promise.all(MODELS_676().map((M) => M.find({ email: doc.email }).select('verified oldId').lean()))).flat();
+  return samePerson676(doc._id, docs);
+};
+/** { set, docs } de utils/identityGroup, sans les profils jamais confirmés créés à part. */
+const personForWrite676 = async (userId) => {
+  const g = await identityGroup(userId);
+  if (!confirmed676() || g.docs.length < 2) return g;
+  const ids = g.docs.map((d) => d.id);
+  const keep = samePerson676(userId, (await Promise.all(MODELS_676().map((M) => M.find({ _id: { $in: ids } }).select('verified oldId').lean()))).flat());
+  if (!keep) return g;
+  return { ...g, ids: g.ids.filter((id) => keep.has(id)), set: keep, docs: g.docs.filter((d) => keep.has(d.id)) };
+};
+
+/** Les identifiants de `g` (utils/identityGroup) qui sont à la même personne que `userId` : fils et cloche. */
+const keepConfirmed676 = async (userId, g) => {
+  const me = String(userId);
+  if (!confirmed676() || !Array.isArray(g.docs) || g.docs.length < 2 || g.set.size < 2) return g.set;
+  const cacheOn = process.env.NODE_ENV !== 'test';
+  const hit = cacheOn ? _confirmed.get(me) : null;
+  if (hit && Date.now() - hit.at < CONFIRMED_TTL_676 && hit.size === g.set.size) return new Set(hit.ids);
+  const docs = (await Promise.all(['Owner', 'Sitter', 'Walker'].map((m) => {
+    const ids = g.docs.filter((d) => d.model === m).map((d) => d.id);
+    return ids.length ? require(`../models/${m}`).find({ _id: { $in: ids } }).select('verified oldId').lean() : [];
+  }))).flat();
+  const ids = samePerson676(me, docs) || g.set;
+  if (cacheOn) {
+    if (_confirmed.size > 5000) _confirmed.clear();
+    _confirmed.set(me, { at: Date.now(), size: g.set.size, ids: [...ids] });
+  }
+  return ids;
+};
+
 /** Groupe d'identité (Set d'ids) d'un utilisateur ; contient toujours l'id passé. */
 const identityIds = async (userId) => {
   try {
     const g = await identityGroup(userId);
-    return g.set;
+    return await keepConfirmed676(userId, g);
   } catch (_) {
     return new Set(userId ? [String(userId)] : []);
   }
 };
 
 module.exports = {
+  samePerson676,
+  allowedByEmail676,
+  personForWrite676,
+  keepConfirmed676,
+  releaseAbsorbed676,
   idOf,
   memberIdsOf,
   isMemberByIdentity,

@@ -79,6 +79,7 @@ const hasExplicitPrefs = (doc) =>
 const EXACT_CATEGORY = {
   NEW_MESSAGE: 'messages', CHAT_AUTO_WELCOME: 'messages', chat_addon_activated: 'messages',
   BOOKING_PAID_CHAT_UNLOCKED: 'messages',
+  admin_private_2712: 'messages', // 676 — un message de l'équipe suit le réglage « messages », plus « réservations »
   VISIT_REPORT: 'bookings', new_request_nearby: 'bookings',
   new_request_for_you: 'bookings', // 28/09 (NEO) — « Demander à <prénom> »
   wallet_credited: 'payments', kyc_payment_succeeded: 'payments', REFERRAL_CREDITED: 'payments',
@@ -432,11 +433,16 @@ const gatherFcmTokens = async (primary, userId) => {
     if (primary?.email) or.push({ email: primary.email });
     if (primary?.oldId) or.push({ oldId: primary.oldId });
     const [owners, sitters, walkers] = await Promise.all([
-      Owner.find({ $or: or }).select('fcmTokens fcmDevices').lean(),
-      Sitter.find({ $or: or }).select('fcmTokens fcmDevices').lean(),
-      Walker.find({ $or: or }).select('fcmTokens fcmDevices').lean(),
+      Owner.find({ $or: or }).select('fcmTokens fcmDevices verified oldId').lean(),
+      Sitter.find({ $or: or }).select('fcmTokens fcmDevices verified oldId').lean(),
+      Walker.find({ $or: or }).select('fcmTokens fcmDevices verified oldId').lean(),
     ]);
-    [...owners, ...sitters, ...walkers].forEach((d) => {
+    // 01/01/2027 (NEO, build 676) — un profil JAMAIS CONFIRMÉ créé à part avec l'adresse de quelqu'un d'autre ne reçoit plus
+    // ses notifications (l'aperçu des messages est dedans). Même règle que les fils, même fonction, sur les profils lus
+    // ci-dessus (ni lecture ni mémoire de plus). Une personne en règle garde tous ses téléphones. CHAT_VERIFIED_676=off.
+    const all676 = [...owners, ...sitters, ...walkers];
+    const keep676 = require('../utils/conversationIdentity599').samePerson676(userId, all676.filter((d) => d && d._id));
+    all676.filter((d) => !keep676 || !d || !d._id || keep676.has(String(d._id))).forEach((d) => {
       if (d && d._id) profileIds.add(String(d._id));
       (d.fcmTokens || []).forEach((t) => {
         if (t) tokens.add(t);
@@ -946,7 +952,7 @@ const sendNotification = async ({
   }
   // 30/12/2026 (BOB, Daniel : « Oui, coupe-les ») — un compte bloqué ou suspendu ne reçoit plus rien du chat : ni push,
   // ni notification dans l'app, ni e-mail « non lu » (utils/closedAccount3012). Les autres types ne sont pas touchés.
-  if (await require('../utils/closedAccount3012').mutedChat({ role, userId, type })) {
+  if (await require('../utils/closedAccount3012').mutedChat({ role, userId, type, data: rawData })) {
     logger.info(`[notif.skip] compte fermé (banni ou suspendu) : rien du chat ne part — type=${type} role=${role} userId=${userId}`);
     return;
   }
@@ -1534,7 +1540,7 @@ const pushAndTrace663 = async ({ user, userId, role, type, title, body, data = {
 };
 
 module.exports = {
-  ...(process.env.NODE_ENV === 'test' ? { sendPushForTest675: sendPush } : {}),
+  ...(process.env.NODE_ENV === 'test' ? { sendPushForTest675: sendPush, gatherForTest676: gatherFcmTokens } : {}),
   pushAndTrace663,
   unverifiedEmailBlocked,
   sendNotification,

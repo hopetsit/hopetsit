@@ -308,7 +308,8 @@ function leadPoint650(lead) {
 async function ensureLeadOwner(lead, { proven = false } = {}) {
   let owner = await Owner.findOne({ email: lead.email });
   if (!owner) {
-    const firstName = lead.firstName || (lead.lang === 'fr' ? 'Propriétaire' : 'Owner');
+    // 676 — un contact qui se dit « HoPetSit » prend le nom par défaut : jamais de refus, sa demande compte (reservedName676).
+    const firstName = (!require('../utils/reservedName676').isReserved(lead.firstName) && lead.firstName) || (lead.lang === 'fr' ? 'Propriétaire' : 'Owner');
     owner = await Owner.create({
       name: firstName, firstName, lastName: '',
       email: lead.email,
@@ -345,7 +346,7 @@ async function ensureLeadOwner(lead, { proven = false } = {}) {
     // 650 — un compte créé par la 649 s'appelle « Propriétaire » / « Owner » (aucun prénom n'était demandé) : dès qu'un
     // prénom arrive, il le prend. Tout autre nom est laissé tel quel.
     const fn = String(lead.firstName || '').trim();
-    if (proven && fn && PLACEHOLDER_NAMES_650.includes(String(owner.name || '').trim()) && !PLACEHOLDER_NAMES_650.includes(fn)) {
+    if (proven && fn && !require('../utils/reservedName676').isReserved(fn) && PLACEHOLDER_NAMES_650.includes(String(owner.name || '').trim()) && !PLACEHOLDER_NAMES_650.includes(fn)) {
       set.name = fn; set.firstName = fn;
     }
     // 650 — position seulement si le compte n'en a AUCUNE (jamais écrasée).

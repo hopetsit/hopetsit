@@ -947,12 +947,17 @@ router.post('/verify-password-reset-otp', verifyPasswordResetOtp);
  *             type: object
  *             required:
  *               - email
+ *               - code
  *               - newPassword
  *             properties:
  *               email:
  *                 type: string
  *                 format: email
  *                 example: john@example.com
+ *               code:
+ *                 type: string
+ *                 description: The 6-digit code received by email (same as step 2).
+ *                 example: 123456
  *               newPassword:
  *                 type: string
  *                 format: password
@@ -970,7 +975,7 @@ router.post('/verify-password-reset-otp', verifyPasswordResetOtp);
  *                   type: string
  *                   example: Password reset successful.
  *       400:
- *         description: OTP not verified or missing fields
+ *         description: OTP not verified, missing fields, RESET_CODE_REQUIRED or RESET_CODE_INVALID
  *       404:
  *         description: User not found
  *       410:

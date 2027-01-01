@@ -372,6 +372,7 @@ router.get('/my', requireAuth, attachOwnerFromToken, listPosts);
  *         description: Post not found
  */
 router.delete('/:id', requireAuth, requireRole('owner'), deletePost);
+router.post('/:id/still-looking', requireAuth, requireRole('owner'), require('../controllers/stillLookingApp676').answerStillLooking676); // 676 — « Tu cherches toujours ? » depuis l'app
 
 // Edit own post - owner only, whitelisted fields
 router.put('/:id', requireAuth, requireRole('owner'), updatePost);

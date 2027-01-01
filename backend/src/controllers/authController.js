@@ -259,6 +259,53 @@ const CITY_REQUIRED_I18N = {
   ko: '도시를 입력해 주세요. 계정을 만들려면 필수입니다.',
   ja: 'お住まいの都市を入力してください。アカウント作成に必須です。',
 };
+// 01/01/2027 (NEO, build 676, ordre de Daniel du 29/12 : « ça, à tout corriger dans le prochain build »).
+/**
+ * Numéro de build annoncé par l'app (« 23.1.636+676 » → 676), lu comme partout ailleurs (utils/pastStart663.buildOf) :
+ * seulement après le « + ». 0 : site, en-tête absent ou illisible, ou nom de version seul (« 23.1.635 » n'est PAS le
+ * build 635). Sans numéro, on ne présume jamais d'une app récente pour COUPER des accès.
+ */
+const clientBuild676 = (req) => {
+  const m = String((req && req.headers && req.headers['x-app-version']) || '').trim().match(/\+(\d{1,6})$/);
+  return m ? Number(m[1]) : 0;
+};
+const isOff676 = (name) => String(process.env[name] || '').trim().toLowerCase() === 'off';
+// VIEILLES APPS (avant le build 643) : elles créaient encore un compte avec l'adresse e-mail d'autrui, sans preuve.
+// La preuve de la boîte (`emailProof`) est maintenant exigée à TOUTE inscription e-mail + mot de passe, quelle que soit
+// l'app. Les apps 643 et plus savent la demander (code EMAIL_PROOF_REQUIRED) ; les autres reçoivent une phrase claire,
+// dans leur langue : « mets l'app à jour » (400 : le seul refus dont ces apps affichent le texte tel quel).
+// Coupe-circuit sans republier : SIGNUP_PROOF_ALL_676=off. Avec EMAIL_FIRST_1711=off (plus aucun code envoyé), la règle
+// se coupe d'elle-même : sinon plus personne ne pourrait s'inscrire.
+// Elle suit aussi l'interrupteur général de la preuve (SIGNUP_EMAIL_PROOF_REQUIRED=off, utils/emailProof1711).
+const PROOF_MIN_BUILD_676 = 643;
+const signupProofForAll676 = () =>
+  !['SIGNUP_PROOF_ALL_676', 'EMAIL_FIRST_1711', 'SIGNUP_EMAIL_PROOF_REQUIRED'].some(isOff676);
+// Le build 643 s'appelle 23.1.607 (commit 8e518fd0, 17/11/2026 : « version: 23.1.607+643 »). Une app qui n'enverrait que
+// son nom de version (numéro de build illisible sur le téléphone) est jugée sur ce nom : à partir de 23.1.607 elle sait
+// demander le code, on ne lui dit donc jamais « app trop ancienne ».
+const PROOF_MIN_NAME_676 = [23, 1, 607];
+const knowsEmailProof676 = (req) => {
+  const raw = String((req && req.headers && req.headers['x-app-version']) || '').trim().toLowerCase();
+  if (raw === 'web') return true;
+  if (clientBuild676(req)) return clientBuild676(req) >= PROOF_MIN_BUILD_676;
+  const m = raw.match(/^(\d{1,4})\.(\d{1,4})\.(\d{1,6})$/);
+  if (!m) return false;
+  const v = m.slice(1).map(Number);
+  const i = v.findIndex((x, k) => x !== PROOF_MIN_NAME_676[k]);
+  return i < 0 || v[i] > PROOF_MIN_NAME_676[i];
+};
+const APP_UPDATE_I18N_676 = {
+  fr: 'Ta version de l\'app est trop ancienne pour créer un compte. Mets HoPetSit à jour dans ton store, puis recommence.',
+  en: 'Your app version is too old to create an account. Update HoPetSit in your app store, then try again.',
+  es: 'Tu versión de la app es demasiado antigua para crear una cuenta. Actualiza HoPetSit en tu tienda de apps y vuelve a intentarlo.',
+  de: 'Deine App-Version ist zu alt, um ein Konto zu erstellen. Aktualisiere HoPetSit in deinem App-Store und versuche es erneut.',
+  it: 'La tua versione dell\'app è troppo vecchia per creare un account. Aggiorna HoPetSit nel tuo store e riprova.',
+  pt: 'A tua versão da app é demasiado antiga para criar uma conta. Atualiza o HoPetSit na tua loja de apps e tenta de novo.',
+  pl: 'Twoja wersja aplikacji jest zbyt stara, aby utworzyć konto. Zaktualizuj HoPetSit w sklepie z aplikacjami i spróbuj ponownie.',
+  ko: '앱 버전이 너무 오래되어 계정을 만들 수 없어요. 앱 스토어에서 HoPetSit을 업데이트한 뒤 다시 시도해 주세요.',
+  ja: 'アプリのバージョンが古いため、アカウントを作成できません。ストアで HoPetSit を更新してから、もう一度お試しください。',
+};
+
 const hasCity = (user) =>
   !!(cleanCity(user?.city) || cleanCity(user?.location?.city));
 const cityRequiredResponse = (req, res, lang) =>
@@ -433,6 +480,15 @@ const signup = async (req, res) => {
     }
     // 1711 — preuve exigée (interrupteur éteint par défaut) : sans preuve, et sans profil frère déjà vérifié
     // (« un compte, trois profils » : l'e-mail est alors déjà prouvé), rien n'est créé.
+    // 01/01/2027 (676) — la même preuve pour TOUTES les apps, sans exception (voir signupProofForAll676).
+    if (!proofOk && signupProofForAll676()) {
+      if (knowsEmailProof676(req)) {
+        return res.status(400).json({ code: 'EMAIL_PROOF_REQUIRED', error: 'Please confirm your email with the code first.' });
+      }
+      const lang676 = signupLang(req.body);
+      logger.info(`[signup] inscription refusée : app trop ancienne, sans preuve de la boîte (build ${clientBuild676(req) || 'inconnu'})`);
+      return res.status(400).json({ code: 'APP_UPDATE_REQUIRED', error: APP_UPDATE_I18N_676[lang676] || APP_UPDATE_I18N_676.en });
+    }
     if (!proofOk && emailProof1711.proofRequiredFor(req)
       && ![existingOwner, existingSitter, existingWalker].some((a) => a && a.verified === true)) {
       return res.status(400).json({ code: 'EMAIL_PROOF_REQUIRED', error: 'Please confirm your email with the code first.' });
@@ -449,6 +505,10 @@ const signup = async (req, res) => {
     // v575 — trio nom / prénom / nom de famille (une seule source de vérité).
     const nameFields = require('../utils/personName').buildNameUpdate(user, {}) ||
       { name: user.name, firstName: '', lastName: '' };
+    { // 676 — personne ne s'appelle « HoPetSit » (utils/reservedName676)
+      const r676 = require('../utils/reservedName676').refusal({ name: nameFields.name, lang: signupLang(req.body) });
+      if (r676) return res.status(400).json(r676);
+    }
 
     // Process location data (optional: only when valid coordinates provided)
     // 23/10 (BOB, ordre de Daniel) — code postal fourni (site, app ≥ prochain build) : la position
@@ -1304,7 +1364,12 @@ const googleAuth = async (req, res) => {
 
     const normalizedEmail = email.toLowerCase();
     // v565 — nom transmis par l'app en priorité (profil rempli côté client).
-    const displayName = (user?.name && String(user.name).trim()) || name || decoded.name || decoded.email || 'User';
+    let displayName = (user?.name && String(user.name).trim()) || name || decoded.name || decoded.email || 'User';
+    { // 676 — nom réservé à l'équipe ; l'adresse prise comme nom par défaut devient « User », sans refus.
+      const r676 = require('../utils/reservedName676').refusal({ name: displayName, lang: verifyLang(user?.appLocale, user?.language) });
+      if (r676 && displayName !== decoded.email) return res.status(400).json(r676);
+      if (r676) displayName = 'User';
+    }
 
     // Process location data if provided
     const location = processLocationData(user?.location);
@@ -1675,7 +1740,12 @@ const appleAuth = async (req, res) => {
     // v565 — Apple ne transmet le prénom/nom QU'AU PREMIER consentement et
     // jamais dans le jeton Firebase : sans `user.name` envoyé par l'app, le
     // compte s'appelait « abc123 » (préfixe d'une adresse privaterelay).
-    const displayName = (user?.name && String(user.name).trim()) || name || decoded.name || decoded.email?.split('@')[0] || 'User';
+    let displayName = (user?.name && String(user.name).trim()) || name || decoded.name || decoded.email?.split('@')[0] || 'User';
+    { // 676 — comme pour Google
+      const r676 = require('../utils/reservedName676').refusal({ name: displayName, lang: verifyLang(user?.appLocale, user?.language) });
+      if (r676 && displayName !== decoded.email?.split('@')[0]) return res.status(400).json(r676);
+      if (r676) displayName = 'User';
+    }
 
     // Process location data if provided
     const location = processLocationData(user?.location);
@@ -2152,6 +2222,7 @@ const verifyPasswordResetOtp = async (req, res) => {
 const resetPassword = async (req, res) => {
   try {
     const { email, newPassword } = req.body;
+    const code676 = req.body.code;
 
     if (!email || !newPassword) {
       return res.status(400).json({ error: 'Email and newPassword are required.' });
@@ -2179,6 +2250,27 @@ const resetPassword = async (req, res) => {
     }
     if (!record) {
       return res.status(400).json({ error: 'No password reset code found for this email. Please request a new code.' });
+    }
+
+    // 01/01/2027 (NEO, build 676, ordre de Daniel du 29/12) — cette étape porte maintenant le CODE reçu par e-mail.
+    // Avant : l'adresse et le nouveau mot de passe suffisaient pendant les minutes où la vraie personne venait de taper
+    // son code. L'app l'envoie ici depuis le 14/04/2026 (toutes les 23.1.x) ; le site depuis le 01/01/2027.
+    // Un code faux compte comme à l'étape 2 (même compteur, utils/codeTries2912).
+    // Coupe-circuit sans republier : RESET_CODE_676=off.
+    if (!isOff676('RESET_CODE_676') && !dayjs(record.expiresAt).isBefore(dayjs())) {
+      if (code676 === undefined || code676 === null || String(code676).trim() === '') {
+        if (record.verified) { // sans code validé, l'essai est déjà compté plus haut
+          const t676 = tries2912.take('reset_probe', probe2912);
+          if (!t676.ok) { const r676 = tries2912.refusal(t676.retryAfter); return res.status(r676.status).json(r676.body); }
+        }
+        return res.status(400).json({ error: 'Please enter the code we sent you by email.', code: 'RESET_CODE_REQUIRED' });
+      }
+      const c676 = tries2912.take('password_reset', email);
+      if (!c676.ok) { const r676 = tries2912.refusal(c676.retryAfter); return res.status(r676.status).json(r676.body); }
+      if (!compareCode(String(code676).trim(), record.code)) {
+        return res.status(400).json({ error: 'Invalid reset code.', code: 'RESET_CODE_INVALID', ...(tries2912.on() ? { left: tries2912.left('password_reset', email) } : {}) });
+      }
+      tries2912.giveBack('password_reset', email, c676.ticket);
     }
 
     // Check if OTP is verified
@@ -2246,10 +2338,36 @@ const changePassword = async (req, res) => {
       return res.status(404).json({ error: 'User not found.' });
     }
 
+    // 01/01/2027 (NEO, build 676, ordre de Daniel du 29/12) — changer son mot de passe DÉCONNECTE LES AUTRES TÉLÉPHONES,
+    // pas celui qu'on a en main : tous les accès d'avant sont coupés, et la réponse porte un accès neuf que l'app
+    // enregistre. Seulement pour les apps 676 et plus : une app plus ancienne jetterait cet accès neuf et se
+    // retrouverait elle-même dehors ; pour elle, rien ne change (mot de passe de ce profil, aucune coupure).
+    // Coupe-circuit sans republier : CHANGE_PASSWORD_CUT_676=off (ou SESSION_CUT_2912=off pour toutes les coupures).
+    const sc2912 = require('../utils/sessionCut2912');
+    const cut676 = clientBuild676(req) >= 676 && !isOff676('CHANGE_PASSWORD_CUT_676') && sc2912.on();
+    if (cut676 && sc2912.isRevoked({ iatMs: req.authAt2912 || Date.now() }, account)) {
+      // Une coupure est tombée entre le contrôle du jeton et ici (mot de passe changé au même instant ailleurs).
+      return res.status(401).json({ error: 'Invalid or expired authorization token.', code: 'SESSION_REVOKED' });
+    }
+
     account.password = newPassword;
     await account.save();
 
-    res.json({ message: 'Password updated successfully.' });
+    if (!cut676) return res.json({ message: 'Password updated successfully.' });
+
+    // « Un compte, trois profils » : le mot de passe vaut pour toute la personne, comme pour « mot de passe oublié ».
+    // Sauf depuis un profil dont l'e-mail n'a jamais été confirmé : rien ne prouve que les autres profils de cette
+    // adresse sont à la même personne (même règle que switchRole) → lui seul.
+    const self676 = { role, id: String(account._id) };
+    const all676 = account.verified === true ? await sc2912.profilesOf(account.email) : [];
+    const others676 = all676.filter((p) => !(p.role === role && p.id === self676.id));
+    const done676 = await sc2912.cut([self676, ...others676], { password: newPassword, why: 'mot de passe changé dans l\'app' });
+    res.json({
+      message: 'Password updated successfully.',
+      token: signAuthToken({ id: self676.id, role }),
+      role,
+      otherSessionsClosed: done676.ok === true,
+    });
   } catch (error) {
     logger.error('Change password error', error);
     res.status(500).json({ error: 'Unable to change password. Please try again later.' });

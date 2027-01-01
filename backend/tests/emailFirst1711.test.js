@@ -73,6 +73,7 @@ beforeEach(() => {
   // 17/11 (BOB) : ces deux interrupteurs sont ALLUMÉS par défaut en production ; chaque test repart éteint et
   // allume lui-même ce qu'il vérifie.
   process.env.SIGNUP_EMAIL_PROOF_REQUIRED = 'off';
+  delete process.env.SIGNUP_PROOF_ALL_676;
   delete process.env.SIGNUP_EMAIL_PROOF_MIN_BUILD;
   process.env.AD_LEAD_ACCOUNT_AT_CLICK_1711 = 'off';
   delete process.env.EMAIL_FIRST_1711;
@@ -295,6 +296,7 @@ describe('POST /auth/signup avec ou sans preuve', () => {
 
   test('INTERRUPTEUR ; SIGNUP_EMAIL_PROOF_REQUIRED=on → le site sans preuve = 400 EMAIL_PROOF_REQUIRED (rien créé), les anciennes apps passent toujours, les apps ≥ build minimum sont tenues à la preuve', async () => {
     process.env.SIGNUP_EMAIL_PROOF_REQUIRED = 'on';
+    process.env.SIGNUP_PROOF_ALL_676 = 'off'; // 01/01/2027 — ici : l'interrupteur de 1711 seul ; la règle 676 (toutes les apps) est dans secu676.test.js
     const r = await signup('owner', USER('exige.web1711@example.test')).expect(400);
     expect(r.body.code).toBe('EMAIL_PROOF_REQUIRED');
     expect(await Owner.countDocuments({ email: 'exige.web1711@example.test' })).toBe(0);

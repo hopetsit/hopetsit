@@ -112,7 +112,7 @@ const T = {
   de: (n, p, t) => [`${n} schlägt ${p} vor`, `${t} insgesamt, inklusive Gebühren. Wähl aus oder schlag einen anderen Preis vor.`],
   it: (n, p, t) => [`${n} propone ${p}`, `${t} in totale, spese incluse. Scegli, o proponi un altro prezzo.`],
   pt: (n, p, t) => [`${n} propõe ${p}`, `${t} no total, taxas incluídas. Escolhe, ou propõe outro preço.`],
-  ko: (n, p, t) => [`${n}님이 ${p}을(를) 제안했어요`, `수수료 포함 총 ${t}. 선택하거나 다른 가격을 제안하세요.`],
+  ko: (n, p, t) => [`${n}님의 제안: ${p}`, `수수료 포함 총 ${t}. 선택하거나 다른 가격을 제안하세요.`],
   ja: (n, p, t) => [`${n}さんが${p}を提案しました`, `手数料込みで合計${t}。選ぶか、別の金額を提案できます。`],
   pl: (n, p, t) => [`${n} proponuje ${p}`, `Razem ${t} z opłatami. Wybierz lub zaproponuj inną cenę.`],
 };

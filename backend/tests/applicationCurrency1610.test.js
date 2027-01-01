@@ -22,6 +22,9 @@ const mongoose = require('mongoose');
 const { MongoMemoryServer } = require('mongodb-memory-server');
 const cur = require('../src/utils/applicationCurrency1610');
 
+// 01/01/2027 (ZOE, 676) — même durée qu'avant, mais TOUJOURS à venir : une garde finie ne se choisit plus.
+const DEBUT = new Date(Math.floor(Date.now() / 86400000) * 86400000 + 30 * 86400000 + 15 * 3600000);
+const FIN = new Date(DEBUT.getTime() + 23 * 86400000 + 9 * 3600000);
 const NYC = { lat: 40.7128, lng: -74.006 };
 const BRONX = [-73.9097, 40.8361];
 let mongo; let app; let Application; let Post; let Sitter; let Booking;
@@ -33,18 +36,18 @@ const mkSitter = async (name, currency, extra = {}) => (await Sitter.collection.
 })).insertedId;
 const mkPost = async () => String((await Post.collection.insertOne({
   ownerId: owner, postType: 'request', status: 'open', hidden: false, body: 'Garde de 3 semaines', serviceTypes: ['pet_sitting'], petIds: [pet],
-  location: { city: 'New York', ...NYC }, startDate: new Date('2026-11-05T15:00:00Z'), endDate: new Date('2026-11-29T00:00:00Z'),
+  location: { city: 'New York', ...NYC }, startDate: DEBUT, endDate: FIN,
   reservedBy: { bookingId: null }, createdAt: new Date(),
 })).insertedId);
 const applyTo = (postId, sitterId) => request(app).post(`/api/v1/applications?ownerId=${owner}`)
   .set('Authorization', tok(sitterId, 'sitter'))
-  .send({ petIds: [String(pet)], serviceType: 'pet_sitting', serviceDate: '2026-11-05T15:00:00.000Z',
-    startDate: '2026-11-05T15:00:00.000Z', endDate: '2026-11-29T00:00:00.000Z', timeSlot: '15:00', basePrice: 40, duration: 24, postId });
+  .send({ petIds: [String(pet)], serviceType: 'pet_sitting', serviceDate: DEBUT.toISOString(),
+    startDate: DEBUT.toISOString(), endDate: FIN.toISOString(), timeSlot: '15:00', basePrice: 40, duration: 24, postId });
 const respond = (appId, action) => request(app).post(`/api/v1/applications/${appId}/respond`).set('Authorization', tok(owner, 'owner')).send({ action });
 // Candidature déjà EN ATTENTE (comme celle de Busan), insérée telle que le serveur l'avait écrite avant le correctif.
 const pendingKrw = async (sitterId, postId) => String((await Application.collection.insertOne({
   postId: new mongoose.Types.ObjectId(postId), ownerId: owner, sitterId, walkerId: null, status: 'pending', petIds: [pet],
-  serviceDate: new Date('2026-11-05T15:00:00Z'), startDate: new Date('2026-11-05T15:00:00Z'), endDate: new Date('2026-11-29T00:00:00Z'),
+  serviceDate: DEBUT, startDate: DEBUT, endDate: FIN,
   timeSlot: '15:00', serviceType: 'pet_sitting', duration: 24, description: 'Garde',
   pricing: { basePrice: 1542857, pricingTier: 'daily', appliedRate: 80000, totalDays: 24, totalPrice: 1851428, commission: 308571, netPayout: 1542857, commissionRate: 0.2, currency: 'USD', addOns: [], addOnsTotal: 0 },
   createdAt: new Date(), updatedAt: new Date(),
@@ -89,6 +92,19 @@ describe('utilitaire', () => {
         expect(m).toContain('USD'); expect(m).toContain('KRW'); expect(m).not.toMatch(/\{own\}|\{prov\}/);
       }
     }
+  });
+  test('676 — le candidat lit ce qu’il peut VRAIMENT faire : nous écrire, jamais « change ta devise » (9 langues)', () => {
+    const impossible = /change la devise|switch your|cambia la|ändere|cambia la valuta|muda a moeda|변경|変更|zmień/i;
+    const seen = new Set();
+    for (const l of ['fr', 'en', 'es', 'de', 'it', 'pt', 'ko', 'ja', 'pl']) {
+      const m = cur.mismatchMessageForProvider(l, 'USD', 'KRW');
+      expect(m).toContain('contact@hopetsit.com');
+      expect(m).not.toMatch(impossible);
+      expect(m.length).toBeLessThanOrEqual(200); // un bandeau de l’app
+      seen.add(m);
+    }
+    expect(seen.size).toBe(9);
+    expect(cur.mismatchMessageForProvider('xx', 'USD', 'KRW')).toBe(cur.mismatchMessageForProvider('en', 'USD', 'KRW'));
   });
   test('APPLY_CURRENCY_CHECK=off coupe le contrôle', async () => {
     process.env.APPLY_CURRENCY_CHECK = 'off';

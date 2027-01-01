@@ -528,6 +528,47 @@ async function runOnce(opts = {}) {
   return report;
 }
 
+// ── 01/01/2027 (ZOE, build 676) — « Non » et « Choisir » au même instant ───────────────────────────────────────────────
+// Une demande close est effacée 48 h après, avec ses candidatures : close par « Non », elle ne doit JAMAIS porter une
+// réservation. Le choix d'un candidat contrôle la demande, puis écrit « accepted », puis `reservedBy` : un « Non » peut
+// tomber entre deux. On ferme donc sous condition, on revérifie juste après, puis encore trois fois (le choix a pu passer
+// son contrôle AVANT la fermeture et n'écrire qu'APRÈS), et à chaque passage du planificateur.
+const FOUND = 'owner_found_2712';
+const RECHECK_MS = [1000, 5000, 30000];
+async function isBooked(post, postId) {
+  return !!(post && post.reservedBy && post.reservedBy.bookingId)
+    || !!(await require('../models/Application').exists({ postId, status: 'accepted', archivedAt: null }));
+}
+/** Rouvre la demande SEULEMENT si elle est encore close par ce « Non » (même instant) et réservée. Vrai si rouverte. */
+async function reopenIfBooked(postId, closedAt, status = 'open') {
+  const Post = require('../models/Post');
+  const mine = { _id: postId, status: 'closed', closedReason: FOUND, closedAt };
+  const post = await Post.findOne(mine).select('reservedBy').lean();
+  if (!post || !(await isBooked(post, postId))) return false;
+  const r = await Post.updateOne(mine, { $set: { status, closedAt: null, closedReason: '', silentAnswer2712: 'booked', silentAsked2712At: null, silentMasked2712At: null } });
+  if (!r.modifiedCount) return false;
+  await require('../models/StillLookingNo2712').deleteOne({ postId });
+  logger.info(`[stillLooking2712] demande ${postId} rouverte : un candidat était choisi au même instant que le « non »`);
+  return true;
+}
+function recheckLater(postId, closedAt, status) {
+  const { connection } = require('mongoose');
+  for (const ms of RECHECK_MS) {
+    setTimeout(() => {
+      if (connection.readyState !== 1) return;
+      reopenIfBooked(postId, closedAt, status).catch((e) => logger.warn(`[stillLooking2712] revérification : ${e && e.message}`));
+    }, ms).unref();
+  }
+}
+/** Passage du planificateur : aucune demande close par « Non » ne reste close si elle est réservée. */
+async function repairClosedBooked() {
+  const list = await require('../models/Post').find({ postType: 'request', status: 'closed', closedReason: FOUND }).select('closedAt').limit(1000).lean();
+  let n = 0;
+  // eslint-disable-next-line no-await-in-loop
+  for (const p of list) if (await reopenIfBooked(p._id, p.closedAt)) n += 1;
+  return n;
+}
+
 /** Réponse du propriétaire par le lien : 'yes' (reste / revient en ligne) ou 'no' (demande close, sauf si elle est réservée). */
 async function applyAnswer(postId, ownerId, answer, now = new Date()) {
   const Post = require('../models/Post');
@@ -536,18 +577,28 @@ async function applyAnswer(postId, ownerId, answer, now = new Date()) {
   if (post.status === 'closed') return { ok: answer === 'no', why: 'closed' };
   // ZOE 27/12 — demande RÉSERVÉE, ou candidat déjà choisi : « Non, j'ai trouvé » est vrai pour la personne, mais on ne
   // ferme RIEN (une demande close est effacée 48 h après, avec sa candidature acceptée). On note, on retire la question.
-  const booked = !!(post.reservedBy && post.reservedBy.bookingId)
-    || !!(await require('../models/Application').exists({ postId, status: 'accepted', archivedAt: null }));
-  if (booked) {
+  const saveBooked = async () => {
     await Post.updateOne({ _id: postId }, { $set: { silentAnswer2712: 'booked', silentAnswer2712At: now, silentAsked2712At: null, silentMasked2712At: null } });
     return { ok: true, why: 'booked' };
-  }
+  };
+  if (await isBooked(post, postId)) return saveBooked();
   if (answer === 'yes') {
     await Post.updateOne({ _id: postId }, { $set: { silentAnswer2712: 'yes', silentAnswer2712At: now, silentAsked2712At: null, silentMasked2712At: null } });
     logger.info(`[stillLooking2712] « oui » pour la demande ${postId}${post.silentMasked2712At ? ' (remise en ligne)' : ''}`);
     return { ok: true };
   }
-  await Post.updateOne({ _id: postId }, { $set: { silentAnswer2712: 'no', silentAnswer2712At: now, status: 'closed', closedAt: now, closedReason: 'owner_found_2712' } });
+  // 676 — fermée seulement si elle est encore ouverte et sans réservation, dans la même écriture (voir plus haut).
+  const shut = await Post.updateOne(
+    { _id: postId, ownerId, status: { $ne: 'closed' }, 'reservedBy.bookingId': { $in: [null] } },
+    { $set: { silentAnswer2712: 'no', silentAnswer2712At: now, status: 'closed', closedAt: now, closedReason: FOUND } },
+  );
+  if (!shut.modifiedCount) {
+    const cur = await Post.findOne({ _id: postId, ownerId }).select('status reservedBy').lean();
+    if (!cur) return { ok: false, why: 'gone' };
+    return cur.status === 'closed' ? { ok: true, why: 'closed' } : saveBooked();
+  }
+  if (await reopenIfBooked(postId, now, post.status || 'open')) return { ok: true, why: 'booked' };
+  recheckLater(postId, now, post.status || 'open');
   logger.info(`[stillLooking2712] « non, j'ai trouvé » : demande ${postId} close`);
   // 28/12 — trace durable du « Non » (sans donnée personnelle) : la demande est effacée 48 h après. Jamais bloquant.
   try { await require('../models/StillLookingNo2712').updateOne({ postId }, { $setOnInsert: { postId, why: '', at: now, whyAt: null } }, { upsert: true }); } catch (e) { logger.warn(`[stillLooking2712] trace du « non » : ${e && e.message}`); }
@@ -700,7 +751,8 @@ let timer = null;
 function startStillLookingScheduler(o = {}) {
   if (timer) return;
   if (!enabled()) { logger.info('[stillLooking2712] désactivé (STILL_LOOKING_2712=off)'); return; }
-  const tick = () => runOnce().catch((e) => logger.warn(`[stillLooking2712] ${e && e.message}`));
+  const tick = () => repairClosedBooked().catch((e) => logger.warn(`[stillLooking2712] réparation : ${e && e.message}`))
+    .then(() => runOnce()).catch((e) => logger.warn(`[stillLooking2712] ${e && e.message}`));
   setTimeout(tick, o.initialDelayMs || 150 * 1000).unref();
   timer = setInterval(tick, o.intervalMs || TICK_MS);
   if (timer.unref) timer.unref();
@@ -710,7 +762,7 @@ function stopStillLookingScheduler() { if (timer) { clearInterval(timer); timer 
 
 module.exports = {
   TYPE, LANGS, T, ASK_AFTER_MS, MASK_AFTER_MS, REASK_AFTER_YES_MS,
-  enabled, feedFilter, token, answerUrl, buildMail, decide, runOnce, applyAnswer, stats, router, PAGE_PATH, quietOk,
+  enabled, feedFilter, token, answerUrl, buildMail, decide, runOnce, applyAnswer, repairClosedBooked, stats, router, PAGE_PATH, quietOk,
   W, WHYS, whyEnabled, whyPending, applyWhy,
   startStillLookingScheduler, stopStillLookingScheduler,
 };

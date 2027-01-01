@@ -45,7 +45,7 @@ async function ownerPublicProfile(id) {
   const Pet = require('../models/Pet');
   const sid = String(id || '');
   if (!mongoose.Types.ObjectId.isValid(sid)) return null;
-  const sel = 'name avatar profilePicture bio city location.city createdAt status';
+  const sel = 'name avatar profilePicture bio city location.city createdAt status kycStatus identityVerification.status';
   let o = await Owner.findById(sid).select(sel).lean();
   if (!o) {
     const { identityGroup } = require('./identityGroup');
@@ -62,6 +62,8 @@ async function ownerPublicProfile(id) {
     bio: (o.bio || '').trim(),
     city: (o.city || (o.location && o.location.city) || '').trim(),
     createdAt: o.createdAt || null,
+    // 676 (PAM) — badge « Identité vérifiée », même règle que les fiches des gardiens et promeneurs. Oui ou non, rien d'autre.
+    identityVerified: require('./mapVisibility').isKycVerified(o),
     pets: pets.map(publicPet),
   };
 }
