@@ -59,6 +59,7 @@ import { u667 } from "@/lib/i18n/us667";
 import { ds667 } from "@/lib/i18n/design667";
 import { date667, hourMinute667 } from "@/lib/fmt667";
 import { w663 } from "@/lib/slot663";
+import { acceptShift0101, mustStayDown0101, type FilSize0101 } from "@/lib/chat0101";
 import { AppIcon } from "@/components/AppIcon";
 import { Empty667, Rex667, rexOf667 } from "@/components/Kit667";
 import { MeetThreadCard667, MeetThreadTop667 } from "@/components/MeetGate667";
@@ -150,6 +151,16 @@ function listTime667(iso: string | undefined, lang: string): string {
   return sameDay667(d, new Date()) ? clockOf663(d, lang) : date667(d, lang, { year: false });
 }
 
+// 0101 (retouche de ZOE) — fil collé en bas pendant l'ouverture : si la carte de la rencontre est le DERNIER message et que
+// son bouton « Accepter la rencontre » dépasse en haut (petit téléphone), on remonte juste assez pour le montrer en entier.
+function showAccept0101(box: HTMLElement) {
+  const last = box.lastElementChild?.previousElementSibling; // juste avant le repère de fin du fil
+  const acc = last?.querySelector<HTMLElement>("[data-meet-accepter-667]");
+  if (!acc) return;
+  const up = acceptShift0101(box.getBoundingClientRect().top, acc.getBoundingClientRect().top, box.clientHeight);
+  if (up > 0) box.scrollTop -= up;
+}
+
 export default function ChatPage() {
   const { t, lang } = useT();
   // 667 — « Tous · Non lus · Amis » (planche « Messages » validée).
@@ -169,6 +180,10 @@ export default function ChatPage() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   // 1011 (ZOE) — conversation déjà placée en bas une première fois (sans animation).
   const firstScrollDone1011 = useRef<string | null>(null);
+  // 0101 (BOB) — conversation en cours d'OUVERTURE, encore « collée en bas » (vide dès le premier geste de la personne), et
+  // hauteurs du fil au dernier placement en bas. Voir l'effet « reste en bas » plus bas.
+  const pinned0101 = useRef("");
+  const placed0101 = useRef<FilSize0101 | null>(null);
   // v565 (point 36/18) — réponse à un message + drapeaux admin du chat.
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
   const [features, setFeatures] = useState<ChatFeatures>({ media: true, voice: true, reply: true });
@@ -258,6 +273,8 @@ export default function ChatPage() {
   }, [loading, conversations]);
 
   async function openConversation(id: string) {
+    pinned0101.current = id; // 0101 — le fil reste en bas tant que rien n'est touché
+    placed0101.current = null;
     setActiveId(id);
     setLoadingMessages(true);
     setMessages([]);
@@ -311,8 +328,38 @@ export default function ChatPage() {
     const mode: ScrollBehavior = firstScrollDone1011.current === key ? "smooth" : "auto";
     if (messages.length > 0) firstScrollDone1011.current = key;
     box.scrollTo({ top: box.scrollHeight, behavior: mode });
+    placed0101.current = { content: box.scrollHeight, view: box.clientHeight };
+    if (mode === "auto" && pinned0101.current === key) showAccept0101(box);
     end.closest("[data-chat-panel]")?.scrollIntoView({ behavior: mode, block: "nearest" });
   }, [messages]);
+
+  // 01/01/2027 (BOB — défaut relevé par ZOE le 30/12 ; accord écrit de Daniel : « Oui, corrige ») — LE FIL RESTE EN BAS
+  // PENDANT L'OUVERTURE. Avant : le fil se plaçait en bas à l'arrivée des messages, PUIS la carte de la rencontre prenait sa
+  // hauteur (≈ 300 px) et les bandeaux du haut (« Choisir … et payer », rappel de la rencontre) réduisaient le fil :
+  // « Accepter la rencontre » restait caché sous le champ de saisie (4 ouvertures sur 4, à 375 comme à 768 px).
+  // Maintenant : tant que la personne n'a rien touché, chaque changement de hauteur ramène le fil en bas. À son premier
+  // geste dans la conversation (doigt, molette, clic, clavier), plus rien ne bouge tout seul : tout redevient comme avant.
+  useEffect(() => {
+    const end = messagesEndRef.current;
+    const box = end?.parentElement;
+    const key = String(activeId || "");
+    if (!end || !box || !key || pinned0101.current !== key || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => {
+      if (pinned0101.current !== key) return;
+      const now: FilSize0101 = { content: box.scrollHeight, view: box.clientHeight };
+      if (!mustStayDown0101(placed0101.current, now)) return;
+      placed0101.current = now;
+      box.scrollTop = box.scrollHeight;
+      showAccept0101(box);
+    });
+    ro.observe(box);
+    for (const el of Array.from(box.children)) ro.observe(el);
+    const panel: Element = box.closest("[data-chat-panel]") || box;
+    const gestures = ["pointerdown", "wheel", "touchstart", "keydown"];
+    const release = () => { if (pinned0101.current === key) pinned0101.current = ""; ro.disconnect(); };
+    for (const g of gestures) panel.addEventListener(g, release, { passive: true });
+    return () => { ro.disconnect(); for (const g of gestures) panel.removeEventListener(g, release); };
+  }, [activeId, messages, loadingMessages]);
 
   // v23.1 part 146 — listener socket pour les nouveaux messages temps réel.
   // v23.1.276 — Daniel : "conversations pas synchronisées + message supprimé".

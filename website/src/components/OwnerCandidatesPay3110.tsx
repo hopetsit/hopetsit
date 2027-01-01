@@ -128,6 +128,7 @@ import {
   videoOf0512,
 } from "@/lib/api";
 import { daySpan667, locale667, money667, pickCurrency667, quote667, units667 } from "@/lib/fmt667";
+import { chooseFromChat0101 } from "@/lib/chat0101";
 
 const ROLE = {
   sitter: { dark: "#1B50CC", pale: "#DDE8FF" },
@@ -403,6 +404,22 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
     autoAskRef.current = "done";
     let q: URLSearchParams | null = null;
     try { q = new URLSearchParams(window.location.search); } catch { q = null; }
+    // 01/01/2027 (BOB — défaut relevé par ZOE le 30/12 ; accord écrit de Daniel : « Oui, corrige ») — bouton « Choisir <prénom>
+    // et payer » du chat (?choose=1&from=chat) : la page s'ouvrait EN HAUT et le vrai bouton « Choisir à … » de ce candidat
+    // restait sous l'écran (1 134 px pour un écran de 812). On l'amène au milieu de l'écran, fiche dépliée. Rien n'est choisi
+    // ni payé à la place de la personne : c'est toujours son appui qui ouvre la page de carte.
+    if (chooseFromChat0101(window.location.search)) {
+      trackSiteEvent("cta_click", { label: "cand_choisir_chat_0101" });
+      window.setTimeout(() => {
+        try {
+          const card = document.getElementById(`application-${focusId}`);
+          const main = card?.querySelector<HTMLElement>(".cand-choisir-0101");
+          if (main) main.scrollIntoView({ behavior: "smooth", block: "center" });
+          else card?.scrollIntoView({ behavior: "smooth", block: "start" });
+        } catch { /* sans défilement */ }
+      }, 300);
+      return;
+    }
     // 05/12 (audit P1 n°3) — retour du profil (« Choisir {prénom} » / « Mes candidats ») : la fiche du candidat, dépliée, en vue.
     if (q && q.get("from") === "profil" && q.get("ask") !== "1") {
       window.setTimeout(() => { try { document.getElementById(`application-${focusId}`)?.scrollIntoView({ behavior: "smooth", block: "start" }); } catch { /* sans défilement */ } }, 300);
@@ -1501,6 +1518,7 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                           disabled={!canPay || (busyId !== null && busyId !== id) || payBusy || laterBusy}
                           disabledReason={stale ? d620(lang, "cand_stale_hint") : whyOff || undefined}
                           earns={!tbd}
+                          className="cand-choisir-0101"
                           onClick={() => void chooseAndPay(a)}
                           ariaLabel={`${offerWait && !accepted ? `${c3110(lang, "choose_pay", { name: firstName })} · ${c3110(lang, "choose_now")}` : accepted || held ? mainLabel : `${c3110(lang, "choose_pay", { name: firstName })}`}${priceLabel && !(accepted && !held) ? ` · ${priceLabel}` : ""}`}
                         />
