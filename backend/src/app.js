@@ -113,6 +113,9 @@ app.use(helmet({
       scriptSrcAttr: ["'unsafe-inline'"], // Allow inline event handlers (onclick, etc.)
       styleSrc: ["'self'", "'unsafe-inline'"], // Allow inline styles
       imgSrc: ["'self'", "data:", "https:"], // Allow images from any HTTPS source
+      // 01/01/2027 (ADA, Daniel : « que je puisse lire les vidéos ») — sans cette ligne, `default-src 'self'` interdisait
+      // toute vidéo et tout message vocal venant du stockage : l'admin ne pouvait en lire aucun.
+      mediaSrc: ["'self'", "https://res.cloudinary.com"],
       connectSrc: [
         "'self'",
       ],
@@ -417,6 +420,10 @@ const versionedRoutes = [
   { path: '/admin/dashboard607', mw: [], router: require('./routes/adminDashboard607') },
   // 607 (ADA, 02/10) — « À traiter » : épingles signalées (détail) + action « Masquer », journalisée.
   { path: '/admin/moderation607', mw: [], router: require('./routes/adminModeration607') },
+  // 01/01/2027 (ADA, ordre de Daniel) — lire un signalement : qui, quoi, la conversation citée (lecture seule).
+  { path: '/admin/reports-0101', mw: [], router: require('./routes/adminReports0101') },
+  // 01/01/2027 (ADA, décision de BOB) — rayon des alertes d'un gardien ou d'un promeneur, posé par l'admin.
+  { path: '/admin/alert-radius-0101', mw: [], router: require('./routes/adminAlertRadius0101') },
   // 17/11 (BOB, ordre de Daniel) — alerte « messages suspects » : demande de sortir de l'app (Telegram…), paiement hors app.
   { path: '/admin/suspect-messages-1711', mw: [], router: require('./routes/adminSuspectMessages1711') },
   // 18/12 (BOB, accord de Daniel) — son HoPetSit pour les profils restés sur la grenouille, à lancer une fois avec la 668.
