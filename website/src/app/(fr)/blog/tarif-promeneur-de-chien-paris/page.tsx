@@ -121,7 +121,7 @@ export default function ArticleTarifPromeneurParis() {
         inLanguage: "fr-FR",
         mainEntityOfPage: URL,
         datePublished: "2026-09-27",
-        dateModified: "2026-12-25",
+        dateModified: "2027-01-01",
         image: { "@type": "ImageObject", url: COVER, width: 1200, height: 630 },
         author: { "@type": "Organization", name: "HoPetSit" },
         publisher: {
@@ -282,10 +282,14 @@ export default function ArticleTarifPromeneurParis() {
         les liste tous. En banlieue, voyez les pages{" "}
         <Link href="/garde-animaux/colombes" className="font-semibold text-owner underline">
           promeneur de chien à Colombes
-        </Link>{" "}
-        et{" "}
+        </Link>
+        ,{" "}
         <Link href="/garde-animaux/massy" className="font-semibold text-owner underline">
           promeneur de chien à Massy
+        </Link>{" "}
+        et{" "}
+        <Link href="/garde-animaux/boulogne-billancourt" className="font-semibold text-owner underline">
+          promeneur de chien à Boulogne-Billancourt
         </Link>
         .
       </p>

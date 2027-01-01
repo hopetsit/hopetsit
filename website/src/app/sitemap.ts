@@ -201,8 +201,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // modification (pages propriétaires Paris : cartes de gardiens le 26/09).
   const PAGES_DATEES: Array<[RegExp, Date]> = [
     // 31/12/2026 (GUS) — vraies dates de dernière modification du texte (journal git) ; la première ligne qui correspond gagne.
+    [/^\/garde-animaux\/(versailles|boulogne-billancourt)$/, new Date("2027-01-01T12:00:00Z")],
+    [/^\/blog\/(dog-sitter-paris|tarif-promeneur-de-chien-paris)$/, new Date("2027-01-01T12:00:00Z")],
     [/^\/garde-animaux\/(levallois-perret|courbevoie)$/, new Date("2026-12-31T12:00:00Z")],
-    [/^\/blog\/dog-sitter-paris$/, new Date("2026-12-31T12:00:00Z")],
     [/^\/garde-animaux\/(colombes|massy)$/, new Date("2026-12-29T12:00:00Z")],
     [/^\/garde-animaux\/(paris-16|paris-17|neuilly-sur-seine)$/, new Date("2026-12-27T12:00:00Z")],
     [/^\/pet-sitting\/san-francisco$/, new Date("2026-12-26T12:00:00Z")],

@@ -154,6 +154,11 @@ const COPY: Record<RecruitLang, Copy> = {
         // 31/12 (GUS) — Levallois et Courbevoie (pub propriétaires du 30/12) : même famille de mots.
         : c.slug === "levallois-perret" || c.slug === "courbevoie"
         ? `Pet sitter à ${c.name} : garde de chien et de chat`
+        // 01/01 (GUS) — Versailles (631 affichages France 28 j, 1 clic) et Boulogne (148, 1 clic) : les mots cherchés.
+        : c.slug === "versailles"
+        ? "Pet sitter à Versailles : garde de chien, chat, home sitting"
+        : c.slug === "boulogne-billancourt"
+        ? "Pet sitter à Boulogne-Billancourt : garde de chat et de chien"
         : parisEntry(c.slug)
         ? `Garde de chien et chat à ${c.name} : pet sitters près de chez toi`
         : `Garde d'animaux à ${c.name} : pet sitter, garde de chien et de chat`,
@@ -168,6 +173,10 @@ const COPY: Record<RecruitLang, Copy> = {
         ? "Pet sitter à Levallois : garde de chien à domicile, visites de chat, promenade du midi. Rencontre gratuite avant de réserver, prix total affiché."
         : c.slug === "courbevoie"
         ? "Pet sitter à Courbevoie, de Bécon à La Défense : garde de chien, visites de chat, promenades. Rencontre gratuite avant de réserver, prix total affiché."
+        : c.slug === "versailles"
+        ? "Pet sitter et dog sitter à Versailles : garde de chien à domicile, garde de chat, home sitting. Rencontre gratuite avant de réserver, prix total affiché."
+        : c.slug === "boulogne-billancourt"
+        ? "Pet sitter à Boulogne : garde de chat à domicile, garde de chien, promeneur de chien. Rencontre gratuite avant de réserver, prix total affiché."
         : parisEntry(c.slug)
         ? `Pet sitters à ${c.name} : garde de chien à domicile, visites de chat, promenades. Chaque gardien fixe son prix. Demande gratuite, tu paies à la réservation.`
         : `Garde d'animaux à ${c.name} : pet sitters et dog sitters pour la garde de chien à domicile, les visites de chat et les promenades. Demande gratuite, tu paies à la réservation.`,

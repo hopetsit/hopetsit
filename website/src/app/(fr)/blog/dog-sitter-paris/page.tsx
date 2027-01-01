@@ -144,7 +144,7 @@ export default function ArticleDogSitterParis() {
         mainEntityOfPage: URL,
         datePublished: "2026-10-28",
         image: { "@type": "ImageObject", url: COVER, width: 1200, height: 630 },
-        dateModified: "2026-12-31",
+        dateModified: "2027-01-01",
         author: { "@type": "Organization", name: "HoPetSit" },
         publisher: {
           "@type": "Organization",
@@ -420,6 +420,14 @@ export default function ArticleDogSitterParis() {
         et{" "}
         <Link href="/garde-animaux/neuilly-sur-seine" className="font-semibold text-owner underline">
           pet sitter à Neuilly-sur-Seine
+        </Link>
+        . Au sud du 16e et plus à l'ouest :{" "}
+        <Link href="/garde-animaux/boulogne-billancourt" className="font-semibold text-owner underline">
+          pet sitter à Boulogne-Billancourt
+        </Link>{" "}
+        et{" "}
+        <Link href="/garde-animaux/versailles" className="font-semibold text-owner underline">
+          pet sitter à Versailles
         </Link>
         .
       </p>

@@ -152,6 +152,47 @@ const FAQ: Record<string, () => Faq[]> = {
       a: `Il n'y a pas de tarif imposé par ville : le gardien annonce le sien et le total s'affiche avant le paiement. Donne ta gare ou ton arrêt le plus proche (Courbevoie, Bécon-les-Bruyères, Esplanade de La Défense, Faubourg de l'Arche), pour que chacun sache s'il peut venir facilement.${prixParis()}`,
     },
   ],
+  // 01/01/2027 (GUS) — Versailles et Boulogne-Billancourt, choisies par les affichages Google en France sur 28 j
+  // (et non plus par la zone de pub) : Versailles 631 affichages, 1 clic, 19e place (« pet sitter versailles » 53,
+  // « garde chat versailles » 48, « home sitting / home sitter versailles » 74, « dog sitter versailles » 34) ;
+  // Boulogne 148, 1 clic (« garde chat boulogne » 43, « pet sitter boulogne » 38, « promeneur de chien boulogne » 23).
+  // Quartiers, gares, stations et communes voisines : noms officiels ; aucune règle « chiens » affirmée faute de source.
+  versailles: () => [
+    {
+      q: "Comment trouver un pet sitter ou un dog sitter à Versailles ?",
+      a: "Publie ta demande avec tes dates et ton quartier (Notre-Dame, Saint-Louis, Montreuil, Chantiers, Porchefontaine, Clagny-Glatigny) : les gardiens de Versailles et des communes voisines (Le Chesnay-Rocquencourt, Viroflay, Saint-Cyr-l'École, Buc, Vélizy-Villacoublay) peuvent te répondre avec leur prix. Tu lis leur profil, tu discutes par messages, et tu peux proposer une rencontre gratuite avant de réserver.",
+    },
+    {
+      q: "Home sitting à Versailles : un gardien peut-il rester chez moi ?",
+      a: "Oui, si tu le demandes : écris dans ta demande que tu cherches un gardien qui dort chez toi pendant ton absence. Ton chien ou ton chat garde sa maison, son jardin et ses horaires. Note ce que tu attends en plus de l'animal (relever le courrier, ouvrir les volets) pour que chacun réponde en connaissant la mission, et profite de la rencontre gratuite pour montrer les lieux.",
+    },
+    {
+      q: "Qui peut garder mon chat à Versailles pendant les vacances ?",
+      a: "Un cat sitter qui passe chez toi une ou deux fois par jour : repas, eau fraîche, litière, jeu, puis des nouvelles après chaque visite. Dis dans ta demande si ton chat sort au jardin ou reste à l'intérieur, s'il prend un traitement, et comment remettre les clés : c'est ce qui fait gagner du temps le premier jour.",
+    },
+    {
+      q: "Garde de chien à domicile à Versailles : quel prix ?",
+      a: `Chaque gardien fixe son prix, et tu vois le total avant de réserver. Un gardien d'une autre commune peut aussi venir, s'il l'accepte : donne ta gare la plus proche (Versailles-Chantiers, Versailles-Rive-Droite, Versailles-Château-Rive-Gauche ou Montreuil).${prixParis()}`,
+    },
+  ],
+  "boulogne-billancourt": () => [
+    {
+      q: "Où trouver un pet sitter à Boulogne-Billancourt ?",
+      a: "Décris ton animal, tes dates et ton quartier (Parchamp, Silly-Gallieni, Centre-ville, Les Princes-Marmottan, Point du Jour, Rives de Seine) : les gardiens de Boulogne, du 16e, d'Issy-les-Moulineaux, de Saint-Cloud ou de Sèvres peuvent te répondre avec leur prix. Tu compares les profils, tu échanges par messages, et tu peux proposer une rencontre gratuite avant de réserver.",
+    },
+    {
+      q: "Garde de chat à Boulogne : comment ça se passe ?",
+      a: "Le cat sitter vient chez toi une ou deux fois par jour, ton chat ne bouge pas : repas, eau fraîche, litière, jeu, puis des nouvelles après chaque visite. Précise le digicode, l'étage et la remise des clés, et dis si le balcon ou les fenêtres doivent rester fermés.",
+    },
+    {
+      q: "Je cherche un promeneur de chien à Boulogne : comment faire ?",
+      a: "Publie une demande de promenade avec tes jours et ton heure : un promeneur du quartier peut passer le midi ou en fin de journée, une fois ou toutes les semaines. Dis où ton chien a l'habitude de marcher, par exemple vers le bois de Boulogne ou les bords de Seine (lis les panneaux à l'entrée pour savoir où les chiens sont acceptés et s'ils doivent rester en laisse). Tu suis la balade en direct sur la carte.",
+    },
+    {
+      q: "Quel est le prix d'une garde de chien à Boulogne-Billancourt ?",
+      a: `Il n'y a pas de tarif imposé par ville : le gardien annonce le sien et le total s'affiche avant le paiement. Un gardien de Paris peut aussi venir, s'il l'accepte : les lignes 9 et 10 du métro desservent Boulogne (Marcel Sembat, Billancourt, Pont de Sèvres, Boulogne Jean Jaurès, Boulogne Pont de Saint-Cloud).${prixParis()}`,
+    },
+  ],
 };
 
 /** Questions de propriétaires propres à la zone, à placer en tête de la FAQ existante. */
