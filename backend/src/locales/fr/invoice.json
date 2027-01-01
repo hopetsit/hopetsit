@@ -33,7 +33,7 @@
   "serviceWalk": "Promenade chien",
   "serviceDaycare": "Garde en journée",
   "serviceBoarding": "Garde nuit",
-  "serviceSitting": "Pet-sitting",
+  "serviceSitting": "Garde",
   "serviceGeneric": "Service",
   "errorTitle": "Facture indisponible",
   "errorNotFound": "Cette facture n'existe pas ou n'est plus disponible.",

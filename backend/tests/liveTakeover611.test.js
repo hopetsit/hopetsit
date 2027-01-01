@@ -65,7 +65,7 @@ jest.mock('../src/sockets/emitter', () => ({
   buildPresenceIndex: jest.fn(() => Promise.resolve(null)),
   isIdentityOnline: jest.fn(() => false),
 }));
-jest.mock('../src/utils/identityGroup', () => ({ identityGroup: jest.fn((id) => Promise.resolve(mockGroupOf(id))) }));
+jest.mock('../src/utils/identityGroup', () => require('./helpers667/identity677').full({ identityGroup: jest.fn((id) => Promise.resolve(mockGroupOf(id))) }));
 jest.mock('../src/utils/personScope', () => ({
   personIds: jest.fn((id) => Promise.resolve(mockGroupOf(id).ids)),
   personIndex: jest.fn((ids) => Promise.resolve(new Map(ids.map((i) => [String(i), mockGroupOf(i)])))),

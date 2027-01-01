@@ -42,7 +42,9 @@ beforeAll(async () => {
     await MapPOI.create({ title: 'Dog park', category: 'park', status: 'active', source: 'seed', osmId: `way/72${i}`, location: { type: 'Point', coordinates: [lng, lat] } });
   }
 }, 60000);
-afterAll(async () => { await mongoose.disconnect(); if (mongo) await mongo.stop(); });
+afterAll(async () => {
+  const store607 = require('../src/utils/liveSessionStore607'); await store607.flushAllForTests(); store607._setEnabled(false); // 677 — plus aucune minuterie de 3 s après la fin
+  await mongoose.disconnect(); if (mongo) await mongo.stop(); });
 afterEach(() => jest.restoreAllMocks());
 
 let n = 0;

@@ -25,7 +25,7 @@
  */
 
 const logger = require('./logger');
-const { identityGroup } = require('./identityGroup');
+const { personForWrite676 } = require('./identityGroup');
 
 const MODEL_BY_NAME = (name) => {
   if (name === 'Owner') return require('../models/Owner');
@@ -44,7 +44,7 @@ const CARD_FIELDS = 'email name airwallexCustomerId defaultCardConsentId';
  * @returns {Promise<Array<{id, model, doc}>>}
  */
 async function loadProfiles(userId) {
-  const group = await identityGroup(userId);
+  const group = await personForWrite676(userId); // 677 — jamais le client ni la carte d'une autre personne de la même adresse
   const out = [];
   for (const entry of group.docs) {
     const Model = MODEL_BY_NAME(entry.model);
@@ -119,6 +119,8 @@ async function ensureAirwallexCustomer({ userId, role = null, userDoc = null, lo
     profiles = await loadProfiles(userId);
   } catch (e) {
     logger.warn(`[${logTag}] profils introuvables pour ${userId} : ${e.message}`);
+    // 677 — base muette : ni client créé en double, ni carte écrite sur un seul profil ; le paiement continue sans carte enregistrée.
+    return { ...empty, email: (userDoc && userDoc.email) || '', name: (userDoc && userDoc.name) || '' };
   }
 
   // Identité : on préfère le document fourni par l'appelant, sinon le profil

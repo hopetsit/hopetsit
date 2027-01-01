@@ -179,6 +179,8 @@ const markVerifiedAcrossRoles = async (email, proofSource = '') => {
   await Promise.all([Owner, Sitter, Walker].map((M) =>
     M.updateMany({ email: lower }, { $set: { verified: true } }),
   ));
+  // 677 — la règle « jamais confirmé » dépend de ce champ : les groupes gardés une minute sont oubliés.
+  try { require('../utils/identityGroup').invalidateIdentityGroup(); require('../utils/personScope').resetPersonCache(); } catch (_) { /* une minute au plus */ }
   // 27/10 (SAM, décision de Daniel) — `proofSource` non vide = l'appelant a constaté un VRAI
   // geste sur cette boîte (code, lien, réinitialisation, clic d'un e-mail) : on le date une fois.
   if (proofSource) await markEmailProven(lower, proofSource);

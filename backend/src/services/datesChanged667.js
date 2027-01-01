@@ -61,12 +61,47 @@ async function preflight(postId, deps = {}) {
   }
 }
 
+/** 677 — le lieu de la demande, à écrire sur la candidature choisie et sur sa réservation ({} si la demande n'en dit pas). */
+const placeOf677 = (post) => require('../utils/serviceLocation587').copyServiceLocation(post, {});
+
+/**
+ * 677 (D7, décision de BOB : « la demande fait foi tant que rien n'est payé ») — le lieu a changé mais PAS le prix (point de
+ * rendez-vous corrigé, ou prix convenu toujours valable) : le candidat choisi et sa réservation non payée prennent le lieu, sous
+ * le même verrou de paiement et la même condition que le recalcul du prix. Paiement fait ou en cours : rien ne bouge.
+ */
+async function placeChosen(post, { deps = {}, now = new Date() } = {}) {
+  if (off('CHOSEN_REPRICE_667') || !post) return false;
+  try {
+    const place = placeOf677(post);
+    const chosen = place.serviceLocation ? await chosenOf(post._id) : null;
+    if (!chosen) return false;
+    const { app } = chosen;
+    const Booking = require('../models/Booking');
+    const done = await require('./priceOffer2211').underPaymentLock663(app, {
+      deps, now, closeOpen: 'always',
+      fn: async (booking, token) => {
+        const w = await Booking.updateOne({ _id: booking._id, status: 'agreed', paymentStatus: { $ne: 'paid' }, 'paymentIntentLock661.token': token }, { $set: place });
+        if (!w || !w.matchedCount) return false;
+        Object.assign(app, place);
+        await app.save();
+        return true;
+      },
+    });
+    if (!done.ok || done.value !== true) { logger.error(`[dates667] lieu NON écrit sur la réservation ${idOf(app.bookingId)} (${done.code || 'a bougé'}) : demande ${post._id}`); return false; }
+    return true;
+  } catch (e) {
+    logger.error(`[dates667] lieu du candidat choisi, demande ${post && post._id} : ${e && e.message ? e.message : e}`);
+    return false;
+  }
+}
+
 /**
  * Recalcule le candidat choisi et sa réservation non payée. Jamais d'exception.
  * @returns {Promise<null|{applicationId:string, bookingId:string, before:number, after:number|null, released:boolean, negotiationDropped:boolean, state:string}>}
  */
-async function repriceChosen(post, { deps = {}, now = new Date() } = {}) {
+async function repriceChosen(post, { deps = {}, now = new Date(), placeMoved = false } = {}) {
   if (off('CHOSEN_REPRICE_667') || !post || engine.effectiveDateMode(post) === 'tbd') return null;
+  const place = placeMoved ? placeOf677(post) : {}; // 677 — le lieu d'après va avec le prix d'après, dans la même écriture
   try {
     const chosen = await chosenOf(post._id);
     if (!chosen) return null;
@@ -74,7 +109,10 @@ async function repriceChosen(post, { deps = {}, now = new Date() } = {}) {
     const offers = require('./priceOffer2211');
     const before = Number(chosen.booking.pricing && chosen.booking.pricing.totalPrice) || 0;
     const negotiationDropped = !!(app.pricing && app.pricing.negotiated2211 === true) && !offers.isNegotiatedValid(app, post);
-    if (offers.isNegotiatedValid(app, post)) return null; // mêmes dates, même service : le prix convenu tient
+    if (offers.isNegotiatedValid(app, post)) { // mêmes dates, même service : le prix convenu tient
+      if (placeMoved) await placeChosen(post, { deps, now });
+      return null;
+    }
     const who = providerOf(app);
     const provider = await loadProvider(who);
     if (!provider) return null;
@@ -94,6 +132,7 @@ async function repriceChosen(post, { deps = {}, now = new Date() } = {}) {
           app.status = 'pending';
           app.bookingId = null;
           app.serviceType = key;
+          Object.assign(app, place);
           app.pricing = { ...require('./applicationRepricing620').indicativePricing({ post, provider, providerRole: who.role, serviceType: key }), currency: app.pricing && app.pricing.currency, stale: true };
           await app.save();
           await require('../models/Post').updateOne({ _id: post._id, 'reservedBy.bookingId': booking._id }, { $set: { 'reservedBy.bookingId': null, 'reservedBy.providerId': null, 'reservedBy.providerRole': null, 'reservedBy.providerName': '', 'reservedBy.reservedAt': null } });
@@ -101,13 +140,14 @@ async function repriceChosen(post, { deps = {}, now = new Date() } = {}) {
         }
         app.serviceType = key;
         app.houseSittingVenue = key === 'house_sitting' ? (post.houseSittingVenue || app.houseSittingVenue || null) : null;
+        Object.assign(app, place);
         app.pricing = { ...pricing, stale: false, negotiated2211: false };
         require('../utils/serviceDay650').copyPostDatesTo(app, post);
         const iso = (d) => (d instanceof Date ? d.toISOString() : (d ? new Date(d).toISOString() : null));
         const set = {
           date: iso(app.startDate || app.serviceDate), startDate: iso(app.startDate), endDate: iso(app.endDate),
           serviceDay: app.serviceDay || '', endDay: app.endDay || '', dayOnly: typeof app.dayOnly === 'boolean' ? app.dayOnly : null,
-          serviceType: key, houseSittingVenue: app.houseSittingVenue || null,
+          serviceType: key, houseSittingVenue: app.houseSittingVenue || null, ...place,
         };
         for (const f of ['basePrice', 'pricingTier', 'appliedRate', 'totalDays', 'addOns', 'addOnsTotal', 'totalPrice', 'commission', 'netPayout', 'commissionRate', 'currency']) {
           if (pricing[f] !== undefined && pricing[f] !== null) set[`pricing.${f}`] = pricing[f];
@@ -252,4 +292,4 @@ async function tellOwnerNewRule(post, { days, applicationId, send } = {}) {
   return true;
 }
 
-module.exports = { preflight, repriceChosen, tellProviders, tellOwnerNewRule, textFor, ruleSentence, ownerLang, chosenOf, animalsSentence, openApplicationIds };
+module.exports = { preflight, repriceChosen, placeChosen, tellProviders, tellOwnerNewRule, textFor, ruleSentence, ownerLang, chosenOf, animalsSentence, openApplicationIds };

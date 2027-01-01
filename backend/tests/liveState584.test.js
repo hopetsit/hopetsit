@@ -85,7 +85,7 @@ jest.mock('../src/models/Friendship', () => ({
     { requesterId: 'me1', requesterModel: 'Owner', addresseeId: 'walkOld', addresseeModel: 'Walker', status: 'accepted', addresseeSharesPosition: true },
   ])),
 }));
-jest.mock('../src/utils/identityGroup', () => ({
+jest.mock('../src/utils/identityGroup', () => require('./helpers667/identity677').full({
   identityGroup: jest.fn((id) => Promise.resolve({ ids: [String(id)], set: new Set([String(id)]), docs: [] })),
 }));
 jest.mock('../src/utils/personScope', () => ({

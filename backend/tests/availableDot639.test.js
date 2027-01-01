@@ -114,7 +114,7 @@ jest.mock('../src/utils/personScope', () => ({
     ids: [String(i)], set: new Set([String(i)]), docs: [{ id: String(i), model: MODEL_OF(i) }],
   }])))),
 }));
-jest.mock('../src/utils/identityGroup', () => ({
+jest.mock('../src/utils/identityGroup', () => require('./helpers667/identity677').full({
   identityGroup: jest.fn((id) => {
     const s = String(id);
     return Promise.resolve({ ids: [s], set: new Set([s]), docs: [{ id: s, model: MODEL_OF(s) }] });

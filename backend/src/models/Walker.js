@@ -593,6 +593,7 @@ walkerSchema.index({ location: '2dsphere' });
 // direct : la carte pose une personne hors ligne là où elle s'est inscrite
 // (utils/personMapPosition.js).
 walkerSchema.plugin(require('../utils/personMapPosition').homeLocationPlugin);
+walkerSchema.plugin(require('../utils/verifiedAbsent677')); // 677 — un ancien compte sans le champ ne devient pas « jamais confirmé »
 
 // v23.1 part 108 — index 2dsphere sur mapBoostLocation pour la 2e passe
 // du /walkers/nearby (PawSpot custom location).

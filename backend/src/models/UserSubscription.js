@@ -786,7 +786,7 @@ module.exports.isFamilyPlan = isFamilyPlan;
 // perte, idempotent). familyMembers n'est PAS copié (liste du titulaire).
 // Appelé : aux 3 chemins d'activation, à l'inscription d'un nouveau rôle,
 // et en lazy-heal sur /users/me/benefits (couvre les achats antérieurs).
-async function syncSubscriptionAcrossRoles(userId, userModelName) {
+async function syncSubscriptionAcrossRoles(userId, userModelName, known676 = null) {
   try {
     const Models = {
       Owner: require('./Owner'),
@@ -801,6 +801,8 @@ async function syncSubscriptionAcrossRoles(userId, userModelName) {
     const Model = mongoose.model('UserSubscription');
     const src = await Model.findOne({ userId, userModel: userModelName }).lean();
     if (!src) return;
+    // 677 (A3) — jamais vers, ni depuis, une autre personne qui a la même adresse. Base muette : rien (rattrapé à la lecture suivante).
+    const mine676 = known676 || await require('../utils/identityGroup').personIds676(userId);
     const later = (a, b) => {
       const da = a ? new Date(a) : null;
       const db = b ? new Date(b) : null;
@@ -810,7 +812,7 @@ async function syncSubscriptionAcrossRoles(userId, userModelName) {
     };
     for (const [name, M] of Object.entries(Models)) {
       if (name === userModelName) continue;
-      const sib = await M.findOne({ email }).select('_id').lean();
+      const sib = await M.findOne({ email, _id: { $in: mine676 } }).select('_id').lean();
       if (!sib) continue;
       let dst = await Model.findOne({ userId: sib._id, userModel: name });
       if (!dst) dst = new Model({ userId: sib._id, userModel: name });
@@ -865,9 +867,10 @@ async function syncAllRolesByEmail(userId, userModelName) {
     const me = await SrcUserModel.findById(userId).select('email').lean();
     const email = (me?.email || '').toLowerCase().trim();
     if (!email) return;
+    const mine676 = await require('../utils/identityGroup').personIds676(userId); // 677
     for (const [name, M] of Object.entries(Models)) {
-      const acc = await M.findOne({ email }).select('_id').lean();
-      if (acc) await syncSubscriptionAcrossRoles(acc._id, name);
+      const acc = await M.findOne({ email, _id: { $in: mine676 } }).select('_id').lean();
+      if (acc) await syncSubscriptionAcrossRoles(acc._id, name, mine676);
     }
   } catch (e) {
     logger_safe(`[subSync] syncAllRolesByEmail échec : ${e?.message || e}`, true);

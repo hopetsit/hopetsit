@@ -102,8 +102,9 @@ function citySet663(doc, newCity, { withLocation = true } = {}) {
 async function updateHomePosition(userId, { lat, lng, city = '', country = '' } = {}, now = new Date(), opts = {}) {
   const next = [Number(lng), Number(lat)];
   if (!validLngLat(next)) return { updated: 0, reason: 'invalid' };
-  const { identityGroup } = require('./identityGroup');
-  const g = await identityGroup(userId);
+  // 677 — la position du domicile de LA personne ; base muette = rien n'est écrit, la prochaine ouverture recommencera.
+  let g;
+  try { g = await require('./identityGroup').personForWrite676(userId); } catch (_) { return { updated: 0, reason: 'unavailable' }; }
   const M = MODELS();
   const docs = [];
   for (const d of g.docs) {

@@ -197,9 +197,8 @@ describe('profil fermé de la même personne', () => {
 
 // ANCIEN (avant le 676) et endormi tant que le chat est gratuit (moins de CHAT_FREE_UNTIL_USERS comptes) : connecté en gardien, on
 // passe le verrou d'un fil où c'est mon profil PROPRIÉTAIRE qui écrit. Cause : middleware/chatAccess.js, contrôle « même famille » :
-// `otherId` = ownerId = moi-même sous un autre profil, donc « même famille ». Essai ROUGE exprès tant que ce n'est pas réparé.
-const attendu = process.env.ZOE_ROUGES ? test : test.failing;
-attendu('verrou « payer d\'abord » : le même fil fermé, quel que soit le profil connecté', async () => {
+// `otherId` = ownerId = moi-même sous un autre profil, donc « même famille ». Réparé au build 677 (A4).
+test('verrou « payer d\'abord » : le même fil fermé, quel que soit le profil connecté', async () => {
   const w = await world(); await F.deleteMany({});
   const spy = jest.spyOn(require('../src/services/chatAccessService'), 'isLaunchPhase').mockResolvedValue(false);
   try {

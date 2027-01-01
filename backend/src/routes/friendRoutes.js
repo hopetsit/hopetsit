@@ -23,7 +23,12 @@ const logger = require('../utils/logger');
 // v526 — un humain = jusqu'à 3 docs de rôle (email/oldId). Les amitiés
 // référencent UN doc précis → toutes les lectures « par personne » doivent
 // matcher le groupe complet, sinon l'ami disparaît dès qu'il change de rôle.
-const { identityGroup } = require('../utils/identityGroup');
+const { identityGroup, sameDocs676, mainDocs676, apartIds676 } = require('../utils/identityGroup');
+/** 677 — ces deux profils sont-ils à la même personne ? (identityGroup ne dit « oui » à un profil créé à part que pour les siens) */
+const samePersonNow676 = async (a, b) => {
+  const g = await identityGroup(String(a));
+  return g.set.has(String(b)) || !(g.apart676 || (await identityGroup(String(b))).apart676);
+};
 // v576 — Daniel : « les amis ne sont pas synchronisés dans les rôles ». Une
 // amitié appartient à la PERSONNE, pas au profil : on lit sur le groupe des
 // deux côtés et on n'affiche qu'UNE entrée par humain (jamais une par rôle).
@@ -428,7 +433,7 @@ router.get('/members/nearby', requireAuth, async (req, res) => {
     };
     const sel =
       'name avatar profilePicture location mapBoostExpiry mapBoostTier ' +
-      'isStaff isOnline oldId email preferences.hideFromMap preferences.mapVisibility lastSeenAt ' +
+      'isStaff isOnline oldId email verified preferences.hideFromMap preferences.mapVisibility lastSeenAt ' +
       // v584 — drapeaux d'épingle (PawBoost, identité vérifiée, dispo du jour).
       'boostExpiry kycStatus identityVerification.status availableDates ' +
       'unavailableDates availableTimeSlots availableDays '
@@ -501,6 +506,8 @@ router.get('/members/nearby', requireAuth, async (req, res) => {
     // d.isStaff du doc courant ; isStaff peut être sur un AUTRE rôle (même
     // email/oldId). Batch léger (3 requêtes pour tous les candidats) → couronne
     // cohérente avec /me/benefits et fetchUserMini.
+    // 677 (A3) — profils jamais confirmés créés à part : jamais mêlés à la vraie personne, jamais sa couronne.
+    const apart676 = await apartIds676(tagged.map((t) => t.d)).catch(() => new Set());
     let staffEmails = new Set();
     let staffOldIds = new Set();
     try {
@@ -554,12 +561,12 @@ router.get('/members/nearby', requireAuth, async (req, res) => {
       const pawspot = !!(d.mapBoostExpiry && new Date(d.mapBoostExpiry) > now);
       const premiumSub = subSet.has(idStr);
       const staff = d.isStaff === true
-        || (d.email && staffEmails.has(d.email))
+        || (d.email && staffEmails.has(d.email) && !apart676.has(idStr))
         || (d.oldId != null && staffOldIds.has(String(d.oldId)));
       return { idStr, pawspot, premiumSub, staff };
     };
     const members = [];
-    for (const entries of groupByPerson(eligible).values()) {
+    for (const entries of groupByPerson(eligible, apart676).values()) {
       const flags = entries.map((e) => flagsOf(e.d));
       // Membre actif = abonné PawSpot / Premium / PawFollow / staff (un rôle suffit).
       if (!flags.some((f) => f.pawspot || f.premiumSub || f.staff)) continue;
@@ -849,7 +856,7 @@ async function _withHiddenFriends(req, payload) {
     // ami « amis seulement » est ajouté ici, hors du cache partagé : sans
     // boostExpiry / isStaff / abonnement, il perdait son PawBoost et sa
     // couronne. Mêmes drapeaux que la couche monde.
-    const sel = 'name avatar profilePicture location preferences.hideFromMap preferences.mapVisibility +homeLocation +lastGps city updatedAt createdAt email '
+    const sel = 'name avatar profilePicture location preferences.hideFromMap preferences.mapVisibility +homeLocation +lastGps city updatedAt createdAt email verified '
       + 'boostExpiry mapBoostExpiry isStaff oldId kycStatus identityVerification.status '
       + 'availableDates unavailableDates availableTimeSlots availableDays rating reviewsCount lastSeenAt '
       + 'pawPoints'; // 611 — rang
@@ -884,7 +891,8 @@ async function _withHiddenFriends(req, payload) {
     // (exclus de la vitrine publique, visibles de leurs propres amis). Seul
     // « Masqué » (état le plus strict de ses profils) ne sort pour personne.
     const { friendPositionOf } = require('../utils/friendPosition587');
-    for (const entries of groupByPerson(docs).values()) {
+    const apart676 = await apartIds676(docs.map((x) => x.d)).catch(() => new Set()); // 677
+    for (const entries of groupByPerson(docs, apart676).values()) {
       const fp = friendPositionOf(entries);
       if (!fp.location) continue;
       const first = entries[0];
@@ -982,7 +990,7 @@ router.get('/members/world', requireAuth, async (req, res) => {
     const sel = 'name avatar profilePicture location mapBoostExpiry isStaff '
       // v586 — visibilité à 3 états (relue aussi en JS, voir plus bas).
       + 'preferences.hideFromMap preferences.mapVisibility '
-      + 'email oldId rating reviewsCount hourlyRate dailyRate weeklyRate monthlyRate walkRates currency country countryCode '
+      + 'email oldId verified rating reviewsCount hourlyRate dailyRate weeklyRate monthlyRate walkRates currency country countryCode '
       + 'visitRate visitDurationMinutes ' // 620 — prix par visite
       // v585 — position de profil, ville, fraîcheur (personMapPosition).
       + '+homeLocation city updatedAt createdAt '
@@ -1064,10 +1072,11 @@ router.get('/members/world', requireAuth, async (req, res) => {
     // ou « masqué » retire la personne entière du cache partagé (ses amis la
     // récupèrent dans _withHiddenFriends, sauf « masqué »).
     const strictOut = new Set();
-    for (const [key, entries] of groupByPerson(tagged).entries()) {
+    const apart676 = await apartIds676(tagged.map((t) => t.d)).catch(() => new Set()); // 677
+    for (const [key, entries] of groupByPerson(tagged, apart676).entries()) {
       if (mapVisibility.strictestVisibility(entries.map((e) => e.d)) !== 'all') strictOut.add(key);
     }
-    for (const [key, entries] of groupByPerson(visible).entries()) {
+    for (const [key, entries] of groupByPerson(visible, apart676).entries()) {
       if (strictOut.has(key)) continue;
       const pos = pickPersonPosition(entries, { now: nowDate, cityAnchor: anchorOf });
       if (!pos) continue;
@@ -1245,11 +1254,11 @@ async function resolveOwnFamilySub(user) {
     myEmail = meDoc && meDoc.email ? String(meDoc.email).toLowerCase() : null;
     if (myEmail) {
       const [owners, sitters, walkers] = await Promise.all([
-        Owner.find({ email: meDoc.email }).select('_id oldId').lean(),
-        Sitter.find({ email: meDoc.email }).select('_id oldId').lean(),
-        Walker.find({ email: meDoc.email }).select('_id oldId').lean(),
+        Owner.find({ email: meDoc.email }).select('_id oldId verified').lean(),
+        Sitter.find({ email: meDoc.email }).select('_id oldId verified').lean(),
+        Walker.find({ email: meDoc.email }).select('_id oldId verified').lean(),
       ]);
-      for (const d of [...owners, ...sitters, ...walkers]) {
+      for (const d of sameDocs676(user.id, [...owners, ...sitters, ...walkers])) { // 677
         candidateIds.add(String(d._id));
         if (d.oldId) candidateIds.add(String(d.oldId));
       }
@@ -1284,6 +1293,9 @@ async function resolveOwnFamilySub(user) {
           holderDoc = await HolderModel.findById(cand.userId)
             .select('email')
             .lean();
+          // 677 (A3) — la famille d'une autre personne qui a la même adresse n'est jamais la mienne.
+          if (holderDoc && String(holderDoc.email || '').toLowerCase() === myEmail
+            && !(await samePersonNow676(user.id, cand.userId))) holderDoc = null;
         } catch (_) {/* defensive */}
         if (
           holderDoc &&
@@ -1421,10 +1433,11 @@ async function fetchUserMini(id, modelName) {
       const or = [];
       if (u.email) or.push({ email: u.email });
       if (u.oldId) or.push({ oldId: u.oldId });
+      const mine676 = { $in: (await identityGroup(String(u._id))).ids }; // 677
       const [o, s2, w] = await Promise.all([
-        Owner.findOne({ $or: or, isStaff: true }).select('_id').lean(),
-        Sitter.findOne({ $or: or, isStaff: true }).select('_id').lean(),
-        Walker.findOne({ $or: or, isStaff: true }).select('_id').lean(),
+        Owner.findOne({ $or: or, isStaff: true, _id: mine676 }).select('_id').lean(),
+        Sitter.findOne({ $or: or, isStaff: true, _id: mine676 }).select('_id').lean(),
+        Walker.findOne({ $or: or, isStaff: true, _id: mine676 }).select('_id').lean(),
       ]);
       if (o || s2 || w) {
         isPremium = true;
@@ -1675,10 +1688,11 @@ router.get('/diagnose', requireAuth, async (req, res) => {
             const or = [];
             if (otherDoc.email) or.push({ email: otherDoc.email });
             if (otherDoc.oldId != null) or.push({ oldId: otherDoc.oldId });
+            const mine676 = { $in: (await identityGroup(String(otherId))).ids }; // 677
             const [o2, s3, w2] = await Promise.all([
-              Owner.findOne({ $or: or, isStaff: true }).select('_id').lean(),
-              Sitter.findOne({ $or: or, isStaff: true }).select('_id').lean(),
-              Walker.findOne({ $or: or, isStaff: true }).select('_id').lean(),
+              Owner.findOne({ $or: or, isStaff: true, _id: mine676 }).select('_id').lean(),
+              Sitter.findOne({ $or: or, isStaff: true, _id: mine676 }).select('_id').lean(),
+              Walker.findOne({ $or: or, isStaff: true, _id: mine676 }).select('_id').lean(),
             ]);
             if (o2 || s3 || w2) otherIsPremium = true;
           }
@@ -3241,8 +3255,9 @@ router.get('/family/members', requireAuth, async (req, res) => {
         const idToEmail = new Map();
         for (const RM of [Owner, Sitter, Walker]) {
           // eslint-disable-next-line no-await-in-loop
-          const docs = await RM.find({ email: { $in: emails } }).select('_id email').lean();
-          for (const d of docs) idToEmail.set(String(d._id), (d.email || '').toLowerCase());
+          const docs = await RM.find({ email: { $in: emails } }).select('_id email verified oldId').lean();
+          const apart676 = await apartIds676(docs); // 677 — l'abonnement d'un profil créé à part n'est pas celui de la personne
+          for (const d of docs) if (!apart676.has(String(d._id))) idToEmail.set(String(d._id), (d.email || '').toLowerCase());
         }
         const sibIds = [...idToEmail.keys()];
         const premiumEmails = new Set();
@@ -3257,7 +3272,7 @@ router.get('/family/members', requireAuth, async (req, res) => {
           }
         }
         for (const e of enriched) {
-          if (!e.isPremium && e._email && premiumEmails.has(e._email)) e.isPremium = true;
+          if (!e.isPremium && e._email && premiumEmails.has(e._email) && !(await identityGroup(String(e.id))).apart676) e.isPremium = true;
         }
       }
     } catch (_) {/* best-effort */}
@@ -3428,10 +3443,13 @@ router.post('/family/invite-by-email', requireAuth, async (req, res) => {
 
     // 1. Cherche l'email dans les 3 collections.
     const [owner, sitter, walker] = await Promise.all([
-      Owner.findOne({ email }).select('_id name').lean(),
-      Sitter.findOne({ email }).select('_id name').lean(),
-      Walker.findOne({ email }).select('_id name').lean(),
-    ]);
+      Owner.findOne({ email }).select('_id name verified oldId').lean(),
+      Sitter.findOne({ email }).select('_id name verified oldId').lean(),
+      Walker.findOne({ email }).select('_id name verified oldId').lean(),
+    ]).then((found) => { // 677 — la vraie personne, jamais un profil jamais confirmé créé à part avec son adresse
+      const main = mainDocs676(found.filter(Boolean));
+      return found.map((d) => (d && main.includes(d) ? d : null));
+    });
     const existing = owner || sitter || walker;
     if (existing) {
       const targetModel = owner ? 'Owner' : sitter ? 'Sitter' : 'Walker';
@@ -3532,11 +3550,11 @@ router.delete('/family/member/:userId', requireAuth, async (req, res) => {
       if (meDoc && meDoc.email) {
         myEmail = String(meDoc.email).toLowerCase();
         const [owners, sitters, walkers] = await Promise.all([
-          Owner.find({ email: meDoc.email }).select('_id oldId').lean(),
-          Sitter.find({ email: meDoc.email }).select('_id oldId').lean(),
-          Walker.find({ email: meDoc.email }).select('_id oldId').lean(),
+          Owner.find({ email: meDoc.email }).select('_id oldId verified').lean(),
+          Sitter.find({ email: meDoc.email }).select('_id oldId verified').lean(),
+          Walker.find({ email: meDoc.email }).select('_id oldId verified').lean(),
         ]);
-        for (const d of [...owners, ...sitters, ...walkers]) {
+        for (const d of sameDocs676(user.id, [...owners, ...sitters, ...walkers])) { // 677
           myHolderIds.add(String(d._id));
           if (d.oldId) myHolderIds.add(String(d.oldId));
         }
@@ -3567,7 +3585,8 @@ router.delete('/family/member/:userId', requireAuth, async (req, res) => {
             ? await HolderModel.findById(sub.userId).select('email').lean()
             : null;
           if (holderDoc && holderDoc.email
-              && String(holderDoc.email).toLowerCase() === myEmail) {
+              && String(holderDoc.email).toLowerCase() === myEmail
+              && await samePersonNow676(user.id, sub.userId)) { // 677
             subs.push(sub);
           }
         } catch (_) {/* defensive */}

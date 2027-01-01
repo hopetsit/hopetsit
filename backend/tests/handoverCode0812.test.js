@@ -119,7 +119,7 @@ const mockGroupFor = (id) =>
   mockSelfIds.includes(String(id)) ? mockSelfIds : mockOtherIds.includes(String(id))
     ? mockOtherIds
     : [String(id)];
-jest.mock('../src/utils/identityGroup', () => ({
+jest.mock('../src/utils/identityGroup', () => require('./helpers667/identity677').full({
   identityGroup: jest.fn(async (id) => {
     const ids = mockGroupFor(id);
     return { ids, set: new Set(ids), docs: [] };

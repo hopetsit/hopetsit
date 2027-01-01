@@ -5,6 +5,8 @@
  * personne. Fonction serveur PARTAGÉE (lecture seule, aucune donnée personnelle renvoyée) :
  *   · personGroups([{ role, id }]) → Map 'role:id' → { key, ids: { owner, sitter, walker }, allIds, device }
  *   · personOf(role, id)          → le groupe d'un seul profil
+ * 677 — TOUTE l'adresse, exprès : l'admin doit voir ensemble les profils d'une même adresse, même un profil jamais confirmé
+ * créé à part. Ce module ne donne rien à personne et n'écrit rien ; pour un droit ou une recopie : utils/identityGroup.
  * device = { has, platform, appBuild, at } : app installée si un profil a un jeton push (fcmTokens)
  * ou un appareil enregistré (fcmDevices) ; plateforme / build du plus récent appareil connu.
  */

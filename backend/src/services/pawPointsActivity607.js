@@ -47,6 +47,7 @@ function personKeyFromEmail(email) {
 async function personKeyOf(userId, role) {
   try {
     const doc = await ROLE_MODEL[normRole(role)]().findById(userId).select('email').lean();
+    if ((await require('../utils/identityGroup').identityGroup(userId)).apart676) return `id:${userId}`; // 677 — jamais le journal de la vraie personne
     return personKeyFromEmail(doc && doc.email) || `id:${userId}`;
   } catch (_) {
     return `id:${userId}`;

@@ -171,12 +171,12 @@ function personKeyOf(doc) {
   return email || String(doc && (doc._id || doc.id));
 }
 
-/** Regroupe [{d, role}] par personne, en gardant l'ordre de première apparition. */
-function groupByPerson(tagged) {
+/** Regroupe [{d, role}] par personne, en gardant l'ordre de première apparition. `apart` : identifiants des profils jamais confirmés créés à part (identityGroup.apartIds676). */
+function groupByPerson(tagged, apart = null) {
   const map = new Map();
   for (const t of tagged || []) {
     if (!t || !t.d) continue;
-    const k = personKeyOf(t.d);
+    const k = (apart && apart.has(String(t.d._id))) ? `apart:${t.d._id}` : personKeyOf(t.d); // 677 — jamais mêlé à la vraie personne
     if (!map.has(k)) map.set(k, []);
     const arr = map.get(k);
     // v594 — même _id possible pour 2 rôles d'une personne (propriétaire et

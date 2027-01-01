@@ -53,7 +53,8 @@ const SERVICE_META = Object.freeze({
     unit: 'day',
     order: 1,
     venues: ['owners_home', 'sitters_home'],
-    label: { fr: 'Garde à domicile', en: 'House sitting', es: 'Cuidado a domicilio', de: 'Betreuung zu Hause', it: 'Custodia a domicilio', pt: 'Cuidado ao domicílio', ko: '펫시팅', ja: '自宅でのお世話', pl: 'Opieka w domu' },
+    // 677 (Daniel, 01/01/2027) — au moment du CHOIX, la tuile dit une durée ; ensuite on écrit « Garde » + le lieu.
+    label: { fr: 'Garde multi-jours', en: 'Multi-day sitting', es: 'Cuidado de varios días', de: 'Mehrtägige Betreuung', it: 'Custodia di più giorni', pt: 'Guarda de vários dias', ko: '여러 날 돌봄', ja: '数日のお世話', pl: 'Opieka wielodniowa' },
     desc: { fr: 'Un gardien chez toi ou chez lui, par jour (par nuit chez le gardien).', en: 'A sitter at your home or theirs, per day (per night at the sitter\'s).', es: 'Un cuidador en tu casa o en la suya, por día (por noche en casa del cuidador).', de: 'Betreuung bei dir oder beim Sitter, pro Tag (pro Nacht beim Sitter).', it: 'Un pet sitter a casa tua o a casa sua, al giorno (a notte da lui).', pt: 'Um cuidador em sua casa ou na dele, por dia (por noite em casa do cuidador).', ko: '보호자 집 또는 펫시터 집에서 돌봄, 1일 단위(펫시터 집은 1박 단위).', ja: '自宅またはシッター宅でのお世話、1日単位（シッター宅は1泊単位）。', pl: 'Opiekun u ciebie lub u siebie, za dzień (za noc u opiekuna).' },
     unitLabel: { fr: 'jour', en: 'day', es: 'día', de: 'Tag', it: 'giorno', pt: 'dia', ko: '일', ja: '日', pl: 'dzień' },
   },

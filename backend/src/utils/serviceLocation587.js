@@ -68,6 +68,24 @@ const placeChosen667 = ({ serviceTypes, serviceLocation, houseSittingVenue, plac
   return resolveServiceLocation({ serviceTypes, serviceLocation, houseSittingVenue }).serviceLocation ? true : null;
 };
 
+const VENUE_OF = { at_owner: 'owners_home', at_sitter: 'sitters_home' };
+const LOCATION_OF = { owners_home: 'at_owner', sitters_home: 'at_sitter' };
+/**
+ * 677 (N1 de ZOE) — UNE GARDE N'A QU'UN LIEU, écrit dans deux champs (`serviceLocation`, et l'ancien `houseSittingVenue`) : à la
+ * modification ils disent toujours la même chose. Avant, l'écran court de l'app n'envoyait que `houseSittingVenue` : le prix
+ * suivait, pas l'adresse. `sentLocation` / `sentVenue` = ce que la requête vient d'envoyer.
+ *   · `serviceLocation` envoyé : il fait foi, comme depuis le 587 (resolveServiceLocation : `houseSittingVenue` n'est qu'un repli) ;
+ *   · `houseSittingVenue` seul : il fait foi.
+ * `both` (chez l'un ou l'autre) n'est pas un lieu : rien n'est aligné. Balade et visite : jamais. Un `houseSittingVenue` vide ne
+ * contredit rien et reste vide. Rend seulement ce qui doit changer ({} = déjà d'accord). Pure.
+ */
+const alignPlace677 = ({ serviceTypes, serviceLocation, houseSittingVenue, sentLocation = false, sentVenue = false } = {}) => {
+  if (serviceFamily(serviceTypes) !== 'sitting' || (!sentLocation && !sentVenue) || serviceLocation === 'both') return {};
+  if (!houseSittingVenue || VENUE_OF[serviceLocation] === houseSittingVenue) return {};
+  if (sentLocation && VENUE_OF[serviceLocation]) return { houseSittingVenue: VENUE_OF[serviceLocation] };
+  return LOCATION_OF[houseSittingVenue] ? { serviceLocation: LOCATION_OF[houseSittingVenue], meetingPoint: '' } : {};
+};
+
 /** Copie le lieu d'une annonce (ou d'une candidature) vers la cible. */
 const copyServiceLocation = (from, target) => {
   if (!from || !target) return target;
@@ -80,6 +98,7 @@ const copyServiceLocation = (from, target) => {
 };
 
 module.exports = {
+  alignPlace677,
   placeChosen667,
   SITTING_LOCATIONS,
   WALK_LOCATIONS,

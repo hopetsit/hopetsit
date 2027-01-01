@@ -1070,6 +1070,7 @@ const listPosts = async (req, res) => {
           visiblePosts.map((d) => ({
             _id: d._id, postType: d.postType, status: d.status, reservedBy: d.reservedBy, hidden: d.hidden,
             startDate: d.startDate, endDate: d.endDate, createdAt: d.createdAt,
+            dateMode: d.dateMode, dayOnly: d.dayOnly, startDay: d.startDay, endDay: d.endDay, location: d.location, // 677 — finishedStay676
           })),
           detail,
         );
@@ -2602,6 +2603,8 @@ const updatePost = async (req, res) => {
     // 620b (ZOE, 24/10 — Svitlana : garde → visites) — empreinte « service » AVANT la
     // modification ; si elle change, les candidatures en attente sont recalculées.
     const serviceBefore620b = require('../services/applicationRepricing620').serviceFingerprint(post);
+    const placeOf677 = (p) => [p.serviceLocation || '', p.meetingPoint || '', p.houseSittingVenue || ''].join('|');
+    const placeBefore677 = placeOf677(post);
     // 16/12/2026 (BOB, cas Nina) — dates et quantité facturée AVANT : une demande déjà datée dont les dates changent
     // gardait les anciens prix (1 jour → 15 jours : toujours le prix d'un jour).
     const datesKey1612 = (p) => [p.startDate, p.endDate].map((d) => (d ? new Date(d).getTime() : 0)).join('|');
@@ -2697,10 +2700,29 @@ const updatePost = async (req, res) => {
         meetingPoint: meetingPoint !== undefined ? meetingPoint : post.meetingPoint,
       });
       if (resolved.serviceLocation) {
+        const before677 = [post.serviceLocation, String(post.meetingPoint || '')].join('|');
         post.serviceLocation = resolved.serviceLocation;
         post.meetingPoint = resolved.meetingPoint;
-        if (serviceLocation !== undefined) post.placeChosen667 = true; // 667 — lieu choisi en modifiant la demande
+        // 667 — lieu choisi en modifiant la demande. 677 (D7b) — l'app renvoie aussi le lieu INCHANGÉ quand on ne corrige que
+        // ses notes : il ne compte que s'il change vraiment, si le client dit `placeChosen`, ou pour une visite (toujours chez lui).
+        const said677 = req.body?.placeChosen;
+        const changed677 = before677 !== [post.serviceLocation, String(post.meetingPoint || '')].join('|');
+        if (serviceLocation !== undefined && said677 !== false && said677 !== 'false'
+          && (changed677 || said677 === true || said677 === 'true' || require('../utils/serviceLocation587').serviceFamily(post.serviceTypes) === 'visit')) post.placeChosen667 = true;
       }
+    }
+
+    // 677 (N1) — les deux champs du lieu d'une garde disent la même chose, quel que soit celui que l'app ou le site envoie.
+    {
+      const svc677 = require('../utils/serviceLocation587');
+      // « Envoyé » = une valeur qui va avec le service ; une valeur ignorée plus haut ne fait pas foi.
+      const sentLocation = serviceLocation !== undefined && !!resolveServiceLocation({ serviceTypes: post.serviceTypes, serviceLocation }).serviceLocation;
+      const sentVenue = !!normalizeHouseSittingVenue(houseSittingVenue);
+      Object.assign(post, svc677.alignPlace677({ serviceTypes: post.serviceTypes, serviceLocation: post.serviceLocation, houseSittingVenue: post.houseSittingVenue, sentLocation, sentVenue }));
+      // Lieu choisi par l'ancien champ seul : même règle que plus haut, il ne compte que s'il change vraiment.
+      const said677 = req.body?.placeChosen;
+      if (sentVenue && !sentLocation && placeOf677(post) !== placeBefore677 && post.serviceLocation !== 'both'
+        && svc677.serviceFamily(post.serviceTypes) === 'sitting' && said677 !== false && said677 !== 'false') post.placeChosen667 = true;
     }
 
     // v587 — budget : envoyé = modifié (vide = effacé), absent = inchangé.
@@ -2763,12 +2785,21 @@ const updatePost = async (req, res) => {
     const engine667 = require('../utils/pricingEngine620');
     const newRule667 = ruleBefore667 !== days667.ruleOf(post) && !wasTbd620 && engine667.effectiveDateMode(post) !== 'tbd'
       && engine667.isStay(engine667.mainService(post)) ? qty1612(post) : null;
-    if (moved667) {
+    const placeMoved677 = placeOf677(post) !== placeBefore677;
+    if (moved667 || placeMoved677) { // 677 — le lieu suit la même règle que le prix : paiement en cours = rien ne bouge
       const pre667 = await dates667.preflight(post._id);
       if (!pre667.ok) return res.status(pre667.status).json(pre667.body);
     }
 
     await post.save();
+    // 677 (D7) — le lieu a changé : les candidatures en attente suivent la demande, avant tout recalcul de prix.
+    if (placeMoved677) {
+      try {
+        await require('../services/applicationRepricing620').copyPlaceToPending677(post);
+      } catch (e) {
+        logger.error(`[updatePost] lieu non recopié sur les candidatures de ${post._id} (relu au choix) : ${e && e.message ? e.message : e}`);
+      }
+    }
     // 620 — la demande vient de recevoir ses dates (tbd → exact | approx) : les
     // candidatures en attente passent de « tarif unitaire » à « prix réel » et le
     // propriétaire est prévenu (application_pricing_updated). Jamais bloquant.
@@ -2804,7 +2835,8 @@ const updatePost = async (req, res) => {
     }
     // 667 — le candidat CHOISI mais pas encore payé suit aussi : même prix sur la candidature, la réservation et le
     // paiement. Puis chaque prestataire concerné est prévenu des nouvelles dates (jamais pour une correction de l'admin).
-    const chosen667 = moved667 ? await dates667.repriceChosen(post) : null;
+    const chosen667 = moved667 ? await dates667.repriceChosen(post, { placeMoved: placeMoved677 }) : null;
+    if (!moved667 && placeMoved677) await dates667.placeChosen(post); // 677 — lieu changé sans effet sur le prix (point de rendez-vous)
     // 667 — nombre d'animaux changé : dit dans le MÊME message que les dates si elles changent aussi, sinon seul.
     // Le prix des candidats ne bouge pas ; jamais pour une correction de l'admin.
     const animalsAfter667 = Number(post.animalCount) || 0;

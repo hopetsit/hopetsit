@@ -14,9 +14,12 @@ const MODEL_ROLE = { Owner: 'owner', Sitter: 'sitter', Walker: 'walker' };
 
 /** Tous les profils (rôle + id) de la personne qui porte ce profil. */
 async function personProfiles(role, id) {
-  const { identityGroup } = require('./identityGroup');
-  const g = await identityGroup(String(id));
-  const list = g.docs.map((d) => ({ role: MODEL_ROLE[d.model], id: d.id })).filter((d) => d.role);
+  // 677 — bloquer la vraie personne ferme toute son adresse (comme avant) ; bloquer un profil jamais confirmé créé à part
+  // avec l'adresse de quelqu'un ne ferme que lui, plus la vraie personne (utils/identityGroup.groupToClose676).
+  const ig = require('./identityGroup');
+  const g = await ig.identityGroup(String(id));
+  const extra = g.apart676 ? [] : (await ig.groupToClose676(String(id))).docs.filter((d) => !g.docs.some((x) => x.model === d.model && String(x.id) === String(d.id)));
+  const list = [...g.docs, ...extra].map((d) => ({ role: MODEL_ROLE[d.model], id: d.id })).filter((d) => d.role);
   if (!list.some((d) => d.id === String(id))) list.push({ role, id: String(id) });
   return list;
 }

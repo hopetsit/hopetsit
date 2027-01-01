@@ -599,7 +599,7 @@
     "title": "💶 1日の料金を追加しましょう",
     "body": "応募は送信されました。「料金設定」に料金を入力すると、応募が自動で更新されます。",
     "emailSubject": "1日の料金が未設定です（20秒）",
-    "emailBody": "<p>応募は送信されました 🎉 ただし1日の料金がまだないため、飼い主には「料金準備中」と表示されています。</p><p><strong>3ステップ、20秒：</strong></p><ol style=\"padding-left:20px;line-height:1.6\"><li><strong>「料金設定」</strong>を開きます（アプリ：プロフィール、サイト：ダッシュボードの「サービス別の料金」）。</li><li>1日の料金の欄へ進みます — アプリ：<strong>「お預かり — 1日または1泊ごと」</strong>、サイト：<strong>「自宅でのお世話」</strong>（「1日あたり · …」）。</li><li><strong>1日の料金</strong>を入力して保存します。</li></ol><p>これで完了です。応募は自動で更新され、飼い主に通知されます。複数日のお預かりをしない場合は、空欄のまま応募を取り下げてください。</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#2563EB;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">依頼を見る</a></p>"
+    "emailBody": "<p>応募は送信されました 🎉 ただし1日の料金がまだないため、飼い主には「料金準備中」と表示されています。</p><p><strong>3ステップ、20秒：</strong></p><ol style=\"padding-left:20px;line-height:1.6\"><li><strong>「料金設定」</strong>を開きます（アプリ：プロフィール、サイト：ダッシュボードの「サービス別の料金」）。</li><li>1日の料金の欄へ進みます — アプリ：<strong>「お預かり — 1日または1泊ごと」</strong>、サイト：<strong>「お世話」</strong>（「1日あたり · …」）。</li><li><strong>1日の料金</strong>を入力して保存します。</li></ol><p>これで完了です。応募は自動で更新され、飼い主に通知されます。複数日のお預かりをしない場合は、空欄のまま応募を取り下げてください。</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#2563EB;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">依頼を見る</a></p>"
   },
   "rate_walk_offer_3012": {
     "title": "💶 お散歩の金額を提案しましょう",

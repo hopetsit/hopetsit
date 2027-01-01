@@ -217,10 +217,10 @@ const requirePaidBooking = async (req, res, next) => {
           const { isInSameFamily } = require('../models/UserSubscription');
           const idStr = (v) =>
             v ? (v._id ? v._id.toString() : v.toString()) : null;
-          const otherId =
-            idStr(conversation.ownerId) === userId
-              ? idStr(conversation.sitterId) || idStr(conversation.walkerId)
-              : idStr(conversation.ownerId);
+          // 677 (A4) — l'AUTRE est celui qui n'est pas moi, quel que soit mon profil connecté : avant, connecté en gardien sur
+          // mon fil de propriétaire, « l'autre » était mon propre profil, donc « même famille », et le verrou s'ouvrait.
+          const otherId = [conversation.ownerId, conversation.sitterId, conversation.walkerId]
+            .map(idStr).find((x) => x && !myIds599.has(x)) || null;
           if (otherId) {
             const sameFamily = await isInSameFamily(userId, otherId);
             if (sameFamily) return next();

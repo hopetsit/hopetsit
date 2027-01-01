@@ -27,7 +27,7 @@ jest.mock('../src/models/Owner', () => model('Owner'));
 jest.mock('../src/models/Sitter', () => model('Sitter'));
 jest.mock('../src/models/Walker', () => model('Walker'));
 jest.mock('../src/utils/logger', () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
-jest.mock('../src/utils/identityGroup', () => ({
+jest.mock('../src/utils/identityGroup', () => require('./helpers667/identity677').full({
   identityGroup: jest.fn(() => Promise.resolve({ ids: ['o1', 's1'], docs: [{ id: 'o1', model: 'Owner' }, { id: 's1', model: 'Sitter' }] })),
 }));
 

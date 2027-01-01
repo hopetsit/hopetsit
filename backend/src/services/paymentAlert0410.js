@@ -174,7 +174,7 @@ const SERVICE_FR = {
   overnight_stay: 'garde de nuit',
   long_stay: 'garde longue durée',
   pet_sitting: 'garde',
-  house_sitting: 'garde à domicile',
+  house_sitting: 'garde',
   day_care: 'garderie',
   daycare: 'garderie',
 };

@@ -1090,7 +1090,7 @@ const listApplications = async (req, res) => {
         // des animaux : `pets[]`, `animalTypes`, `animalCount` à la racine de chaque candidature (AJOUTS ; une
         // lecture groupée des animaux, textes libres nettoyés — le prestataire n'est pas le propriétaire).
         const petCard655 = require('../utils/petCard655');
-        const posts655 = await pd655.postDocsFor(out.map((a) => a && a.postId), 'location ownerId petIds petId animalTypes animalCount dateMode startDate endDate');
+        const posts655 = await pd655.postDocsFor(out.map((a) => a && a.postId), 'location ownerId petIds petId animalTypes animalCount dateMode startDate endDate serviceLocation placeChosen667');
         const pets655 = petCard655.enabled() ? await petCard655.petsForPosts655([...posts655.values()]).catch(() => null) : null;
         out = out.map((a) => {
           if (!a) return a;
@@ -1099,6 +1099,9 @@ const listApplications = async (req, res) => {
           return {
             ...a,
             ...(rd655 ? { distanceKm655: post ? rd655(post) : null } : {}),
+            // 677 — même couple que sur une demande : `serviceLocation` (recopié à la candidature) + `placeChosen667`.
+            // true seulement si le propriétaire a choisi CE lieu-là : il a pu en changer depuis la candidature.
+            placeChosen667: !!post && post.placeChosen667 === true && !!a.serviceLocation && post.serviceLocation === a.serviceLocation,
             // 665 — « Proposer mon prix » : possible ou non, et entre quelles bornes.
             providerPrice665View: require('../services/providerPrice665').providerView(a, post),
             ...(list655 ? {
@@ -1445,6 +1448,18 @@ const respondToApplication = async (req, res) => {
           return res.status(400).json({
             error: 'Application is missing valid pricing required to create booking.',
           });
+        }
+
+        // 677 (D7) — LA DEMANDE FAIT FOI : lieu relu à cet instant ; celui de la candidature seulement si la demande a disparu.
+        try {
+          const now677 = application.postId
+            ? await require('../models/Post').findById(application.postId).select('serviceLocation meetingPoint houseSittingVenue').lean() : null;
+          if (now677) {
+            copyServiceLocation(now677, application);
+            if (application.serviceType === 'house_sitting' && now677.houseSittingVenue) application.houseSittingVenue = now677.houseSittingVenue;
+          }
+        } catch (e) {
+          logger.warn(`[respondToApplication] lieu de la demande illisible, celui de la candidature est gardé : ${e?.message || e}`);
         }
 
         booking = await Booking.create({

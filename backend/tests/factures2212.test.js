@@ -40,9 +40,9 @@ describe('22/12 — factures : plus aucun mot de compte bloqué chez un tiers, d
     [/depozy|powiernic/i, 'depozyt / powierniczy'], [/エスクロー/, 'エスクロー'], [/에스크로/, '에스크로'],
   ];
   // En italien « custodia » veut aussi dire « garde d'animaux » : c'est le nom du service sur la facture
-  // (« Custodia diurna », « Servizio di custodia », « contratto di custodia »). Admis dans ces trois libellés
+  // (« Custodia diurna », « Servizio di custodia », « contratto di custodia », et depuis le 677 « Custodia » tout court). Admis dans ces quatre libellés
   // seulement, jamais dans la phrase sur l'argent.
-  const GARDE_EN_ITALIEN = ['serviceDaycare', 'sectionService', 'platformNote'];
+  const GARDE_EN_ITALIEN = ['serviceSitting', 'serviceDaycare', 'sectionService', 'platformNote'];
 
   test.each(LANGS)('%s', (l) => {
     const trouves = [];

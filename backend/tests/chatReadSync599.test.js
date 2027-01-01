@@ -9,7 +9,7 @@ const mockNotifs = [];
 const emitted = [];
 const badgeSyncs = [];
 
-jest.mock('../src/utils/identityGroup', () => ({
+jest.mock('../src/utils/identityGroup', () => require('./helpers667/identity677').full({
   identityGroup: async (id) => ({
     ids: id === 'D1' ? ['D1', 'D2', 'D3'] : [String(id)],
     set: new Set(id === 'D1' ? ['D1', 'D2', 'D3'] : [String(id)]),

@@ -484,7 +484,7 @@ const expandIdentityIds = async (ids) => {
     const Walker = require('../models/Walker');
     const arr = [...out];
     const docs = (await Promise.all([Owner, Sitter, Walker].map((M) =>
-      M.find({ _id: { $in: arr } }).select('email oldId').lean(),
+      M.find({ _id: { $in: arr } }).select('email oldId verified').lean(),
     ))).flat();
     const emails = [...new Set(docs.map((d) => d.email).filter(Boolean))];
     const oldIds = [...new Set(docs.map((d) => d.oldId).filter((v) => v != null).map(String))];
@@ -493,9 +493,17 @@ const expandIdentityIds = async (ids) => {
     if (oldIds.length) or.push({ oldId: { $in: oldIds } });
     if (or.length) {
       const sib = (await Promise.all([Owner, Sitter, Walker].map((M) =>
-        M.find({ $or: or }).select('_id').lean(),
+        M.find({ $or: or }).select('email oldId verified').lean(),
       ))).flat();
-      for (const d of sib) out.add(String(d._id));
+      // 677 (A3) — chaque profil demandé ramène les siens, jamais un profil jamais confirmé créé à part avec son adresse.
+      const { sameDocs676 } = require('../utils/identityGroup');
+      const byEmail = new Map(); const byOld = new Map();
+      const put = (m, k, v) => { if (k) { if (!m.has(k)) m.set(k, []); m.get(k).push(v); } };
+      for (const s of sib) { put(byEmail, String(s.email || ''), s); put(byOld, s.oldId != null ? String(s.oldId) : '', s); }
+      for (const d of docs) {
+        const near = [...new Set([...(byEmail.get(String(d.email || '')) || []), ...((d.oldId != null && byOld.get(String(d.oldId))) || [])])];
+        for (const s of sameDocs676(d._id, near)) out.add(String(s._id));
+      }
     }
   } catch (_) { /* best-effort */ }
   return out;

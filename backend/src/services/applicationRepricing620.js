@@ -333,6 +333,34 @@ function serviceLabel(serviceType, lang) {
 }
 const unitLabel = (unit, lang) => (UNIT_LABEL[unit] || UNIT_LABEL.day)[String(lang || 'fr').slice(0, 2)] || UNIT_LABEL[unit].fr;
 
+/**
+ * 677 — le lieu d'une garde, LU PAR LE PRESTATAIRE (« chez toi » = chez lui), quand il est SÛR ; '' sinon. Mots :
+ * build_677/contrat_mots.md, décision D1. Une promenade ou une visite n'en a pas besoin ici.
+ */
+const PLACE_YOURS = { fr: 'chez toi', en: 'at your home', es: 'en tu casa', de: 'bei dir zu Hause', it: 'a casa tua', pt: 'em tua casa', pl: 'u ciebie w domu', ko: '내 집', ja: '自宅' };
+const PLACE_OWNER = { fr: 'chez le propriétaire', en: "at the owner's home", es: 'en casa del dueño', de: 'beim Tierhalter', it: 'a casa del proprietario', pt: 'em casa do dono', pl: 'u właściciela', ko: '반려인 집', ja: '飼い主の自宅' };
+function placeForProvider677(post, lang) {
+  if (!post || require('../utils/serviceLocation587').serviceFamily(post.serviceTypes) !== 'sitting') return '';
+  const words = post.serviceLocation === 'at_sitter' ? PLACE_YOURS : (post.serviceLocation === 'at_owner' && post.placeChosen667 === true ? PLACE_OWNER : null);
+  return words ? (words[String(lang || 'fr').slice(0, 2)] || words.en) : '';
+}
+
+/**
+ * 677 (D7 de ZOE, ordre écrit de Daniel : « Dans le 677 ») — LA DEMANDE FAIT FOI. Le propriétaire change le lieu : toutes les
+ * candidatures EN ATTENTE de cette demande le prennent (une seule écriture). Jamais une candidature refusée ou archivée. Le
+ * candidat choisi et sa réservation NON PAYÉE suivent avec leur prix (services/datesChanged667). Un échec est écrit au journal : au choix, la réservation relit la demande.
+ * @returns {Promise<number>} candidatures changées
+ */
+async function copyPlaceToPending677(post) {
+  const place = require('../utils/serviceLocation587').copyServiceLocation(post, {});
+  if (!place.serviceLocation) return 0;
+  const Application = require('../models/Application');
+  const open = { postId: post._id, status: 'pending', archivedAt: null };
+  const r = await Application.updateMany(open, { $set: place });
+  if (post.houseSittingVenue) await Application.updateMany({ ...open, serviceType: 'house_sitting' }, { $set: { houseSittingVenue: post.houseSittingVenue } });
+  return r.modifiedCount || 0;
+}
+
 /** Empreinte « service » d'une demande : service principal, visites/jour, lieu de garde. */
 function serviceFingerprint(post) {
   const key = engine.mainService(post || {});
@@ -497,7 +525,7 @@ async function repriceAfterServiceChange(post, opts = {}) {
     try {
       // eslint-disable-next-line no-await-in-loop
       if (await maskedForCandidate2912({ app: c.app, post })) continue;
-      const data = { postId: String(post._id), applicationId: String(c.app._id), service: serviceLabel(key, c.lang), serviceKey: key, serviceChanged: '1' };
+      const data = { postId: String(post._id), applicationId: String(c.app._id), service: [serviceLabel(key, c.lang), placeForProvider677(post, c.lang)].filter(Boolean).join(' · '), serviceKey: key, serviceChanged: '1' }; // 677 — avec le lieu, s'il est sûr
       if (c.kind === 'repriced') {
         const p = c.pricing;
         const total = p.indicative ? `${fmtMoney(p.appliedRate, p.currency, c.lang)} ${unitLabel(p.unit, c.lang)}` : fmtMoney(p.netPayout, p.currency, c.lang); // 667 — son net, pas le total du propriétaire
@@ -775,5 +803,7 @@ module.exports = {
   priceApplication,
   indicativePricing,
   repriceApplicationsForPost,
+  copyPlaceToPending677,
+  placeForProvider677,
   tierForUnit,
 };

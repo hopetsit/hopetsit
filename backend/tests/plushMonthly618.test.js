@@ -32,7 +32,9 @@ beforeAll(async () => {
   app.use(express.json());
   app.use('/plush', require('../src/routes/plushRoutes'));
 }, 60000);
-afterAll(async () => { await mongoose.disconnect(); if (mongo) await mongo.stop(); });
+afterAll(async () => {
+  const store607 = require('../src/utils/liveSessionStore607'); await store607.flushAllForTests(); store607._setEnabled(false); // 677 — plus aucune minuterie de 3 s après la fin
+  await mongoose.disconnect(); if (mongo) await mongo.stop(); });
 
 let n = 0;
 async function person() {

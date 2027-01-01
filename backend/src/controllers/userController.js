@@ -36,6 +36,7 @@ const { identityGroup } = require('../utils/identityGroup');
 const MODEL_BY_NAME = { Owner, Sitter, Walker };
 const {
   propagateSharedIdentity,
+  groupBeforeWrite676,
   fillMissingIdentityFromSiblings,
   buildIdentityFromSource,
   SHARED_IDENTITY_FIELDS,
@@ -418,6 +419,8 @@ const updateProfile = async (req, res) => {
     // v575 P0-4 — et surtout : le rôle du jeton en premier. Sinon un gardien
     // dont l'`_id` est partagé avec son document propriétaire (switchRole)
     // écrivait sa bio/ses préférences sur le profil PROPRIÉTAIRE.
+    // 677 — les profils de la personne sont lus avant la première écriture : base muette = rien n'est changé.
+    const group676 = sharedPrefs ? await require('../utils/identityGroup').personForWrite676(id) : await groupBeforeWrite676(id, update);
     let account = null;
     let role = null;
     for (const r of roleSearchOrder(req)) {
@@ -448,15 +451,13 @@ const updateProfile = async (req, res) => {
     // documents frères (même e-mail / oldId). `bio`, `skills`, les tarifs et
     // tout ce qui est propre à un rôle restent sur le document courant, et une
     // valeur vide ne remplace jamais une valeur existante chez le frère.
-    await propagateSharedIdentity(account, role, update);
+    await propagateSharedIdentity(account, role, update, { group: group676 });
 
     // v586 — visibilité sur la carte et « Mon fond » : UNE valeur pour la
     // personne, sur ses 3 profils (même règle que /users/me/map-prefs).
     if (sharedPrefs) {
       try {
-        const { identityGroup } = require('../utils/identityGroup');
-        const g = await identityGroup(String(account._id));
-        await Promise.all(g.docs.map((d) => {
+        await Promise.all(group676.docs.map((d) => {
           const M = MODEL_BY_NAME[d.model];
           if (!M || String(d.id) === String(account._id)) return null;
           return M.updateOne({ _id: d.id }, { $set: sharedPrefs }).catch(() => null);
@@ -726,12 +727,14 @@ const deleteAccount = async (req, res) => {
       // (rôle en minuscules), pas `recipientModel`, et un filtre sur un champ inconnu ne trouve rien. Le rôle reste dans le
       // filtre : un même identifiant peut servir à deux profils de la personne (changement de rôle), seul celui qu'on
       // efface perd sa cloche.
-      // La 2e ligne (`actorModel`, même erreur de nom) n'a jamais rien effacé non plus. Laissée TELLE QUELLE exprès : la
-      // corriger retirerait des lignes de la cloche des AUTRES personnes, sans retour possible. À trancher après la sortie.
+      // 677 (Daniel, 01/01/2027 : « Oui, les effacer ») — les lignes que ce profil a fait naître dans la cloche des AUTRES
+      // partent aussi (`actorRole`, rôle en minuscules). Celles de son autre profil, du système et des autres restent.
       await Notification.deleteMany({
         $or: [
           { recipientId: userId, recipientRole: role },
-          { actorId: userId, actorModel: roleModel },
+          { actorId: userId, actorRole: role },
+          // D8 (ZOE) — « demande d'ami reçue » est écrite sans auteur : `data` dit de qui elle vient (routes/friendRoutes).
+          { type: 'friend_request_received', 'data.fromUserId': String(userId), 'data.fromUserRole': role },
         ],
       });
       await VerificationCode.deleteMany({ email: (account.email || '').toLowerCase() });
@@ -954,6 +957,7 @@ const updateProfilePicture = async (req, res) => {
       return res.status(404).json({ error: 'User not found.' });
     }
 
+    const group676 = await groupBeforeWrite676(user._id, { avatar: { url: uploadResult.url } }); // 677
     // Delete old avatar from Cloudinary if it exists
     if (user.avatar?.publicId) {
       try {
@@ -982,7 +986,7 @@ const updateProfilePicture = async (req, res) => {
     // appareil sur l'autre rôle, l'ancienne photo (ou aucune) revenait.
     // Le correctif v523 côté app ne faisait que MASQUER ce désalignement.
     // v575 — une seule voie de propagation : utils/sharedIdentity.
-    await propagateSharedIdentity(user, userRole, { avatar: user.avatar });
+    await propagateSharedIdentity(user, userRole, { avatar: user.avatar }, { group: group676 });
 
     res.json({
       message: 'Profile picture updated successfully.',
@@ -1614,11 +1618,9 @@ const updateAppLocale = async (req, res) => {
     // retombaient sur le champ libre `language` (langues parlées). On propage
     // aux 3 collections — même famille que gatherFcmTokens/identityGroup.
     try {
-      const or = [{ _id: req.user.id }];
-      if (result.email) or.push({ email: result.email });
-      if (result.oldId != null) or.push({ oldId: result.oldId });
+      const { ids } = await require('../utils/identityGroup').personForWrite676(req.user.id); // 677 — jamais la langue d'une autre personne
       await Promise.all([Owner, Sitter, Walker].map((M) =>
-        M.updateMany({ $or: or }, { appLocale: locale }),
+        M.updateMany({ _id: { $in: ids } }, { appLocale: locale }),
       ));
     } catch (e) {
       logger.warn(`updateAppLocale cross-role propagation failed: ${e?.message || e}`);
@@ -1918,7 +1920,7 @@ const updateNotificationPrefs = async (req, res) => {
       }
     }
     // Synchro sur les 3 docs de la personne.
-    const g = await identityGroup(req.user.id);
+    const g = await require('../utils/identityGroup').personForWrite676(req.user.id); // 677
     await Promise.all(g.docs.map((d) => {
       const M = MODEL_BY_NAME[d.model];
       return M ? M.updateOne({ _id: d.id }, { $set: { notificationPrefs: merged } }) : null;

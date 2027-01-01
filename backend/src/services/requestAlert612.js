@@ -291,9 +291,12 @@ const selectRecipients = async ({ center, city, services, selfIds, ownerIsTest =
       const emails = [...new Set(list.filter((r) => r.ownRadius == null && r.km != null).map((r) => r._email).filter(Boolean))];
       if (emails.length) {
         const all = await Promise.all(['Sitter', 'Walker'].map((m) => require(`../models/${m}`)
-          .find({ email: { $in: emails }, coverageRadiusSetAt: { $ne: null } }).select('email coverageRadiusKm coverageRadiusSetAt').lean()));
+          .find({ email: { $in: emails }, coverageRadiusSetAt: { $ne: null } }).select('email verified oldId coverageRadiusKm coverageRadiusSetAt').lean()));
         const chosen = new Map();
-        for (const d of all.flat()) { const km = chosenRadiusKm(d); if (km != null) chosen.set(String(d.email), km); }
+        const apart676 = await require('../utils/identityGroup').apartIds676(all.flat()); // 677 — pas le rayon d'un profil créé à part
+        for (const d of all.flat()) {
+          if (apart676.has(String(d._id))) continue;
+          const km = chosenRadiusKm(d); if (km != null) chosen.set(String(d.email), km); }
         list = list.filter((r) => {
           const km = r.ownRadius == null && r.km != null ? chosen.get(String(r._email)) : null;
           if (km == null || withinRadiusKm(r.km, km)) return true;

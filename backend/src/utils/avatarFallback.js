@@ -39,9 +39,12 @@ async function ensureAvatarFromSiblingRoles(account, role) {
       'avatar.url': { $exists: true, $nin: ['', null] },
     };
 
+    // 677 (A3) — la photo d'une autre personne qui a la même adresse n'est jamais recopiée.
+    const g = await require('./identityGroup').identityGroup(String(account._id));
+    if (g.unreadable) return account;
     for (const [siblingRole, Model] of Object.entries(MODELS)) {
       if (siblingRole === role) continue;
-      const sibling = await Model.findOne(withPhoto).select('avatar').lean();
+      const sibling = await Model.findOne({ ...withPhoto, _id: { $in: g.ids } }).select('avatar').lean();
       const url = sibling && sibling.avatar && sibling.avatar.url
         ? String(sibling.avatar.url).trim()
         : '';

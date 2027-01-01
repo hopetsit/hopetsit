@@ -228,10 +228,10 @@ async function gatherTokens(primary, userId) {
     if (primary && primary.email) or.push({ email: primary.email });
     if (primary && primary.oldId != null) or.push({ oldId: primary.oldId });
     const docs = await Promise.all(['Owner', 'Sitter', 'Walker'].map((m) => require(`../models/${m}`)
-      .find({ $or: or }).select('fcmTokens verified oldId').lean()));
+      .find({ $or: or }).select('fcmTokens verified oldId status').lean()));
     // 676 — jamais les téléphones d'un profil non confirmé créé à part avec cette adresse (comme gatherFcmTokens).
     const mine676 = require('./conversationIdentity599').samePerson676(userId, docs.flat());
-    for (const d of docs.flat()) if (!mine676 || mine676.has(String(d._id))) for (const t of d.fcmTokens || []) if (t) set.add(t);
+    for (const d of docs.flat()) if ((!mine676 || mine676.has(String(d._id))) && !['banned', 'suspended'].includes(String(d.status || ''))) for (const t of d.fcmTokens || []) if (t) set.add(t);
   } catch (_) { /* jetons du doc principal seulement */ }
   return [...set].filter(Boolean);
 }

@@ -55,7 +55,7 @@ const mockGroups = {
   walker1: ['owner1', 'sitter1', 'walker1'],
   sitter2: ['sitter2'],
 };
-jest.mock('../src/utils/identityGroup', () => ({
+jest.mock('../src/utils/identityGroup', () => require('./helpers667/identity677').full({
   identityGroup: jest.fn(),
   selfIdSet: jest.fn((req) =>
     Promise.resolve(new Set(mockGroups[req && req.user && req.user.id] || [])),

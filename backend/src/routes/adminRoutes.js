@@ -1749,7 +1749,8 @@ router.patch('/identity-verifications/:id', requireAdmin, async (req, res) => {
       'identityVerification.rejectionReason': isApprove ? '' : String(reason || ''),
       // Sync legacy "verified" flag (utilisé par sitter_card / walker_card
       // / admin lists pour afficher le badge "Vérifié ✓").
-      verified: isApprove,
+      // 677 — plus « adresse confirmée », ni posé ni RETIRÉ : refuser une pièce rendait « jamais confirmée » une personne qui l'était.
+      ...(require('../utils/kycVerified677').kycSetsVerified677() ? { verified: isApprove } : {}),
       // Sync kycStatus (utilisé par l'écran KYC mobile pour afficher
       // l'état actuel à l'utilisateur).
       kycStatus: isApprove ? 'verified' : 'rejected',
@@ -4327,9 +4328,9 @@ router.post('/users/:role/:id/staff', requireAdmin, async (req, res) => {
       const OwnerM = require('../models/Owner');
       const SitterM = require('../models/Sitter');
       const WalkerM = require('../models/Walker');
-      const or = [{ _id: id }];
-      if (updated.email) or.push({ email: updated.email });
-      if (updated.oldId) or.push({ oldId: updated.oldId });
+      // 677 (A3) — la personne, jamais un profil jamais confirmé créé à part avec son adresse. Retirer le badge : toute l'adresse.
+      const { ids: ids676 } = await require('../utils/identityGroup')[isStaff ? 'personForWrite676' : 'groupToClose676'](id);
+      const or = [{ _id: { $in: ids676 } }];
       const results = await Promise.all([
         OwnerM.updateMany({ $or: or }, { $set: { isStaff: !!isStaff } }),
         SitterM.updateMany({ $or: or }, { $set: { isStaff: !!isStaff } }),
@@ -4470,9 +4471,7 @@ router.patch('/users/:role/:id/email', requireAdmin, async (req, res) => {
     if (taken.some((d) => d && !sameOwner(d))) {
       return res.status(409).json({ error: 'Cette adresse est déjà utilisée par un autre compte.' });
     }
-    const or = [{ _id: id }];
-    if (oldEmail) or.push({ email: oldEmail });
-    if (current.oldId) or.push({ oldId: current.oldId });
+    const or = [{ _id: { $in: (await require('../utils/identityGroup').personForWrite676(id)).ids } }]; // 677 — la personne (e-mail ou lien), jamais un profil créé à part
     const results = await Promise.all([OwnerM, SitterM, WalkerM].map((M) => M.updateMany({ $or: or }, { $set: { email } })));
     const changed = results.reduce((n, r) => n + (r.modifiedCount || 0), 0);
     // Le nouveau code de vérification est demandé par l'admin via POST /auth/resend-code?email=… (même flux que l'app).

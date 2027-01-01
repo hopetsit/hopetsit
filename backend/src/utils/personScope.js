@@ -25,7 +25,7 @@
  * Aucune écriture, aucune migration : ce module ne fait que LIRE.
  */
 const logger = require('./logger');
-const { identityGroup } = require('./identityGroup');
+const { identityGroup, samePerson676 } = require('./identityGroup');
 
 const MODEL_NAMES = ['Owner', 'Sitter', 'Walker'];
 const ROLE_OF_MODEL = { Owner: 'owner', Sitter: 'sitter', Walker: 'walker' };
@@ -83,11 +83,11 @@ async function personIds(userId) {
   const cached = _cacheGet(id);
   if (cached) return cached;
   const g = await identityGroup(id);
-  for (const x of g.ids) _cacheSet(String(x), g.ids);
+  if (!g.unreadable) for (const x of g.ids) _cacheSet(String(x), g.ids);
   return g.ids;
 }
 
-const SELECT = 'email oldId lastSeenAt';
+const SELECT = 'email oldId verified lastSeenAt';
 
 function keyOfDoc(d) {
   if (d.email) return `e:${String(d.email).toLowerCase().trim()}`;
@@ -105,6 +105,30 @@ function finalize(entry) {
   }
   entry.activeRole = best ? ROLE_OF_MODEL[best.model] : null;
   return entry;
+}
+
+/**
+ * 677 (A3) — un profil jamais confirmé, créé à part avec l'adresse de quelqu'un d'autre, est une AUTRE personne : même règle
+ * que utils/identityGroup (samePerson676), appliquée au lot sans lecture de plus. La vraie personne garde sa clé.
+ */
+function splitApart676(entries) {
+  const out = [];
+  for (const entry of entries) {
+    const raw = entry.raw676 || []; delete entry.raw676;
+    const real = raw.find((d) => d.verified === true);
+    const keep = real ? samePerson676(real._id, raw) : null;
+    if (!keep || keep.size >= entry.ids.length) { out.push(entry); continue; }
+    const part = (key, set) => ({ key, ids: entry.ids.filter((id) => set.has(id)), docs: entry.docs.filter((d) => set.has(d.id)) });
+    out.push(part(entry.key, keep));
+    const done = new Set(keep);
+    for (const id of entry.ids) {
+      if (done.has(id)) continue;
+      const set = samePerson676(id, raw);
+      for (const x of set) done.add(x);
+      out.push(part(`i:${id}`, set));
+    }
+  }
+  return out;
 }
 
 /**
@@ -150,7 +174,13 @@ async function personIndex(inputIds) {
     const seen = new Set();
     for (const { d, model } of [...first, ...siblings]) {
       const id = String(d._id);
-      if (seen.has(id)) continue;
+      if (seen.has(id)) {
+        // 677 (D10) — même identifiant dans deux collections : la ligne n'est pas comptée deux fois, mais son « confirmé » et son
+        // lien comptent pour la règle, comme dans utils/identityGroup.
+        const same = [...byKey.values()].find((x) => x.ids.includes(id));
+        if (same && !same.docs.some((x) => x.id === id && x.model === model)) same.raw676.push({ _id: id, verified: d.verified, oldId: d.oldId });
+        continue;
+      }
       seen.add(id);
       const key = keyOfDoc(d);
       let entry = byKey.get(key);
@@ -160,8 +190,9 @@ async function personIndex(inputIds) {
       }
       entry.ids.push(id);
       entry.docs.push({ id, model, lastSeenAt: d.lastSeenAt || null });
+      (entry.raw676 = entry.raw676 || []).push({ _id: id, verified: d.verified, oldId: d.oldId });
     }
-    for (const entry of byKey.values()) {
+    for (const entry of splitApart676([...byKey.values()])) {
       finalize(entry);
       for (const id of entry.ids) {
         out.set(id, entry);

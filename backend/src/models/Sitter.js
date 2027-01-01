@@ -494,6 +494,7 @@ sitterSchema.index({ 'location': '2dsphere' });
 // direct : la carte pose une personne hors ligne là où elle s'est inscrite
 // (utils/personMapPosition.js).
 sitterSchema.plugin(require('../utils/personMapPosition').homeLocationPlugin);
+sitterSchema.plugin(require('../utils/verifiedAbsent677')); // 677 — un ancien compte sans le champ ne devient pas « jamais confirmé »
 // v23.1 part 108 — 2dsphere sur mapBoostLocation (PawSpot custom).
 sitterSchema.index({ 'mapBoostLocation': '2dsphere' }, { sparse: true });
 

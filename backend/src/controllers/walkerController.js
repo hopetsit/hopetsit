@@ -11,6 +11,7 @@ const logger = require('../utils/logger');
 // v575 — identité partagée entre les 3 profils d'une même personne.
 const {
   propagateSharedIdentity,
+  groupBeforeWrite676,
   fillMissingIdentityFromSiblings,
 } = require('../utils/sharedIdentity');
 
@@ -603,6 +604,7 @@ const updateMyWalkerProfile = async (req, res) => {
       }
     }
 
+    const group676 = await groupBeforeWrite676(req.user.id, update); // 677 — base muette : rien n'est écrit
     const walker = await Walker.findByIdAndUpdate(req.user.id, update, {
       new: true,
       runValidators: true,
@@ -619,7 +621,7 @@ const updateMyWalkerProfile = async (req, res) => {
     // photo, position) vers les profils owner + sitter de la même personne.
     // `bio`, `skills`, tarifs et tout ce qui est propre au promeneur restent
     // ici, et une valeur vide n'écrase jamais une valeur existante.
-    await propagateSharedIdentity(walker, 'walker', update);
+    await propagateSharedIdentity(walker, 'walker', update, { group: group676 });
 
     res.json({ walker: sanitizeUser(walker, { includeEmail: true }) });
   } catch (error) {

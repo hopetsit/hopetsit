@@ -149,6 +149,7 @@ const getOwnerActiveRequests = async (req, res) => {
         ownerId: String(p.ownerId),
         serviceTypes: services(p),
         serviceLocation: p.serviceLocation || '',
+        placeChosen667: p.placeChosen667 === true, // 677 — `at_owner` est aussi la valeur par défaut : sûr seulement si true
         // v587 (point 8) — adresse du point de rendez-vous d'une promenade.
         // 655 (06/12, BOB) — point de rendez-vous (texte libre, souvent l'adresse) : position toujours floutée ici,
         // donc jamais le texte (champ présent, vide). Le texte n'est rendu qu'aux lecteurs « exact » de la demande

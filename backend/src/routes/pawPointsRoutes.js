@@ -174,8 +174,7 @@ router.get('/me', requireAuth, async (req, res) => {
     let history = [];
     try {
       const PawPointsEvent = require('../models/PawPointsEvent');
-      const { personKeyFromEmail } = require('../services/pawPointsActivity607');
-      const pk = personKeyFromEmail(me.email) || `id:${req.user.id}`;
+      const pk = await _rankPersonKey(me.email, req.user.id);
       history = (await PawPointsEvent.find({ personKey: pk })
         .sort({ at: -1 }).limit(20).select('key points credited at').lean())
         .map((h) => ({ key: h.key, points: h.points, credited: h.credited, at: h.at }));
@@ -219,8 +218,7 @@ router.get('/history', requireAuth, async (req, res) => {
   try {
     const role = req.user?.role || 'owner';
     const me = await _identity(req.user.id, role);
-    const { personKeyFromEmail } = require('../services/pawPointsActivity607');
-    const pk = personKeyFromEmail(me.email) || `id:${req.user.id}`;
+    const pk = await _rankPersonKey(me.email, req.user.id);
     const PawPointsLog611 = require('../models/PawPointsLog611');
     const PawPointsEvent = require('../models/PawPointsEvent');
     const logs = await PawPointsLog611.find({ personKey: pk }).sort({ at: -1 }).lean();
@@ -251,14 +249,15 @@ router.get('/history', requireAuth, async (req, res) => {
 });
 
 // ─── 611 (PAM) — message de passage de rang : une fois par personne ────────
-function _rankPersonKey(email, userId) {
+async function _rankPersonKey(email, userId) {
   const { personKeyFromEmail } = require('../services/pawPointsActivity607');
+  if ((await require('../utils/identityGroup').identityGroup(userId)).apart676) return `id:${userId}`; // 677 — jamais le journal de la vraie personne
   return personKeyFromEmail(email) || `id:${userId}`;
 }
 async function _rankSeenLevel(email, userId) {
   try {
     const PawRankSeen611 = require('../models/PawRankSeen611');
-    const row = await PawRankSeen611.findOne({ personKey: _rankPersonKey(email, userId) })
+    const row = await PawRankSeen611.findOne({ personKey: await _rankPersonKey(email, userId) })
       .select('level').lean();
     return Math.max(1, Number(row?.level) || 1);
   } catch (_) {
@@ -278,7 +277,7 @@ router.post('/rank-seen', requireAuth, async (req, res) => {
     const st = await pawPoints.getPawState(req.user.id, role);
     const real = ranks611.rankFor(st.lifetime).level;
     const me = await _identity(req.user.id, role);
-    const personKey = _rankPersonKey(me.email, req.user.id);
+    const personKey = await _rankPersonKey(me.email, req.user.id);
     const PawRankSeen611 = require('../models/PawRankSeen611');
     const target = Math.min(level, real);
     await PawRankSeen611.updateOne(
@@ -340,9 +339,10 @@ async function spendPoints(Model, userId, cost, role) {
     const newBalance = Number(debited.pawPointsSpendable);
     const me = await Model.findById(userId).select('email pawPoints').lean();
     if (me?.email) {
+      const mine677 = await require('../utils/identityGroup').personIds676(userId); // 677 — jamais le solde d'une autre personne de la même adresse
       await Promise.all(
         [Owner, Sitter, Walker].map((M) => M.updateOne(
-          { email: me.email },
+          { email: me.email, _id: { $in: mine677 } },
           { $set: { pawPointsSpendable: newBalance } },
         ).catch(() => {})),
       );
@@ -369,9 +369,10 @@ async function _refundPoints(userId, role, cost) {
       { new: true },
     ).select('email pawPointsSpendable');
     if (!back?.email) return;
+    const mine677 = await require('../utils/identityGroup').personIds676(userId); // 677
     await Promise.all(
       [Owner, Sitter, Walker].map((M) => M.updateOne(
-        { email: back.email },
+        { email: back.email, _id: { $in: mine677 } },
         { $set: { pawPointsSpendable: Number(back.pawPointsSpendable) || 0 } },
       ).catch(() => {})),
     );

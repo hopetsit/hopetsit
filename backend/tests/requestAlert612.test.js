@@ -313,7 +313,7 @@ describe('autres services, comptes de test, publication non bloquée', () => {
     expect(b.roles).toEqual(['sitter']);
     expect([...b.sent].sort()).toEqual([S.near, S.both].sort());
     const m = mockMails.find((x) => x.to === 'sitnear612@example.test');
-    expect(m.subject).toBe('Nouvelle annonce : Garde d’animaux · Paris');
+    expect(m.subject).toBe('Nouvelle annonce : Garde · Paris');
     expect(m.text).toContain('cherche un gardien');
   });
   test('garde + balade : les deux rôles, la personne aux deux profils une seule fois', async () => {

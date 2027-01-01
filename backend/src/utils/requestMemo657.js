@@ -101,8 +101,9 @@ async function primeIdentityGroups657(ids) {
     if (emails.size) or.push({ email: { $in: [...emails] } });
     if (oldIds.size) or.push({ oldId: { $in: [...oldIds] } });
     if (or.length) {
-      [oo, ss, ww] = await Promise.all([Owner, Sitter, Walker].map((M) => M.find({ $or: or }).select('_id email oldId').lean()));
+      [oo, ss, ww] = await Promise.all([Owner, Sitter, Walker].map((M) => M.find({ $or: or }).select('_id email oldId verified').lean()));
     }
+    const { samePerson676, mainDocs676 } = require('./identityGroup'); // 677 — même règle que la lecture normale
     for (const id of want) {
       if (!me.has(id)) continue;
       const d = me.get(id);
@@ -116,15 +117,19 @@ async function primeIdentityGroups657(ids) {
       const dOld = d && d.oldId != null ? oidHex(d.oldId) : null;
       const same = (x) => !!d && ((dEmail && x.email === dEmail)
         || (dOld && x.oldId != null && typeof x.oldId === 'object' && oidHex(x.oldId) === dOld));
+      const all676 = [...oo, ...ss, ...ww].filter(same);
+      const keep676 = samePerson676(id, all676);
+      const apart676 = !!keep676 && !mainDocs676(all676).some((x) => String(x._id) === id);
       const push = (arr, model) => {
         for (const x of arr) {
           if (!same(x)) continue;
           const did = String(x._id);
+          if (keep676 && !keep676.has(did)) continue;
           if (!set.has(did)) { set.add(did); list.push(did); docs.push({ id: did, model }); }
         }
       };
       push(oo, 'Owner'); push(ss, 'Sitter'); push(ww, 'Walker');
-      seed657(`ig:${id}`, { ids: list, docs, set, failed: false });
+      seed657(`ig:${id}`, { ids: list, docs, set, failed: false, ...(apart676 ? { apart676: true } : {}) });
     }
   } catch (_) { /* rien de posé : chaque lecture se fera normalement */ }
 }

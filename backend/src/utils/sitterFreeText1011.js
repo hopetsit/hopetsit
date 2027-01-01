@@ -86,7 +86,7 @@ const T = {
   },
   es: {
     still: '¿Sigue disponible?',
-    svc: { sit: 'Cuidado de mascotas', visit: 'Visita a domicilio', walk: 'Paseo' },
+    svc: { sit: 'Cuidado', visit: 'Visita a domicilio', walk: 'Paseo' },
     intro: 'Usted respondió a esta solicitud. El propietario aún no ha elegido: díganos en un clic si sigue disponible.',
     labels: { service: 'Servicio', dates: 'Fechas', city: 'Ciudad', breed: 'Raza', note: 'Mensaje del propietario' },
     yes: 'Sí, estoy disponible',
@@ -115,7 +115,7 @@ const T = {
   },
   de: {
     still: 'Sind Sie noch verfügbar?',
-    svc: { sit: 'Tierbetreuung', visit: 'Hausbesuch', walk: 'Gassi-Service' },
+    svc: { sit: 'Betreuung', visit: 'Hausbesuch', walk: 'Gassi-Service' },
     intro: 'Sie haben auf diese Anfrage geantwortet. Der Besitzer hat noch nicht gewählt: Sagen Sie uns mit einem Klick, ob Sie noch verfügbar sind.',
     labels: { service: 'Service', dates: 'Daten', city: 'Ort', breed: 'Rasse', note: 'Nachricht des Halters' },
     yes: 'Ja, ich bin verfügbar',
@@ -144,7 +144,7 @@ const T = {
   },
   it: {
     still: 'È ancora disponibile?',
-    svc: { sit: 'Pet sitting', visit: 'Visita a domicilio', walk: 'Passeggiata' },
+    svc: { sit: 'Custodia', visit: 'Visita a domicilio', walk: 'Passeggiata' },
     intro: 'Ha risposto a questa richiesta. Il proprietario non ha ancora scelto: ci dica con un clic se è ancora disponibile.',
     labels: { service: 'Servizio', dates: 'Date', city: 'Città', breed: 'Razza', note: 'Messaggio del proprietario' },
     yes: 'Sì, sono disponibile',
@@ -173,7 +173,7 @@ const T = {
   },
   pt: {
     still: 'Ainda está disponível?',
-    svc: { sit: 'Pet sitting', visit: 'Visita ao domicílio', walk: 'Passeio' },
+    svc: { sit: 'Guarda', visit: 'Visita ao domicílio', walk: 'Passeio' },
     intro: 'Respondeu a este pedido. O dono ainda não escolheu: diga-nos com um clique se ainda está disponível.',
     labels: { service: 'Serviço', dates: 'Datas', city: 'Cidade', breed: 'Raça', note: 'Mensagem do dono' },
     yes: 'Sim, estou disponível',
@@ -202,7 +202,7 @@ const T = {
   },
   ko: {
     still: '아직 가능하신가요?',
-    svc: { sit: '펫시팅', visit: '방문 돌봄', walk: '산책' },
+    svc: { sit: '돌봄', visit: '방문 돌봄', walk: '산책' },
     intro: '이 요청에 지원하셨습니다. 보호자가 아직 선택하지 않았습니다. 아직 가능하신지 한 번의 클릭으로 알려 주세요.',
     labels: { service: '서비스', dates: '날짜', city: '지역', breed: '품종', note: '보호자 메시지' },
     yes: '네, 가능합니다',
@@ -231,7 +231,7 @@ const T = {
   },
   ja: {
     still: 'まだご都合はよろしいですか？',
-    svc: { sit: 'ペットシッティング', visit: '訪問ケア', walk: 'お散歩' },
+    svc: { sit: 'お世話', visit: '訪問ケア', walk: 'お散歩' },
     intro: 'この依頼に応募されました。飼い主はまだ選んでいません。まだ対応可能かどうか、ワンクリックでお知らせください。',
     labels: { service: 'サービス', dates: '日程', city: '地域', breed: '犬種・猫種', note: '飼い主からのメッセージ' },
     yes: 'はい、対応できます',
@@ -260,7 +260,7 @@ const T = {
   },
   pl: {
     still: 'Czy nadal masz czas?',
-    svc: { sit: 'Opieka nad zwierzęciem', visit: 'Wizyta domowa', walk: 'Spacer' },
+    svc: { sit: 'Opieka', visit: 'Wizyta domowa', walk: 'Spacer' },
     intro: 'Masz zgłoszenie do tej prośby. Właściciel jeszcze nie wybrał: daj nam znać jednym kliknięciem, czy nadal masz czas.',
     labels: { service: 'Usługa', dates: 'Daty', city: 'Miasto', breed: 'Rasa', note: 'Wiadomość od właściciela' },
     yes: 'Tak, mam czas',

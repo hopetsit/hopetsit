@@ -29,7 +29,8 @@ const chosenRadiusForPerson = async (doc, role) => {
   if (own != null || !enabled() || !doc || !doc.email) return own;
   try {
     const other = role === 'walker' ? require('../models/Sitter') : require('../models/Walker');
-    const d = await other.findOne({ email: doc.email, coverageRadiusSetAt: { $ne: null } })
+    const only = doc._id ? await require('./conversationIdentity599').allowedByEmail676(doc) : null; // 677
+    const d = await other.findOne({ email: doc.email, ...(only ? { _id: { $in: [...only] } } : {}), coverageRadiusSetAt: { $ne: null } })
       .select('coverageRadiusKm coverageRadiusSetAt').lean();
     return chosenRadiusKm(d);
   } catch (_) {

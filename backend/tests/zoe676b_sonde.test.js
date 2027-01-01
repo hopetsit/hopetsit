@@ -101,6 +101,7 @@ for (const role of ['owner', 'sitter', 'walker']) {
     if (process.env.ZOE_LISTE) require('fs').writeFileSync(`${process.env.ZOE_LISTE}.${role}.json`, JSON.stringify({ calls: got.calls, etranger: ref.found, plus: more }, null, 1));
     expect(got.calls).toBeGreaterThan(300);
     expect(Object.fromEntries(Object.entries(more).filter(([k]) => CLOSED.test(k)))).toEqual({});
+    expect(more).toEqual({}); // 677 — sur TOUTES les routes de lecture : rien de plus qu'un étranger
   });
 }
 
@@ -138,9 +139,7 @@ describe('une personne EN RÈGLE ne perd RIEN : mêmes réponses, règle allumé
   }
 });
 
-// DÉFAUTS ANCIENS (ces routes n'ont pas changé au 676), personne n'est exposé aujourd'hui (mesure de BOB : 0 vraie personne).
-// Rouges exprès tant que ce n'est pas réparé : ZOE_ROUGES=1 les montre.
-const attendu = process.env.ZOE_ROUGES ? test : test.failing;
+// DÉFAUTS ANCIENS, réparés aux builds 676 (e-mail, banque) et 677 (le reste : la règle est dans utils/identityGroup).
 describe('ce que « même adresse = même personne » donne encore au profil jamais confirmé', () => {
   test('PRISE DE COMPTE : il change SON adresse e-mail (boîte à lui) et celle de la vraie personne change avec, « confirmée »', async () => {
     const w = await claire(); const faux = await mk('walker', 'Faux Profil', w.e, { verified: false });
@@ -152,16 +151,16 @@ describe('ce que « même adresse = même personne » donne encore au profil jam
     const b = await call('post', '/users/me/email-change/confirm', faux, { code }); expect(b.status).toBe(200);
     expect((await B.M.Owner.findById(w.o.doc._id).lean()).email).toBe(w.e);
   });
-  attendu('il change son nom et son téléphone : ceux de la vraie personne changent aussi', async () => {
+  test('il change son nom et son téléphone : ceux de la vraie personne changent aussi', async () => {
     const w = await claire(); const faux = await mk('walker', 'Faux Profil', w.e, { verified: false });
     ok(await call('patch', '/walkers/me', faux, { name: 'Nom Volé', mobile: '0600000000' }));
     const o = await B.M.Owner.findById(w.o.doc._id).lean(); expect([o.name, o.mobile]).toEqual([`Claire ${MARK.nom}`, MARK.mobile]);
   });
-  attendu('il lit le nom légal et l\'adresse de facturation', async () => {
+  test('il lit le nom légal et l\'adresse de facturation', async () => {
     const w = await claire(); const faux = await mk('walker', 'Faux Profil', w.e, { verified: false });
     expect(JSON.stringify((await call('get', '/users/me/billing-info', faux)).body)).not.toContain(MARK.facture);
   });
-  attendu('il passe pour membre de l\'équipe si la vraie personne l\'est', async () => {
+  test('il passe pour membre de l\'équipe si la vraie personne l\'est', async () => {
     const w = await claire(); await B.M.Owner.updateOne({ _id: w.o.doc._id }, { $set: { isStaff: true } }); const faux = await mk('walker', 'Faux Profil', w.e, { verified: false });
     expect(await require('../src/utils/staffAccess589').isStaffPerson(sid(faux.doc))).toBe(false);
   });

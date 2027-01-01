@@ -103,8 +103,9 @@ async function hasActivePawSpot(userId, role) {
     const email = String(me?.email || '').toLowerCase().trim();
     if (!email) return false;
     const sibIds = [];
+    const mine676 = { $in: (await require('../utils/identityGroup').identityGroup(String(userId))).ids }; // 677
     for (const M of [Owner, Sitter, Walker]) {
-      const d = await M.findOne({ email }).select('_id isStaff').lean();
+      const d = await M.findOne({ email, _id: mine676 }).select('_id isStaff').lean();
       if (!d) continue;
       if (d.isStaff === true) return true;
       if (String(d._id) !== String(userId)) sibIds.push(d._id);

@@ -26,6 +26,13 @@
  */
 const Sitter = require('../models/Sitter');
 const Walker = require('../models/Walker');
+/**
+ * 677 (D2 et D6 de ZOE, décision de BOB) — `verified` veut dire « la boîte e-mail a été prouvée », rien d'autre. Une pièce
+ * d'identité ne prouve pas l'adresse : elle ne pose donc plus `verified` (elle permettait de prendre le profil d'une autre
+ * personne, et séparait les profils d'une personne qui n'avait rien confirmé). Le badge d'identité, lui, ne change pas.
+ * KYC_SETS_VERIFIED_677=on : comportement d'avant, sans republier.
+ */
+const { kycSetsVerified677 } = require('../utils/kycVerified677');
 const airwallex = require('../services/airwallexService');
 // v568 — cartes enregistrées : UN client Airwallex par personne (partagé par
 // les profils owner / sitter / walker) + branchement unique du client sur
@@ -765,9 +772,8 @@ const getStatus = async (req, res) => {
           };
           if (newStatus === 'verified') {
             _dUpdate.kycVerifiedAt = new Date();
-            _dUpdate.verified = true;
+            if (kycSetsVerified677()) { _dUpdate.verified = true; user.verified = true; }
             user.kycVerifiedAt = _dUpdate.kycVerifiedAt;
-            user.verified = true;
           }
           await Model.updateOne({ _id: user._id }, { $set: _dUpdate });
           user.kycStatus = newStatus;
@@ -829,9 +835,8 @@ const getStatus = async (req, res) => {
           };
           if (newStatus === 'verified') {
             _persUpdate.kycVerifiedAt = new Date();
-            _persUpdate.verified = true;
+            if (kycSetsVerified677()) { _persUpdate.verified = true; user.verified = true; }
             user.kycVerifiedAt = _persUpdate.kycVerifiedAt;
-            user.verified = true;
           }
           await Model.updateOne({ _id: user._id }, { $set: _persUpdate });
           user.kycStatus = newStatus;
@@ -1137,9 +1142,8 @@ const personaWebhook = async (req, res) => {
     };
     if (newStatus === 'verified') {
       _persUpdate.kycVerifiedAt = new Date();
-      _persUpdate.verified = true; // sync legacy `verified` field
+      if (kycSetsVerified677()) { _persUpdate.verified = true; user.verified = true; } // sync legacy `verified` field
       user.kycVerifiedAt = _persUpdate.kycVerifiedAt;
-      user.verified = true;
     }
     await Model.updateOne({ _id: user._id }, { $set: _persUpdate });
     user.kycStatus = newStatus;
@@ -1231,7 +1235,7 @@ const diditWebhook = async (req, res) => {
     };
     if (newStatus === 'verified') {
       _dUpdate.kycVerifiedAt = new Date();
-      _dUpdate.verified = true; // sync legacy `verified` field
+      if (kycSetsVerified677()) _dUpdate.verified = true; // sync legacy `verified` field
     }
     // updateOne pour bypass la revalidation 2dsphere (cf webhook Persona).
     await Model.updateOne({ _id: user._id }, { $set: _dUpdate });

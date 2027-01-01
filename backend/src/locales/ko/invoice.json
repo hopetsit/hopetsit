@@ -33,7 +33,7 @@
   "serviceWalk": "반려견 산책",
   "serviceDaycare": "주간 돌봄",
   "serviceBoarding": "숙박 돌봄",
-  "serviceSitting": "펫시팅",
+  "serviceSitting": "돌봄",
   "serviceGeneric": "서비스",
   "errorTitle": "청구서를 열 수 없습니다",
   "errorNotFound": "이 청구서는 존재하지 않거나 더 이상 제공되지 않습니다.",

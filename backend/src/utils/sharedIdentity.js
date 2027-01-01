@@ -238,6 +238,15 @@ const buildSiblingSet = (payload, sibling, { allowEmpty = [] } = {}) => {
 const SIBLING_SELECT = [...SHARED_IDENTITY_FIELDS, 'location', '+homeLocation', 'updatedAt', 'email', 'oldId'].join(' ');
 
 /**
+ * 677 (A3) — les profils de la personne, lus AVANT d'écrire : si la base ne répond pas, la route refuse (500) et rien n'est
+ * écrit, au lieu d'un nom changé sur un seul profil. undefined = rien à recopier, aucune lecture.
+ */
+async function groupBeforeWrite676(userId, changedFields) {
+  if (!Object.keys(pickSharedIdentity(changedFields || {})).length) return undefined;
+  return require('./identityGroup').personForWrite676(String(userId));
+}
+
+/**
  * Recopie vers les documents frères (même e-mail / même oldId) UNIQUEMENT les
  * champs d'identité partagés effectivement modifiés.
  *
@@ -265,8 +274,8 @@ async function propagateSharedIdentity(sourceDoc, sourceRole, changedFields, opt
     if (!Object.keys(payload).length) return result;
     result.fields = Object.keys(payload);
 
-    const { identityGroup } = require('./identityGroup');
-    const group = await identityGroup(sourceId);
+    // 677 — `opts.group` : lu par la route AVANT d'écrire (personForWrite676) ; base muette = rien n'est écrit, nulle part.
+    const group = opts.group || await require('./identityGroup').personForWrite676(sourceId);
     const models = MODEL_BY_NAME();
 
     for (const d of group.docs) {
@@ -418,6 +427,7 @@ function buildIdentityFromSource(sourceDoc) {
 }
 
 module.exports = {
+  groupBeforeWrite676,
   SHARED_IDENTITY_FIELDS,
   ROLE_ONLY_FIELDS_DOC,
   propagateSharedIdentity,

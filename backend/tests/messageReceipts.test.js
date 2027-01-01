@@ -60,7 +60,7 @@ jest.mock('../src/models/Message', () => mockModel('Message'));
 jest.mock('../src/sockets/emitter', () => ({ emitToUsersAllRoles: jest.fn(() => 1) }));
 jest.mock('../src/utils/logger', () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 // v599 — identité : une personne = un seul profil dans ce banc d'essai.
-jest.mock('../src/utils/identityGroup', () => ({
+jest.mock('../src/utils/identityGroup', () => require('./helpers667/identity677').full({
   identityGroup: async (id) => ({ ids: [String(id)], set: new Set([String(id)]), docs: [] }),
   selfIdSet: async () => new Set(),
 }));

@@ -27,19 +27,43 @@ function models() {
   };
 }
 
-const SEL = 'email boostExpiry boostTier mapBoostExpiry mapBoostTier mapBoostLocation kycStatus kycVerifiedAt kycApplicantId identityVerification';
+const SEL = 'email verified oldId boostExpiry boostTier mapBoostExpiry mapBoostTier mapBoostLocation kycStatus kycVerifiedAt kycApplicantId identityVerification';
 const ms = (d) => (d ? new Date(d).getTime() : 0);
 
 /** Aligne les boosts des profils d'une même personne. @returns {Promise<number>} profils mis à jour */
+/**
+ * 677 (D3 de ZOE) — les profils d'une adresse, PAR PERSONNE : un profil jamais confirmé créé à part est quelqu'un d'autre
+ * (utils/identityGroup.samePerson676), ni boost ni badge d'identité ne passe de l'un à l'autre. Une personne en règle : un seul
+ * groupe, comme avant.
+ */
+function byPerson677(docs) {
+  const { sameDocs676 } = require('../utils/identityGroup');
+  const left = docs.slice(); const out = [];
+  while (left.length) {
+    const ids = new Set(sameDocs676(left[0].d._id, docs.map((x) => x.d)).map((d) => String(d._id)));
+    const group = left.filter((x) => ids.has(String(x.d._id)));
+    for (const x of group) left.splice(left.indexOf(x), 1);
+    out.push(group);
+  }
+  return out;
+}
+
 async function syncBoostsForEmail(email, now = new Date()) {
   const mail = String(email || '').trim();
   if (!mail) return 0;
   const M = models();
-  const docs = [];
+  const all = [];
   for (const [name, Model] of Object.entries(M)) {
     const d = await Model.findOne({ email: mail }).select(SEL).lean();
-    if (d) docs.push({ name, Model, d });
+    if (d) all.push({ name, Model, d });
   }
+  let changed = 0;
+  // eslint-disable-next-line no-await-in-loop
+  for (const docs of byPerson677(all)) changed += await _alignBoosts(docs, now);
+  return changed;
+}
+
+async function _alignBoosts(docs, now) {
   if (docs.length < 2) return 0;
   const t = now.getTime();
   const best = (field) => docs.reduce((b, x) => (ms(x.d[field]) > t && ms(x.d[field]) > ms(b && b.d[field]) ? x : b), null);
@@ -80,13 +104,20 @@ async function syncKycForEmail(email, now = new Date()) {
   const mail = String(email || '').trim();
   if (!mail) return 0;
   const M = models();
-  const docs = [];
+  const all = [];
   // 3010 — le profil PROPRIÉTAIRE reçoit aussi l'identité vérifiée (cible seulement : la source est
   // toujours un gardien ou un promeneur, seuls profils qui passent la vérification).
   for (const name of ['Sitter', 'Walker', 'Owner']) {
     const d = await M[name].findOne({ email: mail }).select(SEL).lean();
-    if (d) docs.push({ name, Model: M[name], d });
+    if (d) all.push({ name, Model: M[name], d });
   }
+  let changed = 0;
+  // eslint-disable-next-line no-await-in-loop
+  for (const docs of byPerson677(all)) changed += await _alignKyc(docs, now);
+  return changed;
+}
+
+async function _alignKyc(docs, now) {
   if (docs.length < 2) return 0;
   const isV = (d) => d.kycStatus === 'verified' || !!(d.identityVerification && d.identityVerification.status === 'verified');
   const src = docs.find((x) => x.name !== 'Owner' && isV(x.d));

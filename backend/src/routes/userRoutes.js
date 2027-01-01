@@ -311,10 +311,11 @@ router.get(
           const or = [];
           if (user.email) or.push({ email: user.email });
           if (user.oldId) or.push({ oldId: user.oldId });
+          const mine676 = { $in: (await identityGroup(req.user.id)).ids }; // 677 — jamais l'équipe d'une autre personne
           const [o, s2, w] = await Promise.all([
-            Owner.findOne({ $or: or, isStaff: true }).select('_id').lean(),
-            Sitter.findOne({ $or: or, isStaff: true }).select('_id').lean(),
-            Walker.findOne({ $or: or, isStaff: true }).select('_id').lean(),
+            Owner.findOne({ $or: or, isStaff: true, _id: mine676 }).select('_id').lean(),
+            Sitter.findOne({ $or: or, isStaff: true, _id: mine676 }).select('_id').lean(),
+            Walker.findOne({ $or: or, isStaff: true, _id: mine676 }).select('_id').lean(),
           ]);
           if (o || s2 || w) isStaff = true;
         } catch (e) {

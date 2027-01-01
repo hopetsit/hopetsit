@@ -297,8 +297,7 @@ const updateMapPrefs = async (req, res) => {
     // Synchro sur les 3 documents de la personne (même règle que les
     // préférences de notification). 610 — champ par champ, document par
     // document (chacun garde ses propres horodatages).
-    const { identityGroup } = require('../utils/identityGroup');
-    const g = await identityGroup(req.user.id);
+    const g = await require('../utils/identityGroup').personForWrite676(req.user.id); // 677
     const models = MODEL_BY_NAME();
     const now = new Date();
     await Promise.all(g.docs.map(async (d) => {

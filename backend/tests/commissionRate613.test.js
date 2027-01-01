@@ -17,7 +17,7 @@ const mockGroups = {
   dddddddddddddddddddddd01: [{ id: 'dddddddddddddddddddddd01', model: 'Owner' }, { id: 'aaaaaaaaaaaaaaaaaaaaaa01', model: 'Sitter' }, { id: 'bbbbbbbbbbbbbbbbbbbbbb02', model: 'Walker' }],
   dddddddddddddddddddddd02: [{ id: 'dddddddddddddddddddddd02', model: 'Owner' }],
 };
-jest.mock('../src/utils/identityGroup', () => ({ identityGroup: async (id) => ({ docs: mockGroups[id] || [] }) }));
+jest.mock('../src/utils/identityGroup', () => require('./helpers667/identity677').full({ identityGroup: async (id) => ({ docs: mockGroups[id] || [] }) }));
 
 const { getProviderCommissionRate } = require('../src/controllers/pricingController');
 const { calculateTotalWithAddOns, commissionRateForProvider } = require('../src/utils/pricing');

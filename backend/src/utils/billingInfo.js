@@ -182,9 +182,10 @@ async function resolveBillingInfoAcrossRoles(userId, preferredModel) {
     if (me.oldId != null) or.push({ oldId: me.oldId });
     if (!or.length) return normalizeBillingInfo(me.billingInfo);
     const lists = await Promise.all(
-      ['Owner', 'Sitter', 'Walker'].map((n) => M[n].find({ $or: or }).select('billingInfo').lean().catch(() => [])),
+      ['Owner', 'Sitter', 'Walker'].map((n) => M[n].find({ $or: or }).select('billingInfo verified oldId').lean().catch(() => [])),
     );
-    const candidates = [].concat(...lists)
+    // 677 (A3) — jamais la facturation d'une autre personne qui a la même adresse.
+    const candidates = require('./identityGroup').sameDocs676(id, [].concat(...lists).filter(Boolean))
       .map((d) => d && d.billingInfo)
       .filter(hasBillingData)
       .map(normalizeBillingInfo)
@@ -198,9 +199,8 @@ async function resolveBillingInfoAcrossRoles(userId, preferredModel) {
 
 /** Écrit l'objet sur les 3 docs de la même personne. Retourne le nombre de docs touchés. */
 async function writeBillingInfoAcrossRoles(userId, value) {
-  const { identityGroup } = require('./identityGroup');
   const M = _models();
-  const g = await identityGroup(userId);
+  const g = await require('./identityGroup').personForWrite676(userId); // 677 — refuse si la base ne répond pas
   const results = await Promise.all(
     g.docs.map((d) => (M[d.model] ? M[d.model].updateOne({ _id: d.id }, { $set: { billingInfo: value } }) : null)),
   );

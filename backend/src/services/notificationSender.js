@@ -121,6 +121,16 @@ const categoryForType = (type) => {
   return 'bookings';
 };
 
+const { sameDocs676 } = require('../utils/identityGroup'); // 677 — jamais un profil jamais confirmé créé à part
+/** Profil fermé par l'admin (banni ou suspendu). */
+const closed677 = (d) => !!d && ['banned', 'suspended'].includes(String(d.status || ''));
+/**
+ * Un AUTRE profil de la personne, fermé : ses téléphones ne sonnent plus pour les notifications du profil visé (A6).
+ * Le profil visé lui-même garde les siens, même fermé : c'est la règle du 30/12 (utils/closedAccount3012) — rien du chat ne
+ * part vers un compte fermé (coupé plus haut, dans sendNotification), mais un remboursement doit encore pouvoir le prévenir.
+ */
+const closedOther677 = (d, userId) => closed677(d) && String(d._id) !== String(userId);
+
 /**
  * Préférences de la personne : sur le doc résolu, sinon sur ses frères
  * (même email / oldId / _id) — même famille que gatherFcmTokens (v407).
@@ -132,11 +142,11 @@ const resolveNotificationPrefsAcrossRoles = async (primary, userId) => {
     if (primary?.email) or.push({ email: primary.email });
     if (primary?.oldId != null) or.push({ oldId: primary.oldId });
     const [owners, sitters, walkers] = await Promise.all([
-      Owner.find({ $or: or }).select('notificationPrefs').lean(),
-      Sitter.find({ $or: or }).select('notificationPrefs').lean(),
-      Walker.find({ $or: or }).select('notificationPrefs').lean(),
+      Owner.find({ $or: or }).select('notificationPrefs verified oldId').lean(),
+      Sitter.find({ $or: or }).select('notificationPrefs verified oldId').lean(),
+      Walker.find({ $or: or }).select('notificationPrefs verified oldId').lean(),
     ]);
-    const withPrefs = [...owners, ...sitters, ...walkers].find(hasExplicitPrefs);
+    const withPrefs = sameDocs676(userId, [...owners, ...sitters, ...walkers]).find(hasExplicitPrefs);
     return normalizeNotificationPrefs(withPrefs ? withPrefs.notificationPrefs : null);
   } catch (e) {
     logger.warn(`[notif.prefs] cross-role prefs lookup failed : ${e?.message || e}`);
@@ -234,11 +244,11 @@ const resolveAppLocaleAcrossRoles = async (primary, userId) => {
     if (primary?.email) or.push({ email: primary.email });
     if (primary?.oldId != null) or.push({ oldId: primary.oldId });
     const [owners, sitters, walkers] = await Promise.all([
-      Owner.find({ $or: or }).select('appLocale').lean(),
-      Sitter.find({ $or: or }).select('appLocale').lean(),
-      Walker.find({ $or: or }).select('appLocale').lean(),
+      Owner.find({ $or: or }).select('appLocale verified oldId').lean(),
+      Sitter.find({ $or: or }).select('appLocale verified oldId').lean(),
+      Walker.find({ $or: or }).select('appLocale verified oldId').lean(),
     ]);
-    const withLocale = [...owners, ...sitters, ...walkers].find((d) => d.appLocale);
+    const withLocale = sameDocs676(userId, [...owners, ...sitters, ...walkers]).find((d) => d.appLocale);
     return withLocale ? withLocale.appLocale : null;
   } catch (e) {
     logger.warn(`[notif.locale] cross-role appLocale lookup failed : ${e?.message || e}`);
@@ -392,8 +402,8 @@ const gatherActiveDevices = async (primary, userId) => {
     if (primary?.email) or.push({ email: primary.email });
     if (primary?.oldId) or.push({ oldId: primary.oldId });
     const found = await Promise.all([Owner, Sitter, Walker].map((M) =>
-      M.find({ $or: or }).select('fcmTokens fcmDevices').lean()));
-    found.forEach((arr) => (arr || []).forEach((d) => docs.push(d)));
+      M.find({ $or: or }).select('fcmTokens fcmDevices verified oldId status').lean()));
+    sameDocs676(userId, found.flat().filter(Boolean)).filter((d) => !closedOther677(d, userId)).forEach((d) => docs.push(d)); // 677
     const byToken = new Map();
     docs.forEach((d) => {
       const live = new Set((d.fcmTokens || []).filter(Boolean));
@@ -411,6 +421,9 @@ const gatherActiveDevices = async (primary, userId) => {
 };
 
 const gatherFcmTokens = async (primary, userId) => {
+  // 677 (A6) — le téléphone rangé sur un profil banni ou suspendu ne sonne plus parce qu'un AUTRE profil de la personne est
+  // actif (closedOther677). Le profil visé garde ses propres téléphones, même fermé (règle du 30/12 : un remboursement doit
+  // encore le prévenir ; le chat, lui, est coupé avant d'arriver ici). Un téléphone rangé AUSSI sur un profil actif sonne.
   const tokens = new Set((primary?.fcmTokens || []).filter(Boolean));
   const badgeTokens = new Set();
   // 610 — build de l'app par jeton (le plus récent connu) : l'app ≥ 610 affiche sur
@@ -433,16 +446,16 @@ const gatherFcmTokens = async (primary, userId) => {
     if (primary?.email) or.push({ email: primary.email });
     if (primary?.oldId) or.push({ oldId: primary.oldId });
     const [owners, sitters, walkers] = await Promise.all([
-      Owner.find({ $or: or }).select('fcmTokens fcmDevices verified oldId').lean(),
-      Sitter.find({ $or: or }).select('fcmTokens fcmDevices verified oldId').lean(),
-      Walker.find({ $or: or }).select('fcmTokens fcmDevices verified oldId').lean(),
+      Owner.find({ $or: or }).select('fcmTokens fcmDevices verified oldId status').lean(),
+      Sitter.find({ $or: or }).select('fcmTokens fcmDevices verified oldId status').lean(),
+      Walker.find({ $or: or }).select('fcmTokens fcmDevices verified oldId status').lean(),
     ]);
     // 01/01/2027 (NEO, build 676) — un profil JAMAIS CONFIRMÉ créé à part avec l'adresse de quelqu'un d'autre ne reçoit plus
     // ses notifications (l'aperçu des messages est dedans). Même règle que les fils, même fonction, sur les profils lus
     // ci-dessus (ni lecture ni mémoire de plus). Une personne en règle garde tous ses téléphones. CHAT_VERIFIED_676=off.
     const all676 = [...owners, ...sitters, ...walkers];
     const keep676 = require('../utils/conversationIdentity599').samePerson676(userId, all676.filter((d) => d && d._id));
-    all676.filter((d) => !keep676 || !d || !d._id || keep676.has(String(d._id))).forEach((d) => {
+    all676.filter((d) => !closedOther677(d, userId) && (!keep676 || !d || !d._id || keep676.has(String(d._id)))).forEach((d) => {
       if (d && d._id) profileIds.add(String(d._id));
       (d.fcmTokens || []).forEach((t) => {
         if (t) tokens.add(t);
@@ -1540,7 +1553,7 @@ const pushAndTrace663 = async ({ user, userId, role, type, title, body, data = {
 };
 
 module.exports = {
-  ...(process.env.NODE_ENV === 'test' ? { sendPushForTest675: sendPush, gatherForTest676: gatherFcmTokens } : {}),
+  ...(process.env.NODE_ENV === 'test' ? { sendPushForTest675: sendPush, gatherForTest676: gatherFcmTokens, resolveForTest677: resolveUser } : {}),
   pushAndTrace663,
   unverifiedEmailBlocked,
   sendNotification,

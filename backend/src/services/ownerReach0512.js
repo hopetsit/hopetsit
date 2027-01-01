@@ -58,14 +58,18 @@ async function reachDetail655(postIds) {
  * 655 (PAM) — demande encore OUVERTE pour son propriétaire = encore proposée aux prestataires : une demande (pas
  * une photo), ni fermée, ni réservée, ni masquée par la modération, et dont le jour de début n'est pas passé
  * (même règle que le feed et la PawMap : utils/openRequest1111).
+ * 677 (01/01/2027) — garde COMMENCÉE depuis plus de 30 h : plus proposée, mais tant qu'un candidat attend
+ * (`pending`), choisir reste permis jusqu'à la FIN (finishedStay676, la règle du refus) : la demande compte encore.
+ * Et une garde finie ne compte plus, même dans la marge de 30 h : choisir y serait refusé.
  */
-function isOpenRequest655(post, now = new Date()) {
+function isOpenRequest655(post, now = new Date(), { pending = 0 } = {}) {
   if (!post) return false;
   if ((post.postType || 'request') !== 'request') return false;
   if (post.status === 'closed') return false;
   if (post.reservedBy && post.reservedBy.bookingId) return false;
   if (post.hidden === true) return false;
-  return require('../utils/openRequest1111').isDateOpen(post, now);
+  if (require('../utils/hiddenLink2912').finishedStay676(post, now)) return false;
+  return pending > 0 || require('../utils/openRequest1111').isDateOpen(post, now);
 }
 
 /**
@@ -81,7 +85,8 @@ function isOpenRequest655(post, now = new Date()) {
  * @param {{byPost: Map, recipients: Map, lastApplicationAt: Map}} detail  résultat de reachDetail655
  */
 function summaryFor655(posts, detail, now = new Date()) {
-  const open = (posts || []).filter((p) => isOpenRequest655(p, now));
+  const pendingOf = (p) => { const r = detail && detail.byPost && detail.byPost.get(String(p._id || p.id || '')); return (r && r.pending) || 0; };
+  const open = (posts || []).filter((p) => isOpenRequest655(p, now, { pending: pendingOf(p) }));
   const people = new Set();
   let candidates = 0;
   let pending = 0;

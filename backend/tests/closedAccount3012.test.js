@@ -55,6 +55,11 @@ process.env.IMAP_PASS = 'x';
 const ZONE = { type: 'Point', coordinates: [-30, -35] };
 const hdr = (id, role) => ({ 'x-test-user': String(id), 'x-test-role': role, 'X-App-Version': 'web' });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+/** 677 — attend que ce soit vrai (relu toutes les 50 ms, 10 s au plus) : sur un Mac chargé, un push part bien après 400 ms. C'est l'attente (`expect`) qui juge ensuite. */
+const until = async (fn, { max = 10000, step = 50 } = {}) => {
+  const end = Date.now() + max;
+  while (!(await fn()) && Date.now() < end) await wait(step);
+};
 let mongo; let app; let Owner; let Sitter; let Message; let ChatUnreadEmail; let Notification; let sched; let inbound; let rule; let sender; let n = 0;
 const mailsTo = (a) => MAILS.filter((m) => m.to === a);
 const pushesTo = (tok) => PUSHES.filter((p) => (p.tokens || []).includes(tok));
@@ -83,7 +88,7 @@ afterAll(async () => {
   await mongoose.disconnect();
   if (mongo) await mongo.stop();
 }, 60000);
-beforeEach(() => { delete process.env.CLOSED_ACCOUNT_3012; MAILS.length = 0; PUSHES.length = 0; });
+beforeEach(() => { jest.restoreAllMocks(); jest.spyOn(rule, 'mutedChat'); delete process.env.CLOSED_ACCOUNT_3012; MAILS.length = 0; PUSHES.length = 0; });
 
 /** Un propriétaire (avec un téléphone) et une gardienne, dans une conversation neuve. */
 const scene = async () => {
@@ -97,9 +102,18 @@ const scene = async () => {
   const say = async (who, role, text) => {
     const r = await request(app).post(`/conversations/${conv}/messages`).set(hdr(who._id, role)).send({ body: text });
     expect(r.status).toBe(201);
+  };
+  /** Le message est arrivé en face : notification, e-mail « non lu » en attente et push. */
+  const arrived = (who, tok) => until(async () => (await notifs(who._id)) > 0 && (await pending(conv, who._id)) > 0 && pushesTo(tok).length > 0);
+  /** Rien ne doit partir : on attend d'abord que l'envoi soit arrivé au contrôle « compte fermé » de cette personne et l'ait passé, PUIS un délai fixe. */
+  const handled = async (who) => {
+    await until(() => rule.mutedChat.mock.calls.some(([a]) => String(a.userId) === String(who._id)));
+    const i = rule.mutedChat.mock.calls.findIndex(([a]) => String(a.userId) === String(who._id));
+    expect(i).toBeGreaterThanOrEqual(0); // le traitement est bien passé par là
+    expect(await rule.mutedChat.mock.results[i].value).toBe(true);
     await wait(400);
   };
-  return { owner, sitter, conv, say, tokO: `tok-o${n}`, tokS: `tok-s${n}`, mailO: `ferme3012-o${n}@example.test`, mailS: `ferme3012-s${n}@example.test` };
+  return { arrived, handled, owner, sitter, conv, say, tokO: `tok-o${n}`, tokS: `tok-s${n}`, mailO: `ferme3012-o${n}@example.test`, mailS: `ferme3012-s${n}@example.test` };
 };
 const due = async () => (await sched.runOnce({ now: Date.now() + 16 * MIN })).sent;
 const notifs = (id) => Notification.countDocuments({ recipientId: id });
@@ -110,10 +124,12 @@ describe('un compte bloqué ou suspendu ne reçoit plus rien du chat', () => {
   test('témoin, compte en règle : la réponse de la gardienne donne un push, une notification et l\'e-mail « non lu » au propriétaire', async () => {
     const s = await scene();
     await s.say(s.sitter, 'sitter', 'Bonjour, je suis disponible pour votre chat.');
+    await s.arrived(s.owner, s.tokO);
     expect(pushesTo(s.tokO).length).toBeGreaterThan(0);
     expect(await notifs(s.owner._id)).toBe(1);
     expect(await pending(s.conv, s.owner._id)).toBe(1);
     await due(); // (le relevé envoie aussi les attentes des autres scènes : on ne compte que les e-mails de CELLE-CI)
+    await until(() => mailsTo(s.mailO).length > 0);
     expect(mailsTo(s.mailO)).toHaveLength(1);
     expect(mailsTo(s.mailO)[0].opts.replyTo).toMatch(/^boite\+r/);
   }, 60000);
@@ -122,6 +138,7 @@ describe('un compte bloqué ou suspendu ne reçoit plus rien du chat', () => {
     const s = await scene();
     await setStatus(s.owner, status);
     await s.say(s.sitter, 'sitter', 'Bonjour, je suis disponible pour votre chat.');
+    await s.handled(s.owner);
     expect(await Message.countDocuments({ conversationId: s.conv, senderRole: 'sitter' })).toBe(1); // son message est bien enregistré
     expect(pushesTo(s.tokO)).toHaveLength(0);
     expect(await notifs(s.owner._id)).toBe(0);
@@ -134,6 +151,7 @@ describe('un compte bloqué ou suspendu ne reçoit plus rien du chat', () => {
     const s = await scene();
     await Sitter.updateOne({ _id: s.sitter._id }, { $set: { status } });
     await s.say(s.owner, 'owner', 'Bonjour, êtes-vous disponible samedi ?');
+    await s.handled(s.sitter);
     expect(await Message.countDocuments({ conversationId: s.conv, senderRole: 'owner' })).toBe(1);
     expect(pushesTo(s.tokS)).toHaveLength(0);
     expect(await notifs(s.sitter._id)).toBe(0);
@@ -146,6 +164,7 @@ describe('un compte bloqué ou suspendu ne reçoit plus rien du chat', () => {
   test('l\'e-mail « non lu » qui attendait déjà au moment du blocage ne part pas', async () => {
     const s = await scene();
     await s.say(s.sitter, 'sitter', 'Bonjour, je suis disponible pour votre chat.');
+    await s.arrived(s.owner, s.tokO);
     expect(await pending(s.conv, s.owner._id)).toBe(1);
     await setStatus(s.owner, 'banned'); // bloqué dans le quart d'heure
     await sched.runOnce({ now: Date.now() + 16 * MIN });
@@ -156,9 +175,11 @@ describe('un compte bloqué ou suspendu ne reçoit plus rien du chat', () => {
   test('dans l\'autre sens rien ne change : le compte en règle en face reçoit toujours tout', async () => {
     const s = await scene();
     await s.say(s.owner, 'owner', 'Bonjour, êtes-vous disponible samedi ?');
+    await s.arrived(s.sitter, s.tokS);
     expect(pushesTo(s.tokS).length).toBeGreaterThan(0);
     expect(await notifs(s.sitter._id)).toBe(1);
     await due(); // (le relevé envoie aussi les attentes des autres scènes : on ne compte que les e-mails de CELLE-CI)
+    await until(() => mailsTo(s.mailS).length > 0);
     expect(mailsTo(s.mailS)).toHaveLength(1);
   }, 60000);
 
@@ -166,7 +187,7 @@ describe('un compte bloqué ou suspendu ne reçoit plus rien du chat', () => {
     const s = await scene();
     await setStatus(s.owner, 'banned');
     await sender.sendNotification({ userId: String(s.owner._id), role: 'owner', type: 'NEW_REVIEW', data: { bookingId: 'b3012', rating: 5 } });
-    await wait(300);
+    await until(async () => (await notifs(s.owner._id)) > 0);
     expect(await notifs(s.owner._id)).toBe(1);
     expect(await rule.mutedChat({ role: 'owner', userId: String(s.owner._id), type: 'NEW_REVIEW' })).toBe(false);
     expect(await rule.mutedChat({ role: 'owner', userId: String(s.owner._id), type: 'booking_paid' })).toBe(false);
@@ -182,7 +203,9 @@ describe('un compte bloqué ou suspendu ne peut plus écrire en répondant à un
   const withReplyAddress = async () => {
     const s = await scene();
     await s.say(s.sitter, 'sitter', 'Bonjour, je suis disponible pour votre chat.');
+    await s.arrived(s.owner, s.tokO);
     await due();
+    await until(() => mailsTo(s.mailO).length > 0);
     expect(mailsTo(s.mailO)).toHaveLength(1);
     return { s, replyTo: mailsTo(s.mailO)[0].opts.replyTo };
   };
@@ -199,7 +222,7 @@ describe('un compte bloqué ou suspendu ne peut plus écrire en répondant à un
     PUSHES.length = 0;
     const r = await reply(s, replyTo, `ferme-${status}`);
     expect(r).toMatchObject({ status: 'rejected', reason: 'account_closed' });
-    await wait(300);
+    await wait(300); // la réponse est déjà traitée et refusée (ligne du dessus) : délai fixe, puis rien ne doit être parti
     expect(await Message.countDocuments({ conversationId: s.conv, senderRole: 'owner' })).toBe(0);
     expect(pushesTo(s.tokS)).toHaveLength(0);
     // débloqué : il peut de nouveau répondre (un autre e-mail, donc un autre identifiant)
@@ -214,8 +237,10 @@ describe('coupe-circuit et solidité', () => {
     const s = await scene();
     await setStatus(s.owner, 'banned');
     await s.say(s.sitter, 'sitter', 'Bonjour, je suis disponible pour votre chat.');
+    await s.arrived(s.owner, s.tokO);
     expect(pushesTo(s.tokO).length).toBeGreaterThan(0);
     await due(); // (le relevé envoie aussi les attentes des autres scènes : on ne compte que les e-mails de CELLE-CI)
+    await until(() => mailsTo(s.mailO).length > 0);
     expect(mailsTo(s.mailO)).toHaveLength(1);
     const replyTo = mailsTo(s.mailO)[0].opts.replyTo;
     const r = await inbound.processParsed({ messageId: '<coupe-circuit@mail.example.test>', to: `"HoPetSit" <${replyTo}>`, from: `Proprio <${s.mailO}>`, text: 'Merci beaucoup.' });

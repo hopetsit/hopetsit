@@ -133,17 +133,19 @@ async function read2712(raws, ownerId) {
     }
     const orphans = cards.filter((c) => !threadsOf.has(c.providerId) && c.keys.length);
     if (orphans.length && strangers.length) {
-      const ids = [...new Set(strangers.map(providerOf))].map(oid);
+      const ids = [...new Set([...strangers.map(providerOf), ...orphans.map((c) => c.providerId)].filter(isId))].map(oid);
       const [sitters, walkers] = await Promise.all([
-        require('../models/Sitter').find({ _id: { $in: ids } }).select('email oldId').lean(),
-        require('../models/Walker').find({ _id: { $in: ids } }).select('email oldId').lean(),
+        require('../models/Sitter').find({ _id: { $in: ids } }).select('email oldId verified').lean(),
+        require('../models/Walker').find({ _id: { $in: ids } }).select('email oldId verified').lean(),
       ]);
       const keysOf = new Map();
       for (const d of [...sitters, ...walkers]) keysOf.set(String(d._id), [...(keysOf.get(String(d._id)) || []), ...personKeys(d)]);
+      // 677 — un profil jamais confirmé créé à part n'est pas le candidat qui a la même adresse : son message ne va pas sur sa carte.
+      const apart677 = await require('../utils/identityGroup').apartIds676([...sitters, ...walkers]);
       for (const t of strangers) {
         const keys = keysOf.get(providerOf(t)) || [];
         if (!keys.length) continue;
-        for (const c of orphans) if (c.keys.some((k) => keys.includes(k))) add(c.providerId, t);
+        for (const c of orphans) if (c.keys.some((k) => keys.includes(k)) && apart677.has(String(c.providerId)) === apart677.has(providerOf(t))) add(c.providerId, t);
       }
     }
     const convIds = [...new Set([...threadsOf.values()].flatMap((s) => [...s]))];

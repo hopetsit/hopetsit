@@ -94,13 +94,10 @@ async function restoreDeletedAccount(entryId, { adminId = null } = {}) {
     raw = { ...entry.snapshot, _id };
   } else {
     mode = 'partiel';
-    let sibling = null;
-    for (const m of ['Owner', 'Sitter', 'Walker']) {
-      if (m === MODEL_BY_ROLE[entry.role]) continue;
-      // eslint-disable-next-line no-await-in-loop
-      sibling = await require(`../models/${m}`).findOne({ email }).lean();
-      if (sibling) break;
-    }
+    // 677 — jamais depuis un profil jamais confirmé créé à part : il a son propre mot de passe.
+    const others = (await Promise.all(['Owner', 'Sitter', 'Walker'].filter((m) => m !== MODEL_BY_ROLE[entry.role])
+      .map((m) => require(`../models/${m}`).findOne({ email }).lean()))).filter(Boolean);
+    const sibling = require('./identityGroup').mainDocs676(others)[0] || null;
     const bcrypt = require('bcryptjs');
     const randomHash = await bcrypt.hash(crypto.randomBytes(24).toString('hex'), 12);
     raw = { ...buildPartialDoc(entry, sibling, new Date(), randomHash), _id };

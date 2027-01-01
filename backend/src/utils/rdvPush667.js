@@ -58,10 +58,10 @@ const T = {
     started: ['{pet} è a passeggio', 'In cammino con {other}! Segui il percorso in diretta sulla PawMap.'], open: 'Vedi la passeggiata', write: 'Scrivi a {other}',
   },
   pt: {
-    soonWalk: ['{pet} sai daqui a {m} min', 'Encontro com {other} às {time}.'], soonCare: ['Cuidados de {pet} daqui a {m} min', 'Encontro com {other} às {time}.'],
-    ownerWalk: ['Passeio de {pet} confirmado', '{other} vai passear {pet}: {when}.'], ownerCare: ['Cuidados de {pet} confirmados', '{other} vai cuidar de {pet}: {when}.'],
+    soonWalk: ['{pet} sai daqui a {m} min', 'Encontro com {other} às {time}.'], soonCare: ['Guarda de {pet} daqui a {m} min', 'Encontro com {other} às {time}.'],
+    ownerWalk: ['Passeio de {pet} confirmado', '{other} vai passear {pet}: {when}.'], ownerCare: ['Guarda de {pet} confirmada', '{other} vai cuidar de {pet}: {when}.'],
     provWalk: ['Passeio de {pet} confirmado', '{other} já pagou. Encontro: {when}. Nesse dia, toca em «Introduzir o código».'],
-    provCare: ['Cuidados de {pet} confirmados', '{other} já pagou. Encontro: {when}. Nesse dia, toca em «Introduzir o código».'],
+    provCare: ['Guarda de {pet} confirmada', '{other} já pagou. Encontro: {when}. Nesse dia, toca em «Introduzir o código».'],
     started: ['{pet} está a passear', 'A caminho com {other}! Segue o percurso em direto na PawMap.'], open: 'Ver o passeio', write: 'Escrever a {other}',
   },
   ko: {

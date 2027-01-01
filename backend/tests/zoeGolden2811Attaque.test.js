@@ -37,7 +37,10 @@ beforeAll(async () => {
   app = express();
   app.use('/admin/pawpoints-insights', require('../src/routes/adminPawPointsInsights607'));
 }, 60000);
-afterAll(async () => { jest.useRealTimers(); await mongoose.disconnect(); if (mongo) await mongo.stop(); });
+afterAll(async () => {
+  jest.useRealTimers();
+  const store607 = require('../src/utils/liveSessionStore607'); await store607.flushAllForTests(); store607._setEnabled(false); // 677 — plus aucune minuterie de 3 s après la fin
+  await mongoose.disconnect(); if (mongo) await mongo.stop(); });
 
 let n = 0;
 async function makeOwner() {

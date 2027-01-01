@@ -33,7 +33,7 @@
   "serviceWalk": "犬の散歩",
   "serviceDaycare": "日中のお預かり",
   "serviceBoarding": "お泊まり預かり",
-  "serviceSitting": "ペットシッティング",
+  "serviceSitting": "お世話",
   "serviceGeneric": "サービス",
   "errorTitle": "請求書を表示できません",
   "errorNotFound": "この請求書は存在しないか、すでに利用できません。",

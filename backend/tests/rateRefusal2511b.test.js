@@ -141,7 +141,8 @@ describe('2511b — textes : 9 langues, courts, sans trou', () => {
   });
 
   test('notification du gardien : titre ≤ 36 caractères et texte ≤ 100, l\'action en premier, e-mail avec les deux noms de rubrique', () => {
-    const SITE = { fr: 'Garde à domicile', en: 'House sitting', es: 'Cuidado a domicilio', de: 'Betreuung zu Hause', it: 'Custodia a domicilio', pt: 'Cuidado ao domicílio', ko: '방문 펫시팅', ja: '自宅でのお世話', pl: 'Opieka w domu' };
+    const SITE = { fr: 'Garde', en: 'Pet sitting', es: 'Cuidado', de: 'Betreuung', it: 'Custodia', pt: 'Guarda', ko: '돌봄', ja: 'お世話', pl: 'Opieka' }; // 677 : le nom court
+    const QUOTE = { fr: '« § »', en: '"§"', es: '«§»', de: '„§“', it: '«§»', pt: '«§»', ko: '‘§’', ja: '「§」', pl: '„§”' };
     const APP = { fr: 'Garde — par jour ou par nuit', en: 'Boarding — per day or per night', es: 'Cuidado — por día o por noche', de: 'Betreuung — pro Tag oder pro Nacht', it: 'Custodia — al giorno o a notte', pt: 'Guarda — por dia ou por noite', ko: '돌봄 — 1일 또는 1박 기준', ja: 'お預かり — 1日または1泊ごと', pl: 'Opieka — za dzień lub za noc' };
     for (const l of LANGS) {
       const n = require(`../src/locales/${l}/notifications.json`);
@@ -151,7 +152,7 @@ describe('2511b — textes : 9 langues, courts, sans trou', () => {
       expect(r.title.startsWith('💶 ')).toBe(true);
       expect(`${r.title}${r.body}${r.emailSubject}`).not.toMatch(/[{}]/);
       expect(r.emailBody).toContain(APP[l]);   // libellé exact de l'app (dates620_rates_sitting_title)
-      expect(r.emailBody).toContain(SITE[l]);  // libellé exact du site (dates620.ts rates_sitting)
+      expect(r.emailBody).toContain(`<strong>${QUOTE[l].replace('§', SITE[l])}</strong>`); // libellé exact du site, entre guillemets (dates620.ts rates_sitting)
       expect((r.emailBody.match(/<li>/g) || []).length).toBe(3);
       expect(r.emailBody.replace('{{emailLink}}', '')).not.toMatch(/[{}]/);
       const o = n.application_new_stale_2511;

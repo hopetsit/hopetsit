@@ -12,6 +12,7 @@ const logger = require('../utils/logger');
 // v575 — identité partagée entre les 3 profils d'une même personne.
 const {
   propagateSharedIdentity,
+  groupBeforeWrite676,
   fillMissingIdentityFromSiblings,
 } = require('../utils/sharedIdentity');
 // v576 — fiche gardien « vue par moi-même » : l'e-mail, le téléphone et
@@ -1499,6 +1500,7 @@ const updateSitterProfile = async (req, res) => {
       } catch (_) { /* best-effort */ }
     }
 
+    const group676 = await groupBeforeWrite676(sitterId, updateOps.$set); // 677 — base muette : rien n'est écrit
     const updatedSitter = await Sitter.findByIdAndUpdate(
       sitterId,
       updateOps,
@@ -1515,7 +1517,7 @@ const updateSitterProfile = async (req, res) => {
     // propriétaire) et écrasait les frères par des valeurs vides. On passe
     // `updateOps.$set` et non `updateData` : la ville plate posée par le
     // chemin « ville sans GPS » (cityOnly) n'était sinon jamais propagée.
-    await propagateSharedIdentity(updatedSitter, 'sitter', updateOps.$set || {});
+    await propagateSharedIdentity(updatedSitter, 'sitter', updateOps.$set || {}, { group: group676 });
 
     // 620c (ZOE, 24/10) — « Modifier le profil » peut aussi poser un tarif : même recalcul.
     const repriced620c = await require('../services/applicationRepricing620')
@@ -1589,6 +1591,7 @@ const updateSitterAvatar = async (req, res) => {
       resourceType: 'image',
     });
 
+    const group676 = await groupBeforeWrite676(sitter._id, { avatar: { url: uploadResult.url } }); // 677
     // Delete old avatar from Cloudinary if it exists
     if (sitter.avatar?.publicId) {
       try {
@@ -1614,7 +1617,7 @@ const updateSitterAvatar = async (req, res) => {
     // laissait périmée sur les profils owner/walker — d'où la photo qui
     // « change toute seule » d'un appareil ou d'un profil à l'autre.
     // v575 — une seule voie de propagation : utils/sharedIdentity.
-    await propagateSharedIdentity(sitter, 'sitter', { avatar: sitter.avatar });
+    await propagateSharedIdentity(sitter, 'sitter', { avatar: sitter.avatar }, { group: group676 });
 
     res.json({
       message: 'Avatar updated successfully.',

@@ -122,8 +122,9 @@ async function syncPointsAcrossRoles(userId, role) {
       ['walker', Walker],
     ];
     const docs = [];
+    const mine676 = await require('../utils/identityGroup').personIds676(userId); // 677 — jamais les points d'une autre personne
     for (const [r, M] of models) {
-      const d = await M.findOne({ email: me.email })
+      const d = await M.findOne({ email: me.email, _id: { $in: mine676 } })
         .select('pawPoints pawPointsSpendable')
         .lean();
       if (d) docs.push({ role: r, Model: M, doc: d });
@@ -215,8 +216,9 @@ async function hasActivePremiumAnyRole(userId, role) {
     const email = (me?.email || '').toLowerCase().trim();
     if (!email) return false;
     const sibIds = [];
+    const { ids: mine676 } = await require('../utils/identityGroup').identityGroup(userId); // 677
     for (const M of [Owner, Sitter, Walker]) {
-      const d = await M.findOne({ email }).select('_id').lean();
+      const d = await M.findOne({ email, _id: { $in: mine676 } }).select('_id').lean();
       if (d && String(d._id) !== String(userId)) sibIds.push(d._id);
     }
     if (!sibIds.length) return false;
@@ -259,7 +261,7 @@ async function logPoints611({ userId, role, points, reason, email, doubled = fal
     // l'écriture en file 10 s et ralentirait le gain lui-même).
     if (require('mongoose').connection.readyState !== 1) return;
     const { personKeyFromEmail } = require('./pawPointsActivity607');
-    const personKey = personKeyFromEmail(email) || `id:${userId}`;
+    const personKey = (!(await require('../utils/identityGroup').identityGroup(userId)).apart676 && personKeyFromEmail(email)) || `id:${userId}`; // 677
     await require('../models/PawPointsLog611').create({
       personKey, userId: String(userId), role: String(role || '').toLowerCase(),
       key: logKeyFromReason(reason), points, at: new Date(),
@@ -368,9 +370,10 @@ async function revokePoints({ userId, role, points, reason = '' }) {
     try {
       const me = await Model.findById(userId).select('email').lean();
       if (me?.email) {
+        const { ids: mine676 } = await require('../utils/identityGroup').personForWrite676(userId); // 677
         await Promise.all(
           [Owner, Sitter, Walker].map((M) => M.updateOne(
-            { email: me.email },
+            { email: me.email, _id: { $in: mine676 } },
             { $set: { pawPoints: lifetime, pawPointsSpendable: spendable } },
           ).catch(() => {})),
         );

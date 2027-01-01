@@ -35,8 +35,8 @@ jest.mock('../src/config/firebaseAdmin', () => ({}));
 jest.mock('../src/services/loyaltyService', () => ({ getOwnerStats: jest.fn(async () => ({})) }));
 jest.mock('../src/services/referralService', () => ({ getMyReferrals: jest.fn(async () => ({})) }));
 jest.mock('../src/services/cloudinary', () => ({ uploadMedia: jest.fn() }));
-jest.mock('../src/utils/sharedIdentity', () => ({ propagateSharedIdentity: jest.fn(() => Promise.resolve()) }));
-jest.mock('../src/utils/identityGroup', () => ({
+jest.mock('../src/utils/sharedIdentity', () => ({ groupBeforeWrite676: jest.fn(() => Promise.resolve()), propagateSharedIdentity: jest.fn(() => Promise.resolve()) }));
+jest.mock('../src/utils/identityGroup', () => require('./helpers667/identity677').full({
   identityGroup: jest.fn(() => Promise.resolve({
     ids: ['p1', 'p1s', 'p1w'],
     set: new Set(['p1', 'p1s', 'p1w']),

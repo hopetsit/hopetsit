@@ -176,10 +176,11 @@ router.get('/status', requireAuth, async (req, res) => {
           const or = [];
           if (u.email) or.push({ email: u.email });
           if (u.oldId) or.push({ oldId: u.oldId });
+          const mine676 = { $in: (await require('../utils/identityGroup').identityGroup(String(userId))).ids }; // 677 — jamais l'équipe d'une autre personne
           const [o, s2, w] = await Promise.all([
-            require('../models/Owner').findOne({ $or: or, isStaff: true }).select('_id').lean(),
-            require('../models/Sitter').findOne({ $or: or, isStaff: true }).select('_id').lean(),
-            require('../models/Walker').findOne({ $or: or, isStaff: true }).select('_id').lean(),
+            require('../models/Owner').findOne({ $or: or, isStaff: true, _id: mine676 }).select('_id').lean(),
+            require('../models/Sitter').findOne({ $or: or, isStaff: true, _id: mine676 }).select('_id').lean(),
+            require('../models/Walker').findOne({ $or: or, isStaff: true, _id: mine676 }).select('_id').lean(),
           ]);
           if (o || s2 || w) staff = true;
         } catch (_) {/* best-effort */}

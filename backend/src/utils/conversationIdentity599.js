@@ -30,7 +30,7 @@
  */
 const Conversation = require('../models/Conversation');
 const Message = require('../models/Message');
-const { identityGroup } = require('./identityGroup');
+const { identityGroup, confirmed676, linkOf676, samePerson676, personForWrite676 } = require('./identityGroup');
 const logger = require('./logger');
 
 const idOf = (v) => (v ? String(v._id || v.id || v) : '');
@@ -540,28 +540,7 @@ const personalizeMessage = (message, myIds, myCurrentId) => {
  * « jamais confirmé » (`verified: false`). La règle joue dès que l'un des profils de cette adresse est confirmé. Confirmer son adresse confirme ses trois profils d'un coup : une personne en
  * règle ne voit aucune différence. Coupe-circuit sans republier : CHAT_VERIFIED_676=off.
  */
-const confirmed676 = () => String(process.env.CHAT_VERIFIED_676 || '').trim().toLowerCase() !== 'off';
-const CONFIRMED_TTL_676 = 60 * 1000;
-const _confirmed = new Map(); // id → { at, ids } (mêmes 60 s que utils/identityGroup)
-const linkOf676 = (d) => String(d.oldId != null ? d.oldId : d._id);
-
-/**
- * La règle elle-même (pure) : parmi les profils d'une adresse ({ _id, verified, oldId }), les identifiants qui sont à la
- * même personne que `userId` ; null = rien à écarter. Une seule définition, pour les fils (ci-dessous) et pour les
- * téléphones qui reçoivent les notifications (services/notificationSender, gatherFcmTokens).
- */
-const samePerson676 = (userId, docs) => {
-  const me = String(userId);
-  // Personne n'a confirmé cette adresse : rien ne dit qui est la vraie personne, rien ne change (comptes anciens).
-  if (!confirmed676() || !docs.some((d) => d.verified === true)) return null;
-  const mineDocs = docs.filter((d) => String(d._id) === me);
-  const myLinks = new Set(mineDocs.map(linkOf676));
-  const iAmConfirmed = mineDocs.some((d) => d.verified !== false);
-  const ids = new Set([me]);
-  for (const d of docs) if (myLinks.has(linkOf676(d)) || (iAmConfirmed && d.verified !== false)) ids.add(String(d._id));
-  return ids;
-};
-
+// 677 — la règle elle-même est descendue dans utils/identityGroup.js : tous ceux qui regroupent « une personne » l'ont.
 const MODELS_676 = () => ['Owner', 'Sitter', 'Walker'].map((m) => require(`../models/${m}`));
 /**
  * La même règle pour une ÉCRITURE qui touche toute la personne (compte bancaire, adresse e-mail) : lue en base à l'instant,
@@ -574,34 +553,8 @@ const allowedByEmail676 = async (doc) => {
   const docs = (await Promise.all(MODELS_676().map((M) => M.find({ email: doc.email }).select('verified oldId').lean()))).flat();
   return samePerson676(doc._id, docs);
 };
-/** { set, docs } de utils/identityGroup, sans les profils jamais confirmés créés à part. */
-const personForWrite676 = async (userId) => {
-  const g = await identityGroup(userId);
-  if (!confirmed676() || g.docs.length < 2) return g;
-  const ids = g.docs.map((d) => d.id);
-  const keep = samePerson676(userId, (await Promise.all(MODELS_676().map((M) => M.find({ _id: { $in: ids } }).select('verified oldId').lean()))).flat());
-  if (!keep) return g;
-  return { ...g, ids: g.ids.filter((id) => keep.has(id)), set: keep, docs: g.docs.filter((d) => keep.has(d.id)) };
-};
-
-/** Les identifiants de `g` (utils/identityGroup) qui sont à la même personne que `userId` : fils et cloche. */
-const keepConfirmed676 = async (userId, g) => {
-  const me = String(userId);
-  if (!confirmed676() || !Array.isArray(g.docs) || g.docs.length < 2 || g.set.size < 2) return g.set;
-  const cacheOn = process.env.NODE_ENV !== 'test';
-  const hit = cacheOn ? _confirmed.get(me) : null;
-  if (hit && Date.now() - hit.at < CONFIRMED_TTL_676 && hit.size === g.set.size) return new Set(hit.ids);
-  const docs = (await Promise.all(['Owner', 'Sitter', 'Walker'].map((m) => {
-    const ids = g.docs.filter((d) => d.model === m).map((d) => d.id);
-    return ids.length ? require(`../models/${m}`).find({ _id: { $in: ids } }).select('verified oldId').lean() : [];
-  }))).flat();
-  const ids = samePerson676(me, docs) || g.set;
-  if (cacheOn) {
-    if (_confirmed.size > 5000) _confirmed.clear();
-    _confirmed.set(me, { at: Date.now(), size: g.set.size, ids: [...ids] });
-  }
-  return ids;
-};
+/** 677 — `g` vient d'identityGroup, qui a déjà écarté les profils jamais confirmés créés à part. */
+const keepConfirmed676 = async (userId, g) => g.set;
 
 /** Groupe d'identité (Set d'ids) d'un utilisateur ; contient toujours l'id passé. */
 const identityIds = async (userId) => {

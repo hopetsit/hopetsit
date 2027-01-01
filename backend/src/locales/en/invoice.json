@@ -33,7 +33,7 @@
   "serviceWalk": "Dog walk",
   "serviceDaycare": "Daytime care",
   "serviceBoarding": "Overnight boarding",
-  "serviceSitting": "Pet-sitting",
+  "serviceSitting": "Pet sitting",
   "serviceGeneric": "Service",
   "errorTitle": "Invoice unavailable",
   "errorNotFound": "This invoice does not exist or is no longer available.",

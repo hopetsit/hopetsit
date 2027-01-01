@@ -56,7 +56,8 @@ async function markConfirmed({ Model, user, role, now = new Date(), notify } = {
   if (!claim || !(claim.modifiedCount || claim.nModified)) return false;
   try {
     const Other = role === 'sitter' ? require('../models/Walker') : require('../models/Sitter');
-    if (user.email) await Other.updateMany({ email: user.email, kycConfirmAskedAt: { $ne: null }, kycConfirmedAt: null }, { $set: { kycConfirmedAt: now } });
+    const only = user.email ? await require('./conversationIdentity599').allowedByEmail676(user) : null; // 677
+    if (user.email) await Other.updateMany({ email: user.email, ...(only ? { _id: { $in: [...only] } } : {}), kycConfirmAskedAt: { $ne: null }, kycConfirmedAt: null }, { $set: { kycConfirmedAt: now } });
   } catch (e) {
     logger.warn(`[kycConfirm2312] autre profil non marqué (${(e && e.message) || e})`);
   }

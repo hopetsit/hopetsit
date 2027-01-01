@@ -9,6 +9,8 @@ jest.setTimeout(120000); let mongo; let app; let alex; let craig; const C = (n) 
 const oid = () => String(new mongoose.Types.ObjectId()); let k = 0; const key = () => `pm27-test-${(k += 1)}-abcdef`;
 beforeAll(async () => {
   mongo = await MongoMemoryServer.create({ instance: { launchTimeout: 90000 } }); await mongoose.connect(mongo.getUri());
+  // 677 — l'index unique (la clé d'envoi) est construit AVANT le premier essai : sous la charge, deux appuis passaient avant lui.
+  await require('../src/services/adminPrivateMessage2712').list(); await mongoose.model('AdminPrivateMessage2712').init();
   app = express(); app.use('/a', require('../src/routes/adminPrivateMessage2712'));
   alex = String((await C('Sitter').collection.insertOne({ name: 'Alex Willingham', email: 'alex@example.test', appLocale: 'en' })).insertedId);
   craig = String((await C('Owner').collection.insertOne({ name: 'Craig Parsons', email: 'craig@example.test' })).insertedId);

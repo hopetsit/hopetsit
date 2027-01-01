@@ -45,7 +45,7 @@ const mockModel = (name) => ({
 jest.mock('../src/models/Conversation', () => mockModel('Conversation'));
 jest.mock('../src/models/Message', () => mockModel('Message'));
 // v599 — identité : une personne = un seul profil dans ce banc d'essai.
-jest.mock('../src/utils/identityGroup', () => ({
+jest.mock('../src/utils/identityGroup', () => require('./helpers667/identity677').full({
   identityGroup: async (id) => ({ ids: [String(id)], set: new Set([String(id)]), docs: [] }),
   selfIdSet: async () => new Set(),
 }));

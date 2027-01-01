@@ -82,7 +82,7 @@ describe('avant de valider une identité à la main', () => {
     expect(d.kycStatus).toBe('verified');
     expect(d.identityVerification.status).toBe('verified');
     expect(d.identityVerification.reviewedAt).toBeTruthy();
-    expect(d.verified).toBe(true);
+    expect(d.verified).toBe(false); // 677 — valider une pièce ne dit pas que la boîte e-mail est prouvée
     expect(mockSend).toHaveBeenCalledTimes(1);
     expect(mockSend.mock.calls[0][0]).toMatchObject({ type: 'kyc_verified' });
   });
