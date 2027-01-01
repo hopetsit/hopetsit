@@ -560,6 +560,11 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
   const dateLabel = slotLabel663 ? "" : (tbd
     ? d620(lang, "card_tbd")
     : daySpan667(post?.startDate, post?.endDate, lang, { startDay: post?.startDay, endDay: post?.endDay, year: false }));
+  // 01/01/2027 (BOB, idée de ZOE, accord écrit de Daniel : « Oui, ajoute-les ») — LES DATES SUR LA FICHE DU CANDIDAT.
+  // Depuis qu'on arrive droit sur « Choisir à … » (bouton du chat, bouton des e-mails), le haut de page et ses dates ne sont
+  // plus au premier écran : la fiche disait « 3 jours × 42,00 € », pas QUELS jours. Mêmes mots que le haut de page
+  // (« 9 janv. – 12 janv. », 9 langues, sans l'année) ; rien pour une demande « dates à prévoir ».
+  const dayPill0101 = tbd ? "" : daySpan667(post?.startDate, post?.endDate, lang, { startDay: post?.startDay, endDay: post?.endDay, year: false });
   // 667 — « Changer mes dates » : une date est posée, aucun candidat choisi ni payé, aucun paiement en cours.
   // 667 (17/12, 2e lot) — aussi quand un gardien est DÉJÀ choisi mais pas payé : le serveur recalcule sa réservation
   // (chosenRepriced667). Jamais une fois payé, ni pendant un paiement (il répond alors PAYMENT_IN_PROGRESS).
@@ -1400,6 +1405,11 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                   {open && (
                   <div id={`cand-body-${id}`} data-cand-body-0512="">
                   <div className="mt-3 flex flex-wrap items-center gap-1" data-cand-badges-0512="">
+                    {dayPill0101 && (
+                      <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[13px] font-bold" style={{ background: "#FFF2E7", color: "#6A3825" }} data-dates-0101="">
+                        <AppIcon name="calendar" size={11} color="#6A3825" />{dayPill0101}
+                      </span>
+                    )}
                     {detailLabel && <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[13px] font-bold" style={{ background: "#FFF2E7", color: "#6A3825" }} data-detail-2411="">{detailLabel}</span>}
                     {vid && (role === "sitter" || role === "walker") && <VideoBadge0512 role={role} sec={vid.durationSec} />}
                     <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[13px] font-bold" style={{ background: tone.pale, color: tone.dark }}>
