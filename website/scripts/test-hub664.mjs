@@ -67,6 +67,10 @@ const cls = (b, isOwner, now) => H.classifyBooking664(b, { isOwner, now: new Dat
   // 5 jours après, remise jamais enregistrée : rangée dans l'Historique, plus « saisis le code ».
   eq([cls(b, false, "2026-12-17T12:00:00Z").view, cls(b, false, "2026-12-18T12:00:00Z").view, cls(b, false, "2026-12-18T12:00:00Z").situation], ["rdv", "history", "paidPast"], "payée, remise jamais enregistrée : 3 jours puis Historique");
   eq(T.bookingWhen664(b, { now: j, lang: "fr", withYear: true }), "lun. 14 déc. 2026", "historique : date avec l'année");
+  const multi = { ...b, serviceDay: "2026-12-25", endDay: "2026-12-28", startDate: "2026-12-25T00:00:00.000Z", endDate: "2026-12-28T00:00:00.000Z" }, n27 = new Date("2027-01-02T12:00:00Z");
+  eq(T.bookingWhen664(multi, { now: n27, lang: "fr" }), "ven. 25 déc. – lun. 28 déc. 2026", "676 : une autre année, écrite une fois");
+  eq(T.bookingWhen664(multi, { now: j, lang: "fr" }), "ven. 25 déc. – lun. 28 déc.", "676 : rien dans l'année en cours");
+  eq(T.bookingWhen664({ ...multi, endDay: "2027-01-02", endDate: "2027-01-02T00:00:00.000Z" }, { now: n27, lang: "fr", withYear: true }), "ven. 25 déc. 2026 – sam. 2 janv. 2027", "676 : deux années, les deux");
   // Sans code reçu, le propriétaire n'a pas de bouton « montrer mon code ».
   eq(cls(day(), true, j).needsAction, false, "pas de code envoyé : pas d'action");
 }

@@ -18,6 +18,7 @@
 // La confirmation owner LIBÈRE le paiement (séquestre) — c'est le même endpoint
 // que l'app, le gating reste donc intact côté backend.
 
+import { takeCode676 } from "@/lib/sendCode676";
 import { useEffect, useState } from "react";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import {
@@ -139,7 +140,7 @@ export function ServiceConfirmationCard({
           {actionBtn(
             "complete",
             t("service_card_provider_complete_btn"),
-            () => completeService(booking.id),
+            () => completeService(booking.id, takeCode676(booking.id)),
             "green",
           )}
         </div>

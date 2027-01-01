@@ -5,6 +5,10 @@
 // La fiche (un seul dossier, ouverte par `?id=`) porte les gestes : payer, répondre, code de remise, retour, avis.
 // Textes : lib/hubText664 (app) ; classement : lib/hub664 (testé). Teintes pleines des profils, jamais de gris.
 import { help669 } from "@/lib/i18n/help669";
+import { conversationWith676 } from "@/lib/pair676";
+import { PersonLink676, personHref676 } from "@/components/PersonLink676";
+import { SendCode676 } from "@/components/SendCode676";
+import { codeStep676, takeCode676 } from "@/lib/sendCode676";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AppIcon, type AppIconName } from "@/components/AppIcon";
@@ -202,6 +206,9 @@ export function HubCard664({ item, role, now, paying, onOpen, onPay }: {
 
 /** Code de remise. Propriétaire : ses 4 chiffres, SEULEMENT à partir de l'ouverture. Prestataire : la saisie. */
 function HandoverBlock({ item, role, now, name, pet, onDone }: { item: HubItem664; role: AuthRole; now: Date; name: string; pet: string; onDone: () => void }) {
+  // 676 — arrivée par « Valider la remise » de la conversation : le code est déjà saisi (gardé dans cet onglet, effacé une fois lu).
+  const due676 = item.situation === "handoverDue" && role !== "owner" ? String(item.booking?.id || "") : "";
+  useEffect(() => { const v = due676 ? takeCode676(due676) : ""; if (v) setCode(v); }, [due676]);
   const { lang } = useT();
   const b = item.booking as Booking;
   const T = ROLE_TONE_664[role];
@@ -220,6 +227,7 @@ function HandoverBlock({ item, role, now, name, pet, onDone }: { item: HubItem66
         <p className="text-[14px] font-extrabold" style={{ color: T.dark }}>{h664(lang, "bh0812_code_title")}</p>
         <p className="mt-1 font-display text-[40px] font-extrabold leading-none tracking-[0.22em]" style={{ color: INK, paddingLeft: "0.22em" }}>{b.handoverCode}</p>
         <p className="mx-auto mt-2 max-w-sm text-[14px] font-semibold leading-snug" style={{ color: INK2 }}>{h664(lang, "bh0812_code_body", { name, pet: petOr })}</p>
+        <SendCode676 booking={b} name={name} pet={pet} when={itemWhen664(item, { now, lang })} className="mx-auto mt-4 max-w-sm" />
       </div>
     );
   }
@@ -282,6 +290,17 @@ function OfferBlock({ app, role, name, onDone }: { app: ApplicationItem; role: A
   );
 }
 
+/** 676 — la personne d'en face : son profil dans CE dossier, et sa photo. */
+function personOf676(i: HubItem664, isOwner: boolean): { id: string; role: string; photo: string } {
+  const url = (v: unknown): string => { const s = typeof v === "string" ? v : String((v as { url?: string } | null)?.url || ""); return /^https?:\/\//i.test(s) ? s : ""; };
+  const b = i.booking, a = i.app || i.apps[0];
+  if (b) return { id: String(b.otherParty?.id || (isOwner ? b.walkerId || b.sitterId : b.ownerId) || ""), role: !isOwner ? "owner" : b.walkerId || String(b.serviceType || "").toLowerCase().includes("walk") ? "walker" : "sitter", photo: url(b.otherParty?.avatar) };
+  if (!a) return { id: "", role: "", photo: "" };
+  if (!isOwner) { const o = (a as ApplicationItem & { owner?: { id?: string; _id?: string; avatar?: unknown } }).owner; return { id: String(o?.id || o?._id || ""), role: "owner", photo: url(o?.avatar) }; }
+  const p = applicationProvider(a), w = p.who as { id?: string; _id?: string; avatar?: unknown } | undefined;
+  return { id: String(w?.id || w?._id || ""), role: p.role, photo: url(w?.avatar) };
+}
+
 export function HubFiche664({ item, role, now, paying, responding, onBack, onPay, onRespond, onChanged }: {
   item: HubItem664; role: AuthRole; now: Date; paying: boolean; responding: boolean;
   onBack: () => void; onPay: (b: Booking) => void; onRespond: (id: string, a: "accept" | "reject") => void; onChanged: () => void;
@@ -304,6 +323,7 @@ export function HubFiche664({ item, role, now, paying, responding, onBack, onPay
   const petTone: PetTone0612 = role === "owner" ? "owner" : role;
   const price = amount664(item, isOwner);
   const conf = String(b?.confirmationStatus || "").toLowerCase();
+  const who = personOf676(item, isOwner);
   const showService = !!b && ["in_progress", "awaiting_confirmation", "confirmed", "disputed"].includes(conf);
   // 672 (Daniel, 21/12 : « plus joli et au-dessus ») — le moment du code, en tête de la fiche.
   const opens672 = b && item.situation === "confirmed" && item.view !== "history" ? codeOpens664(b, { now, lang }) : "";
@@ -314,8 +334,7 @@ export function HubFiche664({ item, role, now, paying, responding, onBack, onPay
     try {
       const otherId = b?.otherParty?.id || (item.app ? (isOwner ? String(applicationProvider(item.app).who?.id || "") : String((item.app as ApplicationItem & { owner?: { id?: string } }).owner?.id || "")) : "");
       const list = await getConversations().catch(() => []);
-      const hit = otherId ? list.find((c) => [c.otherParty?.id, c.ownerId, c.sitterId, c.walkerId].includes(otherId)) : undefined;
-      const id = hit?.id || (!otherId ? "" : isOwner ? await startProviderConversation(f.walk ? "walker" : "sitter", otherId).catch(() => "") : await startConversationWithOwner(role as "sitter" | "walker", otherId).catch(() => ""));
+      const id = conversationWith676(list, otherId) || (!otherId ? "" : isOwner ? await startProviderConversation(f.walk ? "walker" : "sitter", otherId).catch(() => "") : await startConversationWithOwner(role as "sitter" | "walker", otherId).catch(() => ""));
       router.push(id ? `/chat?c=${encodeURIComponent(id)}` : "/chat");
     } finally { setMsgBusy(false); }
   };
@@ -337,12 +356,24 @@ export function HubFiche664({ item, role, now, paying, responding, onBack, onPay
         {(f.pets.pets.length > 0 || f.pets.species.length > 0) && <PetThumbs0612 pets={f.pets.pets} species={f.pets.species} count={f.pets.count} tone={petTone} size={60} />}
         <div className="min-w-0 flex-1">
           {f.pets.pets.length > 0 || f.pets.species.length > 0 ? <PetHeadText0612 data={f.pets} className="text-[18px] font-extrabold leading-snug text-[#210702]" /> : <p className="text-[18px] font-extrabold" style={{ color: INK }}>{f.petName}</p>}
-          <p className="text-[15px] font-bold leading-snug" style={{ color: T.dark }}>{[when ? f.service : "", f.withName].filter(Boolean).join(" · ")}</p>
+          {when && f.service && <p className="text-[15px] font-bold leading-snug" style={{ color: T.dark }}>{f.service}</p>}
         </div>
       </div>
+      {/* 676 (accord écrit de Daniel) — la personne : toucher sa photo ou son nom ouvre sa fiche. */}
+      {f.withName && (
+        <PersonLink676 role={who.role} id={who.id} name={f.withName} lang={lang} className="mt-3 inline-flex min-h-[48px] max-w-full items-center gap-3 rounded-full py-1 pr-4">
+          <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full font-display text-[17px] font-bold" style={{ background: T.light, color: T.dark }} aria-hidden="true">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {who.photo ? <img src={who.photo} alt="" className="h-full w-full object-cover" /> : f.withName[0]?.toUpperCase()}
+          </span>
+          <span className={`min-w-0 truncate font-display text-[16px] font-bold ${personHref676(who.role, who.id) ? "underline decoration-2 underline-offset-4" : ""}`} style={{ color: T.dark }}>{f.withName}</span>
+        </PersonLink676>
+      )}
       {price && <div className="mt-4"><Amount i={item} isOwner={isOwner} lang={lang} /></div>}
 
       {item.situation === "offerToAnswer" && item.app && <OfferBlock app={item.app} role={role} name={f.name} onDone={onChanged} />}
+      {/* 676 — au retour aussi, le code sert : on peut l'envoyer. */}
+      {b && isOwner && codeStep676(b) === "return" && <SendCode676 booking={b} name={f.name} pet={f.pet} when={when} secondary={item.situation === "pickupToConfirm"} className="mt-4" />}
       {b && <HandoverBlock item={item} role={role} now={now} name={f.name} pet={f.pet} onDone={onChanged} />}
 
       {item.situation === "requestPending" && !isOwner && b && (

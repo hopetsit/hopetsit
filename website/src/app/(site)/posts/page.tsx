@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { RadiusLine672 } from "@/components/RadiusLine672";
 import { useT } from "@/lib/i18n/LanguageProvider";
+import { PostState676 } from "@/components/PostState676";
 import BackLink from "@/components/BackLink";
 import { locationDisplay } from "@/lib/i18n/publish587";
 import { formatPrice } from "@/lib/pawmapLegend";
@@ -83,6 +84,8 @@ export default function PostsPage() {
   const [kmById, setKmById] = useState<Record<string, number | null>>({});
   const [gainById, setGainById] = useState<Record<string, { amount: number; currency: string } | null>>({});
   const [openId, setOpenId] = useState<string>("");
+  // 676 — réponse à « Tu cherches toujours ? » : la phrase reste visible même quand la demande quitte la liste.
+  const [said676, setSaid676] = useState<{ text: string; good: boolean } | null>(null);
   // 672 — distance choisie dans le profil (`feedRadiusKm` du serveur) : « Demandes à 20 km autour de toi · Changer ».
   const [feedKm, setFeedKm] = useState<number | null>(null);
 
@@ -230,6 +233,8 @@ export default function PostsPage() {
         <div className="mt-6" data-testid="posts-app-pending-2712"><AppRequired2712 lang={lang} compact where="liste" /></div>
       )}
 
+      {isOwner && said676 && <p className={`mt-6 ${said676.good ? "k667-ok" : "k667-alert"}`} role={said676.good ? "status" : "alert"} data-dit-676="">{said676.text}</p>}
+
       {isOwner && <div className="mt-8 space-y-4">
         {posts.map((p) => (
           <PostCard
@@ -240,6 +245,11 @@ export default function PostsPage() {
             focusId={focusId}
             chooseNow={chooseNow}
             onDeleted={() => setPosts((prev) => prev.filter((x) => postId(x) !== postId(p)))}
+            onStill={(r) => {
+              setSaid676({ text: r.text, good: r.good });
+              setPosts((prev) => (r.gone ? prev.filter((x) => postId(x) !== postId(p)) : !r.online ? prev : prev.map((x) => (postId(x) === postId(p) ? { ...x, silentAsked2712At: null, silentMasked2712At: null } : x))));
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
           />
         ))}
       </div>}
@@ -254,6 +264,7 @@ function PostCard({
   focusId,
   chooseNow,
   onDeleted,
+  onStill,
   providerTone,
 }: {
   providerTone?: PetTone0612;
@@ -263,6 +274,7 @@ function PostCard({
   focusId: string;
   chooseNow?: boolean;
   onDeleted: () => void;
+  onStill?: Parameters<typeof PostState676>[0]["onAnswer"];
 }) {
   const { t, lang } = useT();
   const router = useRouter();
@@ -427,6 +439,7 @@ function PostCard({
           {petData.pets.map((p) => <PetSheet0612 key={p.id} pet={p} tone={providerTone ?? tone0612} />)}
         </div>
       )}
+      {isOwner && onStill && <PostState676 post={post} id={id} lang={lang} onAnswer={onStill} />}
       {/* En-tête : propriétaire + badge boost + supprimer (owner). */}
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2.5">

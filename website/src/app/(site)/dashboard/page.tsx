@@ -20,7 +20,7 @@ import { useRouter } from "next/navigation";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import type { Lang } from "@/lib/i18n/langs";
 import {
-  ApiError, clearAuth, getConversations, getHomeUnread663, getMyApplications, getMyBookings, getMyPosts, getMyProfile,
+  ApiError, clearAuth, getConversations, getHomeUnread663, getTeamChat676, getMyApplications, getMyBookings, getMyPosts, getMyProfile,
   getMyRoles, getRequestPostsFeed672, getStoredUser, switchRole,
   type ApplicationItem, type AuthRole, type AuthUser, type Booking, type RequestPost, type UserProfile,
 } from "@/lib/api";
@@ -206,8 +206,9 @@ function DashBody({ user, lang, t, live, switching, switchMsg, focusHello, onSwi
   useEffect(() => {
     let alive = true;
     const read = () => {
-      getConversations()
-        .then((convs) => { if (alive) setUnread(convs.reduce((n, c) => n + (Number(c.unreadCount) || 0), 0)); })
+      // 676 — la conversation « HoPetSit » compte aussi (éteinte : 0, rien ne change).
+      Promise.all([getConversations(), getTeamChat676({ resume: true })])
+        .then(([convs, team]) => { if (alive) setUnread(convs.reduce((n, c) => n + (Number(c.unreadCount) || 0), team?.unread || 0)); })
         .catch(() => { if (alive) setUnread(null); });
       void getHomeUnread663().then((r) => { if (alive) setWriters(parseUnreadWriters663(r)); });
     };

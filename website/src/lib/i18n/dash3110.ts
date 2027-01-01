@@ -780,7 +780,7 @@ const KO: D = {
   nearby_sub_0: "지금은 열린 요청이 없어요. 근처에 요청이 생기면 바로 알려 드려요.",
   nearby_cta: "요청 보기",
   switch_to: "{role}이기도 해요",
-  switch_cta: "{role}(으)로 전환",
+  switch_cta: "{role} 프로필로 전환",
   switch_add: "{role}도 되어 보세요",
   role_owner: "보호자",
   role_sitter: "펫시터",

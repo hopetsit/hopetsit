@@ -31,3 +31,7 @@ html[data-theme="dark"][data-role="walker"] {
 html[data-theme="dark"] [data-gold1812],
 html[data-theme="dark"] [data-gold1812] *,
 html[data-theme="dark"] :is(.bg-amber-300, .bg-amber-400, .bg-yellow-300, .bg-yellow-400) { color: #210702 !important; }
+/* 676 — un bloc d'un autre rôle que le mien, dans une conversation : textes à la couleur de CE rôle. */
+html[data-theme="dark"] .k676-owner { --k-main-t: #FE9D84; --k-action-t: #FE9D84; --k-deep-t: #FFB8A3; --k-ring-t: #FE9D84; }
+html[data-theme="dark"] .k676-sitter { --k-main-t: #98BAFD; --k-action-t: #98BAFD; --k-deep-t: #B5CCFF; --k-ring-t: #98BAFD; }
+html[data-theme="dark"] .k676-walker { --k-main-t: #78D28E; --k-action-t: #78D28E; --k-deep-t: #9BE3AE; --k-ring-t: #78D28E; }

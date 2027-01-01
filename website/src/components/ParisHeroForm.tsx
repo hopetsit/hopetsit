@@ -41,6 +41,7 @@ import { asapStart663, clockOf663, localDay663, parseDay663, slotNoBreak663, slo
 import { readSavedSlot663 } from "@/lib/savedSlot663";
 import { s663 } from "@/lib/i18n/site663";
 import { AppIcon, type AppIconName } from "@/components/AppIcon";
+import { spanYears676 } from "@/lib/fmt667";
 // 668 (HOME, 18/12/2026, refonte de l'accueil « Web 668 ») — VARIANTE de mise en page réservée à l'accueil, allumée par la
 // prop `v668` (libellés). Même état, mêmes contrôles, même envoi (`submit` → publishSiteLead) : seule la présentation
 // change (fiche large : services, lieu + pays, dates, animal → « Continuer » ; puis lieu précis, prénom, e-mail, options,
@@ -836,10 +837,13 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
     };
     const cName = (cc: string) => { try { return new Intl.DisplayNames([L], { type: "region" }).of(cc) || cc; } catch { return cc; } };
     const countryList: string[] = (COUNTRIES_653 as readonly string[]).includes(country668) ? [...COUNTRIES_653] : [country668, ...COUNTRIES_653];
-    const fmtDay = (d: string) => { const p = parseDay663(d); if (!p) return d; try { return new Intl.DateTimeFormat(L, { weekday: "short", day: "numeric", month: "short" }).format(p); } catch { return d; } };
+    const fmtDay = (d: string, year = false) => { const p = parseDay663(d); if (!p) return d; try { return new Intl.DateTimeFormat(L, { weekday: "short", day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}) }).format(p); } catch { return d; } };
+    // 676 — même règle que partout : l'année seulement si ce n'est pas l'année en cours, et une seule fois.
+    const yearOf = (d: string) => Number(d.slice(0, 4)) || new Date().getFullYear(), other = (d: string) => yearOf(d) !== new Date().getFullYear();
+    const [yA, yB] = spanYears676(yearOf(startDate || ""), yearOf(endDate || startDate || ""), lang);
     const hm = (v: string) => (HHMM_1011.test(v) ? clockOf663(new Date(2000, 0, 1, Number(v.slice(0, 2)), Number(v.slice(3, 5))), L) : "");
-    const datesText = !startDate ? "" : isWalk ? [fmtDay(startDate), hm(timeFrom)].filter(Boolean).join(" · ")
-      : endDate && endDate !== startDate ? `${fmtDay(startDate)} → ${fmtDay(endDate)}` : fmtDay(startDate);
+    const datesText = !startDate ? "" : isWalk ? [fmtDay(startDate, other(startDate)), hm(timeFrom)].filter(Boolean).join(" · ")
+      : endDate && endDate !== startDate ? `${fmtDay(startDate, yA)} → ${fmtDay(endDate, yB)}` : fmtDay(startDate, other(startDate));
     const calm = () => { try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; } };
     const bringUp = (el: HTMLElement | null) => {
       if (!el) return;

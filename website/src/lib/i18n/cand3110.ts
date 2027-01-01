@@ -1058,7 +1058,7 @@ export const CAND3110: Record<Lang, D> = {
     g_cancel: "시작 72시간 전까지 무료 취소, 전액 환불",
     g_escrow: "HoPetSit이 돈을 보관하고 돌봄이 끝난 뒤에만 {name}에게 지급해요",
     g_escrow_walk: "HoPetSit이 돈을 보관하고 산책이 끝난 뒤에만 {name}에게 지급해요",
-    g_chat: "지금 바로 여기서 {name}와(과) 메시지",
+    g_chat: "지금 바로 여기서 {name}님과 메시지",
     secure: "안전 결제 · 카드",
     paid_title: "예약 완료!",
     paid_sub: "{name}에게 알림이 갔어요. 지금 바로 메시지를 주고받을 수 있어요.",
@@ -1075,7 +1075,7 @@ export const CAND3110: Record<Lang, D> = {
     // 05/11/2026 (LEO, plan B1 de BOB) — « Poser une question à <prénom> » avant de payer (chat gratuit en phase de lancement).
     ask_btn: "예약 전에 {name}에게 문의하기",
     ask_title: "결제 전에 {name}에게 궁금한 점을 물어보세요",
-    ask_hint: "무료입니다. {name}이(가) 앱에서 답하면 이메일로 답변을 받습니다.",
+    ask_hint: "무료입니다. {name}님이 앱에서 답하면 이메일로 답변을 받습니다.",
     q_exp: "저희 아이 같은 {animal} 돌봄 경험이 있으신가요?",
     q_exp_walk: "저희 아이 같은 {animal} 산책 경험이 있으신가요?",
     q_meet: "미리 한 번 만나러 와 주실 수 있나요?",
@@ -1096,21 +1096,21 @@ export const CAND3110: Record<Lang, D> = {
     ask_error: "질문이 전송되지 않았습니다. 잠시 후 다시 시도해 주세요.",
     offer_btn: "내 가격 제안하기",
     offer_title: "{name}에게 가격 제안하기",
-    offer_hint: "서비스 수수료를 포함해 내가 결제하는 총액입니다: {min} 이상, {max} 미만. {name}이(가) 수락하거나 거절하면 이메일로 알려 드립니다.",
+    offer_hint: "서비스 수수료를 포함해 내가 결제하는 총액입니다: {min} 이상, {max} 미만. {name}님이 수락하거나 거절하면 이메일로 알려 드립니다.",
     offer_label: "제안할 총 가격",
     offer_send: "제안 보내기",
     offer_sending: "보내는 중…",
     offer_sent: "{name}에게 제안을 보냈습니다 · 답변은 이메일로",
     offer_pending: "{price} 제안을 {name}에게 보냈습니다 · 답변은 이메일로",
-    offer_accepted: "{name}이(가) 제안 가격을 수락했습니다: {price}",
-    offer_declined: "{name}이(가) 기존 가격을 유지합니다",
+    offer_accepted: "{name}님이 제안 가격을 수락했습니다: {price}",
+    offer_declined: "{name}님이 기존 가격을 유지합니다",
     offer_expired: "{price} 제안에 답변이 없었습니다",
     offer_cancelled: "요청이 변경되어 제안이 더 이상 유효하지 않습니다",
     offer_err_low: "가격이 너무 낮습니다. {min} 이상으로 제안해 주세요.",
     offer_err_high: "{max}보다 낮은 가격을 제안해 주세요.",
     offer_err_same: "이미 현재 가격({price})입니다. 다른 금액을 제안해 주세요.", // 661
     offer_err_too_high: "가격이 너무 높습니다. 최대 {max}까지 제안할 수 있어요.", // 661
-    offer_hint_raise: "서비스 수수료를 포함해 내가 결제하는 총액입니다: {min}~{max}. 더 높게도, 더 낮게도 제안할 수 있어요. {name}이(가) 수락하거나 거절하면 이메일로 알려 드립니다.", // 661
+    offer_hint_raise: "서비스 수수료를 포함해 내가 결제하는 총액입니다: {min}~{max}. 더 높게도, 더 낮게도 제안할 수 있어요. {name}님이 수락하거나 거절하면 이메일로 알려 드립니다.", // 661
     offer_you_pay: "결제할 총액: {price}", // 661
     offer_net: "{name} 님이 받는 금액: {price} (서비스 수수료 제외)", // 661
     offer_err_limit: "이 후보에게는 이미 제안을 모두 사용했습니다.",

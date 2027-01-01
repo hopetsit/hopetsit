@@ -14,7 +14,7 @@ import { d620 } from "@/lib/i18n/dates620";
 import { dateModeOf620 } from "@/lib/services620";
 import { hourSlot663, slotNoBreak663, w663 } from "@/lib/slot663";
 import { tooFarProvider663 } from "@/lib/i18n/site663";
-import { money667, pickCurrency667, srvDay667, units667 } from "@/lib/fmt667";
+import { money667, pickCurrency667, daySpan667, units667 } from "@/lib/fmt667";
 import { whileBusy667 } from "@/lib/payState667";
 import { pay667 } from "@/lib/i18n/pay667";
 
@@ -63,7 +63,6 @@ export function OwnerRequestsCard({ ownerId, from, onLoaded, postId }: { ownerId
   if (!role || !posts || posts.length === 0) return null;
 
   const svc = (s: string) => (s === "home_visit" ? d620(lang, "svc_home_visit") : t(s === "dog_walking" ? "posts_svc_dog_walking" : s === "day_care" ? "posts_svc_day_care" : "posts_svc_house_sitting"));
-  const day = (iso?: string | null) => srvDay667(iso, lang, { year: false });
   const money = (v: number, c?: string) => money667(v, pickCurrency667(c), lang, { kind: "rate" }); // 667 — plus d'arrondi à l'unité (« 12,50 € » s'affichait « 13 € »)
 
   async function offer(p: OwnerActiveRequest) {
@@ -104,7 +103,7 @@ export function OwnerRequestsCard({ ownerId, from, onLoaded, postId }: { ownerId
           const s = st[p.id] || "idle";
           // 620 — « Dates à prévoir » / « Période approximative » selon le mode de dates.
           const mode = dateModeOf620(p as { dateMode?: string | null; startDate?: string | null; endDate?: string | null });
-          const range = [day(p.startDate), day(p.endDate)].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(" → ");
+          const range = daySpan667(p.startDate, p.endDate, lang, { sep: " → " });
           // 663 — demande d'un jour avec une heure : le créneau exact, comme dans l'app (« Demain, dimanche 13
           // décembre · 10 h 30–11 h 30 · 1 h »), calculé à partir de l'instant réel.
           const slot = slotNoBreak663(hourSlot663(p, { now: new Date(), lang }));

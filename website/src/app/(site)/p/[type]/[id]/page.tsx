@@ -21,7 +21,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import { useAuth } from "@/lib/useAuth";
-import { API_BASE, markProviderViewed0512, videoOf0512, viewerSeesFees0512, applicationId, applicationProvider, getMyApplications, getMyPosts, getStoredUser, postId as postIdOf, startConversationWithOwner, startProviderConversation } from "@/lib/api";
+import { API_BASE, markProviderViewed0512, videoOf0512, viewerSeesFees0512, applicationId, applicationProvider, getMyApplications, getMyPosts, getOwnerCard676, getStoredUser, postId as postIdOf, startConversationWithOwner, startProviderConversation } from "@/lib/api";
 import { c3110 } from "@/lib/i18n/cand3110";
 import { haversineKm3110, kmOf3110, point3110, totalOf3110, type LatLng } from "@/lib/cand3110";
 import { OwnerRequestsCard } from "@/components/OwnerRequestsCard";
@@ -106,6 +106,18 @@ function OwnerSharePage({ id }: { id: string }) {
   const [count, setCount] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const provider = !!user && (user.role === "sitter" || user.role === "walker");
+  // 676 (accord écrit de Daniel) — son nom (« Camille D. », la forme publique du serveur), sa photo, « Identité vérifiée ». Lue
+  // seulement connecté (la route l'exige) ; rien d'autre n'est affiché : ni e-mail, ni téléphone, ni adresse.
+  const [card, setCard] = useState<Awaited<ReturnType<typeof getOwnerCard676>>>(null);
+  const [noPhoto, setNoPhoto] = useState(false);
+  const viewer = user ? `${user.role}:${user.id}` : "";
+  useEffect(() => {
+    setCard(null); setNoPhoto(false);
+    if (!viewer) return;
+    let alive = true;
+    void getOwnerCard676(id).then((c) => { if (alive) setCard(c); });
+    return () => { alive = false; };
+  }, [id, viewer]);
   async function onMessage() {
     if (!user || !provider) { router.push(`/login?redirect=${encodeURIComponent(`/p/owner/${id}`)}`); return; }
     setBusy(true);
@@ -117,10 +129,15 @@ function OwnerSharePage({ id }: { id: string }) {
   return (
     <div className="mx-auto max-w-lg px-4 py-8 md:py-14">
       <section className="rounded-[28px] bg-white p-6 text-center">
-        <span className="mx-auto grid h-20 w-20 place-items-center rounded-full" style={{ background: "linear-gradient(160deg,#F5551A,#E53715)", boxShadow: "0 0 0 3px #fff, 0 0 0 6px #CF3A0B" }}>
-          <AppIcon name="paw" size={34} color="#fff" />
+        <span className={`mx-auto grid place-items-center overflow-hidden rounded-full ${card?.avatar && !noPhoto ? "h-28 w-28" : "h-20 w-20"}`} style={{ background: "linear-gradient(160deg,#F5551A,#E53715)", boxShadow: "0 0 0 3px #fff, 0 0 0 6px #CF3A0B" }}>
+          {card?.avatar && !noPhoto
+            // eslint-disable-next-line @next/next/no-img-element
+            ? <img src={card.avatar} alt="" className="h-full w-full object-cover" onError={() => setNoPhoto(true)} data-proprio-photo-676="" />
+            : <AppIcon name="paw" size={34} color="#fff" />}
         </span>
-        <h1 className="mt-4 font-display text-[1.5rem] font-bold leading-tight tracking-[-0.02em] text-[#210702]">{t("m586_owner_title")}</h1>
+        <h1 className="mt-4 break-words font-display text-[1.5rem] font-bold leading-tight tracking-[-0.02em] text-[#210702]" data-proprio-nom-676="">{card?.name || t("m586_owner_title")}</h1>
+        {card?.name && <p className="mt-0.5 text-[15px] font-bold text-[#A82E06]">{t("m586_owner_title")}</p>}
+        {card?.verified && <p className="mt-2.5"><span className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full bg-[#DDF7E7] px-3 text-[14px] font-bold text-[#054522]" data-proprio-verifie-676=""><AppIcon name="shield-check" size={15} color="#08753B" />{t("trust_id_title")}</span></p>}
         <div className="mt-5 text-left">
           {ready && provider && <OwnerRequestsCard ownerId={id} onLoaded={setCount} />}
         </div>

@@ -12,6 +12,8 @@ import { parseRanksCatalog611, type RanksCatalog611 } from "@/lib/ranks611";
 import { forgetAccount667, pickCurrency667, rememberAccountCountry667, rememberAccountCurrency667 } from "@/lib/fmt667";
 import { extraOf667, type Extra667 } from "@/lib/extraPets667";
 import { e667 } from "@/lib/i18n/err667";
+import { isRevoked676, revokedHref676 } from "@/lib/session676";
+import { isPerson676, parseContext676, parsePair676, type Context676, type Pair676 } from "@/lib/pair676";
 
 const BASE = process.env.NEXT_PUBLIC_API_BASE
   ?? "https://hopetsit-backend.onrender.com/api/v1";
@@ -163,6 +165,12 @@ async function request<T>(
       (data && typeof data === "object" && (data as Json).error)
         ? String((data as Json).error)
         : `Request failed (${res.status})`;
+    // 676 — mot de passe changé sur un autre appareil : session oubliée ici aussi, puis la connexion (lib/session676).
+    if (isRevoked676(res.status, data) && token && token === getStoredToken()) {
+      clearAuth();
+      const to = revokedHref676(window.location.pathname, window.location.search);
+      if (to) window.location.replace(to);
+    }
     throw new ApiError(message, res.status, data);
   }
   // 06/12 (655e) — « [MASQUÉ] » dans les textes libres → « (coordonnées masquées) » dans la langue affichée.
@@ -1920,7 +1928,24 @@ export async function askCode669(bookingId: string): Promise<{ ok: boolean; alre
 }
 /** 669 — « Aide » dans un chat : l'équipe HoPetSit répond dans la conversation. */
 export async function askHelp669(conversationId: string, note: string): Promise<{ ok: boolean; already: boolean }> {
-  return request(`/conversations/${conversationId}/help669`, { method: "POST", body: JSON.stringify({ note }) });
+  return request(`/conversations/${conversationId}/help669${PAR676}`, { method: "POST", body: JSON.stringify({ note }) });
+}
+
+/** 676 — « Envoyer mon code à Paul » : le serveur pose la carte dans la conversation. Jamais le code dans la réponse. */
+export async function sendMyCode676(bookingId: string): Promise<{ ok: boolean; already?: boolean }> {
+  return request(`/bookings/${bookingId}/send-code672`, { method: "POST", body: JSON.stringify({}) });
+}
+/** 676 — « Tu cherches toujours ? » : oui = en ligne (ou de retour), non = demande close. */
+export async function answerStillLooking676(postId: string, answer: "yes" | "no"): Promise<{ ok: boolean; why: string }> {
+  const r = await request<{ ok?: boolean; why?: string }>(`/posts/${postId}/still-looking`, { method: "POST", body: JSON.stringify({ answer }) });
+  return { ok: r?.ok === true, why: String(r?.why || "") };
+}
+/** 676 — fiche publique d'un propriétaire : nom (« Camille D. » pour un tiers), photo, identité vérifiée. Rien d'autre n'est lu. null = inconnue. */
+export async function getOwnerCard676(id: string): Promise<{ name: string; avatar: string; verified: boolean } | null> {
+  try {
+    const o = (await request<{ owner?: { name?: string; avatar?: string; identityVerified?: boolean } }>(`/users/owners/${encodeURIComponent(id)}/public`))?.owner;
+    return o ? { name: String(o.name || "").trim(), avatar: /^https?:\/\//i.test(String(o.avatar || "")) ? String(o.avatar) : "", verified: o.identityVerified === true } : null;
+  } catch { return null; }
 }
 
 /** 13/12 (664) — propriétaire : « oui, mon animal a bien été récupéré » (même route que l'app). */
@@ -1955,10 +1980,11 @@ export async function saveNotifSound664(sound: NotifSound664): Promise<NotifPref
 }
 
 /** Provider (sitter/walker) : "✅ J'ai rendu l'animal" → confirmationStatus=awaiting_confirmation. */
-export async function completeService(bookingId: string): Promise<ServiceActionResult> {
+export async function completeService(bookingId: string, code = ""): Promise<ServiceActionResult> {
+  // 676 — arrivée par « Valider le retour » de la conversation : le code part avec (facultatif côté serveur), comme dans l'app.
   return request<ServiceActionResult>(`/bookings/${bookingId}/service/complete`, {
     method: "POST",
-    body: JSON.stringify({}),
+    body: JSON.stringify(code ? { code } : {}),
   });
 }
 
@@ -2169,6 +2195,10 @@ export type Conversation = {
   // v566 — coches devant l'aperçu quand le dernier message est le mien.
   lastMessageMine?: boolean;
   lastMessageStatus?: ChatReceiptStatus | null;
+  /** 676 — vue par personne : tous les fils entre moi et cette personne (absent = une ligne par fil, comme avant). */
+  pair676?: Pair676;
+  /** 676 — le fil du dernier message connu. */
+  lastThread676?: string;
 };
 
 // v566 — accusés façon WhatsApp : ✓ envoyé, ✓✓ remis, ✓✓ bleu lu.
@@ -2232,6 +2262,9 @@ export type ChatMessage = {
   /** v566 — accusés serveur (null = pas encore remis / lu). */
   deliveredAt?: string | null;
   readAt?: string | null;
+  /** 676 — le VRAI fil du message (répondre, agir), et « c'est moi » quel que soit mon profil dans ce fil. */
+  conversationId?: string;
+  mine?: boolean;
 };
 
 // v565 (contrat §5) — drapeaux admin du chat. En cas d'erreur réseau on
@@ -2287,20 +2320,34 @@ export async function respondPawfollowRequest(
   });
 }
 
+// 676 — vue « par personne » : TOUJOURS demandée. Interrupteur éteint ou serveur plus ancien : la réponse ne dit pas
+// `par: "personne"`, et rien ne change (une ligne = un fil). Contrat : build_676/contrat_conversations.md.
+const PAR676 = "?par=personne";
+
 export async function getConversations(): Promise<Conversation[]> {
-  const raw = await request<{ conversations?: Conversation[] }>(
-    "/conversations/list",
-  );
-  return raw.conversations || [];
+  const raw = await request<{ conversations?: Conversation[]; myIds?: string[] }>(`/conversations/list${PAR676}`);
+  const rows = raw.conversations || [];
+  if (!isPerson676(raw)) return rows;
+  return rows.map((c) => ({ ...c, pair676: parsePair676(c, (raw.myIds || []).map(String)) || undefined, lastThread676: c.id }));
 }
 
-export async function getMessages(
-  conversationId: string,
-): Promise<ChatMessage[]> {
-  const raw = await request<{ messages?: ChatMessage[] }>(
-    `/conversations/${conversationId}/messages`,
-  );
-  return raw.messages || [];
+/** Les messages d'une conversation ; `pair` = tous les fils entre ces deux personnes (null : vue par personne absente). */
+export async function getConversationView676(conversationId: string): Promise<{ messages: ChatMessage[]; pair: Pair676 | null }> {
+  const raw = await request<{ messages?: ChatMessage[] }>(`/conversations/${conversationId}/messages${PAR676}`);
+  return { messages: raw.messages || [], pair: isPerson676(raw) ? parsePair676(raw) : null };
+}
+
+/** La demande dont parle la conversation, et le fil où écrire. Jamais d'erreur : sans réponse, rien ne change. */
+export async function getChatContext676(conversationId: string): Promise<{ context: Context676 | null; pair: Pair676 | null }> {
+  try {
+    const raw = await request<unknown>(`/conversations/${conversationId}/context0812${PAR676}`);
+    return { context: parseContext676(raw), pair: isPerson676(raw) ? parsePair676(raw) : null };
+  } catch { return { context: null, pair: null }; }
+}
+
+/** « Lu » pour tout l'échange (vue par personne seulement ; sinon la prise `conversation:read`, comme avant). */
+export async function readPerson676(conversationId: string): Promise<void> {
+  try { await request(`/conversations/${conversationId}/read${PAR676}`, { method: "POST" }); } catch { /* relu à la prochaine ouverture */ }
 }
 
 export async function sendMessage(
@@ -2313,7 +2360,7 @@ export async function sendMessage(
   const user = getStoredUser();
   if (!user) throw new ApiError("Not logged in", 401);
   const raw = await request<{ message: ChatMessage }>(
-    `/conversations/${conversationId}/messages`,
+    `/conversations/${conversationId}/messages${PAR676}`,
     {
       method: "POST",
       body: JSON.stringify({
@@ -2341,7 +2388,7 @@ export async function sendMessageWithAttachments(
   if (body) fd.append("body", body);
   for (const f of files.slice(0, 5)) fd.append("files", f);
   const raw = await request<{ message?: ChatMessage } & ChatMessage>(
-    `/conversations/${conversationId}/messages/attachments`,
+    `/conversations/${conversationId}/messages/attachments${PAR676}`,
     { method: "POST", body: fd },
   );
   return raw.message ?? (raw as ChatMessage);
@@ -2391,11 +2438,15 @@ export async function startProviderConversation(type: "sitter" | "walker", id: s
 // retourne quand meme success cote UI.
 export async function deleteConversation(conversationId: string): Promise<boolean> {
   try {
-    await request<{ deleted: boolean }>(
-      `/conversations/${conversationId}`,
-      { method: "DELETE" },
-    );
-    return true;
+    // 676 — par personne : tous les fils de l'échange, chez moi seulement. Un fil oublié est redemandé une fois.
+    for (let i = 0; i < 2; i++) {
+      const r = await request<{ deleted: boolean; failedThreadIds?: string[] } | null>(
+        `/conversations/${conversationId}${PAR676}`,
+        { method: "DELETE" },
+      );
+      if (!r?.failedThreadIds?.length) return true;
+    }
+    throw new ApiError("", 500);
   } catch (e) {
     if (e instanceof ApiError && e.status === 404) {
       return true; // deja supprime
@@ -2455,6 +2506,11 @@ export type RequestPost = {
   _id?: string;
   /** 2712 — vrai pour une demande créée sur le site qui attend l'ouverture de l'app (lue par son propriétaire). */
   appPending2712?: boolean;
+  /** « Tu cherches toujours ? » : question posée, puis demande retirée des listes faute de réponse (lib/postState676). */
+  silentAsked2712At?: string | null;
+  silentMasked2712At?: string | null;
+  hidden?: boolean;
+  reservedBy?: unknown;
   body?: string;
   notes?: string;
   serviceTypes?: string[];
@@ -4813,3 +4869,21 @@ export const getMeetConversation667 = (conversationId: string) => request<unknow
 export const proposeMeet667 = (conversationId: string, body: Record<string, unknown>) => request<{ meet?: unknown }>(`/pre-meet667/conversation/${encodeURIComponent(conversationId)}`, { method: "POST", body: JSON.stringify(body) });
 export const actMeet667 = (meetId: string, action: "accept" | "decline" | "cancel" | "reschedule" | "outcome", body: Record<string, unknown> = {}) => request<{ meet?: unknown }>(`/pre-meet667/${encodeURIComponent(meetId)}/${action}`, { method: "POST", body: JSON.stringify(body) });
 export const myMeets667 = () => request<{ items?: unknown[] }>("/pre-meet667/mine");
+
+// ─── 676 — la conversation « HoPetSit » (contrat_equipe.md) : un fil privé entre la personne et l'équipe ───
+export type TeamMsg676 = { id: string; from: "team" | "user"; text: string; createdAt: string };
+export type TeamChat676 = { canWrite: boolean; hasMessages: boolean; unread: number; lastFrom: string; lastText: string; lastAt: string; maxLength: number; hasMore: boolean; messages: TeamMsg676[] };
+/** null = éteint, ancien serveur (404) ou panne : le site n'affiche RIEN. */
+export async function getTeamChat676(o: { resume?: boolean; before?: string } = {}): Promise<TeamChat676 | null> {
+  try {
+    const r = await request<Partial<TeamChat676> & { enabled?: boolean }>(`/team-chat${o.before ? `?before=${encodeURIComponent(o.before)}` : o.resume ? "?resume=1" : ""}`);
+    if (r?.enabled !== true) return null;
+    return {
+      canWrite: r.canWrite === true, hasMessages: r.hasMessages === true, unread: Math.max(0, Number(r.unread) || 0), lastFrom: String(r.lastFrom || ""), lastText: String(r.lastText || ""), lastAt: String(r.lastAt || ""),
+      maxLength: Number(r.maxLength) || 1000, hasMore: r.hasMore === true, messages: Array.isArray(r.messages) ? r.messages.filter((m) => !!m?.id) : [],
+    };
+  } catch { return null; }
+}
+/** `key` : tirée au hasard par message, GARDÉE pour un nouvel essai du même message (jamais de doublon). */
+export const sendTeamChat676 = (text: string, key: string) => request<{ message: TeamMsg676 }>("/team-chat", { method: "POST", body: JSON.stringify({ text, key }) });
+export async function readTeamChat676(): Promise<void> { try { await request("/team-chat/read", { method: "POST" }); } catch { /* relu à la prochaine ouverture */ } }

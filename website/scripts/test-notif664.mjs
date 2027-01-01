@@ -30,6 +30,7 @@ const page = (href) => { const p = href.split(/[?#]/)[0].split("/").filter(Boole
 for (const type of [...types, "post_published_617"]) for (const role of ["owner", "sitter", "walker"]) for (const data of [{}, { bookingId: "b1" }, { applicationId: "a1", postId: "p1" }, { conversationId: "c1" }]) {
   const to = R.notifRoute664({ type, data }, role);
   if (type === "push_generic_663" && !to) continue;
+  if (type === "admin_private_2712" && !to) continue; // ancien message privé : il se lit dans la cloche ; avec `teamChat`, test-conv676
   ok(to && page(to), `${type} (${role}) → ${to}`);
 }
 // 2. Le bon dossier.

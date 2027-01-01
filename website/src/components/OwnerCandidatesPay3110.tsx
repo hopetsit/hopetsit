@@ -559,12 +559,12 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
   const slotLabel663 = hourSlot663(post, { now: new Date(), lang });
   const dateLabel = slotLabel663 ? "" : (tbd
     ? d620(lang, "card_tbd")
-    : daySpan667(post?.startDate, post?.endDate, lang, { startDay: post?.startDay, endDay: post?.endDay, year: false }));
+    : daySpan667(post?.startDate, post?.endDate, lang, { startDay: post?.startDay, endDay: post?.endDay }));
   // 01/01/2027 (BOB, idée de ZOE, accord écrit de Daniel : « Oui, ajoute-les ») — LES DATES SUR LA FICHE DU CANDIDAT.
   // Depuis qu'on arrive droit sur « Choisir à … » (bouton du chat, bouton des e-mails), le haut de page et ses dates ne sont
   // plus au premier écran : la fiche disait « 3 jours × 42,00 € », pas QUELS jours. Mêmes mots que le haut de page
-  // (« 9 janv. – 12 janv. », 9 langues, sans l'année) ; rien pour une demande « dates à prévoir ».
-  const dayPill0101 = tbd ? "" : daySpan667(post?.startDate, post?.endDate, lang, { startDay: post?.startDay, endDay: post?.endDay, year: false });
+  // (« 9 janv. – 12 janv. », 9 langues ; l'année seulement si ce n'est pas l'année en cours) ; rien pour une demande « dates à prévoir ».
+  const dayPill0101 = tbd ? "" : daySpan667(post?.startDate, post?.endDate, lang, { startDay: post?.startDay, endDay: post?.endDay });
   // 667 — « Changer mes dates » : une date est posée, aucun candidat choisi ni payé, aucun paiement en cours.
   // 667 (17/12, 2e lot) — aussi quand un gardien est DÉJÀ choisi mais pas payé : le serveur recalcule sa réservation
   // (chosenRepriced667). Jamais une fois payé, ni pendant un paiement (il répond alors PAYMENT_IN_PROGRESS).

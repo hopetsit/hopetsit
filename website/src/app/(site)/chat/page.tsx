@@ -5,7 +5,17 @@
 // active à droite), stack vertical sur mobile (clic ouvre la conversation).
 // Temps réel via socket.io : nouveaux messages arrivent live.
 
-import { setOpenConversation664 } from "@/lib/openConversation664";
+import { setOpenConversation664, setOpenThreads676, TEAM_OPEN_676 } from "@/lib/openConversation664";
+// 676 — une seule conversation par personne, et la conversation « HoPetSit ». Interrupteurs éteints : rien ne change.
+import "@/styles/chatTete676.css";
+import RoleGo676 from "@/components/RoleGo676";
+import { PersonLink676 } from "@/components/PersonLink676";
+import { CodeCard676 } from "@/components/SendCode676";
+import { keepCode676 } from "@/lib/sendCode676";
+import { TeamRow676, TeamStart676, TeamThread676, useTeamChat676 } from "@/components/TeamChat676";
+import { c676 } from "@/lib/i18n/chat676";
+import { dropThread676, isMine676, lineText676, mergePair676, messageThread676, needsLine676, offlineChoice676, roleOf676, rowBump676, rowDrop676, rowHas676, rowRead676, same676, shown676, threadOf676, writeId676, type Context676, type Pair676 } from "@/lib/pair676";
+import { teamEntry676 } from "@/lib/teamChat676";
 import { trackSiteEvent } from "@/components/SiteAnalytics";
 import { c3110 } from "@/lib/i18n/cand3110";
 import Link from "@/components/SiteLink";
@@ -33,10 +43,12 @@ import {
   FriendItem,
   getChatFeatures,
   getConversations,
-  getMessages,
+  getChatContext676,
+  getConversationView676,
   getMyApplications,
   getMyFriends,
   getStoredUser,
+  readPerson676,
   requestFollowByConversation,
   respondPawfollowRequest,
   sendMessage,
@@ -44,7 +56,7 @@ import {
   startFriendConversation,
 } from "@/lib/api";
 import { useSocket, useSocketEvent } from "@/lib/useSocket";
-import { getSocket } from "@/lib/socket";
+import { getSocket, onSocketConnected } from "@/lib/socket";
 import { usePresence } from "@/lib/usePresence";
 import { c2610 } from "@/lib/i18n/cand2610";
 import { g1011 } from "@/lib/i18n/langues1011";
@@ -161,6 +173,9 @@ function showAccept0101(box: HTMLElement) {
   if (up > 0) box.scrollTop -= up;
 }
 
+/** 676 — bloc à la couleur de MON rôle dans une réservation (mes bulles comprises). */
+const roleBlock676 = (role: string) => `k-${roleOf676(role)} k676-${roleOf676(role)}`;
+
 export default function ChatPage() {
   const { t, lang } = useT();
   // 667 — « Tous · Non lus · Amis » (planche « Messages » validée).
@@ -214,6 +229,24 @@ export default function ChatPage() {
 
   const user = getStoredUser();
 
+  // 676 — la paire à l'écran (tous les fils entre moi et cette personne ; null = vue par personne absente) et sa demande.
+  const [pair, setPairState] = useState<Pair676 | null>(null);
+  const pairRef = useRef<Pair676 | null>(null);
+  const setPair = (next: Pair676 | null) => { pairRef.current = next; setPairState(next); };
+  const [ctx676, setCtx676] = useState<Context676 | null>(null);
+  const [ctxReady676, setCtxReady676] = useState(false);
+  // La conversation demandée en dernier : une réponse en retard n'écrit jamais dans la conversation d'une autre personne.
+  const activeRef = useRef<string | null>(null);
+  const inActive = (id: string | null | undefined) => same676(pair, id, activeId);
+  // Mes identifiants sont les mêmes dans toutes les paires.
+  const anyPair = pair?.myIds.length ? pair : conversations.find((c) => c.pair676)?.pair676 || null;
+  const isMine = (m: { senderId?: string; mine?: boolean }) => isMine676(anyPair, m, user?.id);
+  // 676 — la conversation « HoPetSit ».
+  const [teamOpen, setTeamOpen] = useState(false);
+  const teamChat = useTeamChat676(!!user, teamOpen);
+  const teamShown = teamEntry676(teamChat.team);
+  const teamUnread = teamShown === "row" && (teamChat.team?.unread || 0) > 0 ? 1 : 0;
+
   useEffect(() => {
     if (user?.role !== "owner") return;
     getMyApplications().then(setMyApps).catch(() => { /* pas de bandeau */ });
@@ -232,7 +265,7 @@ export default function ChatPage() {
   // v569 — `silent` : rechargement de fond (une conversation masquée qui
   // revient parce que l'autre m'écrit) — surtout pas l'écran « Chargement… »
   // à la place de la page à chaque message.
-  async function refresh(silent = false) {
+  async function refresh(silent = false): Promise<Conversation[] | null> {
     if (!silent) setLoading(true);
     setError(null);
     try {
@@ -244,12 +277,14 @@ export default function ChatPage() {
         return db - da;
       });
       setConversations(list);
+      return list;
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) {
         router.replace(`/login?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`);
-        return;
+        return null;
       }
       setError(errText667(e, lang));
+      return null;
     } finally {
       if (!silent) setLoading(false);
     }
@@ -264,7 +299,8 @@ export default function ChatPage() {
     if (openedDeepLink.current || loading || conversations.length === 0) return;
     try {
       const cid = new URLSearchParams(window.location.search).get("c");
-      if (cid && conversations.some((c) => c.id === cid)) {
+      // 676 — par personne : un fil effacé de la liste s'ouvre quand même (le serveur vérifie que j'en fais partie).
+      if (cid && (conversations.some((c) => rowHas676(c, cid)) || (conversations.some((c) => c.pair676) && /^[a-f0-9]{24}$/i.test(cid)))) {
         openedDeepLink.current = true;
         openConversation(cid);
       }
@@ -272,7 +308,58 @@ export default function ChatPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loading, conversations]);
 
+  // 676 — la conversation « HoPetSit » : ligne épinglée, lien /chat?equipe=1, bannière. Éteinte : la cloche (tableau de bord).
+  function openTeam676() {
+    activeRef.current = null;
+    setActiveId(null);
+    setMessages([]);
+    setPair(null);
+    setTeamOpen(true);
+  }
+  const teamLink = useRef(false);
+  useEffect(() => {
+    if (teamLink.current || loading || !teamChat.ready) return;
+    try { if (new URLSearchParams(window.location.search).get("equipe") !== "1") return; } catch { return; }
+    teamLink.current = true;
+    if (teamShown === "none") router.replace("/dashboard"); else openTeam676();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, teamChat.ready, teamShown]);
+  // 676 — bannière en direct touchée alors qu'on est déjà sur Messages : la page reste, c'est elle qui ouvre.
+  const onLink676 = useRef<(to: string) => void>(() => {});
+  onLink676.current = (to) => {
+    const q = new URLSearchParams(to.split("?")[1] || "");
+    const c = q.get("c");
+    if (q.get("equipe") === "1") { if (teamShown !== "none") openTeam676(); } else if (c) { void openConversation(c); void refresh(true); }
+  };
+  useEffect(() => {
+    const on = (e: Event) => onLink676.current(String((e as CustomEvent<string>).detail || ""));
+    window.addEventListener("hps:chat-lien-676", on);
+    return () => window.removeEventListener("hps:chat-lien-676", on);
+  }, []);
+
+  // 676 — messages relus (même conversation seulement) ; la paire suit ce que dit le serveur.
+  function applyView676(id: string, v: { messages: ChatMessage[]; pair: Pair676 | null }): boolean {
+    if (activeRef.current !== id) return false;
+    setMessages(v.messages);
+    setPair(v.pair ? mergePair676(pairRef.current, v.pair) : null);
+    return true;
+  }
+  const reloadMessages = async (id: string) => { applyView676(id, await getConversationView676(id)); };
+  async function loadContext676(id: string) {
+    const r = await getChatContext676(id);
+    if (activeRef.current !== id) return;
+    setCtx676(r.context);
+    if (r.pair) setPair(mergePair676(pairRef.current, r.pair));
+    setCtxReady676(true);
+  }
+
   async function openConversation(id: string) {
+    activeRef.current = id;
+    setTeamOpen(false);
+    setCtx676(null);
+    setCtxReady676(false);
+    setPair(conversations.find((c) => rowHas676(c, id))?.pair676 || null);
+    void loadContext676(id);
     pinned0101.current = id; // 0101 — le fil reste en bas tant que rien n'est touché
     placed0101.current = null;
     setActiveId(id);
@@ -280,11 +367,13 @@ export default function ChatPage() {
     setMessages([]);
     setReplyTo(null);
     try {
-      const msgs = await getMessages(id);
-      setMessages(msgs);
+      const v = await getConversationView676(id);
+      if (!applyView676(id, v)) return;
+      if (v.pair) setConversations((prev) => prev.map((c) => (rowHas676(c, id) ? rowRead676(c) : c))); // ouvrir = tout lire
       // Rejoindre la room socket pour recevoir les nouveaux messages.
+      // 676 — par personne : toutes les salles d'un coup, voir l'effet « rejoindre » plus bas.
       const sock = getSocket();
-      if (sock && user) {
+      if (sock && user && !v.pair) {
         sock.emit("conversation:join", {
           conversationId: id,
           role: user.role,
@@ -297,20 +386,35 @@ export default function ChatPage() {
         });
       }
     } catch (e) {
-      setError(errText667(e, lang));
+      if (activeRef.current === id) setError(errText667(e, lang));
     } finally {
-      setLoadingMessages(false);
+      if (activeRef.current === id) setLoadingMessages(false);
     }
   }
 
   // 664 — la conversation à l'écran ne déclenche ni bannière ni son (components/LiveBanner664).
-  useEffect(() => { setOpenConversation664(activeId); return () => setOpenConversation664(""); }, [activeId]);
+  useEffect(() => { setOpenConversation664(activeId || (teamOpen ? TEAM_OPEN_676 : "")); return () => setOpenConversation664(""); }, [activeId, teamOpen]);
+  // 676 — ni pour un autre fil de la même personne.
+  const pairKey = pair ? pair.threads.map((x) => x.id).sort().join(",") : "";
+  useEffect(() => {
+    setOpenThreads676((pairRef.current?.threads || []).flatMap((x) => [x.id, ...x.aliases]));
+  }, [activeId, pairKey]);
+  // 676 — rejoindre (et quitter) toutes les salles de l'échange, aussi après une reconnexion.
+  const joinedPerson = useRef(new Set<string>());
+  useEffect(() => {
+    if (!activeId || !pairKey || !user) return;
+    const payload = { conversationId: activeId, par: "personne", role: user.role, userId: user.id };
+    joinedPerson.current.add(activeId);
+    const off = onSocketConnected(() => { getSocket()?.emit("conversation:join", payload); });
+    return () => { off(); getSocket()?.emit("conversation:leave", { conversationId: payload.conversationId, par: "personne" }); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeId, pairKey]);
 
   // Cleanup : quitter la room quand on change de conversation.
   useEffect(() => {
     return () => {
       const sock = getSocket();
-      if (sock && activeId) {
+      if (sock && activeId && !joinedPerson.current.has(activeId)) {
         sock.emit("conversation:leave", { conversationId: activeId });
       }
     };
@@ -387,13 +491,15 @@ export default function ChatPage() {
       // serveur) ; sinon simple accusé de réception (`message:delivered`).
       // Le serveur ne répond qu'à l'EXPÉDITEUR → aucune boucle.
       const fromOther =
-        !!msg.id && !!msg.senderId && msg.senderId !== user?.id &&
+        !!msg.id && !!msg.senderId && !isMine(msg) &&
         String(msg.senderRole) !== "system";
       if (fromOther) {
         const sock = getSocket();
         const visible =
           typeof document === "undefined" || document.visibilityState === "visible";
-        if (sock && msg.conversationId === activeId && visible && user) {
+        if (pair && activeId && inActive(msg.conversationId) && visible) {
+          void readPerson676(activeId);
+        } else if (sock && msg.conversationId === activeId && visible && user) {
           sock.emit("conversation:read", {
             conversationId: msg.conversationId,
             role: user.role,
@@ -407,16 +513,19 @@ export default function ChatPage() {
           });
         }
       }
-      if (msg.conversationId === activeId) {
+      if (inActive(msg.conversationId)) {
+        // 676 — un message automatique (paiement, rencontre, réservation) peut changer la demande montrée.
+        if (activeId && (pair || ctx676) && (isSystem667(msg) || msg.metadata?.kind)) void loadContext676(activeId);
         setMessages((prev) => {
           if (prev.some((m) => m.id === msg.id)) return prev; // dédup
           return [...prev, msg];
         });
         setConversations((prev) =>
           prev.map((c) =>
-            c.id === msg.conversationId
+            rowHas676(c, msg.conversationId)
               ? {
                   ...c,
+                  ...(c.pair676 ? { lastThread676: msg.conversationId } : {}),
                   lastMessage: (isSystem667(msg) ? messageText667(msg, lang) : msg.body) || c.lastMessage,
                   lastMessageKind: "",
                   lastMessageAt: msg.createdAt,
@@ -433,21 +542,27 @@ export default function ChatPage() {
         // avec son historique. Avant, la liste l'ignorait jusqu'au prochain
         // rechargement de la page (l'app, elle, rechargeait déjà). On
         // rafraîchit donc la liste : même comportement sur les 3 surfaces.
-        if (!conversations.some((c) => c.id === msg.conversationId)) {
-          void refresh(true);
+        if (!conversations.some((c) => rowHas676(c, msg.conversationId))) {
+          void refresh(true).then((list) => {
+            // 676 — premier message dans l'autre sens, avec la personne à l'écran : son fil rejoint la conversation ouverte.
+            const id = activeRef.current;
+            if (id && list?.some((c) => c.pair676 && rowHas676(c, id) && rowHas676(c, msg.conversationId))) { void reloadMessages(id).catch(() => {}); void loadContext676(id); }
+          });
           return;
         }
         // Bump unread sur la conv concernée, et hoist en haut.
         setConversations((prev) => {
-          const idx = prev.findIndex((c) => c.id === msg.conversationId);
+          const idx = prev.findIndex((c) => rowHas676(c, msg.conversationId));
           if (idx < 0) return prev;
           const next = [...prev];
+          const row = fromOther ? rowBump676(next[idx], msg.conversationId) : next[idx];
           const target = {
-            ...next[idx],
+            ...row,
+            ...(row.pair676 ? { lastThread676: msg.conversationId } : {}),
             lastMessage: isSystem667(msg) ? messageText667(msg, lang) : msg.body,
             lastMessageKind: "",
             lastMessageAt: msg.createdAt,
-            unreadCount: (next[idx].unreadCount || 0) + (fromOther ? 1 : 0),
+            unreadCount: row.unreadCount || 0,
             lastMessageMine: !fromOther,
             lastMessageStatus: "sent" as ChatReceiptStatus,
           };
@@ -462,25 +577,38 @@ export default function ChatPage() {
   // jour sans recharger. « Lu » est un pointeur : tous MES messages envoyés
   // avant `readAt` sont lus.
   const ackedRef = useRef<Set<string>>(new Set());
+  const relist676 = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const sameThread676 = (p: Pair676, a: string | undefined, b: string | undefined) => { const x = threadOf676(p, a); return !!x && x.id === threadOf676(p, b)?.id; };
   function bumpListStatus(conversationId: string, status: ChatReceiptStatus) {
     setConversations((prev) =>
       prev.map((c) => {
-        if (c.id !== conversationId || !c.lastMessageMine) return c;
+        if (!rowHas676(c, conversationId) || !c.lastMessageMine) return c;
+        if (c.pair676 && !sameThread676(c.pair676, c.lastThread676, conversationId)) return c; // « lu » dans un autre fil que celui du dernier message
         if (c.lastMessageStatus === "read") return c;
         if (status === "delivered" && c.lastMessageStatus === "delivered") return c;
         return { ...c, lastMessageStatus: status };
       }),
     );
   }
+  // 676 — un message écrit au nom de mon AUTRE profil : `message:read` part vers ce profil, pas vers celui qui est connecté. La
+  // salle du fil, elle, dit que l'autre personne a lu.
+  useSocketEvent<{ conversationId?: string; triggeredBy?: { userId?: string } }>("conversation:read", (d) => {
+    const cid = String(d?.conversationId || ""), by = String(d?.triggeredBy?.userId || "");
+    if (!pair || !by || !inActive(cid) || isMine({ senderId: by })) return;
+    const readAt = new Date().toISOString();
+    setMessages((prev) => prev.map((m) => (isMine(m) && !m.readAt && sameThread676(pair, m.conversationId, cid) ? { ...m, deliveredAt: m.deliveredAt || readAt, readAt } : m)));
+    bumpListStatus(cid, "read");
+  });
   useSocketEvent<ChatReadEvent>("message:read", (data) => {
     if (!data?.conversationId) return;
     const readAt = data.readAt || new Date().toISOString();
     const ids = new Set(data.messageIds || []);
     const limit = new Date(readAt).getTime();
-    if (data.conversationId === activeId) {
+    if (inActive(data.conversationId)) {
       setMessages((prev) =>
         prev.map((m) => {
-          if (m.senderId !== user?.id || m.readAt) return m;
+          if (!isMine(m) || m.readAt) return m;
+          if (pair && !sameThread676(pair, m.conversationId, data.conversationId)) return m;
           const hit = ids.has(m.id) || new Date(m.createdAt).getTime() <= limit;
           return hit ? { ...m, deliveredAt: m.deliveredAt || readAt, readAt } : m;
         }),
@@ -492,10 +620,10 @@ export default function ChatPage() {
     if (!data?.conversationId) return;
     const deliveredAt = data.deliveredAt || new Date().toISOString();
     const ids = new Set([...(data.messageIds || []), data.messageId].filter(Boolean));
-    if (data.conversationId === activeId) {
+    if (inActive(data.conversationId)) {
       setMessages((prev) =>
         prev.map((m) =>
-          ids.has(m.id) && m.senderId === user?.id && !m.deliveredAt
+          ids.has(m.id) && isMine(m) && !m.deliveredAt
             ? { ...m, deliveredAt }
             : m,
         ),
@@ -521,6 +649,7 @@ export default function ChatPage() {
   useEffect(() => {
     const onVisible = () => {
       if (document.visibilityState !== "visible" || !activeId || !user) return;
+      if (pairRef.current) { void readPerson676(activeId); return; }
       getSocket()?.emit("conversation:read", {
         conversationId: activeId,
         role: user.role,
@@ -535,7 +664,7 @@ export default function ChatPage() {
   useSocketEvent<{ conversationId: string; messageId: string }>(
     "message:deleted",
     (data) => {
-      if (data.conversationId === activeId) {
+      if (inActive(data.conversationId)) {
         setMessages((prev) => prev.filter((m) => m.id !== data.messageId));
       }
     },
@@ -543,26 +672,32 @@ export default function ChatPage() {
 
   // 667 — rencontre gratuite du fil (éteinte côté serveur = `null` : rien ne s'affiche). Relue à chaque geste et quand l'autre
   // personne répond (`premeet667:update`) : la carte change sur place.
-  const [meetRaw, setMeetRaw] = useState<unknown>(null);
+  // 676 — une rencontre appartient à UN fil : celle de la demande montrée, et celles des autres fils dont la carte est à l'écran.
+  const [meetRaws, setMeetRaws] = useState<Record<string, unknown>>({});
+  const writeId = activeId ? writeId676(pair, activeId) : "";
+  const meetKey = !activeId ? "" : !pair ? activeId : !ctxReady676 ? "" : [...new Set([writeId, ...messages.filter((m) => m.metadata?.kind === "pre_meet_667").map((m) => messageThread676(pair, m, activeId))])].join(",");
+  const meetRaw = meetRaws[writeId] ?? null;
   const [meetTick, setMeetTick] = useState(0);
   const meetFor = useRef("");
   useEffect(() => {
     const cid = activeId || "";
-    if (meetFor.current !== cid) { meetFor.current = cid; setMeetRaw(null); }
-    if (!cid) return;
+    if (meetFor.current !== cid) { meetFor.current = cid; setMeetRaws({}); }
+    if (!cid || !meetKey) return;
     let alive = true;
     void (async () => {
-      if (!(await preMeetStatus667())) { if (alive) setMeetRaw(null); return; }
-      try { const raw = await getMeetConversation667(cid); if (alive) setMeetRaw(raw); } catch (e) { if (alive && e instanceof ApiError && e.status !== 0) setMeetRaw(null); }
+      if (!(await preMeetStatus667())) { if (alive) setMeetRaws({}); return; }
+      await Promise.all(meetKey.split(",").map(async (k) => {
+        try { const raw = await getMeetConversation667(k); if (alive) setMeetRaws((p) => ({ ...p, [k]: raw })); } catch (e) { if (alive && e instanceof ApiError && e.status !== 0) setMeetRaws((p) => ({ ...p, [k]: null })); }
+      }));
     })();
     return () => { alive = false; };
-  }, [activeId, meetTick]);
+  }, [activeId, meetKey, meetTick]);
   useSocketEvent<{ conversationId?: string; messageId?: string; metadata?: Record<string, unknown>; body?: string }>("premeet667:update", (d) => {
-    if (!d || String(d.conversationId || "") !== activeId) return;
+    if (!d || !inActive(String(d.conversationId || ""))) return;
     if (d.messageId && d.metadata) setMessages((prev) => prev.map((m) => (m.id === d.messageId ? { ...m, metadata: d.metadata as typeof m.metadata, body: d.body || m.body } : m)));
     setMeetTick((n) => n + 1);
   });
-  const meetChanged = () => { setMeetTick((n) => n + 1); if (activeId) void getMessages(activeId).then((l) => setMessages(l)).catch(() => { /* la carte est déjà à jour */ }); };
+  const meetChanged = () => { setMeetTick((n) => n + 1); if (activeId) void reloadMessages(activeId).catch(() => { /* la carte est déjà à jour */ }); };
 
   // 604 (ZOE) — une carte de suivi en direct change de statut côté serveur
   // (acceptée → « ended » quand la balade, la durée ou le partage s'arrête) :
@@ -571,10 +706,8 @@ export default function ChatPage() {
   // initial) pour que la carte passe à « Suivi terminé » sans recharger.
   useSocketEvent<{ conversationId?: string }>("message:updated", (data) => {
     const cid = String((data && data.conversationId) || "");
-    if (!cid || cid !== activeId) return;
-    void getMessages(cid)
-      .then((list) => setMessages(list))
-      .catch(() => {});
+    if (!cid || !activeId || !inActive(cid)) return;
+    void reloadMessages(activeId).catch(() => {});
   });
 
   // v569 — Daniel : « que tout soit bien synchronisé Android / iOS / web ».
@@ -590,18 +723,31 @@ export default function ChatPage() {
     const cid = String((data && data.conversationId) || "");
     if (!cid) return;
     setConversations((prev) =>
-      prev.map((c) => (c.id === cid ? { ...c, unreadCount: 0 } : c)),
+      prev.map((c) => (rowHas676(c, cid) ? rowRead676(c, cid) : c)),
     );
   });
 
   useSocketEvent<{ conversationId?: string }>("conversation:deleted", (data) => {
     const id = data?.conversationId;
     if (!id) return;
-    setConversations((prev) => prev.filter((c) => c.id !== id));
-    setDeleteTarget((prev) => (prev && prev.id === id ? null : prev));
-    if (activeId === id) {
+    setConversations((prev) => prev.flatMap((c) => { const r = rowHas676(c, id) ? rowDrop676(c, id) : c; return r ? [r] : []; }));
+    setDeleteTarget((prev) => (prev && rowHas676(prev, id) && !rowDrop676(prev, id) ? null : prev));
+    // 676 — un seul fil effacé (app plus ancienne) : le reste de l'échange demeure, et la ligne est relue (son aperçu a changé).
+    if (conversations.some((c) => c.pair676 && c.pair676.threads.length > 1 && rowHas676(c, id))) {
+      if (relist676.current) clearTimeout(relist676.current);
+      relist676.current = setTimeout(() => { void refresh(true); }, 700);
+    }
+    const open = pairRef.current, rest = open && threadOf676(open, id) ? dropThread676(open, id) : null;
+    if (open && rest) {
+      const gone = threadOf676(open, id)!;
+      setPair(rest);
+      setMessages((prev) => prev.filter((m) => m.conversationId !== gone.id && !gone.aliases.includes(String(m.conversationId))));
+      if (activeId && threadOf676(open, activeId)?.id === gone.id) void openConversation(rest.threads[0].id); // l'identifiant ouvert n'existe plus chez moi
+    } else if (inActive(id)) {
+      activeRef.current = null;
       setActiveId(null);
       setMessages([]);
+      setPair(null);
     }
   });
 
@@ -609,7 +755,7 @@ export default function ChatPage() {
   let lastReadId = "";
   for (let i = messages.length - 1; i >= 0; i--) {
     const m = messages[i];
-    if (m.senderId === user?.id && m.readAt) {
+    if (isMine(m) && m.readAt) {
       lastReadId = m.id;
       break;
     }
@@ -620,28 +766,34 @@ export default function ChatPage() {
     if (!activeId || !draft.trim() || !user) return;
     const body = draft.trim();
     const quoted = replyTo;
+    // 676 — répondre part dans le fil DU MESSAGE cité ; écrire, dans celui de la demande montrée.
+    const opened = activeId;
+    const target = quoted ? messageThread676(pair, quoted, activeId) : writeId676(pair, activeId);
     setDraft("");
     setReplyTo(null);
     setSending(true);
     try {
-      const saved = await sendMessage(
-        activeId,
+      const sent = await sendMessage(
+        target,
         body,
         quoted && features.reply ? { messageId: quoted.id } : null,
       );
+      const saved = pair ? { ...sent, conversationId: sent.conversationId || target } : sent;
+      if (pair || ctx676) void loadContext676(opened);
       // L'event socket message:new va arriver mais on append tout de suite
       // pour la latence perçue. Le dédup ID-based dans le listener évite
       // d'avoir le message en double.
-      setMessages((prev) => {
+      if (activeRef.current === opened) setMessages((prev) => {
         if (prev.some((m) => m.id === saved.id)) return prev;
         return [...prev, saved];
       });
       // v566 — le dernier message est le mien : ✓ devant l'aperçu.
       setConversations((prev) =>
         prev.map((c) =>
-          c.id === activeId
+          rowHas676(c, opened)
             ? {
                 ...c,
+                ...(c.pair676 ? { lastThread676: target } : {}),
                 lastMessage: body,
                 lastMessageKind: "",
                 lastMessageAt: saved.createdAt,
@@ -680,9 +832,8 @@ export default function ChatPage() {
     if (!activeId || followBusy) return;
     setFollowBusy(true);
     try {
-      await requestFollowByConversation(activeId);
-      const list = await getMessages(activeId);
-      setMessages(list);
+      await requestFollowByConversation(writeId676(pair, activeId));
+      await reloadMessages(activeId);
     } catch (e) {
       alert(errText667(e, lang));
     } finally {
@@ -698,9 +849,11 @@ export default function ChatPage() {
     if (!activeId || files.length === 0 || !user) return;
     setSending(true);
     try {
-      const saved = await sendMessageWithAttachments(activeId, files, draft.trim());
+      const opened = activeId, target = writeId676(pair, activeId);
+      const sent = await sendMessageWithAttachments(target, files, draft.trim());
+      const saved = pair ? { ...sent, conversationId: sent.conversationId || target } : sent;
       setDraft("");
-      setMessages((prev) =>
+      if (activeRef.current === opened) setMessages((prev) =>
         prev.some((m) => m.id === saved.id) ? prev : [...prev, saved],
       );
     } catch (err) {
@@ -721,8 +874,7 @@ export default function ChatPage() {
     try {
       await respondPawfollowRequest(messageId, action);
       if (activeId) {
-        const list = await getMessages(activeId);
-        setMessages(list);
+        await reloadMessages(activeId);
       }
     } catch (e) {
       alert(errText667(e, lang));
@@ -795,13 +947,15 @@ export default function ChatPage() {
     if (!target || deleting) return;
     const id = target.id;
     // La ligne part tout de suite ; on garde sa place pour pouvoir la remettre.
-    const index = conversations.findIndex((c) => c.id === id);
-    const wasActive = activeId === id;
+    const index = conversations.findIndex((c) => rowHas676(c, id));
+    const wasActive = rowHas676(target, activeId);
     setDeleting(true);
-    setConversations((prev) => prev.filter((c) => c.id !== id));
+    setConversations((prev) => prev.filter((c) => !rowHas676(c, id)));
     if (wasActive) {
+      activeRef.current = null;
       setActiveId(null);
       setMessages([]);
+      setPair(null);
     }
     try {
       await deleteConversation(id);
@@ -809,7 +963,7 @@ export default function ChatPage() {
     } catch (e) {
       // Échec réseau : la conversation REVIENT à sa place, avec un message.
       setConversations((prev) => {
-        if (prev.some((c) => c.id === id)) return prev;
+        if (prev.some((c) => rowHas676(c, id))) return prev;
         const next = [...prev];
         next.splice(index < 0 ? next.length : index, 0, target);
         return next;
@@ -822,13 +976,25 @@ export default function ChatPage() {
   }
 
   // 667 — l'autre personne du fil, pour la carte de la rencontre ; « Choisir et payer » déjà affiché au-dessus = pas de 2e bouton.
-  const activeConv667 = conversations.find((x) => x.id === activeId) || null;
+  const activeConv667 = conversations.find((x) => rowHas676(x, activeId)) || null;
+  // 676 — la réservation montrée : ses rôles à elle, jamais ceux du profil connecté.
+  const shown = shown676(pair);
   const meetPeer = {
     name: activeConv667?.participantName || activeConv667?.otherParty?.name || "", avatar: activeConv667?.participantAvatar || activeConv667?.otherParty?.avatar || "",
-    id: (activeConv667 && otherUserId(activeConv667, user?.role)) || "", role: activeConv667?.otherParty?.role || (activeConv667?.walkerId ? "walker" : activeConv667?.sitterId ? "sitter" : ""),
+    id: shown?.otherId || (activeConv667 && otherUserId(activeConv667, user?.role)) || "", role: shown?.otherRole || activeConv667?.otherParty?.role || (activeConv667?.walkerId ? "walker" : activeConv667?.sitterId ? "sitter" : ""),
   };
-  const chooseAbove667 = user?.role === "owner" && !!meetPeer.id && myApps.some((x) => { const w = applicationProvider(x).who; return x.status === "pending" && String(w?.id || w?._id || "") === meetPeer.id; });
-  const unreadTotal = conversations.reduce((n, c) => n + ((c.unreadCount ?? 0) > 0 ? 1 : 0), 0);
+  // Le candidat de cette conversation (propriétaire). 676 — dans tous les fils où je suis propriétaire, la demande montrée d'abord.
+  const whoId = (x: ApplicationItem) => { const w = applicationProvider(x).who; return String(w?.id || w?._id || ""); };
+  const ownerPeers = pair ? pair.threads.filter((x) => x.viewerSide === "owner").map((x) => x.otherId) : [meetPeer.id];
+  const waiting = user?.role === "owner" ? myApps.filter((x) => x.status === "pending" && !!whoId(x) && ownerPeers.includes(whoId(x))) : [];
+  const chosenApp = (pair && waiting.find((x) => applicationId(x) === ctx676?.applicationId)) || waiting[0] || null;
+  // 676 — demande masquée ou close : le choix serait refusé, aucun bouton ne le propose ; on dit pourquoi.
+  const chosenOffline = !!chosenApp && offlineChoice676(ctx676, applicationId(chosenApp));
+  const chooseAbove667 = !!chosenApp && !chosenOffline;
+  // Demande masquée : le serveur ne rend plus la candidature dans ma liste ; par personne, on le dit quand même (comme l'app).
+  const sayOffline676 = chosenOffline || (!!pair && !chosenApp && !!ctx676?.offline && !ctx676.bookingId);
+  const meetPeerOf = (m: ChatMessage) => { const th = threadOf676(pair, m.conversationId); return th ? { ...meetPeer, id: th.otherId, role: th.otherRole } : meetPeer; };
+  const unreadTotal = conversations.reduce((n, c) => n + ((c.unreadCount ?? 0) > 0 ? 1 : 0), teamUnread);
   const friendsTotal = conversations.filter((c) => c.friendChat).length;
   const listed = conversations.filter((c) => (filter === "unread" ? (c.unreadCount ?? 0) > 0 : filter === "friends" ? !!c.friendChat : true));
 
@@ -844,12 +1010,12 @@ export default function ChatPage() {
   return (
     <div className="mx-auto max-w-5xl px-4 pb-28 pt-5 md:pb-16 md:pt-12" data-chat-667="">
       {/* 667 — sur téléphone, une conversation ouverte prend tout l'écran : l'en-tête de page s'efface. */}
-      <div className={activeId ? "hidden md:block" : ""}>
+      <div className={activeId || teamOpen ? "hidden md:block" : ""}>
         <BackLink href="/dashboard" label={t("nav_dashboard")} />
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
           <h1 className="flex items-center gap-3 font-display text-[30px] font-bold leading-tight md:text-4xl">
             {t("chat_page_title")}
-            {unreadTotal > 0 && <span className="k667-count text-[14px]">{unreadTotal}</span>}
+            {unreadTotal > 0 && <span className="k667-count text-[14px] !leading-none">{unreadTotal}</span>}
           </h1>
           <button type="button" onClick={handleOpenNewConvModal} className="k667-btn !min-h-[46px] !w-auto !px-5 !text-[15px]">
             <AppIcon name="chat" size={19} color="#fff" />
@@ -867,16 +1033,17 @@ export default function ChatPage() {
 
       <div className="mt-4 grid grid-cols-1 gap-4 md:mt-6 md:grid-cols-[330px_minmax(0,1fr)] md:gap-5">
         {/* Liste conversations */}
-        <div className={`${activeId ? "hidden md:block" : "block"} space-y-2.5 md:max-h-[680px] md:overflow-y-auto md:pb-4 md:pr-1`}>
-          {listed.length === 0 ? (
+        <div className={`${activeId || teamOpen ? "hidden md:block" : "block"} space-y-2.5 md:max-h-[680px] md:overflow-y-auto md:pb-4 md:pr-1`}>
+          {teamChat.team && teamShown === "row" && (filter === "all" || (filter === "unread" && teamUnread > 0)) && <TeamRow676 team={teamChat.team} lang={lang} active={teamOpen} onOpen={openTeam676} />}
+          {listed.length === 0 ? (filter === "unread" && teamUnread > 0 ? null : (
             <div className="rounded-[28px] bg-white">
               <Empty667 rex={rexOf667(user?.role)} title={conversations.length === 0 ? t("chat_empty_state") : ds667(lang, "none_filter")} />
             </div>
-          ) : (
+          )) : (
             listed.map((c) => {
               const online = resolveOnline(otherUserId(c, user?.role), c.isOnline);
               const name = c.participantName || c.otherParty?.name || "HoPetSit";
-              const on = activeId === c.id;
+              const on = rowHas676(c, activeId);
               return (
               <div key={c.id} className="group relative rounded-[24px] bg-white" style={on ? { background: "var(--k-tint)" } : undefined} data-conv-667={c.id}>
                 <button type="button" onClick={() => openConversation(c.id)} aria-current={on ? "true" : undefined} className="flex min-h-[78px] w-full items-center gap-3 rounded-[24px] px-3.5 py-3 text-left">
@@ -895,6 +1062,8 @@ export default function ChatPage() {
                     <span className="sr-only">{online ? t("chat_online") : t("chat_offline")}</span>
                   </span>
                 </button>
+                {/* 676 (accord écrit de Daniel) — toucher la PHOTO ouvre la fiche ; le reste de la ligne ouvre la conversation. */}
+                <PersonLink676 role={c.otherParty?.role || (user?.role !== "owner" ? "owner" : c.walkerId ? "walker" : "sitter")} id={otherUserId(c, user?.role)} name={name} lang={lang} plain={false} className="absolute left-3.5 top-1/2 h-[52px] w-[52px] -translate-y-1/2 rounded-full" />
                 {/* v248 — bouton effacer (corbeille) : au survol sur ordinateur, toujours là au clavier. Sur téléphone, il est
                     dans l'en-tête de la conversation : l'appui sur la ligne n'ouvre plus la suppression par erreur. */}
                 <button type="button" onClick={(e) => { e.stopPropagation(); setDeleteTarget(c); }} aria-label={t("chat_delete_btn")} title={t("chat_delete_btn")}
@@ -905,16 +1074,19 @@ export default function ChatPage() {
               );
             })
           )}
+          {teamShown === "start" && filter === "all" && <TeamStart676 lang={lang} onOpen={openTeam676} />}
         </div>
 
         {/* Détail conversation */}
         <div
           className={`${
-            activeId ? "block" : "hidden md:flex md:items-center md:justify-center"
-          } flex h-[calc(100dvh-5.75rem)] min-h-[440px] w-full min-w-0 flex-col overflow-hidden rounded-[28px] bg-white md:h-[680px]`}
+            activeId || teamOpen ? "block" : "hidden md:flex md:items-center md:justify-center"
+          } ${shown ? roleBlock676(shown.viewerRole) : ""} flex h-[calc(100dvh-5.75rem)] min-h-[440px] w-full min-w-0 flex-col overflow-hidden rounded-[28px] bg-white md:h-[680px]`}
           data-chat-panel=""
         >
-          {!activeId ? (
+          {!activeId && teamOpen && teamChat.team ? (
+            <TeamThread676 chat={teamChat} lang={lang} backLabel={t("chat_back")} sendLabel={t("chat_send")} onBack={() => setTeamOpen(false)} onClosed={() => setTeamOpen(false)} />
+          ) : !activeId ? (
             <div className="p-10 text-center font-display text-[18px] font-bold text-ink">
               <Rex667 pose={rexOf667(user?.role)} size={150} className="mx-auto mb-4" />
               {t("chat_select_conv")}
@@ -922,27 +1094,31 @@ export default function ChatPage() {
           ) : (
             <>
               {(() => {
-                const c = conversations.find((x) => x.id === activeId);
+                const c = activeConv667;
                 const online = c ? resolveOnline(otherUserId(c, user?.role), c.isOnline) : false;
                 const name = c?.participantName || c?.otherParty?.name || "";
                 return (
-                  <div className="flex min-w-0 items-center gap-2.5 px-2.5 py-2.5 md:px-4">
-                    <button type="button" onClick={() => setActiveId(null)} aria-label={t("chat_back")} title={t("chat_back")} className="grid h-11 w-9 shrink-0 place-items-center rounded-full md:hidden">
+                  <div className="flex min-w-0 items-center gap-2.5 px-2.5 py-2.5 md:px-4" data-chat-tete-676="">
+                    <button type="button" onClick={() => { activeRef.current = null; setActiveId(null); }} aria-label={t("chat_back")} title={t("chat_back")} className="grid h-11 w-9 shrink-0 place-items-center rounded-full md:hidden">
                       <span className="k667-chevron !m-0 !rotate-[225deg]" aria-hidden="true" />
                     </button>
+                    {/* 676 — la photo et le nom ouvrent sa fiche ; « retour » ramène dans cette conversation. */}
+                    <PersonLink676 role={meetPeer.role || (user?.role !== "owner" ? "owner" : "")} id={meetPeer.id} name={name} lang={lang} className="flex min-w-0 flex-1 items-center gap-2.5 rounded-[20px]"
+                      onClick={() => { try { window.history.replaceState(window.history.state, "", `/chat?c=${encodeURIComponent(activeId)}`); } catch { /* retour à la liste */ } }}>
                     <Face667 name={name || "?"} src={c?.participantAvatar || c?.otherParty?.avatar} online={online} size={44} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-display text-[16.5px] font-bold leading-tight text-ink">{name}</span>
                       {/* v565 (point 10) — état en ligne réel. */}
                       <span className={`block truncate text-[13px] font-semibold ${online ? "text-emerald-700" : "text-ink-muted"}`}>{online ? t("chat_online") : t("chat_offline")}</span>
                     </span>
+                    </PersonLink676>
                     {/* v413 — Demander à suivre l'animal en direct (PawFollow). 604 — sous 400 px : icône seule. */}
                     <button type="button" onClick={handleRequestFollow} disabled={followBusy} aria-label={t("chat_request_follow")} title={t("chat_request_follow")}
                       className="k-follow inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-bold disabled:opacity-60" style={{ background: "var(--k-tint)", color: "var(--k-deep)" }}>
                       <AppIcon name="pin" size={18} color="currentColor" />
                       <span className="hidden max-w-[150px] truncate lg:inline">{t("chat_request_follow")}</span>
                     </button>
-                    {activeId && <ChatHelp669 conversationId={activeId} lang={lang} />}
+                    {activeId && <ChatHelp669 conversationId={writeId} lang={lang} />}
                     {c && (
                       <button type="button" onClick={() => setDeleteTarget(c)} aria-label={t("chat_delete_btn")} title={t("chat_delete_btn")} className="grid h-11 w-10 shrink-0 place-items-center rounded-full text-ink-muted hover:text-red-700">
                         <TrashIcon />
@@ -952,14 +1128,8 @@ export default function ChatPage() {
                 );
               })()}
               {(() => {
-                if (user?.role !== "owner") return null;
-                const c = conversations.find((x) => x.id === activeId);
-                const other = c ? otherUserId(c, user?.role) : undefined;
-                if (!other) return null;
-                const a = myApps.find((x) => {
-                  const w = applicationProvider(x).who;
-                  return x.status === "pending" && String(w?.id || w?._id || "") === other;
-                });
+                const a = chosenApp, c = activeConv667;
+                if (sayOffline676) return <p className="mx-4 mb-3 rounded-[18px] px-4 py-3 text-[14px] font-semibold leading-snug" style={{ background: "var(--k-tint)", color: "var(--k-deep)" }} data-hors-ligne-676="">{c676(lang, "hide676_offline")}</p>;
                 if (!a) return null;
                 const w = applicationProvider(a).who;
                 const first = (w?.name || c?.participantName || "").split(" ")[0] || "";
@@ -987,12 +1157,12 @@ export default function ChatPage() {
                 );
               })()}
               {meetRaw != null && activeId && (
-                <MeetThreadTop667 raw={meetRaw} metas={messages.map((m) => m.metadata)} lang={lang} conversationId={activeId} peer={meetPeer} reload={meetChanged} chooseAbove={chooseAbove667}
+                <MeetThreadTop667 key={pair ? writeId : undefined} raw={meetRaw} metas={messages.map((m) => m.metadata)} lang={lang} conversationId={writeId} peer={meetPeer} reload={meetChanged} chooseAbove={chooseAbove667}
                   onDraft={(x) => setDraft(x)} openAfter={openAfter667} />
               )}
               <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto bg-tint-soft p-3 md:p-5" data-chat-fil-667="">
                 {/* 669 (Daniel) — pas de coordonnées avant la réservation payée ; disparaît une fois le paiement confirmé dans le fil. */}
-                {!loadingMessages && !messages.some((m) => m.metadata?.kind === "payment_confirmed") && (
+                {!loadingMessages && (shown && shown.safeNotice != null ? shown.safeNotice : !messages.some((m) => m.metadata?.kind === "payment_confirmed")) && (
                   <p className="mx-auto max-w-[560px] rounded-[18px] px-4 py-3 text-center text-[13.5px] font-semibold leading-snug" style={{ background: "var(--k-tint)", color: "var(--k-deep)" }} data-safe-669="">{help669(lang, "safe669")}</p>
                 )}
                 {loadingMessages ? (
@@ -1003,7 +1173,7 @@ export default function ChatPage() {
                     {/* 25/11 (BOB) — conversation vide côté propriétaire : jamais de page blanche. Trois phrases toutes
                         prêtes (les mêmes que sur la page des candidats) ; un appui remplit le champ, il reste à envoyer. */}
                     {user?.role === "owner" && (() => {
-                      const c = conversations.find((x) => x.id === activeId);
+                      const c = activeConv667;
                       if (!c || (c as { friendChat?: boolean }).friendChat) return null;
                       return (
                         <div className="mx-auto mt-3 flex max-w-md flex-col items-stretch gap-2">
@@ -1019,12 +1189,13 @@ export default function ChatPage() {
                 ) : (
                   messages.map((m, idx) => {
                     const day = new Date(m.createdAt);
+                    const thread = threadOf676(pair, m.conversationId); // 676 — le fil de ce message (null sans vue par personne)
                     const prev = idx > 0 ? new Date(messages[idx - 1].createdAt) : null;
                     const head = !prev || !sameDay667(prev, day) ? (
                       <p className="py-1 text-center text-[12.5px] font-bold text-ink-muted" data-chat-jour-667="">{sameDay667(day, new Date()) ? w663(lang, "form663_s_today") : date667(day, lang, { weekday: true, year: day.getFullYear() !== new Date().getFullYear() })}</p>
                     ) : null;
                     const row = (() => {
-                    const mine = m.senderId === user?.id && !isSystem667(m);
+                    const mine = isMine(m) && !isSystem667(m);
                     // 667 — message AUTOMATIQUE de HoPetSit : au centre, dans la langue du lecteur, avec le créneau de la
                     // réservation (heure du lieu) et le lien vers elle. Le serveur le signe du nom du propriétaire : sur le
                     // site, il s'affichait donc comme s'il l'avait écrit lui-même.
@@ -1039,7 +1210,9 @@ export default function ChatPage() {
                           <div className="k667-sys" aria-label={u667(lang, "sys_label")}>
                             <p className={m.metadata?.kind === "admin_message_1912" ? "whitespace-pre-line break-words text-left text-[15px] leading-relaxed" : "text-[14px] font-semibold leading-snug"}>{messageText667(m, lang)}</p>
                             {slot && !twin && <p className="mt-1 text-[14px] font-bold">{slot}</p>}
-                            {bid && <Link href={`/bookings?id=${bid}`} className="k667-link mt-1.5 text-[13px]">{u667(lang, "sys_see_booking")}</Link>}
+                            {bid && (thread && roleOf676(thread.viewerRole) !== user?.role
+                              ? <RoleGo676 role={roleOf676(thread.viewerRole)} href={`/bookings?id=${bid}`} className="k667-link mt-1.5 text-[13px]">{u667(lang, "sys_see_booking")}</RoleGo676>
+                              : <Link href={`/bookings?id=${bid}`} className="k667-link mt-1.5 text-[13px]">{u667(lang, "sys_see_booking")}</Link>)}
                           </div>
                         </div>
                       );
@@ -1048,11 +1221,21 @@ export default function ChatPage() {
                     if (String(m.metadata?.kind || "") === "pre_meet_667") {
                       return (
                         <div key={m.id} className="mx-auto w-full max-w-[520px] py-1" data-chat-rencontre-667="">
-                          {meetRaw != null && activeId
-                            ? <MeetThreadCard667 raw={meetRaw} meta={m.metadata} body={m.body || ""} lang={lang} conversationId={activeId} peer={meetPeer} onChanged={meetChanged} onDraft={(x) => setDraft(x)} chooseAbove={chooseAbove667} />
+                          {meetRaws[messageThread676(pair, m, activeId)] != null
+                            ? <MeetThreadCard667 raw={meetRaws[messageThread676(pair, m, activeId)]} meta={m.metadata} body={m.body || ""} lang={lang} conversationId={messageThread676(pair, m, activeId)} peer={meetPeerOf(m)} onChanged={meetChanged} onDraft={(x) => setDraft(x)} chooseAbove={chooseAbove667} />
                             : <div className="flex justify-center"><div className="k667-sys"><p className="text-[14px] font-semibold leading-snug">{m.body}</p></div></div>}
                         </div>
                       );
+                    }
+                    // 676 — « Envoyer mon code » : la carte du code de remise (avant : « Code de remise envoyé », sans le code).
+                    if (m.type === "handover_code") {
+                      return <CodeCard676 key={m.id} message={m} mine={mine} lang={lang} validate={(bid, code, label) => {
+                        const r = roleOf676(thread ? thread.viewerRole : user?.role || "");
+                        const keep = () => keepCode676(bid, code);
+                        return r !== user?.role
+                          ? <span onClickCapture={keep}><RoleGo676 role={r} href={`/bookings?id=${bid}`} className="k667-btn">{label}</RoleGo676></span>
+                          : <Link href={`/bookings?id=${bid}`} onClick={keep} className="k667-btn">{label}</Link>;
+                      }} />;
                     }
                     // v413 — carte « Demande de suivi en direct » (pawfollow).
                     if (m.type === "pawfollow_request") {
@@ -1130,7 +1313,7 @@ export default function ChatPage() {
                     const images = atts.filter((a) => !isAudioAttachment(a));
                     const isVoice = m.type === "voice" || audios.length > 0;
                     const quote = m.replyTo && m.replyTo.messageId ? m.replyTo : null;
-                    const quoteMine = quote ? quote.senderId === user?.id : false;
+                    const quoteMine = quote ? isMine({ senderId: quote.senderId }) : false;
                     return (
                       <div
                         key={m.id}
@@ -1150,9 +1333,7 @@ export default function ChatPage() {
                               <div className="font-semibold">
                                 {quoteMine
                                   ? t("chat_reply_you")
-                                  : conversations.find((x) => x.id === activeId)?.participantName ||
-                                    conversations.find((x) => x.id === activeId)?.otherParty?.name ||
-                                    ""}
+                                  : meetPeer.name}
                               </div>
                               <div className="line-clamp-2 break-words">{replyPreview(quote, t)}</div>
                             </div>
@@ -1231,7 +1412,19 @@ export default function ChatPage() {
                       </div>
                     );
                     })();
-                    return <Fragment key={m.id}>{head}{row}</Fragment>;
+                    if (!pair || !thread) return <Fragment key={m.id}>{head}{row}</Fragment>;
+                    // 676 — la réservation change ici : « Garde de Rex · tu es le gardien », à la couleur de MON rôle dans ce fil.
+                    return (
+                      <Fragment key={m.id}>
+                        {head}
+                        {needsLine676(pair, idx > 0 ? messages[idx - 1] : null, m) && (
+                          <div className={roleBlock676(thread.viewerRole)} data-fil-676={thread.viewerRole}>
+                            <p className="mx-auto w-fit max-w-full rounded-full px-3.5 py-1.5 text-center text-[13px] font-bold leading-snug" style={{ background: "var(--k-tint)", color: "var(--k-deep)" }}>{lineText676(thread, lang, (k) => c676(lang, k), ctx676)}</p>
+                          </div>
+                        )}
+                        <div className={roleBlock676(thread.viewerRole)}>{row}</div>
+                      </Fragment>
+                    );
                   })
                 )}
                 <div ref={messagesEndRef} />
@@ -1242,11 +1435,7 @@ export default function ChatPage() {
                   <div className="min-w-0 flex-1 border-l-4 border-owner pl-3">
                     <div className="text-xs font-semibold text-owner-dark">
                       {t("chat_replying_to")}{" "}
-                      {replyTo.senderId === user?.id
-                        ? t("chat_reply_you")
-                        : conversations.find((x) => x.id === activeId)?.participantName ||
-                          conversations.find((x) => x.id === activeId)?.otherParty?.name ||
-                          ""}
+                      {isMine(replyTo) ? t("chat_reply_you") : meetPeer.name}
                     </div>
                     <div className="truncate text-xs text-ink-muted">
                       {replyPreview(toReplySnapshot(replyTo), t)}

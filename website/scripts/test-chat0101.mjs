@@ -131,7 +131,7 @@ ok("page des candidats : un seul bouton porte le repère, le bouton principal «
 
 // ── Les dates sur la fiche du candidat
 ok("fiche du candidat : une pastille de dates, en tête des pastilles, mêmes mots que le haut de page", () => {
-  assert.ok(cand.includes('const dayPill0101 = tbd ? "" : daySpan667(post?.startDate, post?.endDate, lang, { startDay: post?.startDay, endDay: post?.endDay, year: false });'), "mêmes dates que le haut de page, sans l'année, rien si « dates à prévoir »");
+  assert.ok(cand.includes('const dayPill0101 = tbd ? "" : daySpan667(post?.startDate, post?.endDate, lang, { startDay: post?.startDay, endDay: post?.endDay });'), "mêmes dates que le haut de page, rien si « dates à prévoir »");
   assert.ok(cand.indexOf("const dayPill0101 =") > cand.indexOf("à partir d'ici, plus aucun hook"), "simple valeur, après les hooks");
   const row = between(cand, 'data-cand-badges-0512="">', "{detailLabel && <span");
   assert.ok(row.includes("{dayPill0101 && (") && row.includes('data-dates-0101=""') && row.includes('<AppIcon name="calendar" size={11} color="#6A3825" />{dayPill0101}'), "première pastille, avant « 3 jours × 42,00 € »");
@@ -142,16 +142,16 @@ ok("fiche du candidat : une pastille de dates, en tête des pastilles, mêmes mo
   const { lib: vraie, LANGS } = await import("./hooks667.mjs");
   const fmt = await vraie("fmt667");
   ok("les dates dans les 9 langues : du 9 au 12 janvier, sans l'année ; un seul jour ; rien sans date", () => {
-    const vus = new Set();
+    const vus = new Set(), janv = new Date("2027-01-02T12:00:00Z"); // 676 : l'année seulement si ce n'est pas l'année en cours
     for (const l of LANGS) {
-      const s = fmt.daySpan667("2027-01-09T00:00:00.000Z", "2027-01-12T00:00:00.000Z", l, { startDay: "2027-01-09", endDay: "2027-01-12", year: false });
+      const s = fmt.daySpan667("2027-01-09T00:00:00.000Z", "2027-01-12T00:00:00.000Z", l, { startDay: "2027-01-09", endDay: "2027-01-12", now: janv });
       assert.ok(s && /9/.test(s) && /12/.test(s) && !/2027/.test(s) && s.length <= 24, `${l} : « ${s} »`);
-      const un = fmt.daySpan667("2027-01-11T12:00:00.000Z", "2027-01-11T12:30:00.000Z", l, { startDay: "2027-01-11", endDay: "2027-01-11", year: false });
+      const un = fmt.daySpan667("2027-01-11T12:00:00.000Z", "2027-01-11T12:30:00.000Z", l, { startDay: "2027-01-11", endDay: "2027-01-11", now: janv });
       assert.ok(un && /11/.test(un) && !/–/.test(un) && !/2027/.test(un), `${l} un jour : « ${un} »`);
       vus.add(s);
     }
     assert.ok(vus.size >= 7, "des écritures différentes selon la langue");
-    assert.equal(fmt.daySpan667(null, null, "fr", { year: false }), "");
+    assert.equal(fmt.daySpan667(null, null, "fr"), "");
   });
 }
 

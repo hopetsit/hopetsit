@@ -191,7 +191,7 @@ export const GUEST_PUBLISH: Record<Lang, D> = {
     acc_email_invalid: "이메일 주소가 올바르지 않아요.",
     acc_cta: "내 요청 게시하기",
     code_title: "코드로 확인하기",
-    code_sub: "{email}(으)로 6자리 코드를 보냈어요. 코드를 입력하면 요청이 확정돼요. 무료 HoPetSit 앱을 열면 요청이 게시돼요.",
+    code_sub: "코드를 보냈어요: {email}. 6자리 코드를 입력하면 요청이 확정돼요. 무료 HoPetSit 앱을 열면 요청이 게시돼요.",
     code_label: "이메일로 받은 코드",
     code_submit: "내 요청 확정하기",
     code_resend: "코드 다시 보내기",

@@ -19,7 +19,7 @@ import { useT } from "@/lib/i18n/LanguageProvider";
 import { h664 } from "@/lib/i18n/hub664";
 import { cleanNotifText664, notifCategory664, notifRoute664, notifSubject664 } from "@/lib/notifRoute664";
 import { armSoundUnlock664, cachedPrefs664, categoryOn664, claimEvent664, loadPrefs664, playSound664 } from "@/lib/notifSound664";
-import { isConversationOpen664 } from "@/lib/openConversation664";
+import { isConversationOpen664, TEAM_OPEN_676 } from "@/lib/openConversation664";
 import { getSocket, onSocketConnected } from "@/lib/socket";
 import { useAuth } from "@/lib/useAuth";
 import { useSocketEvent } from "@/lib/useSocket";
@@ -71,6 +71,7 @@ export default function LiveBanner664() {
     if (!title) return;
     if (!categoryOn664(notifCategory664(type))) return;
     if (type.toLowerCase() === "new_message" && isConversationOpen664(String(data.conversationId || ""))) return;
+    if (type.toLowerCase() === "admin_private_2712" && String(data.teamChat || "") === "1" && isConversationOpen664(TEAM_OPEN_676)) return; // 676 — je lis déjà ce fil
     const id = String(p.id || p._id || "");
     const next: Live = { id, type, title, body: cleanNotifText664(p.body), data, subject: notifSubject664({ type, data }), at: Date.now() };
     const prev = last.current;
@@ -109,6 +110,8 @@ export default function LiveBanner664() {
     trackSiteEvent("cta_click", { label: "banniere_ouverte_664" });
     setLive(null);
     router.push(to || "/dashboard");
+    // 676 — déjà sur Messages : la page ne se recharge pas, elle ouvre le lien elle-même (avant : l'appui ne faisait rien).
+    if (to?.startsWith("/chat?")) window.dispatchEvent(new CustomEvent("hps:chat-lien-676", { detail: to }));
   };
   const line = role === "walker" ? "#A9ECC6" : role === "sitter" ? "#CCDCFF" : "#FFD7BE";
   return (

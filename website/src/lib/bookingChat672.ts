@@ -2,6 +2,7 @@
 // réservation (même recherche que la fiche Hub664 : la conversation existante avec l'autre personne, sinon on l'ouvre),
 // repli /chat. Jamais d'exception : au pire la liste des messages.
 import { getConversations, getMyBookings, startConversationWithOwner, startProviderConversation, type AuthRole } from "@/lib/api";
+import { conversationWith676 } from "@/lib/pair676";
 
 export async function bookingChatHref672(bookingId: string, role: AuthRole): Promise<string> {
   try {
@@ -13,8 +14,7 @@ export async function bookingChatHref672(bookingId: string, role: AuthRole): Pro
     const otherId = String(b.otherParty?.id || (isOwner ? b.sitterId || b.walkerId : (b as { ownerId?: string }).ownerId) || "");
     if (!otherId) return "/chat";
     const convs = await getConversations().catch(() => []);
-    const hit = convs.find((c) => [c.otherParty?.id, c.ownerId, c.sitterId, c.walkerId].includes(otherId));
-    const id = hit?.id || (isOwner
+    const id = conversationWith676(convs, otherId) || (isOwner
       ? await startProviderConversation(walk ? "walker" : "sitter", otherId).catch(() => "")
       : await startConversationWithOwner(role as "sitter" | "walker", otherId).catch(() => ""));
     return id ? `/chat?c=${encodeURIComponent(id)}` : "/chat";

@@ -780,7 +780,7 @@ export const PET0612: Record<string, Record<string, string>> = {
   "m_other_chosen": "보호자가 다른 프로필을 보고 있어요 · 내 지원은 계속 열려 있어요",
   "m_age_1": "1살",
   "m_age_n": "{n}살",
-  "m_for_pet": "{name}을(를) 위한 요청",
+  "m_for_pet": "{name} 요청",
   "m_nudge_photo": "{name}의 사진을 추가해 주세요. 시터들이 더 기꺼이 답해요.",
   "m_nudge_info": "{name}의 프로필(나이, 성격, 건강)을 채워 주세요. 시터들이 더 기꺼이 답해요.",
   "m_nudge_cta_photo": "사진 추가",

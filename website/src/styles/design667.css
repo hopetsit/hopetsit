@@ -30,6 +30,10 @@ html[data-role="walker"] {
 .k-owner  { --k-main: #E53715; --k-action: #C73210; --k-deep: #A82E06; --k-tint: #FFE5D6; --k-line: #FFDFCB; --k-ring: #FD6D1C; --k-shadow: 229, 55, 21; }
 .k-sitter { --k-main: #2563EB; --k-action: #204FC4; --k-deep: #1A47C2; --k-tint: #E3EDFF; --k-line: #DCE6FF; --k-ring: #2563EB; --k-shadow: 37, 99, 235; }
 .k-walker { --k-main: #16A34A; --k-action: #08753B; --k-deep: #05652B; --k-tint: #DDF7E7; --k-line: #CFEBDA; --k-ring: #16A34A; --k-shadow: 22, 163, 74; }
+/* 676 — dans une conversation qui réunit plusieurs réservations : mes bulles à la couleur de MON rôle dans chacune (sombre : dark1812.css). */
+.k676-owner { --k-tile: #FFE4D4; }
+.k676-sitter { --k-tile: #E1E9FF; }
+.k676-walker { --k-tile: #DCF2E3; }
 .k-follow { --k-main: #FC4076; --k-action: #B3134A; --k-deep: #A01A49; --k-tint: #FFE0EA; --k-line: #FFD3E0; --k-ring: #FC4076; --k-shadow: 252, 64, 118; }
 .k-spot   { --k-main: #B06300; --k-action: #7A4A00; --k-deep: #7A4A00; --k-tint: #FFEBB5; --k-line: #FBE3A6; --k-ring: #FFC83D; --k-shadow: 176, 99, 0; }
 

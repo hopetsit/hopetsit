@@ -21,7 +21,7 @@ import { SignatureButton } from "@/components/SignatureButton";
 import { VehicleToggle1011 } from "@/components/VehicleToggle1011";
 import { postId as postIdOf, redeemPromo, type AuthRole, type RequestPost } from "@/lib/api";
 import { hourSlot663, slotNoBreak663 } from "@/lib/slot663";
-import { srvDay667 } from "@/lib/fmt667";
+import { daySpan667 } from "@/lib/fmt667";
 import type { Pins1910 } from "@/lib/pins1910";
 import type { Rank611 } from "@/lib/ranks611";
 import { d620 } from "@/lib/i18n/dates620";
@@ -38,7 +38,6 @@ const SHADOW = "0 10px 28px -18px rgba(124,47,12,.32)";
 export function Nearby668({ role, lang, count, list, feedKm = null }: { role: AuthRole; lang: Lang; count: number | null; list: RequestPost[]; feedKm?: number | null }) {
   const speciesLabel = useSpeciesLabel0612();
   const R = ROLE668[role];
-  const fmtDay = (d?: string | null) => srvDay667(d, lang, { year: false });
   return (
     <section className="mt-7 rounded-[26px] p-4 md:p-5" style={{ background: R.tint }} aria-labelledby="dash668-nearby" data-dash668-nearby={count ?? ""}>
       <h2 id="dash668-nearby" className="font-display text-[21px] font-bold leading-tight md:text-[24px]" style={{ color: R.deep }}>{dz(lang, "nearby_title")}</h2>
@@ -55,7 +54,7 @@ export function Nearby668({ role, lang, count, list, feedKm = null }: { role: Au
             const line = petHead0612(lang, speciesLabel, d);
             const svc = (p.serviceTypes || []).map((x) => d620(lang, `svc_${x === "pet_sitting" ? "house_sitting" : x}`)).filter((x) => !x.startsWith("svc_")).join(" · ");
             const tbd = (p.dateMode || "") === "tbd" || !p.startDate;
-            const dates = slotNoBreak663(hourSlot663(p, { now: new Date(), lang })) || (tbd ? dz(lang, "dates_tbd") : [fmtDay(p.startDate), fmtDay(p.endDate)].filter(Boolean).filter((x, i, arr) => arr.indexOf(x) === i).join(" → "));
+            const dates = slotNoBreak663(hourSlot663(p, { now: new Date(), lang })) || (tbd ? dz(lang, "dates_tbd") : daySpan667(p.startDate, p.endDate, lang, { sep: " → " }));
             return (
               <li key={id} className="min-w-0">
                 <Link href={`/posts?open=${encodeURIComponent(id)}`} className="flex h-full min-h-[72px] items-center gap-3 rounded-[18px] bg-white p-2.5 transition hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2" style={{ boxShadow: SHADOW, outlineColor: R.action }} data-dash668-nearby-row={id}>

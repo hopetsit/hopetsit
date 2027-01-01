@@ -7312,7 +7312,7 @@ export const t: Bundle = {
     pp_free_label: "{target} {months} 무료",
     pp_3_months: "3개월",
     pp_1_month: "1개월",
-    pp_redeem_confirm: "PawPoints {cost}점으로 '{label}'을(를) 교환할까요?\n(한 번만 사용할 수 있어요)",
+    pp_redeem_confirm: "PawPoints {cost}점으로 교환할까요? ({label})\n(한 번만 사용할 수 있어요)",
     pp_redeem_fulfilled: "✓ 보상을 적용했어요! 구독에 반영됐어요.",
     pp_redeem_queued: "✓ 교환 완료! 다음에 이 구독을 구매할 때 할인이 자동으로 적용돼요.",
     pp_redeem_error: "교환하지 못했어요.",

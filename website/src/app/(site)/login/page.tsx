@@ -3,7 +3,8 @@
 import { Hero667 } from "@/components/Kit667";
 import Link from "@/components/SiteLink";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
+import { coupe676 } from "@/lib/i18n/coupe676";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import { ApiError, login } from "@/lib/api";
 import { SocialButtons } from "@/components/SocialButtons";
@@ -37,10 +38,13 @@ export default function LoginPage() {
   // 18/12 — page de retour (ex. /boutique) : ?redirect= (historique) ou ?next= (lien « Se connecter » de /signup).
   // Chemin interne uniquement. Transmise aussi à Google/Apple et au lien « Créer un compte ».
   const [back, setBack]           = useState("");
+  // 676 (accord écrit de Daniel) — accès coupé sur ce navigateur (lib/session676) : on dit pourquoi, et quoi faire.
+  const [cut, setCut]             = useState(false);
   useEffect(() => {
     try {
       const q = new URLSearchParams(window.location.search);
       setBack(safeBack1812(q.get("redirect")) || safeBack1812(q.get("next")));
+      setCut(q.get("acces") === "coupe");
       const r = q.get("redirect") || "";
       if (r.startsWith("/application/") || r.startsWith("/posts")) {
         setMagicNext(r);
@@ -82,6 +86,13 @@ export default function LoginPage() {
   return (
     <div className="mx-auto max-w-md px-4 pb-12 pt-6 md:pb-20 md:pt-12">
       <Hero667 eyebrow="HoPetSit" title={t("login_title")} sub={t("login_sub")} rex="happy" />
+
+      {cut && (
+        <section className="k-owner mt-4 rounded-[24px] p-4 md:p-5" style={{ background: "var(--k-tint)" }} role="status" data-acces-coupe-676="">
+          <h2 className="font-display text-[17px] font-bold leading-snug text-ink">{coupe676(lang, "title")}</h2>
+          <p className="mt-1.5 text-[15px] leading-relaxed text-ink">{coupe676(lang, "body").replace(/« /g, "«\u00a0").replace(/ »/g, "\u00a0»").split("{forgot}").map((x, i) => (i === 0 ? x : <Fragment key={i}><Link href={`/forgot-password${back ? `?redirect=${encodeURIComponent(back)}` : ""}`} className="whitespace-nowrap font-bold underline underline-offset-4" style={{ color: "var(--k-deep)" }}>{FORGOT[lang as keyof typeof FORGOT] || FORGOT.fr}</Link>{x}</Fragment>))}</p>
+        </section>
+      )}
 
       {magicNext && (
         <div className="mt-4" data-login-magic0611="" data-login-magic2411={magicNext === "/posts" ? "toujours" : "retour"}>

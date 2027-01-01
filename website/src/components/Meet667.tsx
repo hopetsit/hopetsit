@@ -280,7 +280,7 @@ export function MeetAfter667({ lang, meet, conv, peer, onClose, onChanged, onAga
   const x = conv?.context || null, first = firstOf(peer.name), pet = petsOf(conv, meet), book = bookHref667(conv, peer), dates = contextDates667(x, lang);
   const total = x?.price ? money667(x.price.amount, pickCurrency667(x.price.currency), lang, { cents: true }) : "";
   const svc = x?.serviceType ? d620(lang as Lang, `svc_${x.serviceType === "pet_sitting" ? "house_sitting" : x.serviceType}` as never) : "";
-  const choosing = !!x?.applicationId && (x.state === "application_waiting_owner" || x.state === "offer_waiting_provider");
+  const choosing = !!x?.applicationId && !x.offline && (x.state === "application_waiting_owner" || x.state === "offer_waiting_provider");
   async function say(o: MeetOutcome667, then?: () => void) {
     if (busy) return;
     setBusy(true); setErr("");

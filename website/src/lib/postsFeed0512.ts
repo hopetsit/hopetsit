@@ -1,8 +1,9 @@
 // 05/12/2026 (LEO, audit premium P1 n°2 et #26) — liste des demandes vue par un gardien / promeneur.
 
 import type { LatLng } from "@/lib/cand3110";
+import { spanYears676 } from "@/lib/fmt667";
 
-/** Une seule forme de date sur l'écran : « 15 déc. → 18 janv. » ; l'année seulement si ce n'est pas l'année en cours.
+/** Une seule forme de date sur l'écran : « 15 déc. → 18 janv. » ; l'année seulement si ce n'est pas l'année en cours, et une seule fois.
  *  Même jour → une seule date. Date illisible → ignorée. */
 export function dateSpan0512(start?: string | null, end?: string | null, locale = "fr-FR", now: Date = new Date(), dayOnly?: boolean | null): string {
   // 667 (17/12) — une date « jour seul » est enregistrée à minuit UTC : lue à Dallas, « 24 déc. » s'affichait « Dec 23 ».
@@ -28,7 +29,9 @@ export function dateSpan0512(start?: string | null, end?: string | null, locale 
   const far = (x: { y: number }) => x.y !== now.getFullYear();
   if (a && b) {
     const y = far(a) || far(b);
-    return a.key === b.key ? a.show(y) : `${a.show(y)} → ${b.show(y)}`;
+    if (a.key === b.key) return a.show(y);
+    const [ya, yb] = spanYears676(a.y, b.y, locale, now); // 676 — une autre année ne s'écrit qu'une fois
+    return `${a.show(ya)} → ${b.show(yb)}`;
   }
   const one = a || b;
   return one ? one.show(far(one)) : "";

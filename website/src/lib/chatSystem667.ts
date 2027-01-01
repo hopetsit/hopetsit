@@ -9,7 +9,7 @@
 import { help669 } from "./i18n/help669";
 import { u667 } from "./i18n/us667";
 import { clockText663 } from "./clock663";
-import { day667, date667 } from "./fmt667";
+import { day667, daySpan667, date667 } from "./fmt667";
 
 export type SysKind667 = "payment_confirmed" | "rendezvous_prompt";
 const KEY: Record<SysKind667, "sys_paid" | "sys_meet"> = { payment_confirmed: "sys_paid", rendezvous_prompt: "sys_meet" };
@@ -88,7 +88,7 @@ export function systemSlot667(m: Msg, lang: string): string {
   const sd = String(md.serviceDay || "");
   const ed = String(md.endDay || "");
   const ok = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d);
-  if (ok(sd) && ok(ed) && ed > sd) return `${day667(sd, lang, { year: false })} – ${day667(ed, lang)}`;
+  if (ok(sd) && ok(ed) && ed > sd) return daySpan667(sd, ed, lang, { startDay: sd, endDay: ed });
   const day = ok(sd) ? day667(sd, lang, { weekday: true, year: false }) : date667(md.startDate, lang, { weekday: true, year: false });
   if (!day) return "";
   // « 7:45 PM » ou « 19:45 » : l'heure écrite par le serveur est celle du lieu de la garde.

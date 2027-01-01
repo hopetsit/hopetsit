@@ -132,13 +132,32 @@ export function srvDay667(iso: unknown, lang?: string | null, o: { day?: string 
   const midnight = d.getUTCHours() === 0 && d.getUTCMinutes() === 0 && d.getUTCSeconds() === 0;
   return date667(d, lang, midnight ? { ...rest, tz: "UTC" } : rest);
 }
-/** « Dec 18 – Dec 20, 2026 » · « 18 déc. – 20 déc. 2026 » ; un seul jour = une seule date. */
-export function daySpan667(start: unknown, end: unknown, lang?: string | null, o: { startDay?: string | null; endDay?: string | null; year?: boolean } = {}): string {
-  const year = o.year !== false;
-  const a = srvDay667(start, lang, { day: o.startDay, year }), b = srvDay667(end, lang, { day: o.endDay, year });
-  if (!a) return b;
-  if (!b || a === b) return a;
-  return `${srvDay667(start, lang, { day: o.startDay, year: false })} – ${b}`;
+/**
+ * 676 (Daniel, 01/01/2027 : « Oui, ajoute-le ») — où écrire l'année dans une plage, même règle que l'app (utils/ux651.dart) :
+ * jamais dans l'année en cours ; UNE seule fois quand les deux jours sont dans une même autre année (« 25 déc. – 28 déc. 2026 »,
+ * « 2026년 12월 25일 – 12월 28일 » : en coréen et en japonais l'année ouvre la date) ; deux années différentes : les deux.
+ */
+export function spanYears676(startYear: number, endYear: number, lang?: string | null, now: Date = new Date()): [boolean, boolean] {
+  const cur = now.getFullYear();
+  if (startYear !== endYear) return [true, true];
+  if (startYear === cur) return [false, false];
+  return /^(ko|ja)/.test(short667(lang)) ? [true, false] : [false, true];
+}
+/** Année d'un jour du serveur (le jour écrit, sinon le jour UTC quand l'heure est minuit, sinon l'instant). null si illisible. */
+const srvYear676 = (iso: unknown, day?: string | null): number | null => {
+  const m = /^(\d{4})-\d{2}-\d{2}/.exec(String(day || "").trim());
+  if (m) return Number(m[1]);
+  const d = toDate667(iso);
+  return !d ? null : d.getUTCHours() === 0 && d.getUTCMinutes() === 0 && d.getUTCSeconds() === 0 ? d.getUTCFullYear() : d.getFullYear();
+};
+/** « Dec 18 – Dec 20 » cette année · « 18 déc. – 20 déc. 2026 » une autre année ; un seul jour = une seule date. */
+export function daySpan667(start: unknown, end: unknown, lang?: string | null, o: { startDay?: string | null; endDay?: string | null; now?: Date; sep?: string } = {}): string {
+  const ys = srvYear676(start, o.startDay), ye = srvYear676(end, o.endDay);
+  const one = (iso: unknown, day: string | null | undefined, y: number | null) => srvDay667(iso, lang, { day, year: y != null && y !== (o.now || new Date()).getFullYear() });
+  if (ys == null) return one(end, o.endDay, ye);
+  if (ye == null || srvDay667(start, lang, { day: o.startDay }) === srvDay667(end, lang, { day: o.endDay })) return one(start, o.startDay, ys);
+  const [a, b] = spanYears676(ys, ye, lang, o.now);
+  return `${srvDay667(start, lang, { day: o.startDay, year: a })}${o.sep || " – "}${srvDay667(end, lang, { day: o.endDay, year: b })}`;
 }
 
 // ── Distances et poids : miles et livres aux États-Unis, en anglais (même règle que l'app, utils/units657.dart) ──

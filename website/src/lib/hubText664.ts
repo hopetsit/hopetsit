@@ -1,6 +1,7 @@
 // 664 (LEO, 13/12/2026 — cahier de Daniel, §4) — ce que la carte d'un dossier ÉCRIT : la date (« Demain, lundi 14
 // décembre · Toute la journée »), l'état, la ligne utile, l'ouverture du code et le montant (total côté propriétaire,
 // gain net côté prestataire). Purs : testés par scripts/test-hub664.mjs. Les jours sont ceux du LIEU de la prestation.
+import { spanYears676 } from "./fmt667";
 import { bookingDays664, codeOpensAt664, dayGap664, endAt664, isDayOnly664, placeDay664, placeOffset664, startAt664, type HubItem664 } from "./hub664";
 import { h664 } from "./i18n/hub664";
 import { clockOf663, dayText663, hourSlot663, longDate663, slotNoBreak663, slotText663, type SlotPost663 } from "./slot663";
@@ -14,9 +15,11 @@ const wall = (at: Date, offsetMin: number) => {
 };
 const dayDate = (day: string) => { const [y, m, d] = day.split("-").map(Number); return new Date(y, m - 1, d); };
 const LOCALE: Record<string, string> = { fr: "fr-FR", en: "en-US", es: "es-ES", de: "de-DE", it: "it-IT", pt: "pt-PT", ko: "ko-KR", ja: "ja-JP", pl: "pl-PL" };
-const short = (d: Date, lang: string) => {
-  try { return new Intl.DateTimeFormat(LOCALE[lang] || lang, { weekday: "short", day: "numeric", month: "short" }).format(d); } catch { return d.toISOString().slice(0, 10); }
+const short = (d: Date, lang: string, year = false) => {
+  try { return new Intl.DateTimeFormat(LOCALE[lang] || lang, { weekday: "short", day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}) }).format(d); } catch { return d.toISOString().slice(0, 10); }
 };
+/** 676 — « ven. 25 déc. – lun. 28 déc. 2026 » : l'année seulement si ce n'est pas l'année en cours, et une seule fois. */
+const span676 = (a: Date, b: Date, lang: string, now: Date) => { const [ya, yb] = spanYears676(a.getFullYear(), b.getFullYear(), lang, now); return `${short(a, lang, ya)} – ${short(b, lang, yb)}`; };
 
 /** Quand : « Demain, lundi 14 décembre · Toute la journée », « Aujourd'hui, … · 10 h 30–11 h 30 · 1 h », « lun. 14 déc. – mer. 16 déc. ». */
 export function bookingWhen664(b: Booking, o: { now: Date; lang: string; /** historique : la date entière avec l'année */ withYear?: boolean }): string {
@@ -25,16 +28,18 @@ export function bookingWhen664(b: Booking, o: { now: Date; lang: string; /** his
   const { start, end } = bookingDays664(b);
   if (o.withYear && start) {
     const full = (day: string) => { try { return new Intl.DateTimeFormat(LOCALE[o.lang] || o.lang, { weekday: "short", day: "numeric", month: "short", year: "numeric" }).format(dayDate(day)); } catch { return day; } };
-    return end && end !== start ? `${short(dayDate(start), o.lang)} – ${full(end)}` : full(start);
+    if (!end || end === start) return full(start);
+    const [a] = spanYears676(dayDate(start).getFullYear(), dayDate(end).getFullYear(), o.lang, o.now);
+    return a ? `${full(start)} – ${start.slice(0, 4) === end.slice(0, 4) ? short(dayDate(end), o.lang) : full(end)}` : `${short(dayDate(start), o.lang)} – ${full(end)}`;
   }
   if (isDayOnly664(b) || !startAt664(b, off)) {
     if (!start) return "";
-    if (end && end !== start) return `${short(dayDate(start), o.lang)} – ${short(dayDate(end), o.lang)}`;
+    if (end && end !== start) return span676(dayDate(start), dayDate(end), o.lang, nowHere);
     return `${dayText663(dayDate(start), nowHere, o.lang)} · ${h664(o.lang, "all_day")}`;
   }
   const s = startAt664(b, off) as Date;
   const e = endAt664(b, off);
-  if (e && e.getTime() - s.getTime() >= 24 * 3600_000) return `${short(wall(s, off), o.lang)} – ${short(wall(e, off), o.lang)}`;
+  if (e && e.getTime() - s.getTime() >= 24 * 3600_000) return span676(wall(s, off), wall(e, off), o.lang, nowHere);
   return slotNoBreak663(slotText663({ start: wall(s, off), end: e ? wall(e, off) : null, now: nowHere, lang: o.lang }));
 }
 

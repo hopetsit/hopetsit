@@ -2219,7 +2219,7 @@ const G1011: Record<Lang, D> = {
     prof_saved: "✓ 프로필이 업데이트되었어요",
     common_save: "저장",
     common_cancel: "취소",
-    pets_del_confirm: "{name}을(를) 삭제할까요? 되돌릴 수 없어요.",
+    pets_del_confirm: "{name} 프로필을 삭제할까요? 되돌릴 수 없어요.",
     pets_owner_only: "반려인 전용",
     pets_owner_only_sub: "반려동물 관리는 Owner 계정에서만 이용할 수 있어요.",
     pets_add: "+ 반려동물 추가",

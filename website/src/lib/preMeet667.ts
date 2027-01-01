@@ -3,7 +3,7 @@
 // vrai. Jamais d'argent ici. L'heure est TOUJOURS celle du lieu (`tz`). Pur, sans React : testé par scripts/test-meet667.mjs.
 import { ApiError } from "./api";
 import { clockText663 } from "./clock663";
-import { date667, day667 } from "./fmt667";
+import { date667, daySpan667 } from "./fmt667";
 import { m667 } from "./i18n/meetSite667";
 import { w663 } from "./slot663";
 
@@ -16,6 +16,8 @@ export type PreMeet667 = {
   startAt: string; durationMin: number; tz: string; placeLabel: string; lat: number | null; lng: number | null; note: string;
   /** 23/12 — « home » = chez le propriétaire. `homeAddress` : vide pour le prestataire tant que les deux n'ont pas accepté. */
   placeKind: "" | "home"; homeAddress: string;
+  /** 676 — la position du domicile, donnée par le serveur aux mêmes conditions que l'adresse. */
+  homeLat: number | null; homeLng: number | null;
   history: { startAt: string; placeLabel: string; by: string }[]; outcome: string; after: boolean; can: Record<MeetAction667, boolean>;
   /** GET /pre-meet667/mine : l'autre personne (prénom, photo, compte, rôle). `outcome` ci-dessus = MA réponse, jamais la sienne. */
   otherName: string; otherPhoto: string; otherId: string; otherRole: string; petName: string;
@@ -23,6 +25,8 @@ export type PreMeet667 = {
 export type MeetContext667 = {
   state: string; applicationId: string; bookingId: string; postId: string; serviceType: string; petNames: string[]; petPhoto: string;
   startDay: string; endDay: string; tbd: boolean; price: { amount: number; currency: string } | null;
+  /** 676 — demande masquée ou close : le choix serait refusé (409 REQUEST_OFFLINE), on ne le propose plus. */
+  offline: boolean;
 };
 export type MeetConv667 = { side: MeetSide667; canPropose: boolean; tz: string; meet: PreMeet667 | null; context: MeetContext667 | null };
 
@@ -37,7 +41,7 @@ export function parseMeet667(raw: unknown): PreMeet667 | null {
   const can = obj(r.can) || {};
   return {
     id, conversationId: str(r.conversationId), status: str(r.status).toUpperCase(), side: r.side === "owner" || r.side === "provider" ? r.side : "", turn: str(r.turn), proposedBy: str(r.proposedBy),
-    providerRole: r.providerRole === "walker" ? "walker" : "sitter", startAt, durationMin: num(r.durationMin) || 30, tz: str(r.tz), placeLabel: str(r.placeLabel), lat: num(r.lat), lng: num(r.lng), note: str(r.note), placeKind: r.placeKind === "home" ? "home" : "", homeAddress: str(r.homeAddress),
+    providerRole: r.providerRole === "walker" ? "walker" : "sitter", startAt, durationMin: num(r.durationMin) || 30, tz: str(r.tz), placeLabel: str(r.placeLabel), lat: num(r.lat), lng: num(r.lng), note: str(r.note), placeKind: r.placeKind === "home" ? "home" : "", homeAddress: str(r.homeAddress), homeLat: num(r.homeLat676), homeLng: num(r.homeLng676),
     history: (Array.isArray(r.history) ? r.history : []).map((h) => obj(h) || {}).filter((h) => Number.isFinite(Date.parse(str(h.startAt)))).map((h) => ({ startAt: str(h.startAt), placeLabel: str(h.placeLabel), by: str(h.by) })),
     outcome: str(r.outcome), after: r.after === true,
     can: { accept: can.accept === true, decline: can.decline === true, cancel: can.cancel === true, reschedule: can.reschedule === true, outcome: can.outcome === true },
@@ -52,7 +56,7 @@ export function parseMeetConv667(raw: unknown): MeetConv667 | null {
     context: c ? {
       state: str(c.state), applicationId: str(c.applicationId), bookingId: str(c.bookingId), postId: str(c.postId), serviceType: str(c.serviceType),
       petNames: (Array.isArray(c.petNames) ? c.petNames : []).map(str).filter(Boolean), petPhoto: str(c.petPhoto), startDay: str(slot?.startDay), endDay: str(slot?.endDay), tbd: slot?.tbd === true,
-      price: p && num(p.amount) ? { amount: Number(p.amount), currency: str(p.currency) } : null,
+      price: p && num(p.amount) ? { amount: Number(p.amount), currency: str(p.currency) } : null, offline: c.requestOffline676 === true || (r.side === "owner" && c.state === "application_waiting_owner" && "nextAction" in c && !str(c.nextAction)),
     } : null,
   };
 }
@@ -89,10 +93,9 @@ export function meetWhen667(iso: string, tz: string, lang: string, o: { now?: Da
   return o.full !== false && otherZone667(at, tz) ? `${s} (${m667(lang, "place_time")})` : s;
 }
 /** Dates de la demande : jours choisis, jamais décalés par un fuseau. */
-export function contextDates667(c: MeetContext667 | null, lang: string): string {
+export function contextDates667(c: MeetContext667 | null, lang: string, now: Date = new Date()): string {
   if (!c || c.tbd || !c.startDay) return "";
-  const a = day667(c.startDay, lang, { year: false }), b = c.endDay && c.endDay !== c.startDay ? day667(c.endDay, lang, { year: false }) : "";
-  return b ? `${a} – ${b}` : a;
+  return daySpan667(c.startDay, c.endDay || c.startDay, lang, { startDay: c.startDay, endDay: c.endDay || c.startDay, now });
 }
 
 // ── états ──
@@ -128,6 +131,7 @@ export function bookHref667(c: MeetConv667 | null, peer: { id: string; role: str
   const x = c.context, q = encodeURIComponent;
   const direct = peer.id && (peer.role === "sitter" || peer.role === "walker") ? `/book/${peer.role}/${q(peer.id)}` : null;
   if (!x) return direct;
+  if (x.offline && !x.bookingId) return null;
   switch (x.state) {
     case "booking_waiting_payment": return x.bookingId ? `/pay?bookingId=${q(x.bookingId)}` : null;
     case "application_waiting_owner": case "offer_waiting_provider": return x.applicationId ? `/application/${q(x.applicationId)}` : null;
@@ -154,5 +158,9 @@ export function meetErr667(e: unknown, lang: string): string {
   if (e instanceof ApiError && e.status === 0) return e.message;
   return m667(lang, ERR[code] || "err_generic");
 }
-/** Lieu sur une carte (point choisi) ou recherche du nom : rien d'autre n'est envoyé. */
-export const routeHref667 = (m: PreMeet667): string => `https://www.google.com/maps/dir/?api=1&destination=${m.lat != null && m.lng != null ? `${m.lat},${m.lng}` : encodeURIComponent(m.homeAddress || m.placeLabel)}`;
+/** Lieu sur une carte (point choisi) ou recherche du nom : rien d'autre n'est envoyé. « Chez moi » : le domicile (676 : sa
+ *  position exacte quand le serveur la donne, sinon son adresse), jamais le libellé « Chez Max ». */
+export const routeHref667 = (m: PreMeet667): string => {
+  const [lat, lng] = m.placeKind === "home" && m.homeLat != null && m.homeLng != null ? [m.homeLat, m.homeLng] : [m.lat, m.lng];
+  return `https://www.google.com/maps/dir/?api=1&destination=${lat != null && lng != null ? `${lat},${lng}` : encodeURIComponent(m.homeAddress || m.placeLabel)}`;
+};

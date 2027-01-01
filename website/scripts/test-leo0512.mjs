@@ -19,7 +19,7 @@ const err = await load("src/lib/offerErr0512.ts");
 const rates = await load("src/lib/providerRates.ts");
 const po = await load("src/lib/providerOffer0512.ts");
 const reach = await load("src/lib/reach0512.ts");
-const feed = await load("src/lib/postsFeed0512.ts");
+const feed = await import("data:text/javascript;base64," + Buffer.from(ts.transpileModule(["src/lib/fmt667.ts", "src/lib/postsFeed0512.ts"].map((f) => fs.readFileSync(path.join(here, "..", f), "utf8").replace(/^import .*$/gm, "")).join("\n"), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 } }).outputText).toString("base64"));
 const cand = await load("src/lib/i18n/cand3110.ts");
 const l = await load("src/lib/i18n/leo0512.ts");
 const LANGS = ["fr", "en", "es", "de", "it", "pt", "pl", "ko", "ja"];
@@ -108,6 +108,9 @@ ok("demandes : tri du plus proche, distance inconnue en dernier ; dates en un se
   assert.equal(feed.dateSpan0512("2026-12-15T10:00:00", "2026-12-18T10:00:00", "fr-FR", now), "15 déc. → 18 déc.");
   assert.equal(feed.dateSpan0512("2026-12-15T10:00:00", "2026-12-15T18:00:00", "fr-FR", now), "15 déc.");
   assert.equal(feed.dateSpan0512("2026-12-28T10:00:00", "2027-01-03T10:00:00", "fr-FR", now), "28 déc. 2026 → 3 janv. 2027");
+  // 676 — une autre année ne s'écrit qu'une fois, comme dans l'app ; en coréen elle ouvre la date.
+  assert.equal(feed.dateSpan0512("2026-12-25T10:00:00", "2026-12-28T10:00:00", "fr-FR", new Date("2027-01-01T12:00:00")), "25 déc. → 28 déc. 2026");
+  assert.equal(feed.dateSpan0512("2026-12-25T10:00:00", "2026-12-28T10:00:00", "ko-KR", new Date("2027-01-01T12:00:00")), "2026년 12월 25일 → 12월 28일");
   assert.equal(feed.dateSpan0512("", "", "fr-FR", now), "");
   // 667 — « jour seul » = minuit UTC : le jour choisi, dans tous les fuseaux (à Dallas, on lisait la veille).
   assert.equal(feed.dateSpan0512("2026-12-24T00:00:00.000Z", "2026-12-27T00:00:00.000Z", "en-US", now), "Dec 24 → Dec 27");
