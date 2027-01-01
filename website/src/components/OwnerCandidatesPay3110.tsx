@@ -128,7 +128,7 @@ import {
   videoOf0512,
 } from "@/lib/api";
 import { daySpan667, locale667, money667, pickCurrency667, quote667, units667 } from "@/lib/fmt667";
-import { chooseFromChat0101 } from "@/lib/chat0101";
+import { chooseFrom0101 } from "@/lib/chat0101";
 
 const ROLE = {
   sitter: { dark: "#1B50CC", pale: "#DDE8FF" },
@@ -408,8 +408,13 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
     // et payer » du chat (?choose=1&from=chat) : la page s'ouvrait EN HAUT et le vrai bouton « Choisir à … » de ce candidat
     // restait sous l'écran (1 134 px pour un écran de 812). On l'amène au milieu de l'écran, fiche dépliée. Rien n'est choisi
     // ni payé à la place de la personne : c'est toujours son appui qui ouvre la page de carte.
-    if (chooseFromChat0101(window.location.search)) {
-      trackSiteEvent("cta_click", { label: "cand_choisir_chat_0101" });
+    // Même jour, 2e accord de Daniel (« Oui, corrige ») : même arrivée pour le bouton « Choisir <prénom> » de nos E-MAILS
+    // (?from=email&choose=1 : candidats reçus, « gardien libre »), l'entrée des propriétaires qui n'ont que le site.
+    // Exception : e-mail + demande « dates à prévoir » → l'éditeur de dates s'ouvre déjà tout seul (effet suivant, 31/10) ;
+    // on ne se bat pas avec lui.
+    const from0101 = chooseFrom0101(window.location.search);
+    if (from0101 && !(from0101 === "email" && !!post && dateModeOf620(post) === "tbd")) {
+      trackSiteEvent("cta_click", { label: from0101 === "email" ? "cand_choisir_email_0101" : "cand_choisir_chat_0101" });
       window.setTimeout(() => {
         try {
           const card = document.getElementById(`application-${focusId}`);

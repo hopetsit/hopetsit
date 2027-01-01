@@ -7,16 +7,26 @@
 // (app/(site)/chat/page.tsx et components/OwnerCandidatesPay3110.tsx).
 
 /**
- * Arrivée par le bouton « Choisir <prénom> et payer » du chat : /application/<id>?choose=1&from=chat.
- * Vrai = amener le bouton principal de CE candidat à l'écran. Rien n'est choisi ni payé à la place de la personne.
- * Les autres arrivées gardent leur comportement : lien de l'e-mail (from=email), retour du profil, « ask=1 » (question
- * ouverte), « prix=1 » (autre prix ouvert), « dates=1 » (éditeur de dates ouvert).
+ * D'où vient une arrivée « Choisir <prénom> » sur /application/<id> :
+ *   "chat"  — bouton « Choisir <prénom> et payer » d'une conversation (?choose=1&from=chat) ;
+ *   "email" — bouton « Choisir <prénom> » de nos e-mails, candidats reçus et « gardien libre » (?from=email&choose=1 ;
+ *             ajouté le 01/01/2027, 2e accord écrit de Daniel : « Oui, corrige ») ;
+ *   ""      — toute autre arrivée, qui garde son comportement (retour du profil, SMS, adresse nue, « choose=1 » seul).
+ * Une intention plus précise garde la main : « ask=1 » (question ouverte), « prix=1 » (autre prix), « dates=1 » (dates).
+ * Quand la réponse n'est pas "" : amener le bouton principal de CE candidat à l'écran. Rien n'est choisi ni payé à la place
+ * de la personne.
  */
-export function chooseFromChat0101(search: string | null | undefined): boolean {
+export function chooseFrom0101(search: string | null | undefined): "chat" | "email" | "" {
   let q: URLSearchParams;
-  try { q = new URLSearchParams(String(search || "")); } catch { return false; }
-  return q.get("choose") === "1" && q.get("from") === "chat"
-    && q.get("ask") !== "1" && q.get("prix") !== "1" && q.get("dates") !== "1";
+  try { q = new URLSearchParams(String(search || "")); } catch { return ""; }
+  if (q.get("choose") !== "1" || q.get("ask") === "1" || q.get("prix") === "1" || q.get("dates") === "1") return "";
+  const from = q.get("from");
+  return from === "chat" || from === "email" ? from : "";
+}
+
+/** Arrivée par le bouton du chat seulement (règle du premier lot, gardée pour ses tests). */
+export function chooseFromChat0101(search: string | null | undefined): boolean {
+  return chooseFrom0101(search) === "chat";
 }
 
 /** Hauteurs du fil d'une conversation : tout son contenu, et la partie visible à l'écran. */

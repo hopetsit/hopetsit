@@ -2,6 +2,7 @@
 //   1. « Choisir <prénom> et payer » du chat amène le bouton de CE candidat à l'écran (avant : haut de la page, bouton à 1 134 px).
 //   2. Une conversation avec une rencontre reste en bas pendant son ouverture (avant : « Accepter la rencontre » caché, 305 px).
 //   3. Retouche de ZOE : sur un petit téléphone, le bouton « Accepter la rencontre » passe avant « Refuser » (il était coupé).
+//   4. Même jour, 2e accord de Daniel : le bouton « Choisir <prénom> » de nos E-MAILS amène lui aussi au bouton du candidat.
 // Ici : les deux règles pures + les garde-fous de branchement. Le comportement à l'écran est mesuré dans Chrome par
 // ~/hopetsit-social/preuves/site_chat_choisir_0101/mesure.mjs (375 et 768 px, image par image).
 //   node scripts/test-chat0101.mjs
@@ -33,6 +34,14 @@ ok("les autres arrivées ne changent pas : e-mail, profil, adresse nue, paramèt
 ok("une intention plus précise garde la main : question, autre prix, dates", () => {
   for (const s of ["?choose=1&from=chat&ask=1", "?choose=1&from=chat&prix=1", "?choose=1&from=chat&dates=1"]) assert.equal(lib.chooseFromChat0101(s), false, s);
   assert.equal(lib.chooseFromChat0101("?choose=1&from=chat&ask=0"), true);
+});
+ok("d'où vient l'arrivée « Choisir » : chat, e-mail, ou rien", () => {
+  assert.equal(lib.chooseFrom0101("?choose=1&from=chat"), "chat");
+  for (const s of ["?from=email&choose=1", "from=email&choose=1", "?choose=1&from=email&utm_medium=email", "?from=email&choose=1&k=abc.def"]) assert.equal(lib.chooseFrom0101(s), "email", s);
+  for (const s of ["", null, undefined, "?choose=1", "?from=email", "?from=sms&choose=1", "?from=profil&choose=1", "?from=profils&choose=1", "?from=Email&choose=1", "?from=email&choose=0", "?from=email&choose=true", "?from=email&from=chat"])
+    assert.equal(lib.chooseFrom0101(s), "", String(s));
+  for (const s of ["?from=email&choose=1&ask=1", "?from=email&choose=1&prix=1", "?from=email&choose=1&dates=1", "?from=email&ask=1"]) assert.equal(lib.chooseFrom0101(s), "", s);
+  assert.equal(lib.chooseFromChat0101("?from=email&choose=1"), false, "l'ancienne règle reste celle du chat seul");
 });
 ok("fil collé en bas : on redescend si une hauteur a changé, jamais sinon", () => {
   const a = { content: 1164, view: 405 };
@@ -99,16 +108,18 @@ ok("hooks du chat : tout est avant le premier rendu de la page", () => {
 
 // ── Branchement dans la page des candidats
 ok("page des candidats : la règle du chat est lue dans l'adresse, avant les autres arrivées", () => {
-  const i = cand.indexOf("if (chooseFromChat0101(window.location.search)) {");
+  const i = cand.indexOf("const from0101 = chooseFrom0101(window.location.search);");
   assert.ok(i > 0);
+  assert.ok(cand.includes('import { chooseFrom0101 } from "@/lib/chat0101";') && !cand.includes("chooseFromChat0101"), "une seule règle, lue dans la lib");
   assert.ok(i < cand.indexOf('q.get("from") === "profil"') && i < cand.indexOf('q.get("prix") === "1"'), "placée avant le retour du profil et l'autre prix");
   assert.ok(i < cand.indexOf("à partir d'ici, plus aucun hook"), "dans l'effet existant : aucun nouveau hook");
 });
 ok("page des candidats : on amène le bouton à l'écran, on ne choisit ni ne paie rien à la place de la personne", () => {
-  const br = between(cand, "if (chooseFromChat0101(window.location.search)) {", "\n      return;\n    }");
+  const br = between(cand, "const from0101 = chooseFrom0101(window.location.search);", "\n      return;\n    }");
+  assert.ok(br.includes('if (from0101 && !(from0101 === "email" && !!post && dateModeOf620(post) === "tbd")) {'), "e-mail + « dates à prévoir » : on laisse l'éditeur de dates s'ouvrir, comme avant");
   assert.ok(br.includes('querySelector<HTMLElement>(".cand-choisir-0101")') && br.includes('scrollIntoView({ behavior: "smooth", block: "center" })'));
   assert.ok(br.includes('card?.scrollIntoView({ behavior: "smooth", block: "start" })'), "repli : la fiche, si le bouton n'est pas là (déjà payé)");
-  assert.ok(br.includes('trackSiteEvent("cta_click", { label: "cand_choisir_chat_0101" })'), "mesure de l'arrivée");
+  assert.ok(br.includes('trackSiteEvent("cta_click", { label: from0101 === "email" ? "cand_choisir_email_0101" : "cand_choisir_chat_0101" })'), "mesure de l'arrivée, par origine");
   assert.ok(!/chooseAndPay|respondToApplication|createBookingPaymentIntent|setPickId|setStep|laterConfirm|offerSend/.test(br), "aucun choix, aucun paiement, aucune proposition");
 });
 ok("page des candidats : un seul bouton porte le repère, le bouton principal « Choisir à … »", () => {
