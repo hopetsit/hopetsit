@@ -120,13 +120,20 @@
   "n": 2,
   "counts": {
    "vet": 1,
-   "shop": 1,
+   "shop": 2,
    "groomer": 0,
    "dogpark": 0,
    "water": 9,
    "green": 3
   },
   "places": [
+   {
+    "title": "Maxi Zoo",
+    "cat": "shop",
+    "address": "85bis Rue Réaumur",
+    "hours": "Mo-Sa 09:30-19:30; Su off",
+    "m": 399
+   },
    {
     "title": "Animalis",
     "cat": "shop",
@@ -175,7 +182,7 @@
    "shop": 2,
    "groomer": 1,
    "dogpark": 0,
-   "water": 14,
+   "water": 16,
    "green": 14
   },
   "places": [
@@ -238,7 +245,7 @@
     "m": 794
    },
    {
-    "title": "Potager des Oiseaux",
+    "title": "Jardin Madeleine de Scudéry",
     "cat": "green",
     "address": "",
     "hours": "",
@@ -340,7 +347,7 @@
    "shop": 1,
    "groomer": 0,
    "dogpark": 1,
-   "water": 33,
+   "water": 34,
    "green": 24
   },
   "places": [
@@ -477,7 +484,7 @@
    "shop": 1,
    "groomer": 1,
    "dogpark": 1,
-   "water": 31,
+   "water": 32,
    "green": 32
   },
   "places": [
@@ -632,7 +639,7 @@
   "counts": {
    "vet": 5,
    "shop": 3,
-   "groomer": 1,
+   "groomer": 2,
    "dogpark": 1,
    "water": 24,
    "green": 16
@@ -642,7 +649,7 @@
     "title": "Argos",
     "cat": "vet",
     "address": "17 Rue de Tournon 75006",
-    "hours": "Mo-Fr 09:00-12:30,14:30-19:00; Sa 10:00-14:00",
+    "hours": "Mo-Fr 09:00-13:00,14:00-19:00; Sa 09:00-13:00",
     "m": 373
    },
    {
@@ -672,6 +679,13 @@
     "address": "",
     "hours": "",
     "m": 902
+   },
+   {
+    "title": "Paw District",
+    "cat": "groomer",
+    "address": "",
+    "hours": "",
+    "m": 255
    },
    {
     "title": "Pet So Chic",
@@ -816,12 +830,12 @@
  "paris-7": {
   "n": 7,
   "counts": {
-   "vet": 5,
-   "shop": 0,
-   "groomer": 2,
+   "vet": 6,
+   "shop": 2,
+   "groomer": 3,
    "dogpark": 0,
-   "water": 39,
-   "green": 19
+   "water": 38,
+   "green": 20
   },
   "places": [
    {
@@ -835,8 +849,15 @@
     "title": "Cler grenelle",
     "cat": "vet",
     "address": "",
-    "hours": "",
+    "hours": "Mo-Sa 08:30-13:00, 14:00-19:30",
     "m": 417
+   },
+   {
+    "title": "Vaneau",
+    "cat": "vet",
+    "address": "",
+    "hours": "",
+    "m": 884
    },
    {
     "title": "Les vétos parisiens",
@@ -846,15 +867,29 @@
     "m": 1143
    },
    {
+    "title": "Casa del Doggo",
+    "cat": "groomer",
+    "address": "",
+    "hours": "",
+    "m": 379
+   },
+   {
     "title": "Pattes Blanches",
     "cat": "groomer",
     "address": "",
     "hours": "",
-    "m": 644
+    "m": 658
+   },
+   {
+    "title": "C4V",
+    "cat": "shop",
+    "address": "",
+    "hours": "Mo-Fr 10:00-13:30, 14:30-19:30; Sa 10:00-19:00",
+    "m": 643
    },
    {
     "title": "TwoTails",
-    "cat": "groomer",
+    "cat": "shop",
     "address": "",
     "hours": "",
     "m": 660
@@ -908,7 +943,7 @@
     "cat": "green",
     "address": "",
     "hours": "",
-    "m": 225
+    "m": 228
    },
    {
     "title": "Square d'Ajaccio",
@@ -946,18 +981,18 @@
     "m": 836
    },
    {
+    "title": "Jardin japonais",
+    "cat": "green",
+    "address": "",
+    "hours": "",
+    "m": 851
+   },
+   {
     "title": "Jardin du Potager",
     "cat": "green",
     "address": "",
     "hours": "",
     "m": 920
-   },
-   {
-    "title": "Square des Missions Étrangères",
-    "cat": "green",
-    "address": "",
-    "hours": "",
-    "m": 995
    }
   ],
   "neighbours": [
@@ -967,9 +1002,9 @@
    15,
    16
   ],
-  "vetSat": 1,
+  "vetSat": 2,
   "vetSun": 0,
-  "vetHours": 1
+  "vetHours": 2
  },
  "paris-8": {
   "n": 8,
@@ -978,7 +1013,7 @@
    "shop": 3,
    "groomer": 0,
    "dogpark": 0,
-   "water": 39,
+   "water": 38,
    "green": 18
   },
   "places": [
@@ -1001,13 +1036,13 @@
     "cat": "shop",
     "address": "42 Avenue de Wagram",
     "hours": "Mo-Sa 10:30-19:30",
-    "m": 1184
+    "m": 1179
    },
    {
     "title": "Animalis",
     "cat": "shop",
     "address": "",
-    "hours": "",
+    "hours": "Mo-Sa 10:00-20:00; Su 10:00-13:00",
     "m": 1432
    }
   ],
@@ -1235,11 +1270,11 @@
   "n": 10,
   "counts": {
    "vet": 5,
-   "shop": 2,
+   "shop": 3,
    "groomer": 1,
    "dogpark": 1,
    "water": 42,
-   "green": 17
+   "green": 18
   },
   "places": [
    {
@@ -1278,6 +1313,13 @@
     "m": 653
    },
    {
+    "title": "Luca & Co",
+    "cat": "shop",
+    "address": "32 Rue des Vinaigriers",
+    "hours": "Mo-Fr 10:00-17:00; Sa,Su 10:00-18:30",
+    "m": 343
+   },
+   {
     "title": "Le Décor Exotique",
     "cat": "shop",
     "address": "",
@@ -1306,6 +1348,13 @@
     "address": "",
     "hours": "24/7",
     "m": 332
+   },
+   {
+    "title": "Square des Maures",
+    "cat": "green",
+    "address": "",
+    "hours": "09:00-23:00",
+    "m": 351
    },
    {
     "title": "Square Eugène Varlin",
@@ -1390,13 +1439,6 @@
     "address": "8 Place Franz Liszt 75010",
     "hours": "",
     "m": 700
-   },
-   {
-    "title": "Square Frédérick Lemaître",
-    "cat": "green",
-    "address": "",
-    "hours": "",
-    "m": 877
    }
   ],
   "neighbours": [
@@ -1418,7 +1460,7 @@
    "shop": 4,
    "groomer": 1,
    "dogpark": 1,
-   "water": 42,
+   "water": 43,
    "green": 34
   },
   "places": [
@@ -1609,9 +1651,9 @@
   "counts": {
    "vet": 8,
    "shop": 4,
-   "groomer": 3,
+   "groomer": 2,
    "dogpark": 3,
-   "water": 117,
+   "water": 114,
    "green": 71
   },
   "places": [
@@ -1635,6 +1677,13 @@
     "address": "",
     "hours": "",
     "m": 793
+   },
+   {
+    "title": "Clinique Vétérinaire Daumesnil",
+    "cat": "vet",
+    "address": "",
+    "hours": "Mo-Sa 09:00-19:00; 2027 Jan 01 off",
+    "m": 901
    },
    {
     "title": "Sevetys",
@@ -1663,13 +1712,6 @@
     "address": "",
     "hours": "Tu-Fr 10:00-19:00; Sa 10:00-18:00",
     "m": 1248
-   },
-   {
-    "title": "Wash & Waf",
-    "cat": "groomer",
-    "address": "",
-    "hours": "Mo-Tu 14:00-19:00; We-Fr 10:00-13:00,14:00-19:00; Sa-Su 10:00-19:00",
-    "m": 1419
    },
    {
     "title": "Mascottes",
@@ -1799,9 +1841,9 @@
    13,
    20
   ],
-  "vetSat": 4,
+  "vetSat": 5,
   "vetSun": 2,
-  "vetHours": 4
+  "vetHours": 5
  },
  "paris-13": {
   "n": 13,
@@ -1810,8 +1852,8 @@
    "shop": 4,
    "groomer": 1,
    "dogpark": 1,
-   "water": 91,
-   "green": 56
+   "water": 92,
+   "green": 57
   },
   "places": [
    {
@@ -1829,6 +1871,13 @@
     "m": 522
    },
    {
+    "title": "Clinique Vétérinaire Paris 13",
+    "cat": "vet",
+    "address": "",
+    "hours": "Mo-Fr 08:30-19:00; Sa 09:00-13:00,14:00-17:00",
+    "m": 594
+   },
+   {
     "title": "Rosenberg Vétérinaire",
     "cat": "vet",
     "address": "",
@@ -1836,9 +1885,9 @@
     "m": 712
    },
    {
-    "title": "Dom Vet",
+    "title": "Domvet",
     "cat": "vet",
-    "address": "",
+    "address": "13 Rue des Cinq Diamants",
     "hours": "",
     "m": 784
    },
@@ -1922,6 +1971,13 @@
     "m": 1242
    },
    {
+    "title": "Jardin de la Place Nationale",
+    "cat": "green",
+    "address": "",
+    "hours": "",
+    "m": 186
+   },
+   {
     "title": "Jardinières angle des rues de Tolbiac - Baudricourt",
     "cat": "green",
     "address": "",
@@ -1976,13 +2032,6 @@
     "address": "",
     "hours": "",
     "m": 482
-   },
-   {
-    "title": "Jardin partagé",
-    "cat": "green",
-    "address": "",
-    "hours": "",
-    "m": 543
    }
   ],
   "neighbours": [
@@ -1990,15 +2039,15 @@
    12,
    14
   ],
-  "vetSat": 3,
+  "vetSat": 4,
   "vetSun": 0,
-  "vetHours": 3
+  "vetHours": 4
  },
  "paris-14": {
   "n": 14,
   "counts": {
    "vet": 10,
-   "shop": 3,
+   "shop": 2,
    "groomer": 1,
    "dogpark": 0,
    "water": 80,
@@ -2023,7 +2072,7 @@
     "title": "Clinique vétérinaire Sarrette",
     "cat": "vet",
     "address": "",
-    "hours": "Mo-Fr 08:30-13:00,15:00-19:30 \"by appointment\"; Sa 09:00-17:00 \"by app",
+    "hours": "Mo-Fr 08:30-13:00,14:30-19:30; Sa 09:00-17:00",
     "m": 482
    },
    {
@@ -2053,13 +2102,6 @@
     "address": "",
     "hours": "Tu-Sa 11:00-19:00",
     "m": 510
-   },
-   {
-    "title": "Pattes à Strass",
-    "cat": "shop",
-    "address": "",
-    "hours": "Mo-Sa 10:30-19:00",
-    "m": 170
    },
    {
     "title": "Animalis",
@@ -2190,11 +2232,11 @@
   "n": 15,
   "counts": {
    "vet": 8,
-   "shop": 6,
+   "shop": 8,
    "groomer": 4,
    "dogpark": 1,
    "water": 82,
-   "green": 65
+   "green": 66
   },
   "places": [
    {
@@ -2202,7 +2244,7 @@
     "cat": "vet",
     "address": "",
     "hours": "Mo-Sa 09:00-19:30",
-    "m": 957
+    "m": 959
    },
    {
     "title": "Messica",
@@ -2268,11 +2310,11 @@
     "m": 597
    },
    {
-    "title": "Animalis",
+    "title": "Maxi Zoo",
     "cat": "shop",
-    "address": "67 Rue de la Convention",
-    "hours": "Mo-Sa 10:00-19:30; Su 10:00-13:00",
-    "m": 734
+    "address": "",
+    "hours": "Mo-Sa 09:30-19:30",
+    "m": 879
    },
    {
     "title": "Two Tails",
@@ -2282,11 +2324,18 @@
     "m": 964
    },
    {
-    "title": "Graineterie du petit zoo",
+    "title": "Animalis",
     "cat": "shop",
     "address": "",
-    "hours": "Tu-Sa 10:00-19:00",
-    "m": 1140
+    "hours": "Mo-Sa 10:00-19:30; Su 10:00-13:00",
+    "m": 1139
+   },
+   {
+    "title": "Graineterie du Petit Zoo",
+    "cat": "shop",
+    "address": "32 Rue Dupleix 75015",
+    "hours": "Tu-Sa 10:30-19:00",
+    "m": 1143
    },
    {
     "title": "Wash Dog (toiletteur chien)",
@@ -2420,7 +2469,7 @@
    "shop": 4,
    "groomer": 2,
    "dogpark": 5,
-   "water": 105,
+   "water": 102,
    "green": 68
   },
   "places": [
@@ -2449,7 +2498,7 @@
     "title": "Clinique Vétérinaire Argos",
     "cat": "vet",
     "address": "35 Rue Leconte de Lisle 75016",
-    "hours": "Mo-Fr 09:30-19:30; Sa 10:00-17:00",
+    "hours": "Mo-Fr 09:30-19:30; Sa 09:30-17:00",
     "m": 1867
    },
    {
@@ -2458,6 +2507,13 @@
     "address": "",
     "hours": "",
     "m": 2318
+   },
+   {
+    "title": "Clinique vétérinaire de Chardon",
+    "cat": "vet",
+    "address": "84 Rue Chardon-Lagache 75016",
+    "hours": "Mo-Sa 08:30-13:00,14:00-19:30",
+    "m": 2714
    },
    {
     "title": "Bella Spa & Toilettage",
@@ -2553,6 +2609,13 @@
     "m": 2280
    },
    {
+    "title": "Square des Poètes",
+    "cat": "green",
+    "address": "",
+    "hours": "Mo-Fr 08:00-18:30; Sa-Su 09:00-18:30",
+    "m": 2385
+   },
+   {
     "title": "Jardin des serres d’Auteuil",
     "cat": "green",
     "address": "3 Avenue de la Porte d'Auteuil 75016;75116",
@@ -2614,13 +2677,6 @@
     "address": "",
     "hours": "",
     "m": 789
-   },
-   {
-    "title": "Place du Maréchal de Lattre de Tassigny",
-    "cat": "green",
-    "address": "",
-    "hours": "",
-    "m": 892
    }
   ],
   "neighbours": [
@@ -2629,16 +2685,16 @@
    15,
    17
   ],
-  "vetSat": 2,
+  "vetSat": 3,
   "vetSun": 0,
-  "vetHours": 3
+  "vetHours": 4
  },
  "paris-17": {
   "n": 17,
   "counts": {
    "vet": 12,
    "shop": 5,
-   "groomer": 1,
+   "groomer": 3,
    "dogpark": 1,
    "water": 36,
    "green": 40
@@ -2650,6 +2706,20 @@
     "address": "",
     "hours": "Mo-Sa 08:30-19:30, Th 08:30-22:00",
     "m": 360
+   },
+   {
+    "title": "Clinique Vétérinaire Wageanville",
+    "cat": "vet",
+    "address": "4 Rue Théodore de Banville 75017",
+    "hours": "Mo-Fr 09:00-12:30,14:30-19:00; Sa 09:00-12:30,14:30-18:00",
+    "m": 814
+   },
+   {
+    "title": "Clinique Vétérinaire Univet Paris Wagranville",
+    "cat": "vet",
+    "address": "7 Rue Théodore de Banville 75017",
+    "hours": "",
+    "m": 829
    },
    {
     "title": "Dispensaire SPA",
@@ -2673,11 +2743,32 @@
     "m": 1117
    },
    {
-    "title": "Ouest My Vet",
+    "title": "Cabinet Fabrice Berdugo",
+    "cat": "vet",
+    "address": "183 Boulevard Pereire 75017",
+    "hours": "",
+    "m": 1209
+   },
+   {
+    "title": "Clinique Vétérinaire Ouest My Vet",
     "cat": "vet",
     "address": "",
     "hours": "Mo-Fr 08:00-20:00; Sa 09:00-19:00",
     "m": 1711
+   },
+   {
+    "title": "Mon Ami Chic",
+    "cat": "groomer",
+    "address": "",
+    "hours": "Mo-Sa 10:00-19:00; PH closed",
+    "m": 399
+   },
+   {
+    "title": "Toutou Chic",
+    "cat": "groomer",
+    "address": "12 Rue Rennequin 75017",
+    "hours": "Tu-Sa 10:00-19:00",
+    "m": 892
    },
    {
     "title": "Toutou des Épinettes",
@@ -2828,9 +2919,9 @@
    16,
    18
   ],
-  "vetSat": 4,
+  "vetSat": 5,
   "vetSun": 0,
-  "vetHours": 4
+  "vetHours": 5
  },
  "paris-18": {
   "n": 18,
@@ -2868,7 +2959,7 @@
     "title": "Clinique vétérinaire Championnet",
     "cat": "vet",
     "address": "",
-    "hours": "",
+    "hours": "Mo 08:30-13:30,14:30-19:30; Tu-Fr 08:30-13:30,14:30-19:30,20:00-21:00;",
     "m": 1422
    },
    {
@@ -3015,7 +3106,7 @@
   ],
   "vetSat": 1,
   "vetSun": 0,
-  "vetHours": 1
+  "vetHours": 2
  },
  "paris-19": {
   "n": 19,
@@ -3023,11 +3114,18 @@
    "vet": 6,
    "shop": 4,
    "groomer": 1,
-   "dogpark": 4,
-   "water": 67,
+   "dogpark": 5,
+   "water": 68,
    "green": 53
   },
   "places": [
+   {
+    "title": "Clinique Vétérinaire du Parc Jean Jaurès",
+    "cat": "vet",
+    "address": "",
+    "hours": "Mo-Fr 09:00-13:00,14:00-19:00; Sa 09:00-13:00,14:00-16:00; 2027 Jan 01",
+    "m": 324
+   },
    {
     "title": "Docteur Margareth Plotnitzki",
     "cat": "vet",
@@ -3039,7 +3137,7 @@
     "title": "Clinique Vétérinaire Mon Véto Paris 19",
     "cat": "vet",
     "address": "",
-    "hours": "Mo-Sa 09:00-19:00",
+    "hours": "Mo-Sa 09:00-19:00; 2027 Jan 01 off",
     "m": 976
    },
    {
@@ -3197,9 +3295,9 @@
    18,
    20
   ],
-  "vetSat": 3,
+  "vetSat": 4,
   "vetSun": 1,
-  "vetHours": 3
+  "vetHours": 4
  },
  "paris-20": {
   "n": 20,
@@ -3208,7 +3306,7 @@
    "shop": 1,
    "groomer": 0,
    "dogpark": 3,
-   "water": 100,
+   "water": 102,
    "green": 64
   },
   "places": [
@@ -3223,7 +3321,7 @@
     "title": "Vétérinaires 2 toute urgence",
     "cat": "vet",
     "address": "175bis rue des Pyrénées 75020",
-    "hours": "Mo-Su 00:00-24:00; 2026 Nov 1,2026 Nov 11 00:00-24:00; 2027 Jan 1 00:0",
+    "hours": "Mo-Su 00:00-24:00; 2027 Jan 01 00:00-24:00",
     "m": 336
    },
    {
@@ -3237,7 +3335,7 @@
     "title": "Clinique vétérinaire Gambetta",
     "cat": "vet",
     "address": "",
-    "hours": "Mo-Fr 09:00-19:00; Sa 10:00-17:00",
+    "hours": "Mo-Fr 08:30-20:00; Sa 09:00-19:00",
     "m": 533
    },
    {
@@ -3246,6 +3344,13 @@
     "address": "62 Rue de Bagnolet 75020",
     "hours": "Mo-Fr 09:00-12:00, Mo-Fr 14:30-19:00, Sa 09:00-13:00",
     "m": 634
+   },
+   {
+    "title": "Clinique Vétérinaire Paris 20",
+    "cat": "vet",
+    "address": "",
+    "hours": "Mo-Fr 08:30-13:00,14:00-19:00; Sa 09:00-13:00,14:00-17:00",
+    "m": 830
    },
    {
     "title": "La Bande a Cabot",
@@ -3367,8 +3472,8 @@
    12,
    19
   ],
-  "vetSat": 5,
+  "vetSat": 6,
   "vetSun": 2,
-  "vetHours": 5
+  "vetHours": 6
  }
 }
