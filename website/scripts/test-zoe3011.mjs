@@ -1,7 +1,7 @@
 // 30/11/2026 (ZOE, cas Nisus) — 2 correctifs du site, sans navigateur :
 //  1. la langue du COMPTE (e-mails, notifications) n'est écrite au chargement que sur un CHOIX enregistré,
 //     jamais sur une langue devinée (navigateur, page verrouillée) ;
-//  2. le fil « Annonces » (/posts) propose « Proposer mes services » (candidature) pour CETTE demande.
+//  2. le fil « Annonces » (/posts) propose « Postuler » (candidature) pour CETTE demande.
 //   node scripts/test-zoe3011.mjs
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -59,8 +59,8 @@ await ok("OwnerRequestsCard filtre bien avec postId", () => {
 });
 
 const feed = read("src/app/(site)/posts/page.tsx");
-await ok("/posts : bloc prestataire = « Proposer mes services » sur CETTE demande, puis Contacter", () => {
-  const i = feed.indexOf("Actions provider :"); // 05/12 : commentaire devenu « Actions provider : Proposer mes services + Contacter »
+await ok("/posts : bloc prestataire = « Postuler » sur CETTE demande, puis Contacter", () => {
+  const i = feed.indexOf("Actions provider :"); // 05/12 : commentaire devenu « Actions provider : Postuler + Contacter »
   const block = feed.slice(i, i + 1500);
   assert.ok(/<OwnerRequestsCard ownerId=\{ownerId\} postId=\{id\} \/>/.test(block));
   assert.ok(block.indexOf("OwnerRequestsCard") < block.indexOf("onClick={onContact}"));

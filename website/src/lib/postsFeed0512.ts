@@ -1,40 +1,20 @@
 // 05/12/2026 (LEO, audit premium P1 n°2 et #26) — liste des demandes vue par un gardien / promeneur.
 
 import type { LatLng } from "@/lib/cand3110";
-import { spanYears676 } from "@/lib/fmt667";
+import { dayKey677, range677 } from "@/lib/fmt667";
 
-/** Une seule forme de date sur l'écran : « 15 déc. → 18 janv. » ; l'année seulement si ce n'est pas l'année en cours, et une seule fois.
- *  Même jour → une seule date. Date illisible → ignorée. */
+/** Dates d'une demande : « 15 déc. → 18 janv. », « 15 → 18 déc. » (range677, la même écriture que l'app). Date illisible → ignorée. */
 export function dateSpan0512(start?: string | null, end?: string | null, locale = "fr-FR", now: Date = new Date(), dayOnly?: boolean | null): string {
   // 667 (17/12) — une date « jour seul » est enregistrée à minuit UTC : lue à Dallas, « 24 déc. » s'affichait « Dec 23 ».
   // On lit alors le jour UTC (le jour choisi) ; une vraie heure garde le fuseau du navigateur. Minuit UTC est aussi
   // 18 h à Dallas : « jour seul » seulement si le serveur le dit, ou si TOUTES les dates données tombent à minuit UTC.
   const midnight = (v?: string | null) => { if (!v) return true; const d = new Date(v); return d.getUTCHours() === 0 && d.getUTCMinutes() === 0 && d.getUTCSeconds() === 0; };
   const dayish = dayOnly === false ? false : midnight(start) && midnight(end);
-  const parse = (v?: string | null): { key: string; y: number; show: (withYear: boolean) => string } | null => {
-    if (!v) return null;
-    const d = new Date(v);
-    if (!Number.isFinite(d.getTime())) return null;
-    const utc = dayish;
-    const y = utc ? d.getUTCFullYear() : d.getFullYear();
-    return {
-      key: utc ? d.toISOString().slice(0, 10) : `${y}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`, y,
-      show: (withYear) => {
-        try { return d.toLocaleDateString(locale, { day: "numeric", month: "short", ...(withYear ? { year: "numeric" } : {}), ...(utc ? { timeZone: "UTC" } : {}) }); } catch { return d.toISOString().slice(0, 10); }
-      },
-    };
+  const key = (v?: string | null): string => {
+    const d = v ? new Date(v) : null;
+    return !d || !Number.isFinite(d.getTime()) ? "" : dayish ? d.toISOString().slice(0, 10) : dayKey677(d);
   };
-  const a = parse(start);
-  const b = parse(end);
-  const far = (x: { y: number }) => x.y !== now.getFullYear();
-  if (a && b) {
-    const y = far(a) || far(b);
-    if (a.key === b.key) return a.show(y);
-    const [ya, yb] = spanYears676(a.y, b.y, locale, now); // 676 — une autre année ne s'écrit qu'une fois
-    return `${a.show(ya)} → ${b.show(yb)}`;
-  }
-  const one = a || b;
-  return one ? one.show(far(one)) : "";
+  return range677(key(start), key(end), locale, { now });
 }
 
 /** Du plus proche au plus loin ; distance inconnue à la fin ; ordre du serveur conservé à égalité. */

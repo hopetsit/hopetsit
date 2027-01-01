@@ -40,8 +40,9 @@ import { asapStart663, clockOf663, localDay663, parseDay663, slotNoBreak663, slo
 // START_IN_PAST : la correction s'affiche sous l'heure, tout le reste de la saisie est gardé).
 import { readSavedSlot663 } from "@/lib/savedSlot663";
 import { s663 } from "@/lib/i18n/site663";
+import { Tenu677 } from "@/components/Tenu677";
 import { AppIcon, type AppIconName } from "@/components/AppIcon";
-import { spanYears676 } from "@/lib/fmt667";
+import { range677 } from "@/lib/fmt667";
 // 668 (HOME, 18/12/2026, refonte de l'accueil « Web 668 ») — VARIANTE de mise en page réservée à l'accueil, allumée par la
 // prop `v668` (libellés). Même état, mêmes contrôles, même envoi (`submit` → publishSiteLead) : seule la présentation
 // change (fiche large : services, lieu + pays, dates, animal → « Continuer » ; puis lieu précis, prénom, e-mail, options,
@@ -837,13 +838,11 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
     };
     const cName = (cc: string) => { try { return new Intl.DisplayNames([L], { type: "region" }).of(cc) || cc; } catch { return cc; } };
     const countryList: string[] = (COUNTRIES_653 as readonly string[]).includes(country668) ? [...COUNTRIES_653] : [country668, ...COUNTRIES_653];
-    const fmtDay = (d: string, year = false) => { const p = parseDay663(d); if (!p) return d; try { return new Intl.DateTimeFormat(L, { weekday: "short", day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}) }).format(p); } catch { return d; } };
-    // 676 — même règle que partout : l'année seulement si ce n'est pas l'année en cours, et une seule fois.
-    const yearOf = (d: string) => Number(d.slice(0, 4)) || new Date().getFullYear(), other = (d: string) => yearOf(d) !== new Date().getFullYear();
-    const [yA, yB] = spanYears676(yearOf(startDate || ""), yearOf(endDate || startDate || ""), lang);
+    // 677 — même écriture que partout (range677), avec le jour de la semaine : « lun. 11 janv. → ven. 15 janv. ».
+    const fmtDays = (a: string, b = a) => range677(a, b, L, { weekday: true });
     const hm = (v: string) => (HHMM_1011.test(v) ? clockOf663(new Date(2000, 0, 1, Number(v.slice(0, 2)), Number(v.slice(3, 5))), L) : "");
-    const datesText = !startDate ? "" : isWalk ? [fmtDay(startDate, other(startDate)), hm(timeFrom)].filter(Boolean).join(" · ")
-      : endDate && endDate !== startDate ? `${fmtDay(startDate, yA)} → ${fmtDay(endDate, yB)}` : fmtDay(startDate, other(startDate));
+    const datesText = !startDate ? "" : isWalk ? [fmtDays(startDate), hm(timeFrom)].filter(Boolean).join(" · ")
+      : fmtDays(startDate, endDate || startDate);
     const calm = () => { try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; } };
     const bringUp = (el: HTMLElement | null) => {
       if (!el) return;
@@ -987,7 +986,7 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
             <p className="text-[12px] font-extrabold uppercase tracking-[0.06em] text-[#A82E06]">{T.recap}</p>
             <ul className="mt-1.5 flex flex-wrap gap-1.5">
               {service && <li className={recapChip}><AppIcon name={SVC_LOOK[service].icon} size={16} color={SVC_LOOK[service].color} className="shrink-0" />{T.services[service]}</li>}
-              {datesText && <li className={recapChip}><AppIcon name="calendar" size={16} color="#C33110" className="shrink-0" />{datesText}</li>}
+              {datesText && <li className={recapChip}><AppIcon name="calendar" size={16} color="#C33110" className="shrink-0" /><span className="min-w-0"><Tenu677 text={datesText} /></span></li>}
               <li className={recapChip}><AppIcon name="paw" size={16} color="#C33110" className="shrink-0" />{T.animals[animal]}</li>
             </ul>
           </div>

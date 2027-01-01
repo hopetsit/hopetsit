@@ -6,6 +6,7 @@
 //   visites (home_visit) : at_owner, fixé
 // Fichier autonome (pas de fusion dans translations.ts) : `p587(lang, clé)`.
 import { pt0612 } from "@/lib/i18n/pet0612";
+import { home677, upper677 } from "@/lib/care677";
 import type { Lang } from "./translations";
 
 type D = Record<string, string>;
@@ -29,8 +30,6 @@ export const PUBLISH587: Record<Lang, D> = {
     svc587_required: "Choose where the service takes place.",
     svc587_meeting_required: "Enter the address or neighborhood of the meeting point.",
     svc587_field: "Service location",
-    svc587_show_at_owner: "At the owner's home",
-    svc587_show_at_sitter: "At the sitter's home",
     svc587_show_both: "Owner's or sitter's home",
     svc587_show_pickup: "Pick-up at the owner's home",
     svc587_show_meeting: "Meeting point",
@@ -53,8 +52,6 @@ export const PUBLISH587: Record<Lang, D> = {
     svc587_required: "Choisis où se passe le service.",
     svc587_meeting_required: "Indique l'adresse ou le quartier du rendez-vous.",
     svc587_field: "Lieu du service",
-    svc587_show_at_owner: "Chez le propriétaire",
-    svc587_show_at_sitter: "Chez le gardien",
     svc587_show_both: "Chez le propriétaire ou le gardien",
     svc587_show_pickup: "Prise en charge au domicile",
     svc587_show_meeting: "Point de rendez-vous",
@@ -77,8 +74,6 @@ export const PUBLISH587: Record<Lang, D> = {
     svc587_required: "Elige dónde se hace el servicio.",
     svc587_meeting_required: "Indica la dirección o el barrio del punto de encuentro.",
     svc587_field: "Lugar del servicio",
-    svc587_show_at_owner: "En casa del dueño",
-    svc587_show_at_sitter: "En casa del cuidador",
     svc587_show_both: "En casa del dueño o del cuidador",
     svc587_show_pickup: "Recogida en casa del dueño",
     svc587_show_meeting: "Punto de encuentro",
@@ -101,8 +96,6 @@ export const PUBLISH587: Record<Lang, D> = {
     svc587_required: "Wähle, wo der Service stattfindet.",
     svc587_meeting_required: "Gib die Adresse oder das Viertel des Treffpunkts an.",
     svc587_field: "Ort des Service",
-    svc587_show_at_owner: "Beim Besitzer",
-    svc587_show_at_sitter: "Beim Tiersitter",
     svc587_show_both: "Beim Besitzer oder Tiersitter",
     svc587_show_pickup: "Abholung beim Besitzer",
     svc587_show_meeting: "Treffpunkt",
@@ -125,8 +118,6 @@ export const PUBLISH587: Record<Lang, D> = {
     svc587_required: "Scegli dove si svolge il servizio.",
     svc587_meeting_required: "Indica l'indirizzo o il quartiere del punto d'incontro.",
     svc587_field: "Luogo del servizio",
-    svc587_show_at_owner: "A casa del proprietario",
-    svc587_show_at_sitter: "A casa del pet sitter",
     svc587_show_both: "A casa del proprietario o del pet sitter",
     svc587_show_pickup: "Ritiro a casa del proprietario",
     svc587_show_meeting: "Punto d'incontro",
@@ -149,8 +140,6 @@ export const PUBLISH587: Record<Lang, D> = {
     svc587_required: "Escolhe onde decorre o serviço.",
     svc587_meeting_required: "Indica a morada ou o bairro do ponto de encontro.",
     svc587_field: "Local do serviço",
-    svc587_show_at_owner: "Em casa do dono",
-    svc587_show_at_sitter: "Em casa do pet sitter",
     svc587_show_both: "Em casa do dono ou do pet sitter",
     svc587_show_pickup: "Recolha em casa do dono",
     svc587_show_meeting: "Ponto de encontro",
@@ -173,8 +162,6 @@ export const PUBLISH587: Record<Lang, D> = {
     svc587_required: "서비스 장소를 선택하세요.",
     svc587_meeting_required: "만남 장소의 주소나 동네를 입력하세요.",
     svc587_field: "서비스 장소",
-    svc587_show_at_owner: "보호자 집",
-    svc587_show_at_sitter: "시터 집",
     svc587_show_both: "보호자 집 또는 시터 집",
     svc587_show_pickup: "보호자 집에서 픽업",
     svc587_show_meeting: "만남 장소",
@@ -197,8 +184,6 @@ export const PUBLISH587: Record<Lang, D> = {
     svc587_required: "サービスの場所を選んでください。",
     svc587_meeting_required: "待ち合わせ場所の住所またはエリアを入力してください。",
     svc587_field: "サービスの場所",
-    svc587_show_at_owner: "飼い主の自宅",
-    svc587_show_at_sitter: "シッターの自宅",
     svc587_show_both: "飼い主またはシッターの自宅",
     svc587_show_pickup: "飼い主の自宅でお迎え",
     svc587_show_meeting: "待ち合わせ場所",
@@ -221,8 +206,6 @@ export const PUBLISH587: Record<Lang, D> = {
     svc587_required: "Wybierz, gdzie odbywa się usługa.",
     svc587_meeting_required: "Podaj adres lub dzielnicę miejsca spotkania.",
     svc587_field: "Miejsce usługi",
-    svc587_show_at_owner: "U właściciela",
-    svc587_show_at_sitter: "U opiekuna",
     svc587_show_both: "U właściciela lub opiekuna",
     svc587_show_pickup: "Odbiór z domu właściciela",
     svc587_show_meeting: "Miejsce spotkania",
@@ -282,26 +265,31 @@ export function locationToSend(service: string | null | undefined, value: string
   return locationOptions(service, value).includes(value as ServiceLocation) ? (value as ServiceLocation) : undefined;
 }
 
-/** Libellé NEUTRE (lu par le propriétaire et le prestataire). */
+/**
+ * La ligne « Lieu » d'une demande, dite à CELUI QUI LIT (`viewerIsOwner`). 677 — la maison passe par lib/care677 : jamais un lieu
+ * que personne n'a choisi (« chez le propriétaire » et « prise en charge » sont aussi les valeurs par défaut des formulaires rapides).
+ * Une visite a toujours lieu chez le propriétaire.
+ */
 export function locationDisplay(
   lang: Lang,
-  post: { serviceLocation?: string | null; meetingPoint?: string | null; houseSittingVenue?: string | null; meetingPointHidden655?: boolean | null },
+  post: { serviceLocation?: string | null; meetingPoint?: string | null; houseSittingVenue?: string | null; meetingPointHidden655?: boolean | null; placeChosen667?: boolean | null; serviceTypes?: string[] | null },
+  viewerIsOwner = false,
 ): string {
   const sl = String(post.serviceLocation || "");
   // 06/12 (BOB) — le serveur vide `meetingPoint` pour un promeneur sans réservation payée (meetingPointHidden655) :
   // on le dit, jamais un champ vide.
   const hiddenMp = post.meetingPointHidden655 === true && !String(post.meetingPoint || "").trim();
-  if (sl === "at_owner") return p587(lang, "svc587_show_at_owner");
-  if (sl === "at_sitter") return p587(lang, "svc587_show_at_sitter");
+  const visit = (post.serviceTypes || []).length > 0 && (post.serviceTypes || []).every((s) => locationFamily(s) === "visit");
+  const chosen = post.placeChosen667 === true || visit;
+  const home = upper677(home677(lang, { location: sl, venue: post.houseSittingVenue, chosen }, viewerIsOwner)); // seul dans sa tuile : espaces normales
+  if (home) return home;
   if (sl === "both") return p587(lang, "svc587_show_both");
-  if (sl === "pickup") return p587(lang, "svc587_show_pickup");
+  if (sl === "pickup" && chosen) return p587(lang, "svc587_show_pickup");
   if (sl === "meeting_point") {
     const place = String(post.meetingPoint || "").trim();
     if (hiddenMp) return `${p587(lang, "svc587_show_meeting")} · ${pt0612(lang, "m_meeting_hidden")}`;
     return place ? `${p587(lang, "svc587_show_meeting")} · ${place}` : p587(lang, "svc587_show_meeting");
   }
-  if (post.houseSittingVenue === "owners_home") return p587(lang, "svc587_show_at_owner");
-  if (post.houseSittingVenue === "sitters_home") return p587(lang, "svc587_show_at_sitter");
   if (hiddenMp) return pt0612(lang, "m_meeting_hidden");
   return "";
 }

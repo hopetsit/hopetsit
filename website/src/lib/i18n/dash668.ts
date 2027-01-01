@@ -236,7 +236,7 @@ export function d668n(lang: Lang, base: string, count: number, vars?: Record<str
   return d668(lang, key, { count, ...(vars || {}) });
 }
 
-/** « Garde à domicile de Rex » / « … d’Oscar » (élision française devant une voyelle ou un h muet). */
+/** « Garde de Rex » / « … d’Oscar » (élision française devant une voyelle ou un h muet). */
 export function itemTitle668(lang: Lang, service: string, pet: string): string {
   if (!pet) return service;
   if (!service) return pet;

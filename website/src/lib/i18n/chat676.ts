@@ -92,9 +92,9 @@ export const CHAT676: Record<string, Record<string, string>> = {
     hide676_offline: "Questa richiesta non è più online. Per ora non puoi scegliere un candidato.",
   },
   pt: {
-    c676_care: "Estadia de {pet}",
+    c676_care: "Guarda de {pet}",
     c676_walk: "Passeio de {pet}",
-    c676_care0: "Estadia",
+    c676_care0: "Guarda",
     c676_walk0: "Passeio",
     c676_friends: "Entre vocês",
     c676_you_owner: "és o proprietário",
@@ -128,9 +128,9 @@ export const CHAT676: Record<string, Record<string, string>> = {
     hide676_offline: "이 요청은 더 이상 게시되어 있지 않아요. 지금은 지원자를 선택할 수 없어요.",
   },
   ja: {
-    c676_care: "{pet}のお預かり",
+    c676_care: "{pet}のお世話",
     c676_walk: "{pet}のお散歩",
-    c676_care0: "お預かり",
+    c676_care0: "お世話",
     c676_walk0: "お散歩",
     c676_friends: "ふたりの会話",
     c676_you_owner: "あなたが飼い主",

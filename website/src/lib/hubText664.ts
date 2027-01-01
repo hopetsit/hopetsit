@@ -1,12 +1,12 @@
 // 664 (LEO, 13/12/2026 — cahier de Daniel, §4) — ce que la carte d'un dossier ÉCRIT : la date (« Demain, lundi 14
 // décembre · Toute la journée »), l'état, la ligne utile, l'ouverture du code et le montant (total côté propriétaire,
 // gain net côté prestataire). Purs : testés par scripts/test-hub664.mjs. Les jours sont ceux du LIEU de la prestation.
-import { spanYears676 } from "./fmt667";
 import { bookingDays664, codeOpensAt664, dayGap664, endAt664, isDayOnly664, placeDay664, placeOffset664, startAt664, type HubItem664 } from "./hub664";
 import { h664 } from "./i18n/hub664";
+import { putName677, putPet677 } from "./pet677";
 import { clockOf663, dayText663, hourSlot663, longDate663, slotNoBreak663, slotText663, type SlotPost663 } from "./slot663";
 import type { Booking } from "./api";
-import { money667, pickCurrency667 } from "./fmt667";
+import { dayKey677, money667, pickCurrency667, range677 } from "./fmt667";
 
 /** Heure « au mur » du lieu, dans un Date lisible par les fonctions de slot663 (champs locaux). */
 const wall = (at: Date, offsetMin: number) => {
@@ -15,31 +15,27 @@ const wall = (at: Date, offsetMin: number) => {
 };
 const dayDate = (day: string) => { const [y, m, d] = day.split("-").map(Number); return new Date(y, m - 1, d); };
 const LOCALE: Record<string, string> = { fr: "fr-FR", en: "en-US", es: "es-ES", de: "de-DE", it: "it-IT", pt: "pt-PT", ko: "ko-KR", ja: "ja-JP", pl: "pl-PL" };
-const short = (d: Date, lang: string, year = false) => {
-  try { return new Intl.DateTimeFormat(LOCALE[lang] || lang, { weekday: "short", day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}) }).format(d); } catch { return d.toISOString().slice(0, 10); }
-};
-/** 676 — « ven. 25 déc. – lun. 28 déc. 2026 » : l'année seulement si ce n'est pas l'année en cours, et une seule fois. */
-const span676 = (a: Date, b: Date, lang: string, now: Date) => { const [ya, yb] = spanYears676(a.getFullYear(), b.getFullYear(), lang, now); return `${short(a, lang, ya)} – ${short(b, lang, yb)}`; };
+/** 677 — la période d'une réservation garde EXPRÈS le jour de la semaine : « ven. 1 janv. → dim. 3 janv. » ; flèche et année comme partout. */
+const span677 = (start: string, end: string, lang: string, now: Date) => range677(start, end, lang, { now, weekday: true });
 
-/** Quand : « Demain, lundi 14 décembre · Toute la journée », « Aujourd'hui, … · 10 h 30–11 h 30 · 1 h », « lun. 14 déc. – mer. 16 déc. ». */
-export function bookingWhen664(b: Booking, o: { now: Date; lang: string; /** historique : la date entière avec l'année */ withYear?: boolean }): string {
+/** Quand : « Demain, lundi 14 décembre · Toute la journée », « Aujourd'hui, … · 10 h 30–11 h 30 · 1 h », « lun. 14 déc. → mer. 16 déc. ». */
+export function bookingWhen664(b: Booking, o: { now: Date; lang: string; /** historique : un jour seul s'écrit avec son année */ withYear?: boolean }): string {
   const off = placeOffset664(b, o.now);
   const nowHere = wall(o.now, off);
   const { start, end } = bookingDays664(b);
   if (o.withYear && start) {
     const full = (day: string) => { try { return new Intl.DateTimeFormat(LOCALE[o.lang] || o.lang, { weekday: "short", day: "numeric", month: "short", year: "numeric" }).format(dayDate(day)); } catch { return day; } };
     if (!end || end === start) return full(start);
-    const [a] = spanYears676(dayDate(start).getFullYear(), dayDate(end).getFullYear(), o.lang, o.now);
-    return a ? `${full(start)} – ${start.slice(0, 4) === end.slice(0, 4) ? short(dayDate(end), o.lang) : full(end)}` : `${short(dayDate(start), o.lang)} – ${full(end)}`;
+    return span677(start, end, o.lang, nowHere);
   }
   if (isDayOnly664(b) || !startAt664(b, off)) {
     if (!start) return "";
-    if (end && end !== start) return span676(dayDate(start), dayDate(end), o.lang, nowHere);
+    if (end && end !== start) return span677(start, end, o.lang, nowHere);
     return `${dayText663(dayDate(start), nowHere, o.lang)} · ${h664(o.lang, "all_day")}`;
   }
   const s = startAt664(b, off) as Date;
   const e = endAt664(b, off);
-  if (e && e.getTime() - s.getTime() >= 24 * 3600_000) return span676(wall(s, off), wall(e, off), o.lang, nowHere);
+  if (e && e.getTime() - s.getTime() >= 24 * 3600_000) return span677(dayKey677(wall(s, off)), dayKey677(wall(e, off)), o.lang, nowHere);
   return slotNoBreak663(slotText663({ start: wall(s, off), end: e ? wall(e, off) : null, now: nowHere, lang: o.lang }));
 }
 
@@ -80,11 +76,16 @@ export function codeOpens664(b: Booking, o: { now: Date; lang: string }): string
 export type Tone664 = "ok" | "live" | "todo" | "wait" | "bad" | "closed";
 export type Status664 = { text: string; tone: Tone664; line: string };
 
+/** Phrase du dossier avec la personne et l'animal. 677 — sans nom d'animal : « ton animal » au propriétaire, « l'animal » au prestataire. */
+export const say664 = (lang: string, key: string, o: { name?: string; pet: string; isOwner: boolean }, vars: Record<string, string | number> = {}): string => {
+  const s = putPet677(h664(lang, key, vars), o.pet, lang, o.isOwner);
+  return o.name ? putName677(s, "name", o.name, lang) : s;
+};
+
 /** État + ligne utile. `name` = prénom de l'autre personne, `pet` = prénom de l'animal (repli traduit). */
 export function status664(i: HubItem664, o: { isOwner: boolean; lang: string; now: Date; name: string; pet: string; walk: boolean }): Status664 {
-  const { isOwner, lang, name } = o;
-  const pet = o.pet || h664(lang, "bh0812_pet_fallback");
-  const t = (k: string, v: Record<string, string | number> = {}) => h664(lang, k, { name, pet, ...v });
+  const { isOwner, lang } = o;
+  const t = (k: string, v: Record<string, string | number> = {}) => say664(lang, k, o, v);
   const n = i.apps.length;
   switch (i.situation) {
     case "confirmed": return { text: t("confirmed"), tone: "ok", line: i.booking ? codeOpens664(i.booking, o) : "" };
@@ -117,8 +118,7 @@ export function status664(i: HubItem664, o: { isOwner: boolean; lang: string; no
 
 /** « Et maintenant ? » — la prochaine étape écrite dans la fiche (phrases de l'app). */
 export function nextStep664(i: HubItem664, o: { isOwner: boolean; lang: string; name: string; pet: string }): string {
-  const pet = o.pet || h664(o.lang, "bh0812_pet_fallback");
-  const t = (k: string) => h664(o.lang, k, { name: o.name, pet });
+  const t = (k: string) => say664(o.lang, k, o);
   const w = o.isOwner ? "o" : "p";
   const map: Partial<Record<HubItem664["situation"], string>> = {
     requestPending: `bh0812_n_${w}_request`, toPay: `bh0812_n_${w}_to_pay`, paymentFailed: o.isOwner ? "bh0812_n_o_pay_failed" : "bh0812_n_p_to_pay",

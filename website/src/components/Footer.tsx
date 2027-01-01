@@ -6,6 +6,7 @@ import { LogoWithText } from "./Logo";
 import { PawMapCTA } from "./PawMapCTA";
 import { MEMBER_PATH_667 } from "@/components/MemberNav667";
 import { useAuth } from "@/lib/useAuth";
+import { useYear677 } from "@/lib/year677";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import { usePathname } from "next/navigation";
 import { AD_PAGES_1011, stayOnForm1011 } from "./Header";
@@ -92,7 +93,7 @@ export function Footer() {
   const { t, lang } = useT();
   const pathname1011 = usePathname();
   const onAdPage1011 = AD_PAGES_1011.includes((pathname1011 || "").replace(/\/$/, ""));
-  const year = new Date().getFullYear();
+  const year = useYear677(); // 677 — toujours l'année en cours, même sur une page fabriquée l'an dernier
   const { user: user667 } = useAuth();
   const blocks = lang === "fr" || lang === "en" ? BLOCKS[lang] : null;
 

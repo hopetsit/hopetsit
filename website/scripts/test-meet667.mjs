@@ -55,14 +55,14 @@ eq(sp(M.meetWhen667(START, "America/Chicago", "fr", { now, full: false })), "Dem
 eq(sp(M.meetWhen667("2026-12-25T00:00:00.000Z", "America/Chicago", "en", { now, full: false })), "Thu, Dec 24 at 6:00 PM", "plus tard : jour et date");
 eq(M.slotOf667(START, "America/Chicago"), { day: "2026-12-18", time: "18:00" }, "jour et heure du lieu"); eq(M.dayAt667("Asia/Tokyo", new Date("2026-12-17T16:00:00Z")), "2026-12-18", "à Tokyo c'est déjà demain");
 ok(M.tooSoon667("2026-12-17", "14:10", "America/Chicago", now), "10 minutes : trop tôt"); ok(!M.tooSoon667("2026-12-17", "14:20", "America/Chicago", now), "20 minutes : possible"); ok(M.tooSoon667("", "", "America/Chicago", now), "vide");
-eq(sp(M.contextDates667(conv("none").context, "en", now)), "Dec 24 – Dec 27", "dates jamais décalées d'un jour");
+eq(sp(M.contextDates667(conv("none").context, "en", now)), "Dec 24 → 27", "dates jamais décalées d'un jour");
 { // 676 — « Voir l'itinéraire » chez le propriétaire : sa position donnée par le serveur, sinon son adresse, jamais « Chez Max »
   const h = (o) => decodeURIComponent(M.routeHref667(M.parseMeet667({ id: "m", startAt: START, placeKind: "home", placeLabel: "Chez Max", homeAddress: "12 rue de Passy", ...o })).split("destination=")[1]);
   eq(h({ homeLat676: 48.857, homeLng676: 2.28 }), "48.857,2.28", "position du domicile"); eq(h({}), "12 rue de Passy", "sans position : l'adresse"); eq(h({ homeLat676: 48.857 }), "12 rue de Passy", "position incomplète ignorée");
   eq(h({ placeKind: "", lat: 48.8, lng: 2.3, homeLat676: 1, homeLng676: 1 }), "48.8,2.3", "lieu public : son point");
   eq(M.bookHref667(M.parseMeetConv667({ enabled: true, side: "owner", context: { state: "application_waiting_owner", applicationId: "ap", requestOffline676: true } }), peer), null, "676 : demande masquée ou close, rien à réserver");
 }
-eq(sp(M.contextDates667(conv("none").context, "en", new Date("2027-01-02T12:00:00Z"))), "Dec 24 – Dec 27, 2026", "676 : une autre année, écrite une fois");
+eq(sp(M.contextDates667(conv("none").context, "en", new Date("2027-01-02T12:00:00Z"))), "Dec 24 → 27, 2026", "676 : une autre année, écrite une fois");
 // ── une seule carte sur le tableau de bord : la plus utile ──
 const a1 = view({ status: "ACCEPTED", turn: "" }, "owner"), p1 = { ...view({ turn: "owner", proposedBy: "provider" }, "owner"), id: "m2" };
 eq(M.pickMeet667([a1, p1]).id, "m2", "ma réponse d'abord"); eq(M.pickMeet667([]), null, "aucune");

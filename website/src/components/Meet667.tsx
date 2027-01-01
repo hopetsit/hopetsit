@@ -9,6 +9,7 @@
 import Link from "@/components/SiteLink";
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { AppIcon } from "@/components/AppIcon";
+import { Tenu677 } from "@/components/Tenu677";
 import { Rex667, Row667 } from "@/components/Kit667";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import type { Lang } from "@/lib/i18n/langs";
@@ -16,7 +17,7 @@ import { actMeet667, getMyProfile, getStoredUser, getNearbyPois, myMeets667, pro
 import { trackSiteEvent } from "@/components/SiteAnalytics";
 import { money667, pickCurrency667 } from "@/lib/fmt667";
 import { m667 } from "@/lib/i18n/meetSite667";
-import { d620 } from "@/lib/i18n/dates620";
+import { service677 } from "@/lib/care677";
 import { bookHref667, closedText667, contextDates667, dayAt667, forRole667, isClosed667, isFollowUp667, isOpen667, meetClock667, meetErr667, meetWhen667, myTurn667, otherZone667, parseMeet667, parseMeetConv667, pickMeet667, routeHref667, showInvite667, slotOf667, statusText667, tooSoon667, type MeetAction667, type MeetConv667, type MeetOutcome667, type PreMeet667 } from "@/lib/preMeet667";
 import { durationText663 } from "@/lib/slot663";
 import { zoneOfProfile664 } from "@/lib/zone664";
@@ -120,7 +121,7 @@ export function MeetSheet667({ lang, conversationId, conv, peer, move, onClose, 
       <div className="flex items-center gap-3 rounded-[24px] p-3.5" style={{ background: "var(--k-tint)" }}>
         <Rex667 pose="heart" size={64} />
         <div className="min-w-0"><p className="font-display text-[17px] font-bold leading-snug text-ink">{pet ? m667(lang, "pair", { pet, name: first }) : m667(lang, "with", { name: first })}</p>
-          <p className="text-[14.5px] font-semibold" style={{ color: "var(--k-deep)" }}>{contextDates667(conv.context, lang)}</p></div>
+          <p className="text-[14.5px] font-semibold" style={{ color: "var(--k-deep)" }}><Tenu677 text={contextDates667(conv.context, lang)} /></p></div>
       </div>
       <H icon="calendar">{m667(lang, "day")}</H>
       <input type="date" value={day} min={dayAt667(tz, now)} max={dayAt667(tz, now, 59)} onChange={(e) => { setDay(e.target.value); setErr(""); }} aria-label={m667(lang, "day")} data-meet-jour-667="" className="min-h-[50px] w-full rounded-[18px] border border-line bg-white px-4 text-[16px] font-semibold" />
@@ -279,14 +280,14 @@ export function MeetAfter667({ lang, meet, conv, peer, onClose, onChanged, onAga
   const [err, setErr] = useState("");
   const x = conv?.context || null, first = firstOf(peer.name), pet = petsOf(conv, meet), book = bookHref667(conv, peer), dates = contextDates667(x, lang);
   const total = x?.price ? money667(x.price.amount, pickCurrency667(x.price.currency), lang, { cents: true }) : "";
-  const svc = x?.serviceType ? d620(lang as Lang, `svc_${x.serviceType === "pet_sitting" ? "house_sitting" : x.serviceType}` as never) : "";
+  const svc = x ? service677(lang as Lang, [x.serviceType], { location: x.serviceLocation, chosen: x.placeChosen667 }, conv?.side === "owner") : "";
   const choosing = !!x?.applicationId && !x.offline && (x.state === "application_waiting_owner" || x.state === "offer_waiting_provider");
   async function say(o: MeetOutcome667, then?: () => void) {
     if (busy) return;
     setBusy(true); setErr("");
     try { if (meet.can.outcome) await actMeet667(meet.id, "outcome", { outcome: o }); trackSiteEvent("cta_click", { label: `rencontre_${o}` }); then?.(); onChanged(); } catch (e) { setErr(meetErr667(e, lang)); } finally { setBusy(false); }
   }
-  const line = (k: string, v: string, strong = false) => v && <div className="flex items-baseline justify-between gap-4 py-1.5"><span className="text-[15px] text-ink-muted">{m667(lang, k)}</span><span className={strong ? "k667-price text-[21px]" : "text-right text-[15.5px] font-bold text-ink"} {...(strong ? { "data-meet-total-667": "" } : {})}>{v}</span></div>;
+  const line = (k: string, v: string, strong = false) => v && <div className="flex items-baseline justify-between gap-4 py-1.5"><span className="text-[15px] text-ink-muted">{m667(lang, k)}</span><span className={strong ? "k667-price text-[21px]" : "text-right text-[15.5px] font-bold text-ink"} {...(strong ? { "data-meet-total-667": "" } : {})}><Tenu677 text={v} /></span></div>;
   return (
     <Sheet id="apres" title={m667(lang, "eyebrow")} onClose={onClose}>
       <div className="flex items-center gap-2 rounded-[26px] py-4 pl-5 pr-2" style={{ background: "var(--k-tint)" }}>
@@ -303,7 +304,7 @@ export function MeetAfter667({ lang, meet, conv, peer, onClose, onChanged, onAga
           <button type="button" className="k667-btn mt-3" disabled={busy} onClick={() => void say("stop", () => setStep("stopped"))} data-meet-stop-oui-667="">{m667(lang, "stop_yes")}</button></div>
       ) : step === "stopped" ? <p className="k667-ok mt-4" role="status">{m667(lang, "stopped")}</p> : (
         <>
-          <div className="mt-3 rounded-[24px] bg-white px-4 py-3">{line("l_service", svc.startsWith("svc_") ? "" : svc)}{line("l_dates", dates)}{line("l_total", total, true)}
+          <div className="mt-3 rounded-[24px] bg-white px-4 py-3">{line("l_service", svc)}{line("l_dates", dates)}{line("l_total", total, true)}
             {!dates && <p className="py-1 text-[15px] leading-snug text-ink-muted">{m667(lang, "no_dates")}</p>}{dates && !total && <p className="py-1 text-[15px] leading-snug text-ink-muted">{m667(lang, "no_price", { name: first })}</p>}</div>
           {book && <><Link href={book} className="k667-btn mt-3" onClick={() => { if (meet.can.outcome) void actMeet667(meet.id, "outcome", { outcome: "happened" }).catch(() => { /* la réservation continue */ }); trackSiteEvent("cta_click", { label: "rencontre_reserver" }); }} data-meet-continuer-667="">{m667(lang, "continue")}</Link><p className="mt-2 text-center text-[14px] leading-snug text-ink-muted">{m667(lang, "nodebit")}</p></>}
           <div className="k667-list mt-4">

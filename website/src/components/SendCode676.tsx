@@ -12,11 +12,10 @@ import { trackSiteEvent } from "@/components/SiteAnalytics";
 import { apiErrorCode, sendMyCode676, type Booking } from "@/lib/api";
 import { e667 } from "@/lib/i18n/err667";
 import { q676 } from "@/lib/i18n/demande676";
-import { h664 } from "@/lib/i18n/hub664";
+import { m677 } from "@/lib/i18n/mots677";
 import { useT } from "@/lib/i18n/LanguageProvider";
+import { putName677, putPet677 } from "@/lib/pet677";
 import { codeCard676, codeStep676 } from "@/lib/sendCode676";
-
-const elide = (s: string, token: string, v: string, lang: string) => (lang.startsWith("fr") && /^[aeiouhàâäæéèêëîïôöœùûü]/i.test(v) ? s.replace(new RegExp(`\\b([Dd])e \\{${token}\\}`, "g"), `$1'{${token}}`) : s).split(`{${token}}`).join(v);
 
 /** `when` = « Rex · demain · 9 h » : la réservation dont le code part. */
 export function SendCode676({ booking, name, pet, when, secondary, className = "" }: { booking: Booking; name: string; pet: string; when: string; secondary?: boolean; className?: string }) {
@@ -25,7 +24,7 @@ export function SendCode676({ booking, name, pet, when, secondary, className = "
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<{ good: boolean; text: string } | null>(null);
   if (!codeStep676(booking)) return null;
-  const q = (k: string) => elide(elide(q676(lang, k), "name", name, lang), "pet", pet || h664(lang, "bh0812_pet_fallback"), lang);
+  const q = (k: string) => putPet677(putName677(q676(lang, k), "name", name, lang), pet, lang, true);
   const send = async () => {
     if (busy) return;
     setBusy(true); setSaid(null);
@@ -46,15 +45,17 @@ export function SendCode676({ booking, name, pet, when, secondary, className = "
 export function CodeCard676({ message, mine, lang, validate }: { message: Parameters<typeof codeCard676>[0]; mine: boolean; lang: string; validate: (bookingId: string, code: string, label: string) => ReactNode }) {
   const c = codeCard676(message);
   if (!c) return null;
-  const q = (k: string, v = "") => elide(elide(q676(lang, k), "pet", c.pet || h664(lang, "bh0812_pet_fallback"), lang), "name", v, lang);
+  const q = (k: string, v = "") => putName677(putPet677(q676(lang, k), c.pet, lang, mine), "name", v, lang);
   const back = c.step === "return", active = c.status === "active";
   const line = c.status === "used" ? q(back ? "send672_done_return" : "send672_done_pickup") : !active ? q("send672_replaced") : mine && c.provider ? q("send672_card_sent_to", c.provider) : "";
+  // 677 — sans nom d'animal, le prestataire lit « Pour la remise de l’animal » (les deux phrases de l'app), jamais « ton animal ».
+  const title = !c.pet && !mine ? m677(lang, back ? "send677_card_return_any" : "send677_card_pickup_any") : q(back ? "send672_card_return" : "send672_card_pickup");
   return (
     <div className={`flex ${mine ? "justify-end" : "justify-start"}`} data-carte-code-676={c.status}>
       <div className="w-full max-w-[340px] overflow-hidden rounded-[24px] bg-white">
         <div className="px-4 py-3" style={{ background: "var(--k-tint)" }}>
           <p className="k667-eyebrow">{q("code672_eyebrow")}</p>
-          <p className="font-display text-[16.5px] font-bold leading-snug text-ink">{q(back ? "send672_card_return" : "send672_card_pickup")}</p>
+          <p className="font-display text-[16.5px] font-bold leading-snug text-ink">{title}</p>
         </div>
         <div className="p-4">
           {c.code && active && <p className="mb-3 text-center font-display text-[34px] font-extrabold leading-none tracking-[0.22em] text-ink" style={{ paddingLeft: "0.22em" }}>{c.code}</p>}

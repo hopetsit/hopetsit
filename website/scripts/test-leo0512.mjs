@@ -24,6 +24,9 @@ const cand = await load("src/lib/i18n/cand3110.ts");
 const l = await load("src/lib/i18n/leo0512.ts");
 const LANGS = ["fr", "en", "es", "de", "it", "pt", "pl", "ko", "ja"];
 let n = 0;
+// 677 — les dates portent des espaces insécables (jamais coupées) : on compare les mots.
+const mots = (v) => (typeof v === "string" ? v.replace(/\u00a0/g, " ").replace(/\u2060/g, "") : v);
+const span = (...a) => mots(feed.dateSpan0512(...a));
 const ok = (name, fn) => { fn(); n++; console.log("OK    " + name); };
 
 ok("table E : un message et une action par code, « réessaie » seulement réseau / 5xx", () => {
@@ -105,16 +108,16 @@ ok("demandes : tri du plus proche, distance inconnue en dernier ; dates en un se
   const list = [{ id: "a", k: null }, { id: "b", k: 7 }, { id: "c", k: 0.4 }, { id: "d", k: 7 }];
   assert.deepEqual(feed.sortByKm0512(list, (x) => x.k).map((x) => x.id), ["c", "b", "d", "a"]);
   const now = new Date("2026-12-05T12:00:00");
-  assert.equal(feed.dateSpan0512("2026-12-15T10:00:00", "2026-12-18T10:00:00", "fr-FR", now), "15 déc. → 18 déc.");
-  assert.equal(feed.dateSpan0512("2026-12-15T10:00:00", "2026-12-15T18:00:00", "fr-FR", now), "15 déc.");
-  assert.equal(feed.dateSpan0512("2026-12-28T10:00:00", "2027-01-03T10:00:00", "fr-FR", now), "28 déc. 2026 → 3 janv. 2027");
+  assert.equal(span("2026-12-15T10:00:00", "2026-12-18T10:00:00", "fr-FR", now), "15 → 18 déc.");
+  assert.equal(span("2026-12-15T10:00:00", "2026-12-15T18:00:00", "fr-FR", now), "15 déc.");
+  assert.equal(span("2026-12-28T10:00:00", "2027-01-03T10:00:00", "fr-FR", now), "28 déc. 2026 → 3 janv. 2027");
   // 676 — une autre année ne s'écrit qu'une fois, comme dans l'app ; en coréen elle ouvre la date.
-  assert.equal(feed.dateSpan0512("2026-12-25T10:00:00", "2026-12-28T10:00:00", "fr-FR", new Date("2027-01-01T12:00:00")), "25 déc. → 28 déc. 2026");
-  assert.equal(feed.dateSpan0512("2026-12-25T10:00:00", "2026-12-28T10:00:00", "ko-KR", new Date("2027-01-01T12:00:00")), "2026년 12월 25일 → 12월 28일");
-  assert.equal(feed.dateSpan0512("", "", "fr-FR", now), "");
+  assert.equal(span("2026-12-25T10:00:00", "2026-12-28T10:00:00", "fr-FR", new Date("2027-01-01T12:00:00")), "25 → 28 déc. 2026");
+  assert.equal(span("2026-12-25T10:00:00", "2026-12-28T10:00:00", "ko-KR", new Date("2027-01-01T12:00:00")), "2026년 12월 25일 → 28일");
+  assert.equal(span("", "", "fr-FR", now), "");
   // 667 — « jour seul » = minuit UTC : le jour choisi, dans tous les fuseaux (à Dallas, on lisait la veille).
-  assert.equal(feed.dateSpan0512("2026-12-24T00:00:00.000Z", "2026-12-27T00:00:00.000Z", "en-US", now), "Dec 24 → Dec 27");
-  assert.equal(feed.dateSpan0512("2026-12-24T00:00:00.000Z", "2026-12-24T00:00:00.000Z", "en-US", now, true), "Dec 24");
+  assert.equal(span("2026-12-24T00:00:00.000Z", "2026-12-27T00:00:00.000Z", "en-US", now), "Dec 24 → 27");
+  assert.equal(span("2026-12-24T00:00:00.000Z", "2026-12-24T00:00:00.000Z", "en-US", now, true), "Dec 24");
   assert.equal(/\d+\/\d+\/\d+/.test(feed.dateSpan0512("2026-12-15", "2026-12-18", "en-GB", now)), false);
   assert.deepEqual(feed.viewerPoint0512({ location: { coordinates: [2.35, 48.85] } }), { lat: 48.85, lng: 2.35 });
   assert.deepEqual(feed.viewerPoint0512({ location: { lat: 48.85, lng: 2.35 } }), { lat: 48.85, lng: 2.35 });

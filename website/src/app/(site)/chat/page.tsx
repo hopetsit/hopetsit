@@ -8,6 +8,7 @@
 import { setOpenConversation664, setOpenThreads676, TEAM_OPEN_676 } from "@/lib/openConversation664";
 // 676 — une seule conversation par personne, et la conversation « HoPetSit ». Interrupteurs éteints : rien ne change.
 import "@/styles/chatTete676.css";
+import "@/styles/chatTete677.css";
 import RoleGo676 from "@/components/RoleGo676";
 import { PersonLink676 } from "@/components/PersonLink676";
 import { CodeCard676 } from "@/components/SendCode676";
@@ -72,6 +73,7 @@ import { ds667 } from "@/lib/i18n/design667";
 import { date667, hourMinute667 } from "@/lib/fmt667";
 import { w663 } from "@/lib/slot663";
 import { acceptShift0101, mustStayDown0101, type FilSize0101 } from "@/lib/chat0101";
+import { Tenu677 } from "@/components/Tenu677";
 import { AppIcon } from "@/components/AppIcon";
 import { Empty667, Rex667, rexOf667 } from "@/components/Kit667";
 import { MeetThreadCard667, MeetThreadTop667 } from "@/components/MeetGate667";
@@ -1107,11 +1109,13 @@ export default function ChatPage() {
                       onClick={() => { try { window.history.replaceState(window.history.state, "", `/chat?c=${encodeURIComponent(activeId)}`); } catch { /* retour à la liste */ } }}>
                     <Face667 name={name || "?"} src={c?.participantAvatar || c?.otherParty?.avatar} online={online} size={44} />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-display text-[16.5px] font-bold leading-tight text-ink">{name}</span>
+                      <span className="block truncate font-display text-[16.5px] font-bold leading-tight text-ink" data-nom-677="">{name}</span>
                       {/* v565 (point 10) — état en ligne réel. */}
                       <span className={`block truncate text-[13px] font-semibold ${online ? "text-emerald-700" : "text-ink-muted"}`}>{online ? t("chat_online") : t("chat_offline")}</span>
                     </span>
                     </PersonLink676>
+                    {/* 677 — les boutons ensemble : au téléphone ils passent dessous quand le nom a besoin de la place (chatTete677.css). Ordinateur : rien ne change. */}
+                    <div className="contents" data-chat-actions-677="">
                     {/* v413 — Demander à suivre l'animal en direct (PawFollow). 604 — sous 400 px : icône seule. */}
                     <button type="button" onClick={handleRequestFollow} disabled={followBusy} aria-label={t("chat_request_follow")} title={t("chat_request_follow")}
                       className="k-follow inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-bold disabled:opacity-60" style={{ background: "var(--k-tint)", color: "var(--k-deep)" }}>
@@ -1124,6 +1128,7 @@ export default function ChatPage() {
                         <TrashIcon />
                       </button>
                     )}
+                    </div>
                   </div>
                 );
               })()}
@@ -1209,7 +1214,7 @@ export default function ChatPage() {
                         <div key={m.id} className="flex justify-center py-1" data-chat-systeme-667={String(m.metadata?.kind || "")}>
                           <div className="k667-sys" aria-label={u667(lang, "sys_label")}>
                             <p className={m.metadata?.kind === "admin_message_1912" ? "whitespace-pre-line break-words text-left text-[15px] leading-relaxed" : "text-[14px] font-semibold leading-snug"}>{messageText667(m, lang)}</p>
-                            {slot && !twin && <p className="mt-1 text-[14px] font-bold">{slot}</p>}
+                            {slot && !twin && <p className="mt-1 text-[14px] font-bold"><Tenu677 text={slot} /></p>}
                             {bid && (thread && roleOf676(thread.viewerRole) !== user?.role
                               ? <RoleGo676 role={roleOf676(thread.viewerRole)} href={`/bookings?id=${bid}`} className="k667-link mt-1.5 text-[13px]">{u667(lang, "sys_see_booking")}</RoleGo676>
                               : <Link href={`/bookings?id=${bid}`} className="k667-link mt-1.5 text-[13px]">{u667(lang, "sys_see_booking")}</Link>)}

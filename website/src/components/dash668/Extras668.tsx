@@ -17,6 +17,7 @@ import { PetThumbs0612, petHead0612, petsOf0612, useSpeciesLabel0612 } from "@/c
 import { PinChips1910 } from "@/components/Pins1910";
 import { RankProgress611 } from "@/components/Rank611";
 import { RatesGrid620 } from "@/components/RatesGrid620";
+import { Tenu677 } from "@/components/Tenu677";
 import { SignatureButton } from "@/components/SignatureButton";
 import { VehicleToggle1011 } from "@/components/VehicleToggle1011";
 import { postId as postIdOf, redeemPromo, type AuthRole, type RequestPost } from "@/lib/api";
@@ -24,7 +25,7 @@ import { hourSlot663, slotNoBreak663 } from "@/lib/slot663";
 import { daySpan667 } from "@/lib/fmt667";
 import type { Pins1910 } from "@/lib/pins1910";
 import type { Rank611 } from "@/lib/ranks611";
-import { d620 } from "@/lib/i18n/dates620";
+import { service677 } from "@/lib/care677";
 import { dz } from "@/lib/i18n/dash3110";
 import type { Lang } from "@/lib/i18n/langs";
 import { d668 } from "@/lib/i18n/dash668";
@@ -52,16 +53,16 @@ export function Nearby668({ role, lang, count, list, feedKm = null }: { role: Au
             const id = String(postIdOf(p) || "");
             const d = petsOf0612(p);
             const line = petHead0612(lang, speciesLabel, d);
-            const svc = (p.serviceTypes || []).map((x) => d620(lang, `svc_${x === "pet_sitting" ? "house_sitting" : x}`)).filter((x) => !x.startsWith("svc_")).join(" · ");
+            const svc = service677(lang, p.serviceTypes, { location: p.serviceLocation, venue: p.houseSittingVenue, chosen: p.placeChosen667 }, false);
             const tbd = (p.dateMode || "") === "tbd" || !p.startDate;
-            const dates = slotNoBreak663(hourSlot663(p, { now: new Date(), lang })) || (tbd ? dz(lang, "dates_tbd") : daySpan667(p.startDate, p.endDate, lang, { sep: " → " }));
+            const dates = slotNoBreak663(hourSlot663(p, { now: new Date(), lang })) || (tbd ? dz(lang, "dates_tbd") : daySpan667(p.startDate, p.endDate, lang, { startDay: (p as { startDay?: string }).startDay, endDay: (p as { endDay?: string }).endDay }));
             return (
               <li key={id} className="min-w-0">
                 <Link href={`/posts?open=${encodeURIComponent(id)}`} className="flex h-full min-h-[72px] items-center gap-3 rounded-[18px] bg-white p-2.5 transition hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2" style={{ boxShadow: SHADOW, outlineColor: R.action }} data-dash668-nearby-row={id}>
                   <PetThumbs0612 pets={d.pets} species={d.species} count={d.count} tone={role} size={48} />
                   <span className="min-w-0 flex-1">
-                    <span className="block break-words text-[15.5px] font-bold leading-snug" style={{ color: INK }}>{line || svc}</span>
-                    <span className="block text-[13.5px] font-semibold leading-snug" style={{ color: R.deep }}>{[line ? svc : "", dates].filter(Boolean).join(" · ")}</span>
+                    <span className="block break-words text-[15.5px] font-bold leading-snug" style={{ color: INK }}>{line || <Tenu677 text={svc} />}</span>
+                    <span className="block text-[13.5px] font-semibold leading-snug" style={{ color: R.deep }}><Tenu677 text={[line ? svc : "", dates].filter(Boolean).join(" · ")} /></span>
                   </span>
                   <AppIcon name="arrow-right" size={16} color={R.action} />
                 </Link>

@@ -57,7 +57,7 @@ eq(d668n("pl", "count.sits", 22), "22 nadchodzące opieki", "pl 22");
 eq(w668n("fr", "count.view", 4), "Voir les 4 candidats", "web668 « Voir les N candidats »");
 eq(w668n("de", "count.messages", 1), "1 ungelesene Nachricht", "de 1");
 eq(itemTitle668("fr", "Promenade", "Oscar"), "Promenade d’Oscar", "élision française");
-eq(itemTitle668("fr", "Garde à domicile", "Rex"), "Garde à domicile de Rex", "titre de carte");
+eq(itemTitle668("fr", "Garde", "Rex"), "Garde de Rex", "titre de carte");
 eq(itemTitle668("ja", "お散歩", "Rex"), "Rexのお散歩", "ordre japonais");
 eq(itemTitle668("en", "Dog walking", ""), "Dog walking", "sans animal : le service seul");
 

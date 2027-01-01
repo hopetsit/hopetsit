@@ -23,7 +23,7 @@ export type PreMeet667 = {
   otherName: string; otherPhoto: string; otherId: string; otherRole: string; petName: string;
 };
 export type MeetContext667 = {
-  state: string; applicationId: string; bookingId: string; postId: string; serviceType: string; petNames: string[]; petPhoto: string;
+  state: string; applicationId: string; bookingId: string; postId: string; serviceType: string; serviceLocation: string; placeChosen667: boolean; petNames: string[]; petPhoto: string;
   startDay: string; endDay: string; tbd: boolean; price: { amount: number; currency: string } | null;
   /** 676 — demande masquée ou close : le choix serait refusé (409 REQUEST_OFFLINE), on ne le propose plus. */
   offline: boolean;
@@ -54,7 +54,7 @@ export function parseMeetConv667(raw: unknown): MeetConv667 | null {
   return {
     side: r.side === "owner" ? "owner" : "provider", canPropose: r.canPropose === true, tz: str(r.tz), meet: parseMeet667(r.meet),
     context: c ? {
-      state: str(c.state), applicationId: str(c.applicationId), bookingId: str(c.bookingId), postId: str(c.postId), serviceType: str(c.serviceType),
+      state: str(c.state), applicationId: str(c.applicationId), bookingId: str(c.bookingId), postId: str(c.postId), serviceType: str(c.serviceType), serviceLocation: str(c.serviceLocation), placeChosen667: c.placeChosen667 === true,
       petNames: (Array.isArray(c.petNames) ? c.petNames : []).map(str).filter(Boolean), petPhoto: str(c.petPhoto), startDay: str(slot?.startDay), endDay: str(slot?.endDay), tbd: slot?.tbd === true,
       price: p && num(p.amount) ? { amount: Number(p.amount), currency: str(p.currency) } : null, offline: c.requestOffline676 === true || (r.side === "owner" && c.state === "application_waiting_owner" && "nextAction" in c && !str(c.nextAction)),
     } : null,

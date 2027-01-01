@@ -37,7 +37,7 @@ ok("catalogue : forme objet { services: { home_visit: {…} } } + service désac
 });
 ok("catalogue : forme RÉELLE de ZOE (serviceCatalogService.getServices620 : key, unit, active, label{9}, unitLabel, durations, visitsPerDay, walkDurations)", () => {
   const raw = { services: [
-    { key: "house_sitting", unit: "day", active: true, icon: "", label: { fr: "Garde à domicile", en: "House sitting" }, desc: {}, unitLabel: { fr: "jour" }, venues: ["owners_home", "sitters_home"] },
+    { key: "house_sitting", unit: "day", active: true, icon: "", label: { fr: "Garde multi-jours", en: "Multi-day sitting" }, desc: {}, unitLabel: { fr: "jour" }, venues: ["owners_home", "sitters_home"] },
     { key: "home_visit", unit: "visit", active: true, icon: "", label: { fr: "Visite à domicile", en: "Home visit", ja: "訪問ケア" }, desc: {}, unitLabel: { fr: "visite" }, durations: [30, 60], visitsPerDay: [1, 2] },
     { key: "day_care", unit: "day", active: true, label: { fr: "Garderie de jour" }, desc: {}, unitLabel: {} },
     { key: "dog_walking", unit: "walk", active: true, label: { fr: "Promenade de chien" }, desc: {}, unitLabel: {}, walkDurations: [30, 60, 90, 120] },

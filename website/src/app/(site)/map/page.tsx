@@ -19,7 +19,7 @@
 //     réglages fins — catégories de lieux — restent en dessous).
 //   • Réserver en 2 clics depuis une épingle, prix sur l'épingle au zoom rue.
 //   • Demandes des propriétaires en bulle orange (position floutée ~1 km),
-//     « Proposer mes services » en 1 clic.
+//     « Postuler » en 1 clic.
 //   • Compteur cliquable « N membres à moins de 50 km » → liste.
 //   • Carte vide = une action. Mode sombre. Ouverture sur ma position en
 //     gardant le ZOOM (mémorisé). Zoom de suivi « joli » (vol, suit, tracé
@@ -1017,7 +1017,7 @@ export default function MapPage() {
             body: p.body || p.notes || "",
             city: p.location?.city || p.location?.label || "",
             // v587 (point 8) — où se passe le service, lu par le prestataire.
-            locationLabel: locationDisplay(lang, p),
+            locationLabel: locationDisplay(lang, p, !isProviderRole),
             // 590 — carte focus : « Léo · Demande » + sa photo.
             ownerName: p.owner?.name || "",
             ownerAvatar: p.owner?.avatar || "",

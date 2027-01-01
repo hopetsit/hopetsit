@@ -3,14 +3,16 @@
 // 25/09/2026 (PawMap 586, point 9) — « Demandes en cours » d'un PROPRIÉTAIRE,
 // vues par un gardien / promeneur connecté (fiche de la carte et /p/owner/:id).
 // Service, dates, animal, budget, distance ou ville — jamais l'adresse. Bouton
-// signature à la couleur du rôle du VISITEUR : « Proposer mes services » en un
+// signature à la couleur du rôle du VISITEUR : « Postuler » en un
 // clic (même contrat que l'app). Rien à afficher → `onEmpty` (la fiche montre
 // alors « Message »).
 import { useEffect, useState } from "react";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import { ApiError, getOwnerActiveRequests, getStoredUser, myBasePrice, proposeMyServices, type OwnerActiveRequest } from "@/lib/api";
+import { Tenu677 } from "@/components/Tenu677";
 import { AppIcon } from "@/components/AppIcon";
 import { d620 } from "@/lib/i18n/dates620";
+import { where677 } from "@/lib/care677";
 import { dateModeOf620 } from "@/lib/services620";
 import { hourSlot663, slotNoBreak663, w663 } from "@/lib/slot663";
 import { tooFarProvider663 } from "@/lib/i18n/site663";
@@ -103,18 +105,20 @@ export function OwnerRequestsCard({ ownerId, from, onLoaded, postId }: { ownerId
           const s = st[p.id] || "idle";
           // 620 — « Dates à prévoir » / « Période approximative » selon le mode de dates.
           const mode = dateModeOf620(p as { dateMode?: string | null; startDate?: string | null; endDate?: string | null });
-          const range = daySpan667(p.startDate, p.endDate, lang, { sep: " → " });
+          const range = daySpan667(p.startDate, p.endDate, lang, { startDay: (p as { startDay?: string }).startDay, endDay: (p as { endDay?: string }).endDay });
           // 663 — demande d'un jour avec une heure : le créneau exact, comme dans l'app (« Demain, dimanche 13
           // décembre · 10 h 30–11 h 30 · 1 h »), calculé à partir de l'instant réel.
           const slot = slotNoBreak663(hourSlot663(p, { now: new Date(), lang }));
           const dates = slot || (mode === "tbd" ? d620(lang, "card_tbd") : mode === "approx" && range ? `${d620(lang, "card_approx")} · ${range}` : range);
           const where = p.distanceKm ? t("m586_km").replace("{km}", String(p.distanceKm)) : p.city || "";
           const done = s === "sent" || s === "sent_rate" || s === "already" || s === "accepted";
+          // 677 — le lieu à côté du service, sauf dans une demande ouverte (`postId`) : sa ligne « Lieu » le dit déjà.
+          const at = postId ? "" : where677(lang, p.serviceTypes, { location: p.serviceLocation, chosen: p.placeChosen667 }, false);
           return (
             <li key={p.id} className="rounded-xl bg-white p-2.5">
-              <p className="text-[13px] font-bold text-[#210702]">{p.serviceTypes.map(svc).join(" · ") || svc(role === "walker" ? "dog_walking" : "house_sitting")}</p>
+              <p className="text-[13px] font-bold text-[#210702]"><Tenu677 text={[p.serviceTypes.map(svc).join(" · ") || svc(role === "walker" ? "dog_walking" : "house_sitting"), at].filter(Boolean).join(" · ")} /></p>
               <p className="mt-0.5 text-[12px] leading-snug text-[#6A3825]">
-                {[dates, p.pets.map((x) => x.name).filter(Boolean).join(", "), where].filter(Boolean).join(" · ")}
+                <Tenu677 text={[dates, p.pets.map((x) => x.name).filter(Boolean).join(", "), where].filter(Boolean).join(" · ")} />
               </p>
               {(p.budget ?? 0) > 0 && <p className="mt-0.5 text-[12px] font-bold text-[#A82E06]">{t(p.ownerPriceFixed ? "b661_price_fixed" : "m586_req_budget")} : {money(p.budget!, p.budgetCurrency || p.currency)}</p>}
               {done || s === "rejected" ? (

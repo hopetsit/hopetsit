@@ -137,7 +137,7 @@ export function FromRateCity2410({ name, slug, region, lang }: Props) {
           <ul className="mt-2 space-y-1.5 text-sm leading-snug" style={{ color: INK }}>
             {okS && (
               <li data-city-rate="house_sitting">
-                <span className="font-semibold">{d620(lang, "svc_house_sitting")}{colon667(lang)}</span>
+                <span className="font-semibold">{d620(lang, "city2410_house_sitting")}{colon667(lang)}</span>
                 <span className="font-extrabold" style={{ color: ORANGE_DARK }}>{fromLine(lang, sitting)}</span>
                 <span style={{ color: INK_SOFT }}> · {basedLine(lang, sitting, false, cityQ)}</span>
               </li>

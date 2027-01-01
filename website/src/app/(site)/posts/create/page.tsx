@@ -27,7 +27,8 @@ import { p1617 } from "@/lib/i18n/publier1617";
 // 620 (LEO, 24/10, ordre de Daniel) — 4 services depuis le catalogue serveur, « Quand ? »
 // en 3 cartes (précises / approximative / à prévoir), visites par jour, estimation.
 import { EstimateLine620, VisitsPerDay620 } from "@/components/DateMode620";
-import { d620, serviceLabel620 } from "@/lib/i18n/dates620";
+import { d620 } from "@/lib/i18n/dates620";
+import { tile677 } from "@/lib/care677";
 import { LEGACY_SERVICES_620, readProviderRates620, type DateMode620, type ProviderRates620, type ServiceDef620 } from "@/lib/services620";
 // 06/11/2026 (NEO, ordre de Daniel « dates obligatoires ») — plus d'option « dates à prévoir » pour une
 // NOUVELLE demande : mesure de FLO (14 j), 19 demandes sur 45 avec candidats étaient « à prévoir » → aucun
@@ -488,14 +489,6 @@ export default function CreatePostPage() {
     return () => { vivant = false; };
   }, [target]);
 
-  const svcLabel = (s: string) =>
-    s === "house_sitting"
-      ? t("posts_svc_house_sitting")
-      : s === "day_care"
-        ? t("posts_svc_day_care")
-        : s === "home_visit"
-          ? d620(lang, "svc_home_visit")
-          : t("posts_svc_dog_walking");
   // 620 — les services à proposer : le catalogue du serveur (4), sinon les 3 d'avant.
   const serviceDefs: ServiceDef620[] = catalog ?? LEGACY_SERVICES_620;
   const mode620: DateMode620 = catalog ? dateMode : "exact";
@@ -1135,7 +1128,7 @@ export default function CreatePostPage() {
               >
                 <AppIcon name={sd.key === "dog_walking" ? "walker" : sd.key === "day_care" ? "sun" : sd.key === "home_visit" ? "key" : "home"} size={24} color={services.includes(sd.key) ? "#fff" : "#C73210"} />
                 {services.includes(sd.key) && <span className="absolute right-4 top-4" aria-hidden="true"><AppIcon name="check" size={20} color="#fff" /></span>}
-                {catalog ? serviceLabel620(lang, sd.key, sd.labels) : svcLabel(sd.key)}
+                {tile677(lang, sd.key, catalog ? sd.labels : undefined)}
               </button>
             ))}
           </div>

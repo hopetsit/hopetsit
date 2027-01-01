@@ -8,7 +8,9 @@ import { lib, REPO, LANGS } from "./hooks667.mjs";
 const C = await lib("chatSystem667.ts");
 const { US667, u667 } = await lib("i18n/us667.ts");
 let n = 0;
-const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
+// 677 — les dates portent des espaces insécables (jamais coupées) : on compare les mots.
+const mots = (v) => (typeof v === "string" ? v.replace(/\u00a0/g, " ").replace(/\u2060/g, "") : v);
+const eq = (a, b, m) => { assert.deepEqual(mots(a), mots(b), m); n++; };
 const ok = (c, m) => { assert.ok(c, m); n++; };
 const BID = "6940aaaaaaaaaaaaaaaaaaaa";
 const paid = { senderRole: "system", senderId: "owner1", body: "✅ Paiement confirmé. La réservation est active — vous pouvez désormais discuter ici.", metadata: { kind: "payment_confirmed", bookingId: BID, serviceDay: "2026-12-18", endDay: "2026-12-20", timeSlot: "10:00 AM" } };
@@ -46,7 +48,7 @@ eq(C.messageText667({ senderRole: "owner", body: "On se voit à 18 h ?" }, "en")
 // ── 4. Type inconnu (serveur plus récent) : texte lisible, jamais vide ──
 eq(C.messageText667({ senderRole: "system", body: "Rencontre proposée", metadata: { kind: "autre_667" } }, "en"), "Rencontre proposée");
 // ── 5. Créneau à l'heure du lieu ──
-eq(C.systemSlot667(paid, "en"), "Dec 18 – Dec 20, 2026");
+eq(C.systemSlot667(paid, "en"), "Dec 18 → 20, 2026");
 eq(C.systemSlot667(meet, "en"), "Sun, Dec 20 · 8:00 PM");
 eq(C.systemSlot667(meet, "fr"), "dim. 20 déc. · 20 h");
 eq(C.systemSlot667({ ...meet, metadata: { ...meet.metadata, timeSlot: "All Day" } }, "en"), "Sun, Dec 20");

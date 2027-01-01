@@ -11,6 +11,8 @@ const nextConfig = {
   // 18/12/2026 (BOB) — plusieurs serveurs de travail en parallèle sur ce Mac : chacun son dossier de compilation
   // (NEXT_DIST_DIR=.next-xxx). Absent sur Vercel → « .next » comme toujours.
   distDir: process.env.NEXT_DIST_DIR || '.next',
+  // 677 — année de la construction, la même dans la page fabriquée et dans le navigateur (lib/year677.ts : « © 2027 » en bas du site).
+  env: { BUILD_YEAR_677: String(new Date().getFullYear()) },
   reactStrictMode: true,
   // 18/12/2026 — mode sombre : les couleurs écrites dans les composants reçoivent leur version sombre (website/dark1812/).
   webpack(config) {

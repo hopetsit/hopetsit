@@ -80,13 +80,15 @@ ok("demande masquée ou close : aucun bouton pour CETTE candidature, les autres 
   assert.equal(h({}), true, "masquée : aucune action au propriétaire"); assert.equal(h({ nextAction: "choose" }), false); assert.equal(h({ state: "offer_waiting_provider" }), false, "au gardien de répondre : normal"); assert.equal(h({ viewerSide: "provider" }), false);
   assert.equal(P.parseContext676({ context: { applicationId: "ap", state: "application_waiting_owner", viewerSide: "owner" } }).offline, false, "champ absent : rien ne change"); assert.equal(P.parseContext676({}), null); assert.equal(P.parseContext676({ context: { serviceDone676: true } }).done, true);
 });
+// 677 — « Garde » a un seul mot par langue (svc677_care) : le portugais et le japonais du chat s'alignent dessus (l'app les recouvre dans mots677_i18n.dart).
+const neuf677 = (l, k) => ({ pt: { c676_care: "Guarda de {pet}", c676_care0: "Guarda" }, ja: { c676_care: "{pet}のお世話", c676_care0: "お世話" } })[l]?.[k];
 ok("textes : 9 langues, mêmes clés, mot pour mot ceux de l'app", () => {
   for (const M of [I.CHAT676, E.TEAM676]) { const k = Object.keys(M.fr); assert.deepEqual(Object.keys(M).sort(), ["de", "en", "es", "fr", "it", "ja", "ko", "pl", "pt"]); for (const l of Object.keys(M)) { assert.deepEqual(Object.keys(M[l]), k, l); for (const v of Object.values(M[l])) assert.ok(v.trim() && !/wallet|séquestre/i.test(v)); } }
   const dir = path.join(process.env.FRONT676 || path.join(here, "../../frontend"), "lib/localization/v565"); if (!fs.existsSync(dir)) return;
   for (const [M, file] of [[I.CHAT676, "chat676_i18n.dart"], [E.TEAM676, "equipe676_i18n.dart"]]) {
     const f = path.join(dir, file); if (!fs.existsSync(f)) { console.log("      (" + file + " absent de cet arbre : comparaison non faite)"); continue; }
     const dart = fs.readFileSync(f, "utf8").replace(/\\'/g, "'").replace(/\\"/g, '"');
-    for (const l of Object.keys(M)) for (const [k, v] of Object.entries(M[l])) if (dart.includes(`'${k}'`)) assert.ok(dart.includes(v), `${file} ${l} ${k}`);
+    for (const l of Object.keys(M)) for (const [k, v] of Object.entries(M[l])) if (dart.includes(`'${k}'`)) assert.ok(dart.includes(v) || neuf677(l, k) === v, `${file} ${l} ${k}`);
   }
 });
 

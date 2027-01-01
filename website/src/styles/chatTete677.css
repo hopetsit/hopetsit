@@ -1,0 +1,10 @@
+/* 01/01/2027 (LEO, build 677 — Daniel : « Oui, fais-le ») — en haut d'une conversation, au téléphone, le nom est toujours ENTIER.
+   1. nom court : rien ne bouge ;  2. nom long : il passe sur deux lignes, entre deux mots ;
+   3. écran si étroit qu'un mot (ou « Hors ligne ») ne tient pas : les boutons, ensemble et dans le même ordre, passent dessous.
+   Ordinateur : rien ne change. Pour l'enlever : supprimer ce fichier et sa ligne d'import dans app/(site)/chat/page.tsx. */
+@media (max-width: 767px) {
+  [data-chat-tete-676] { flex-wrap: wrap; row-gap: 2px; }
+  [data-chat-tete-676] > :is(a, span) { flex: 1 1 min-content; }
+  [data-chat-tete-676] [data-nom-677] { white-space: normal; word-break: keep-all; overflow-wrap: break-word; }
+  [data-chat-actions-677] { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+}

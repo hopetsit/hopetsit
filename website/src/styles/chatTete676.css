@@ -1,10 +1,10 @@
-/* 01/01/2027 (LEO, PROPOSITION à Daniel) — en-tête d'une conversation au téléphone : le nom et « Hors ligne » lisibles en entier.
+/* 01/01/2027 (LEO, accord de Daniel) — en-tête d'une conversation au téléphone : le nom et « Hors ligne » lisibles en entier.
    Mêmes boutons, même ordre, zones d'appui de 40 px au moins : on resserre seulement les espaces. Ordinateur : rien ne change.
    Pour l'enlever : supprimer ce fichier et sa ligne d'import dans app/(site)/chat/page.tsx. */
 @media (max-width: 767px) {
   [data-chat-tete-676] { gap: 4px; padding-inline: 4px; }
   [data-chat-tete-676] > :is(a, span) { gap: 8px; }
-  [data-chat-tete-676] > button { width: 40px; min-width: 40px; padding-inline: 0; justify-content: center; }
+  :is([data-chat-tete-676], [data-chat-actions-677]) > button { width: 40px; min-width: 40px; padding-inline: 0; justify-content: center; }
   [data-chat-tete-676] > button:first-child { margin-right: -4px; }
-  [data-chat-tete-676] > [data-help-669] { width: auto; padding-inline: 8px; }
+  [data-chat-actions-677] > [data-help-669] { width: auto; padding-inline: 8px; }
 }

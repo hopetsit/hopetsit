@@ -81,7 +81,7 @@ export function systemBooking667(m: Msg): string {
   return systemKind667(m) && /^[a-f0-9]{24}$/i.test(id) ? id : "";
 }
 
-/** Créneau de la réservation, à l'heure du LIEU : « Sat, Dec 20 · 8:00 PM », « Dec 18 – Dec 20, 2026 ». '' si inconnu. */
+/** Créneau de la réservation, à l'heure du LIEU : « Sat, Dec 20 · 8:00 PM », « Dec 18 → 20, 2026 ». '' si inconnu. */
 export function systemSlot667(m: Msg, lang: string): string {
   const md = m.metadata || {};
   if (!systemKind667(m)) return "";

@@ -77,6 +77,8 @@ import { PayWait667 } from "@/components/PayWait667";
 import { pay667 } from "@/lib/i18n/pay667";
 import { payIntentOf667, payRefusal667, whileBusy667, type DatesResult667 } from "@/lib/payState667";
 import { Rex667, Skeleton667 } from "@/components/Kit667";
+import { Tenu677 } from "@/components/Tenu677";
+import { service677 } from "@/lib/care677";
 import { billedLabel667, d620, qtyLabel620, unitShort620 } from "@/lib/i18n/dates620";
 import { exactTimes667, dateModeOf620 } from "@/lib/services620";
 import { c3110 } from "@/lib/i18n/cand3110";
@@ -550,7 +552,7 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
     const svc = String(a.serviceType || post?.serviceTypes?.[0] || "");
     return svc === "home_visit" ? "visit" : svc === "dog_walking" ? "walk" : "day";
   };
-  const svcLabel = (post?.serviceTypes || []).map((s) => d620(lang, `svc_${s}`)).filter((x) => !x.startsWith("svc_")).join(" · ");
+  const svcLabel = service677(lang, post?.serviceTypes, { location: post?.serviceLocation, venue: post?.houseSittingVenue, chosen: post?.placeChosen667 }, true); // 677
   // 3011 (ZOE) : une promenade seule parle de « promeneur » et de « promenade », pas de « gardien ».
   const walkOnly = (post?.serviceTypes || []).length > 0 && (post?.serviceTypes || []).every((s) => s === "dog_walking");
   // 663 — demande d'un jour avec une heure : le créneau exact (« Demain, dimanche 13 décembre · 10 h 30–11 h 30 ·
@@ -563,7 +565,7 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
   // 01/01/2027 (BOB, idée de ZOE, accord écrit de Daniel : « Oui, ajoute-les ») — LES DATES SUR LA FICHE DU CANDIDAT.
   // Depuis qu'on arrive droit sur « Choisir à … » (bouton du chat, bouton des e-mails), le haut de page et ses dates ne sont
   // plus au premier écran : la fiche disait « 3 jours × 42,00 € », pas QUELS jours. Mêmes mots que le haut de page
-  // (« 9 janv. – 12 janv. », 9 langues ; l'année seulement si ce n'est pas l'année en cours) ; rien pour une demande « dates à prévoir ».
+  // (« 9 → 12 janv. », 9 langues ; l'année seulement si ce n'est pas l'année en cours) ; rien pour une demande « dates à prévoir ».
   const dayPill0101 = tbd ? "" : daySpan667(post?.startDate, post?.endDate, lang, { startDay: post?.startDay, endDay: post?.endDay });
   // 667 — « Changer mes dates » : une date est posée, aucun candidat choisi ni payé, aucun paiement en cours.
   // 667 (17/12, 2e lot) — aussi quand un gardien est DÉJÀ choisi mais pas payé : le serveur recalcule sa réservation
@@ -1056,7 +1058,7 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
         <div className="k667-hero-txt">
           <p className="k667-eyebrow">{ds667(lang, "cands_kicker")}</p>
           <h1>{petName667 ? ds667(lang, walkOnly ? "cands_title_walk" : "cands_title", { pet: petName667 }) : c3110(lang, walkOnly ? "title_walk" : "title")}</h1>
-          {post && <p className="k667-hero-sub">{[svcLabel, slotLabel663 || dateLabel, post.location?.city].filter(Boolean).join(" · ")}</p>}
+          {post && <p className="k667-hero-sub"><Tenu677 text={[svcLabel, slotLabel663 || dateLabel, post.location?.city].filter(Boolean).join(" · ")} /></p>}
         </div>
         <Rex667 pose="heart" size={136} eager />
       </div>
@@ -1177,7 +1179,7 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
           {!editingDates ? (
             <button type="button" className="k667-row" data-cta-changer-dates-667="" onClick={() => { setPriceMoves([]); setDatesNote([]); setEditingDates(true); trackSiteEvent("cta_click", { label: "cand_changer_dates" }); }}>
               <span className="k667-tile" aria-hidden="true"><AppIcon name="calendar" size={20} color="currentColor" /></span>
-              <span className="min-w-0 flex-1 text-left"><b className="block text-[16px] leading-snug">{u667(lang, "dates_change")}</b><span className="block text-[14px] leading-snug text-ink-muted">{[slotLabel663 || daySpan667(post.startDate, post.endDate, lang, { startDay: postDays667(post).start, endDay: postDays667(post).end }), billedLabel667(lang, post), petsNum667 > 1 && pt0612(lang, "m_n_animals", { n: petsNum667 }).replace(/ /g, "\u00A0")].filter(Boolean).join(" · ")}</span></span>
+              <span className="min-w-0 flex-1 text-left"><b className="block text-[16px] leading-snug">{u667(lang, "dates_change")}</b><span className="block text-[14px] leading-snug text-ink-muted"><Tenu677 text={[slotLabel663 || daySpan667(post.startDate, post.endDate, lang, { startDay: postDays667(post).start, endDay: postDays667(post).end }), billedLabel667(lang, post), petsNum667 > 1 && pt0612(lang, "m_n_animals", { n: petsNum667 }).replace(/ /g, "\u00A0")].filter(Boolean).join(" · ")} /></span></span>
               <span className="k667-chevron" aria-hidden="true" />
             </button>
           ) : (
@@ -1406,8 +1408,8 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                   <div id={`cand-body-${id}`} data-cand-body-0512="">
                   <div className="mt-3 flex flex-wrap items-center gap-1" data-cand-badges-0512="">
                     {dayPill0101 && (
-                      <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[13px] font-bold" style={{ background: "#FFF2E7", color: "#6A3825" }} data-dates-0101="">
-                        <AppIcon name="calendar" size={11} color="#6A3825" />{dayPill0101}
+                      <span className="inline-flex max-w-full items-center gap-1 rounded-full px-2 py-0.5 text-[13px] font-bold" style={{ background: "#FFF2E7", color: "#6A3825" }} data-dates-0101="">
+                        <AppIcon name="calendar" size={11} color="#6A3825" /><Tenu677 text={dayPill0101} />
                       </span>
                     )}
                     {detailLabel && <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[13px] font-bold" style={{ background: "#FFF2E7", color: "#6A3825" }} data-detail-2411="">{detailLabel}</span>}

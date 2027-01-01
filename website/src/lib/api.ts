@@ -1226,6 +1226,8 @@ export type Booking = {
     extraPets?: Extra667 | null;
   };
   houseSittingVenue?: string | null;
+  /** 677 — lieu du service, déjà TRIÉ par le serveur (bookingPlace2412) : null quand personne ne l'a choisi. */
+  serviceLocation?: string | null;
   /** 06/12 (serveur 655) — « réserver, payer plus tard » : échéance (status waiting + deadline). */
   payLater2211View?: PayLaterView2211 | null;
   /** 13/12 (664) — jour du calendrier au lieu du service, « Toute la journée », ouverture du code (serveur 661). */
@@ -1643,6 +1645,9 @@ export type ApplicationItem = {
   otherChosen655?: boolean;
   createdAt?: string;
   serviceType?: string;
+  /** 677 — lieu recopié de la demande ; `placeChosen667` absent : seul « chez le gardien » est sûr (lib/care677). */
+  serviceLocation?: string | null;
+  placeChosen667?: boolean | null;
   serviceDate?: string | null;
   startDate?: string | null;
   endDate?: string | null;
@@ -2521,6 +2526,8 @@ export type RequestPost = {
   // v436 — lieu de garde : at_owner | at_sitter | both.
   // v587 — + pickup | meeting_point (promenade) et l'adresse du rendez-vous.
   serviceLocation?: string;
+  /** 667 — true = lieu vraiment choisi par le propriétaire. Absent ou false : « pas choisi » (lib/care677). */
+  placeChosen667?: boolean | null;
   meetingPoint?: string;
   /** 06/12 (serveur, décision BOB) — lieu de rendez-vous masqué pour un promeneur sans réservation payée. */
   meetingPointHidden655?: boolean;
@@ -4178,6 +4185,8 @@ export type OwnerActiveRequest = {
   ownerId: string;
   serviceTypes: string[];
   serviceLocation?: string;
+  /** 677 — absent sur un serveur plus ancien : « pas choisi ». */
+  placeChosen667?: boolean | null;
   startDate?: string | null;
   endDate?: string | null;
   city?: string;
@@ -4237,7 +4246,7 @@ export async function myBasePrice(role: "sitter" | "walker", myId: string): Prom
     return 0;
   }
 }
-/** « Proposer mes services » : même contrat que l'app (POST /applications?ownerId=). */
+/** « Postuler » : même contrat que l'app (POST /applications?ownerId=). */
 // 2511b — "sent_rate" : candidature créée en « tarif à venir » (pricing.stale : le gardien n'a pas de prix par jour).
 export async function proposeMyServices(r: OwnerActiveRequest, role: "sitter" | "walker", basePrice: number): Promise<"sent" | "already" | "sent_rate"> {
   const serviceType = r.serviceTypes[0] || (role === "walker" ? "dog_walking" : "pet_sitting");

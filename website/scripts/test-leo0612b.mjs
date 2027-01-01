@@ -22,7 +22,7 @@ const ok = async (name, fn) => { await fn(); n++; console.log("OK    " + name); 
 const i18n = await run(read("src/lib/i18n/pet0612.ts"));
 globalThis.__pt = i18n.pt0612;
 const lib = await run(`const pt0612 = (l: string, k: string, v?: any) => (globalThis as any).__pt(l, k, v);\n` + read("src/lib/pet0612.ts").replace(/^import .*$/gm, ""));
-globalThis.__p587 = (await run(read("src/lib/i18n/publish587.ts").replace(/^import .*$/gm, "").replace(/pt0612\(/g, "(globalThis as any).__pt("))).locationDisplay;
+globalThis.__p587 = (await (await import("./hooks667.mjs")).lib("i18n/publish587.ts")).locationDisplay; // 677 : le vrai fichier, avec la règle du lieu (lib/care677)
 const SP = { dog: "Chien", cat: "Chat", nac: "NAC", bird: "Oiseau", reptile: "Reptile", other: "Autre" };
 const sl = (s) => SP[s];
 const M = "https://res.cloudinary.com/x/";

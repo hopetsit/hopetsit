@@ -1,6 +1,6 @@
 // 30/11/2026 (ZOE, test de bout en bout en production, 3 profils) — 5 correctifs du site, sans navigateur :
-//  1. promeneur : « Proposer mes services » envoie la durée de la balade (sinon 400 en anglais à l'écran) ;
-//  2. une garde publiée depuis l'app (« pet_sitting ») s'affiche « Garde à domicile », pas « pet_sitting » ni « · Rex » ;
+//  1. promeneur : « Postuler » envoie la durée de la balade (sinon 400 en anglais à l'écran) ;
+//  2. une garde publiée depuis l'app (« pet_sitting ») s'affiche « Garde », pas « pet_sitting » ni « · Rex » ;
 //  3. photo des candidats : /applications/my renvoie avatar = { url }, le site affichait <img src="[object Object]"> ;
 //  4. demande de promenade : « Choisis ton promeneur », « après la promenade » (pas « gardien », « garde »).
 //   node scripts/test-zoe3011b.mjs
@@ -48,7 +48,7 @@ await ok("applicationProvider passe par avatarText3011 (gardien ET promeneur)", 
 });
 
 const d620src = read("src/lib/i18n/dates620.ts");
-await ok("d620 : svc_pet_sitting = libellé de la garde à domicile, dans les 9 langues", async () => {
+await ok("d620 : svc_pet_sitting = libellé de la garde, dans les 9 langues", async () => {
   const fn = fnOf(d620src, "export function d620", "\n}\n") + "\n}\n";
   const dict = {};
   for (const l of LANGS) dict[l] = { svc_house_sitting: "G-" + l };
@@ -58,7 +58,7 @@ await ok("d620 : svc_pet_sitting = libellé de la garde à domicile, dans les 9 
 });
 
 const posts = read("src/app/(site)/posts/page.tsx");
-await ok("fil /posts : pet_sitting → « Garde à domicile »", () => {
+await ok("fil /posts : pet_sitting → « Garde »", () => {
   assert.ok(/s === "house_sitting" \|\| s === "pet_sitting"\s*\? t\("posts_svc_house_sitting"\)/.test(posts));
 });
 

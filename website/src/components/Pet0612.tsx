@@ -9,6 +9,7 @@
 //   • PetReminder0612 — rappel discret « Pour Rex · 15 → 18 déc. ».
 // Seulement ce qui est renseigné : rien d'inventé, jamais un rond gris, jamais un emoji.
 
+import { Tenu677 } from "@/components/Tenu677";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import Link from "@/components/SiteLink";
@@ -423,9 +424,9 @@ export function PetReminder0612({ data, dates, tone = "owner", extra }: { data: 
   return (
     <p className="mt-2 inline-flex max-w-full items-center gap-2.5 rounded-full bg-white py-1 pl-1 pr-3.5" style={{ boxShadow: `inset 0 0 0 1.5px ${PET_TONE_0612[tone].mid}` }} data-pet-reminder-0612="">
       <PetThumbs0612 pets={data.pets} species={data.species} count={data.count} tone={tone} size={34} />
-      <span className="min-w-0 truncate text-[14px] font-extrabold" style={{ color: PET_TONE_0612[tone].dark }}>
+      <span className="min-w-0 break-words py-0.5 text-[14px] font-extrabold leading-snug" style={{ color: PET_TONE_0612[tone].dark }}>
         {pt0612(lang, "m_for_pet", { name: who })}
-        {dates ? <span className="font-bold text-[#6A3825]"> · {dates}</span> : null}
+        {dates ? <span className="font-bold text-[#6A3825]"> · <Tenu677 text={dates} /></span> : null}
         {extra ? <span className="font-semibold text-[#6A3825]"> · {extra}</span> : null}
       </span>
     </p>

@@ -46,7 +46,7 @@ ok("5 : la phrase seulement quand l'accès a été coupé, avec « mot de passe 
   for (const [k, t] of Object.entries(X.COUPE676)) { assert.equal(t.body.split("{forgot}").length, 2, k); assert.ok(!/SESSION|401|token|jeton/i.test(t.title + t.body), k); }
 });
 ok("récapitulatif du formulaire de publication : l'année comme partout (règle commune), une seule fois", () => {
-  const f = read("src/components/ParisHeroForm.tsx"); assert.match(f, /spanYears676\(yearOf\(startDate \|\| ""\), yearOf\(endDate \|\| startDate \|\| ""\), lang\)/); assert.ok(f.includes("`${fmtDay(startDate, yA)} → ${fmtDay(endDate, yB)}`"));
+  const f = read("src/components/ParisHeroForm.tsx"); assert.match(f, /const fmtDays = \(a: string, b = a\) => range677\(a, b, L, \{ weekday: true \}\)/); assert.ok(f.includes("fmtDays(startDate, endDate || startDate)"));
 });
 ok("textes : 9 langues, mêmes clés, mot pour mot ceux de l'app", () => {
   for (const M of [D.DEMANDE676, X.COUPE676]) { const k = Object.keys(M.fr); assert.equal(Object.keys(M).length, 9); for (const l of Object.keys(M)) { assert.deepEqual(Object.keys(M[l]), k, l); for (const v of Object.values(M[l])) assert.ok(v.trim() && !/wallet|séquestre/i.test(v), l); } }

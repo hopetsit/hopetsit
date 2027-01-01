@@ -10,6 +10,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "@/components/SiteLink";
 import { AppIcon } from "@/components/AppIcon";
+import { Tenu677 } from "@/components/Tenu677";
 import { SignatureButton } from "@/components/SignatureButton";
 import { trackSiteEvent } from "@/components/SiteAnalytics";
 import { PetNudge0612, PetThumbs0612, petsOf0612 } from "@/components/Pet0612";
@@ -27,6 +28,8 @@ import { w668, w668n } from "@/lib/i18n/web668";
 import { itemTitle668 } from "@/lib/i18n/dash668";
 import { dz } from "@/lib/i18n/dash3110";
 import { h664 } from "@/lib/i18n/hub664";
+import { upper677 } from "@/lib/care677";
+import { pet677 } from "@/lib/pet677";
 import { l0512 } from "@/lib/i18n/leo0512";
 import { city668, link668, ROLE668 } from "./model668";
 import { primary668 } from "./Hello668";
@@ -79,7 +82,8 @@ export function FollowCard668({ item, role, lang, posts, now, nudgeOk = true }: 
       : item.view === "rdv" ? w668(lang, "dash.details") : h664(lang, "details");
   const when = itemWhen664(item, { now, lang });
   const city = city668(item, role, posts);
-  const title = itemTitle668(lang, f.service, f.pet) || f.petName || h664(lang, "bh0812_pet_fallback");
+  // 677 — « Garde de Rex · chez le gardien » : le lieu APRÈS l'animal, jamais « Garde · chez le gardien de Rex ».
+  const title = [itemTitle668(lang, f.care, f.pet) || f.petName || upper677(pet677(lang, isOwner)), f.where].filter(Boolean).join(" · ");
   const pets = f.pets;
   const nudge = nudgeOk && isOwner && item.kind === "post" && item.post ? petsOf0612(item.post).pets.slice(0, 1) : [];
   const faces = sorted.length > 0 ? (
@@ -95,10 +99,10 @@ export function FollowCard668({ item, role, lang, posts, now, nudgeOk = true }: 
       <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-3 sm:gap-x-4 lg:grid-cols-[auto_minmax(0,1fr)_auto_auto]">
         <PetThumbs0612 pets={pets.pets} species={pets.species} count={pets.count} tone={role} size={64} />
         <div className="min-w-0">
-          <p className="break-words font-display text-[17.5px] font-bold leading-snug md:text-[19px]" style={{ color: INK }} data-dash668-title="">{title}</p>
+          <p className="break-words font-display text-[17.5px] font-bold leading-snug md:text-[19px]" style={{ color: INK }} data-dash668-title=""><Tenu677 text={title} /></p>
           {(when || city) && (
             <p className="mt-0.5 text-[14.5px] font-semibold leading-snug" style={{ color: INK2 }} data-dash668-when="">
-              {[when, city].filter(Boolean).join(" · ")}
+              <Tenu677 text={[when, city].filter(Boolean).join(" · ")} />
             </p>
           )}
           <div className="mt-2 flex min-w-0 flex-wrap items-center gap-2">

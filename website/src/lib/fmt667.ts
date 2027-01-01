@@ -132,32 +132,60 @@ export function srvDay667(iso: unknown, lang?: string | null, o: { day?: string 
   const midnight = d.getUTCHours() === 0 && d.getUTCMinutes() === 0 && d.getUTCSeconds() === 0;
   return date667(d, lang, midnight ? { ...rest, tz: "UTC" } : rest);
 }
-/**
- * 676 (Daniel, 01/01/2027 : « Oui, ajoute-le ») — où écrire l'année dans une plage, même règle que l'app (utils/ux651.dart) :
- * jamais dans l'année en cours ; UNE seule fois quand les deux jours sont dans une même autre année (« 25 déc. – 28 déc. 2026 »,
- * « 2026년 12월 25일 – 12월 28일 » : en coréen et en japonais l'année ouvre la date) ; deux années différentes : les deux.
- */
-export function spanYears676(startYear: number, endYear: number, lang?: string | null, now: Date = new Date()): [boolean, boolean] {
-  const cur = now.getFullYear();
-  if (startYear !== endYear) return [true, true];
-  if (startYear === cur) return [false, false];
-  return /^(ko|ja)/.test(short667(lang)) ? [true, false] : [false, true];
-}
-/** Année d'un jour du serveur (le jour écrit, sinon le jour UTC quand l'heure est minuit, sinon l'instant). null si illisible. */
-const srvYear676 = (iso: unknown, day?: string | null): number | null => {
-  const m = /^(\d{4})-\d{2}-\d{2}/.exec(String(day || "").trim());
-  if (m) return Number(m[1]);
-  const d = toDate667(iso);
-  return !d ? null : d.getUTCHours() === 0 && d.getUTCMinutes() === 0 && d.getUTCSeconds() === 0 ? d.getUTCFullYear() : d.getFullYear();
+// 677 (Daniel, 01/01/2027 : « Oui, fais-le ») — UNE SEULE ÉCRITURE DES PÉRIODES, celle de l'app (frontend/lib/utils/ux651.dart,
+// dateRange651). Tout le site passe par range677 ; comparé aux textes de l'app, 9 langues, par scripts/test-dates677.mjs.
+/** Le portugais de l'app : « 9 → 12 de jan. » (le « pt-PT » du navigateur écrirait « 09/01 »). */
+const rangeLocale677 = (lang?: string | null) => (short667(lang) === "pt" ? "pt-BR" : locale667(lang));
+const CJK677 = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/;
+/** D'un seul tenant : aucune coupure de ligne dedans (coréen et japonais : autour de chaque signe aussi). Sans « (?<= » : vieux iPhone. */
+export const solid677 = (s: string): string =>
+  Array.from(s).map((c, i, a) => (/\s/.test(c) ? "\u00a0" : i > 0 && !/\s/.test(a[i - 1]) && (CJK677.test(c) || CJK677.test(a[i - 1])) ? `\u2060${c}` : c)).join("");
+/** Le même texte sans signe invisible : pour un message envoyé, ou pour comparer. */
+export const plain677 = (s: string): string => s.replace(/\u00a0/g, " ").replace(/\u2060/g, "");
+/** « Jeudi 7 janvier » : le jour et le mois ne se séparent pas (« 7 janvier », « January 7 », « 7 de janeiro »). */
+export const solidDay677 = (s: string): string =>
+  s.replace(/(\d+\.?) (de )?(?=\p{L})/gu, (_, d, de) => `${d}\u00a0${de ? "de\u00a0" : ""}`).replace(/(\p{L}{3,}) (?=\d{1,2}(?!\d))/gu, (m, w) => (/^(January|February|March|April|May|June|July|August|September|October|November|December)$/.test(w) ? `${w}\u00a0` : m));
+/** « ven. 1 janv. → » puis « dim. 3 janv. » : la seule coupure permise est APRÈS la flèche. */
+const span677 = (a: string, b: string): string => `${solid677(`${a} →`)} ${solid677(b)}`;
+const ymd677 = (v?: string | null): Date | null => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v || "").trim());
+  return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], 12)) : null;
 };
-/** « Dec 18 – Dec 20 » cette année · « 18 déc. – 20 déc. 2026 » une autre année ; un seul jour = une seule date. */
-export function daySpan667(start: unknown, end: unknown, lang?: string | null, o: { startDay?: string | null; endDay?: string | null; now?: Date; sep?: string } = {}): string {
-  const ys = srvYear676(start, o.startDay), ye = srvYear676(end, o.endDay);
-  const one = (iso: unknown, day: string | null | undefined, y: number | null) => srvDay667(iso, lang, { day, year: y != null && y !== (o.now || new Date()).getFullYear() });
-  if (ys == null) return one(end, o.endDay, ye);
-  if (ye == null || srvDay667(start, lang, { day: o.startDay }) === srvDay667(end, lang, { day: o.endDay })) return one(start, o.startDay, ys);
-  const [a, b] = spanYears676(ys, ye, lang, o.now);
-  return `${srvDay667(start, lang, { day: o.startDay, year: a })}${o.sep || " – "}${srvDay667(end, lang, { day: o.endDay, year: b })}`;
+/**
+ * Période entre deux jours du calendrier (« AAAA-MM-JJ ») : « 9 → 12 janv. », « 29 janv. → 2 févr. », « Jan 9 → 12 »,
+ * « 9. → 12. Jan. », « 1월 9일 → 12일 ». L'année seulement si ce n'est pas l'année en cours, et une seule fois
+ * (« 25 → 28 déc. 2026 ») ; deux années différentes : les deux. Un seul jour : « 10 janv. ». '' si rien n'est lisible.
+ * Chaque date est d'un seul tenant (espaces insécables) : une période trop longue se coupe après la flèche, jamais dans une date.
+ * `weekday` : chaque jour garde son nom et son mois (« ven. 1 janv. → dim. 3 janv. »), même flèche, même règle de l'année.
+ */
+export function range677(startDay?: string | null, endDay?: string | null, lang?: string | null, o: { now?: Date; weekday?: boolean } = {}): string {
+  const s = ymd677(startDay) || ymd677(endDay), e = ymd677(endDay);
+  if (!s) return "";
+  const loc = rangeLocale677(lang), cur = (o.now || new Date()).getFullYear();
+  const f = (d: Date, year: boolean) => new Intl.DateTimeFormat(loc, { ...(o.weekday ? { weekday: "short" } : {}), day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}), timeZone: "UTC" }).format(d);
+  const ys = s.getUTCFullYear(), far = ys !== cur;
+  if (!e || e <= s) return solid677(f(s, far));
+  if (ys !== e.getUTCFullYear()) return span677(f(s, true), f(e, true));
+  const yearFirst = /^(ko|ja)/.test(loc), monthFirst = yearFirst || loc === "en-US"; // l'année ouvre la date, le mois précède le jour
+  const a = f(s, far && yearFirst), b = f(e, far && !yearFirst);
+  if (o.weekday || s.getUTCMonth() !== e.getUTCMonth()) return span677(a, b);
+  const ds = s.getUTCDate(), de = e.getUTCDate();
+  if (!monthFirst) return span677(`${ds}${b.startsWith(`${de}.`) ? "." : ""}`, b);
+  return span677(a, yearFirst ? `${de}${loc === "ko-KR" ? "일" : "日"}` : `${de}${far ? `, ${ys}` : ""}`);
+}
+/** Jour « AAAA-MM-JJ » d'une date du serveur : le jour écrit, sinon le jour UTC quand l'heure est minuit, sinon celui de l'instant. */
+const srvKey677 = (iso: unknown, day?: string | null): string => {
+  if (ymd677(day)) return String(day).trim().slice(0, 10);
+  const d = toDate667(iso);
+  if (!d) return "";
+  const utc = d.getUTCHours() === 0 && d.getUTCMinutes() === 0 && d.getUTCSeconds() === 0;
+  return utc ? d.toISOString().slice(0, 10) : dayKey677(d);
+};
+/** Jour local « AAAA-MM-JJ » d'un instant. */
+export const dayKey677 = (d: Date): string => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+/** Période entre deux dates du SERVEUR (voir srvDay667), écrite par range677. */
+export function daySpan667(start: unknown, end: unknown, lang?: string | null, o: { startDay?: string | null; endDay?: string | null; now?: Date } = {}): string {
+  return range677(srvKey677(start, o.startDay), srvKey677(end, o.endDay), lang, { now: o.now });
 }
 
 // ── Distances et poids : miles et livres aux États-Unis, en anglais (même règle que l'app, utils/units657.dart) ──

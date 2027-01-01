@@ -21,7 +21,9 @@ const C = await lib("clock663.ts");
 const H = await lib("hubText664.ts");
 const P = await lib("ownerPrice661.ts");
 let n = 0;
-const eq = (a, b, m) => { assert.strictEqual(a, b, `[${process.env.TZ}] ${m}`); n++; };
+// 677 — les dates portent des espaces insécables (jamais coupées) : on compare les mots.
+const mots = (v) => (typeof v === "string" ? v.replace(/\u00a0/g, " ").replace(/\u2060/g, "") : v);
+const eq = (a, b, m) => { assert.strictEqual(mots(a), mots(b), `[${process.env.TZ}] ${m}`); n++; };
 const sp = (s) => s.replace(/[  ]/g, " ");
 
 // ── Montants ──
@@ -57,11 +59,11 @@ eq(F.day667("2026-12-18", "en"), "Dec 18, 2026", "jour du calendrier, quel que s
 eq(F.srvDay667("2026-12-18T00:00:00.000Z", "en"), "Dec 18, 2026", "minuit UTC = le jour choisi (Dallas lisait « Dec 17 »)");
 eq(F.srvDay667("2026-12-18", "en"), "Dec 18, 2026", "jour nu");
 eq(F.srvDay667("2026-12-17T23:00:00.000Z", "en", { day: "2026-12-18" }), "Dec 18, 2026", "le jour écrit par le serveur l'emporte");
-eq(F.daySpan667("2026-12-18T00:00:00.000Z", "2026-12-20T00:00:00.000Z", "en", { now: N27 }), "Dec 18 – Dec 20, 2026", "période d'une autre année : l'année une fois");
-eq(F.daySpan667("2026-12-18", "2026-12-20", "en", { now: N26 }), "Dec 18 – Dec 20", "676 : rien dans l'année en cours");
-eq(F.daySpan667("2026-12-28", "2027-01-03", "fr", { now: N27 }), "28 déc. 2026 – 3 janv. 2027", "676 : deux années, les deux écrites");
-eq(F.daySpan667("2026-12-25", "2026-12-28", "ko", { now: N27 }), "2026년 12월 25일 – 12월 28일", "676 : en coréen l'année ouvre la date");
-eq(F.daySpan667("2026-12-18T00:00:00.000Z", "2026-12-20T00:00:00.000Z", "fr", { now: N27 }), "18 déc. – 20 déc. 2026", "période en français");
+eq(F.daySpan667("2026-12-18T00:00:00.000Z", "2026-12-20T00:00:00.000Z", "en", { now: N27 }), "Dec 18 → 20, 2026", "période d'une autre année : l'année une fois");
+eq(F.daySpan667("2026-12-18", "2026-12-20", "en", { now: N26 }), "Dec 18 → 20", "676 : rien dans l'année en cours");
+eq(F.daySpan667("2026-12-28", "2027-01-03", "fr", { now: N27 }), "28 déc. 2026 → 3 janv. 2027", "676 : deux années, les deux écrites");
+eq(F.daySpan667("2026-12-25", "2026-12-28", "ko", { now: N27 }), "2026년 12월 25일 → 28일", "676 : en coréen l'année ouvre la date");
+eq(F.daySpan667("2026-12-18T00:00:00.000Z", "2026-12-20T00:00:00.000Z", "fr", { now: N27 }), "18 → 20 déc. 2026", "période en français");
 eq(F.daySpan667("2026-12-18T00:00:00.000Z", "2026-12-18T00:00:00.000Z", "en", { now: N27 }), "Dec 18, 2026", "un seul jour");
 eq(F.locale667("en"), "en-US", "anglais = américain");
 // ── Heures, au lieu de la garde ──

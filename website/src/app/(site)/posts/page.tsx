@@ -8,6 +8,8 @@ import { useT } from "@/lib/i18n/LanguageProvider";
 import { PostState676 } from "@/components/PostState676";
 import BackLink from "@/components/BackLink";
 import { locationDisplay } from "@/lib/i18n/publish587";
+import { Tenu677 } from "@/components/Tenu677";
+import { where677 } from "@/lib/care677";
 import { formatPrice } from "@/lib/pawmapLegend";
 import { localizedTimeSlot } from "@/lib/timeSlot";
 // 16/10/2026 (LEO) — les candidats de chaque demande, « Choisir » puis « Payer » sur le site.
@@ -44,7 +46,7 @@ import { clockOf663, hmText663, hourSlot663, slotNoBreak663 } from "@/lib/slot66
 import { haversineKm3110, point3110 } from "@/lib/cand3110";
 import { PetHeadText0612, PetNudge0612, PetReminder0612, PetSheet0612, PetThumbs0612, petHead0612, petsOf0612, useSpeciesLabel0612, type PetTone0612 } from "@/components/Pet0612";
 import { pt0612 } from "@/lib/i18n/pet0612";
-import { date667, locale667, money667, units667 } from "@/lib/fmt667";
+import { daySpan667, locale667, money667, plain677, units667 } from "@/lib/fmt667";
 import { Row667, Skeleton667 } from "@/components/Kit667";
 import { u667 } from "@/lib/i18n/us667";
 
@@ -53,7 +55,7 @@ import { u667 } from "@/lib/i18n/us667";
 //   • Sitter/Walker : feed des demandes (filtré par rôle côté backend).
 // 05/12/2026 (LEO, audit premium P1 n°2) — prestataire : plus de fil « social » (J'aime, commentaire public).
 //   Une carte COURTE par demande (service · animal, dates, « à 2 km », « Tu reçois 600 € »), triée du plus
-//   proche au plus loin ; la demande complète (et « Proposer mes services ») s'ouvre au toucher.
+//   proche au plus loin ; la demande complète (et « Postuler ») s'ouvre au toucher.
 // v404 — libellé des types d'animaux (annonce). 05/12 : plus d'emoji, icônes maison (NORME_DESIGN).
 function animalLabel(t: (k: string) => string, k: string): string {
   const map: Record<string, string> = {
@@ -334,10 +336,9 @@ function PostCard({
       const myName = String(me?.firstName || me?.name || "").trim().split(/\s+/)[0] || "";
       const myCity = String(me?.city || me?.location?.city || "").trim();
       const svc = (Array.isArray(post.serviceTypes) ? post.serviceTypes : []).map((x) => svcLabel(String(x))).filter(Boolean).join(" · ");
-      const dts = [post620.startDate, post620.endDate].filter(Boolean).map((d) => date667(d, lang, { long: true, year: false, tz: "UTC" }));
-      const what = [svc, dts.length === 2 && dts[0] !== dts[1] ? `${dts[0]} → ${dts[1]}` : dts[0] || ""].filter(Boolean).join(", ");
+      const what = [svc, daySpan667(post620.startDate, post620.endDate, lang, { startDay: post620.startDay, endDay: post620.endDay })].filter(Boolean).join(", ");
       const intro = myName && myCity && what
-        ? t("posts_contact_intro").replace("{name}", myName).replace("{city}", myCity).replace("{what}", what)
+        ? t("posts_contact_intro").replace("{name}", myName).replace("{city}", myCity).replace("{what}", plain677(what)).replace(/\.\./g, ".") // « 12 janv. » finit déjà par un point
         : t("posts_contact_default");
       const { conversationId } = await contactOwnerAboutPost(ownerId, intro);
       if (conversationId) {
@@ -417,7 +418,7 @@ function PostCard({
   // legacy houseSittingVenue (owners_home/sitters_home).
   // v587 (point 8) — + promenade : prise en charge / point de rendez-vous
   // (avec l'adresse). Libellés neutres, communs à l'app.
-  const locationLabel = locationDisplay(lang, post);
+  const locationLabel = locationDisplay(lang, post, isOwner);
   const budgetLabel = formatPrice(post.budget ?? null, post.budgetCurrency || post.currency);
 
   const pets = post.pets || [];
@@ -536,7 +537,7 @@ function PostCard({
         showDates ? (
           <PostDatesEditor620 post={post620} lang={lang} onSaved={(u) => { setDatesNow({ dateMode: u.dateMode, startDate: u.startDate, endDate: u.endDate, startDay: u.startDay, endDay: u.endDay, dayOnly: u.dayOnly, animalCount: u.animalCount, billing667: u.billing667 }); setShowDates(false); }} onCancel={() => setShowDates(false)} startLabel={t("posts_start_label")} endLabel={t("posts_end_label")} />
         ) : (
-          <Row667 icon="calendar" title={mode620 === "tbd" ? d620(lang, "cand_set_dates") : u667(lang, "dates_change")} sub={mode620 === "tbd" ? undefined : [dateRange, billedLabel667(lang, post620)].filter(Boolean).join(" · ") || undefined} onClick={() => setShowDates(true)} className="mt-3 !bg-tint-soft" data={{ "data-testid": "set-dates-620" }} />
+          <Row667 icon="calendar" title={mode620 === "tbd" ? d620(lang, "cand_set_dates") : u667(lang, "dates_change")} sub={mode620 === "tbd" ? undefined : <Tenu677 text={[dateRange, billedLabel667(lang, post620)].filter(Boolean).join(" · ")} />} onClick={() => setShowDates(true)} className="mt-3 !bg-tint-soft" data={{ "data-testid": "set-dates-620" }} />
         )
       )}
 
@@ -561,12 +562,12 @@ function PostCard({
         </div>
       )}
 
-      {/* Actions provider : Proposer mes services + Contacter (05/12 : plus de J'aime ni de commentaire public). */}
+      {/* Actions provider : Postuler + Contacter (05/12 : plus de J'aime ni de commentaire public). */}
       {!isOwner && (
         <div className="mt-4 space-y-3 border-t border-line pt-4">
           {/* 3011 (ZOE, cas Nisus) — le fil n'offrait que « Contacter » (un message, pas une candidature) : le
               gardien n'apparaissait jamais dans les candidats du propriétaire ni dans « Mes candidatures ». Même
-              bouton « Proposer mes services » que la PawMap et le profil public (POST /applications, contrat de l'app). */}
+              bouton « Postuler » que la PawMap et le profil public (POST /applications, contrat de l'app). */}
           {ownerId && id && <OwnerRequestsCard ownerId={ownerId} postId={id} />}
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -620,6 +621,8 @@ function ProviderRow0512({ post, role, km, gain, open, onToggle, otherChosen }: 
         : svcKey === "home_visit" ? d620(lang, "svc_home_visit") : "";
   // 06/12 (Daniel : « l'animal est essentiel dans l'annonce ») — la photo de l'animal à gauche, « Rex · Golden retriever ·
   // 3 ans » en première ligne, puis le service et les dates.
+  // 677 — « Garde · chez toi » sur la carte courte ; ouverte, la ligne « Lieu » de la demande le dit déjà.
+  const where = open ? "" : where677(lang, [svcKey], { location: post.serviceLocation, venue: post.houseSittingVenue, chosen: post.placeChosen667 }, false);
   const petData = petsOf0612(post);
   const speciesLabel = useSpeciesLabel0612();
   const petLine = petHead0612(lang, speciesLabel, petData);
@@ -636,7 +639,7 @@ function ProviderRow0512({ post, role, km, gain, open, onToggle, otherChosen }: 
             {petLine ? (
               <PetHeadText0612 data={petData} className="text-[16px] font-extrabold leading-snug text-[#210702]" attrs={{ "data-post-pet-line-0612": "" }} />
             ) : null}
-            <span className={`block leading-snug ${petLine ? "mt-0.5 text-[14px] font-bold" : "text-[15px] font-bold text-[#210702]"}`} style={petLine ? { color: dark } : undefined}>{svc || t("posts_reservation_title")}</span>
+            <span className={`block leading-snug ${petLine ? "mt-0.5 text-[14px] font-bold" : "text-[15px] font-bold text-[#210702]"}`} style={petLine ? { color: dark } : undefined}><Tenu677 text={[svc || t("posts_reservation_title"), where].filter(Boolean).join(" · ")} /></span>
             <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px] font-semibold text-[#6A3825]">
               {/* 663 — le créneau (« Demain, dimanche 13 décembre · 10 h 30–11 h 30 · 1 h ») est long : il passe à la ligne
                   entre deux morceaux, jamais au milieu d'une heure, et n'est jamais coupé par le bord de la carte. */}
@@ -644,7 +647,7 @@ function ProviderRow0512({ post, role, km, gain, open, onToggle, otherChosen }: 
                 <span className="inline-flex min-w-0 items-start gap-1">
                   <AppIcon name="calendar" size={13} color="#6A3825" className="mt-[3px] shrink-0" />
                   <span className="min-w-0" data-post-dates-663="">
-                    {dates.split(" · ").map((part, i) => <span key={i}>{i > 0 ? " · " : ""}<span className={i === 0 && dates.includes(" · ") ? "" : "whitespace-nowrap"}>{part}</span></span>)}
+                    {dates.split(" · ").map((part, i) => <span key={i}>{i > 0 ? " · " : ""}<span className={i === 0 && dates.includes(" · ") ? "" : part.includes("→") ? "" : "whitespace-nowrap"}><Tenu677 text={part} /></span></span>)}
                   </span>
                 </span>
               )}
@@ -684,7 +687,7 @@ function ResCell({ icon, label, value, hidden, wide }: { icon: AppIconName; labe
       <p className="flex items-center gap-1.5 text-[13px] font-semibold text-[#6A3825]">
         <AppIcon name={icon} size={13} color="#CF3A0B" /> {label}
       </p>
-      <p className="mt-0.5 break-words text-sm font-semibold text-ink">{value}</p>
+      <p className="mt-0.5 break-words text-sm font-semibold text-ink"><Tenu677 text={value} /></p>
     </div>
   );
 }

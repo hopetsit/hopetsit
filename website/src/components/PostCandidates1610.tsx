@@ -18,6 +18,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useT } from "@/lib/i18n/LanguageProvider";
+import { Tenu677 } from "@/components/Tenu677";
 import { AppIcon } from "@/components/AppIcon";
 import { SignatureButton } from "@/components/SignatureButton";
 // 620 (LEO, 24/10 — §B.2) : demande « dates à prévoir » → tarif unitaire +
@@ -496,7 +497,7 @@ export function PostCandidates1610({
           {!editingDates ? (
             <button type="button" className="k667-row" data-cta-changer-dates-667="" onClick={() => { setPriceMoves([]); setDatesNote([]); setEditingDates(true); trackSiteEvent("cta_click", { label: "cand_changer_dates" }); }}>
               <span className="k667-tile" aria-hidden="true"><AppIcon name="calendar" size={20} color="currentColor" /></span>
-              <span className="min-w-0 flex-1 text-left"><b className="block text-[16px] leading-snug">{u667(lang, "dates_change")}</b><span className="block text-[14px] leading-snug text-ink-muted">{[daySpan667(cur.startDate, cur.endDate, lang, { startDay: postDays667(cur).start, endDay: postDays667(cur).end }), billedLabel667(lang, cur), petsNum667 > 1 && pt0612(lang, "m_n_animals", { n: petsNum667 }).replace(/ /g, "\u00A0")].filter(Boolean).join(" · ")}</span></span>
+              <span className="min-w-0 flex-1 text-left"><b className="block text-[16px] leading-snug">{u667(lang, "dates_change")}</b><span className="block text-[14px] leading-snug text-ink-muted"><Tenu677 text={[daySpan667(cur.startDate, cur.endDate, lang, { startDay: postDays667(cur).start, endDay: postDays667(cur).end }), billedLabel667(lang, cur), petsNum667 > 1 && pt0612(lang, "m_n_animals", { n: petsNum667 }).replace(/ /g, "\u00A0")].filter(Boolean).join(" · ")} /></span></span>
               <span className="k667-chevron" aria-hidden="true" />
             </button>
           ) : (
