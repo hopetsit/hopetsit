@@ -28,7 +28,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:hopetsit/models/booking_model.dart';
 import 'package:hopetsit/services/live_map_service.dart';
 import 'package:hopetsit/utils/booking_date_format.dart';
-import 'package:hopetsit/utils/map_ui_state.dart' show openPawMapOnFriend;
+import 'package:hopetsit/utils/map_ui_state.dart' show openMainTab, openPawMapOnFriend;
 import 'package:hopetsit/utils/time_phrase656.dart';
 import 'package:hopetsit/views/booking/widgets/booking_actions0812.dart';
 import 'package:hopetsit/views/booking/widgets/booking_hub0812.dart';
@@ -37,6 +37,8 @@ import 'package:hopetsit/views/booking/widgets/booking_when655.dart';
 import 'package:hopetsit/utils/slot663.dart';
 import 'package:hopetsit/utils/slot_display663.dart';
 import 'package:hopetsit/views/map/pawmap_friend_focus.dart';
+import 'package:hopetsit/views/pet_owner/booking/provider_sheet656.dart' show bookingProviderRole656;
+import 'package:hopetsit/views/service_provider/open_profile676.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/utils/design667.dart';
@@ -388,6 +390,27 @@ Future<void> rdvFollowLive661(BookingModel b) async {
   ));
 }
 
+/// 676 (Daniel, 23/12) — « Retour à mes réservations » : UN appui, d'où qu'on vienne, jusqu'à l'onglet
+/// Réservations avec son menu du bas (jamais un écran-onglet empilé). Aucun appel, aucune règle de réservation.
+void backToBookings676(BuildContext context) {
+  if (!openMainTab(3)) Navigator.of(context).maybePop();
+}
+
+/// Le bouton, le même sur « Mon rendez-vous », « Confirmation du retour » et « Retour confirmé ».
+class BackToBookings676 extends StatelessWidget {
+  const BackToBookings676({super.key, required this.accent});
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) => Secondary662(
+        key: const ValueKey<String>('back676_bookings'),
+        label: 'back676_bookings'.tr,
+        icon: Icons.event_note_rounded,
+        accent: accent,
+        onTap: () => backToBookings676(context),
+      );
+}
+
 // ───────────────────────────── bloc « Le rendez-vous » ─────────────────────────────
 
 class _RdvAct {
@@ -478,12 +501,23 @@ class RdvBlock661 extends StatelessWidget {
                 ? ''
                 : 'rdv661_duration'.tr.replaceAll('{d}', durationLabel!.trim()),
           ),
-          _who(context, other.isNotEmpty ? other : otherFull, avatarUrl),
+          // 676 (point 8) — toucher la photo ou le nom ouvre la fiche de la personne.
+          ProfileTap676(
+            key: const ValueKey<String>('rdv676_who_tap'),
+            id: isOwner ? b.sitter.id : b.owner.id,
+            role: isOwner ? bookingProviderRole656(b) : 'owner',
+            name: otherFull,
+            avatar: avatarUrl,
+            child: _who(context, other.isNotEmpty ? other : otherFull, avatarUrl),
+          ),
           // 672 — « Code disponible … » : bandeau `CodeSoon672` EN TÊTE de la fiche (plus ici, au milieu).
           if (acts.isNotEmpty) ...<Widget>[
             const SizedBox(height: 12),
             _buttons(context, acts),
           ],
+          // 676 — la sortie en un appui (avant : une ou deux flèches).
+          const SizedBox(height: 10),
+          BackToBookings676(accent: accent),
         ],
       ),
     );

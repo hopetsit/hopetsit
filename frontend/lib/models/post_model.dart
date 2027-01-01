@@ -107,6 +107,24 @@ class PostModel {
   /// et le backend refuse l'update). Faux par défaut (annonce éditable).
   final bool isPaidLocked;
 
+  /// 676 (points 15 et 22) — ce que le serveur dit au PROPRIÉTAIRE de sa
+  /// demande ; absents (serveur plus ancien, autre lecteur) : rien ne change.
+  /// [hidden] : masquée (modération, compte bloqué, ou attente de l'app) ;
+  /// [appPending2712] : commencée sur le site, en attente de l'app ;
+  /// [bannedReason] : raison écrite par la modération ;
+  /// [silentAsked2712At] : « Tu cherches toujours ? » posée, sans réponse ;
+  /// [silentMasked2712At] : retirée des listes, faute de réponse.
+  final bool? hidden;
+  final bool? appPending2712;
+  final String? bannedReason;
+  final DateTime? silentAsked2712At;
+  final DateTime? silentMasked2712At;
+
+  /// `open` | `closed`, '' si absent ; et pourquoi elle est close
+  /// (`owner_found_2712` = « Non, j'ai trouvé », `booking_completed`…).
+  final String status;
+  final String closedReason;
+
   /// v587 — « 35 € » (format de l'app) ou vide sans budget (jamais « 0 € »).
   String get budgetLabel => budget > 0
       ? CurrencyHelper.formatCompact(
@@ -137,6 +155,13 @@ class PostModel {
     this.budget = 0,
     this.budgetCurrency = '',
     this.ownerPriceFixed = false,
+    this.hidden,
+    this.appPending2712,
+    this.bannedReason,
+    this.silentAsked2712At,
+    this.silentMasked2712At,
+    this.status = '',
+    this.closedReason = '',
     this.distanceKm655,
     this.timeFrom = '',
     this.timeTo = '',
@@ -346,6 +371,14 @@ class PostModel {
       ownerBoostTier: json['ownerBoostTier'] as String?,
       // v441 — verrou paiement (backend listPosts / getMediaPosts enrichi).
       isPaidLocked: json['isPaidLocked'] == true,
+      // 676 — état de la demande pour son propriétaire.
+      hidden: json['hidden'] is bool ? json['hidden'] as bool : null,
+      appPending2712: json['appPending2712'] is bool ? json['appPending2712'] as bool : null,
+      bannedReason: json['bannedReason'] is String ? json['bannedReason'] as String : null,
+      silentAsked2712At: parseDate(json['silentAsked2712At']),
+      silentMasked2712At: parseDate(json['silentMasked2712At']),
+      status: json['status'] is String ? json['status'] as String : '',
+      closedReason: json['closedReason'] is String ? json['closedReason'] as String : '',
     );
   }
 
@@ -405,6 +438,13 @@ class PostModel {
       isOwnerBoosted: isOwnerBoosted,
       ownerBoostTier: ownerBoostTier,
       isPaidLocked: isPaidLocked,
+      hidden: hidden,
+      appPending2712: appPending2712,
+      bannedReason: bannedReason,
+      silentAsked2712At: silentAsked2712At,
+      silentMasked2712At: silentMasked2712At,
+      status: status,
+      closedReason: closedReason,
     );
   }
 }

@@ -21,7 +21,10 @@
 // Où le poser : voir `TodoCard661.auto` (lit tout seul le bon contrôleur et ne
 // rend rien quand il n'y a rien à faire ou quand l'ouverture est
 // « Automatique »).
+import 'package:hopetsit/views/booking/handover/handover_kit667.dart' show hoPet667;
 import 'package:hopetsit/views/booking/handover/send_code672.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:hopetsit/utils/service_type_translator.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -90,6 +93,39 @@ class Todo661 {
       candidates = const <ApplicationModel>[];
 }
 
+/// 676 (ZOE, lot I) — ce candidat peut-il encore servir ? Faux seulement quand la
+/// garde ou la promenade est TERMINÉE : le serveur garde ces candidatures en
+/// attente jusqu'à 48 h après la fin et accepterait le choix (rien à faire
+/// garder, mais une réservation à payer). Commencée et pas finie, ou sans date :
+/// vrai. Pure.
+bool candStillUseful676(ApplicationModel a, {DateTime? now}) {
+  final DateTime n = (now ?? DateTime.now()).toLocal();
+  String two(int v) => v.toString().padLeft(2, '0');
+  final String today = '${n.year}-${two(n.month)}-${two(n.day)}';
+  final RegExp ymd = RegExp(r'^\d{4}-\d{2}-\d{2}');
+  String dayOf(String? v) => ymd.stringMatch((v ?? '').trim()) ?? '';
+  // Heure précise : l'instant de fin fait foi.
+  final DateTime? end = DateTime.tryParse((a.endDate ?? '').trim());
+  if (a.dayOnly == false && end != null) return end.isAfter(n);
+  // Sinon le JOUR du calendrier : toute la journée de fin reste utile.
+  for (final String d in <String>[
+    dayOf(a.endDay),
+    dayOf(a.endDate),
+    dayOf(a.serviceDay),
+    dayOf(a.startDate),
+    dayOf(a.serviceDate),
+  ]) {
+    if (d.isNotEmpty) return d.compareTo(today) >= 0;
+  }
+  return true;
+}
+
+/// Les candidatures à montrer : tout, sauf celles EN ATTENTE d'une garde finie. Pure.
+List<ApplicationModel> usefulApplications676(Iterable<ApplicationModel> apps, {DateTime? now}) => apps
+    .where((ApplicationModel a) =>
+        a.status.toLowerCase().trim() != 'pending' || candStillUseful676(a, now: now))
+    .toList();
+
 /// La SEULE chose à faire en premier, ou null. Pure.
 ///
 /// Ordre : dossier « En cours » épinglé qui attend la personne, puis l'onglet
@@ -116,7 +152,7 @@ Todo661? pickTodo661({
     final offers = pendingOffers661(providerApps);
     return offers.isEmpty ? null : Todo661.offer(offers.first);
   }
-  final apps = applications.toList();
+  final apps = usefulApplications676(applications, now: now);
   final t = candidatesTarget657(apps);
   if (t == null) return null;
   final list = sortRecent655(
@@ -259,13 +295,14 @@ class Card661Text extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        Text(
-          title,
-          key: const ValueKey<String>('card661_title'),
-          style: T661.title(context, dense ? 17 : size),
-        ),
+        if (title.isNotEmpty)
+          Text(
+            title,
+            key: const ValueKey<String>('card661_title'),
+            style: T661.title(context, dense ? 17 : size),
+          ),
         if (subtitle.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 6),
+          if (title.isNotEmpty) const SizedBox(height: 6),
           Text(
             subtitle,
             key: const ValueKey<String>('card661_subtitle'),
@@ -350,10 +387,15 @@ class TodoCard661 extends StatelessWidget {
     this.onOpenDetail,
     this.now,
     this.dense = false,
+    this.tight = false,
   });
 
   /// 661 — version compacte (surimpression de la PawMap).
   final bool dense;
+
+  /// 676 — petit téléphone ET grands caractères : le bouton passe juste sous le
+  /// titre, le reste dessous. Rien n'est retiré ; le bouton reste au-dessus du menu.
+  final bool tight;
 
   final Todo661 todo;
 
@@ -409,6 +451,32 @@ class TodoCard661 extends StatelessWidget {
             ],
           ],
         );
+    /// Titre, détails, bouton(s), dans l'ordre de l'écran.
+    List<Widget> body({
+      required String title,
+      required List<Widget> buttons,
+      String subtitle = '',
+      String extra = '',
+      double size = 22,
+    }) =>
+        tight
+            ? <Widget>[
+                SizedBox(height: _gapTight676),
+                Card661Text(title: title, size: 19),
+                SizedBox(height: _gapTight676),
+                ...buttons,
+                if (subtitle.isNotEmpty || extra.isNotEmpty) ...<Widget>[
+                  SizedBox(height: _gapTight676),
+                  Card661Text(title: '', subtitle: subtitle, extra: extra, extraAccent: roleAccent),
+                ],
+              ]
+            : <Widget>[
+                const SizedBox(height: 14),
+                Card661Text(
+                    title: title, subtitle: subtitle, extra: extra, extraAccent: roleAccent, size: size, dense: dense),
+                const SizedBox(height: 16),
+                ...buttons,
+              ];
     if (todo.kind == TodoKind661.offer) {
       final a = todo.offerApp!;
       Future<void> answer() async {
@@ -504,15 +572,20 @@ class TodoCard661 extends StatelessWidget {
                 ],
               ],
             ),
-            const SizedBox(height: 14),
-            Card661Text(title: title, subtitle: what, extra: help, extraAccent: roleAccent, size: 23),
-            const SizedBox(height: 16),
-            Button661(
-              key: const ValueKey<String>('todo661_button'),
-              label: (n <= 1 ? 'home661_cand_cta_one' : 'home661_cand_cta').tr,
-              color: roleAccent,
-              trailing: Icons.arrow_forward_rounded,
-              onTap: go,
+            ...body(
+              title: title,
+              subtitle: what,
+              extra: help,
+              size: 23,
+              buttons: <Widget>[
+                Button661(
+                  key: const ValueKey<String>('todo661_button'),
+                  label: (n <= 1 ? 'home661_cand_cta_one' : 'home661_cand_cta').tr,
+                  color: roleAccent,
+                  trailing: Icons.arrow_forward_rounded,
+                  onTap: go,
+                ),
+              ],
             ),
           ],
         ),
@@ -537,6 +610,14 @@ class TodoCard661 extends StatelessWidget {
     ].where((x) => x.trim().isNotEmpty).join(' · ');
     final bool pays =
         s.situation == Hub0812Situation.toPay || s.situation == Hub0812Situation.paymentFailed;
+    final bool sends =
+        isOwner && s.situation == Hub0812Situation.handoverDue && canSendCode672(b);
+    Future<void> act() async {
+      await action.run();
+      await refreshTodo661(role);
+    }
+    final String sendTitle =
+        'todo676_send_title'.tr.nom667('{name}', hubFirstName0812(b.sitter.name)).nom667('{pet}', hoPet667(b));
     return Card661(
       key: ValueKey<String>('todo661_card_${b.id}'),
       onTap: () => open(b),
@@ -545,37 +626,104 @@ class TodoCard661 extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          top(bookingFaces667(b, isOwner: isOwner, context: context)),
-          const SizedBox(height: 12),
-          Card661Text(
-            title: hubStatusText0812(b, s, isOwner: isOwner),
-            subtitle: sub,
-            dense: dense,
-          ),
-          const SizedBox(height: 16),
-          Button661(
-            key: const ValueKey<String>('todo661_button'),
-            label: action.label,
-            color: roleAccent,
-            icon: isOwner && pays ? Icons.lock_rounded : null,
-            trailing: isOwner && pays ? null : Icons.arrow_forward_rounded,
-            onTap: () async {
-              await action.run();
-              await refreshTodo661(role);
-            },
-          ),
-          if (isOwner && s.situation == Hub0812Situation.handoverDue &&
-              canSendCode672(b)) ...<Widget>[
-            const SizedBox(height: 10),
-            SendCodeButton672(
-              key: ValueKey<String>('home_send_code_${b.id}'),
-              booking: b,
+          // 676 (maquette du 21/12) — le rendez-vous du jour : quand, « Payé »,
+          // l'animal, avec qui ; puis le bouton et la consigne.
+          if (sends && !tight && !dense) ...<Widget>[
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    hubWhenLabel0812(b, now: now).toUpperCase(),
+                    key: const ValueKey<String>('todo676_when'),
+                    style: T661.bodyStrong(context, color: D667.accent(context, roleAccent))
+                        .copyWith(fontSize: 12.5, letterSpacing: 0.6),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                DotPill667(
+                  key: const ValueKey<String>('todo676_paid'),
+                  accent: AppColors.walkerAccent,
+                  label: 'm0812_st_paid'.tr,
+                  dot: false,
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: <Widget>[
+                _PetWith676(booking: b),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Card661Text(
+                    title: 'acc676_with'.tr
+                        .nom667('{pet}', hoPet667(b))
+                        .nom667('{name}', hubFirstName0812(b.sitter.name)),
+                    subtitle: <String>[
+                      translateServiceType(b.serviceType ?? ''),
+                      if (b.pets.isNotEmpty) b.pets.first.breed,
+                    ].where((String x) => x.trim().isNotEmpty).join(' · '),
+                    size: 20,
+                  ),
+                ),
+                Icon(Icons.chevron_right_rounded, size: 26, color: D667.accent(context, roleAccent)),
+              ],
+            ),
+            const SizedBox(height: 16),
+            ..._sendButtons(context, b, roleAccent, action.label, act, note: sendTitle),
+          ] else ...<Widget>[
+            top(bookingFaces667(b, isOwner: isOwner, context: context)),
+            ...body(
+              // 676 — le titre dit le même geste que le bouton (la carte de Réservations garde « Montre ton code »).
+              title: sends ? sendTitle : hubStatusText0812(b, s, isOwner: isOwner),
+              subtitle: sub,
+              buttons: sends
+                  ? _sendButtons(context, b, roleAccent, action.label, act)
+                  : <Widget>[
+                      Button661(
+                        key: const ValueKey<String>('todo661_button'),
+                        label: action.label,
+                        color: roleAccent,
+                        icon: isOwner && pays ? Icons.lock_rounded : null,
+                        trailing: isOwner && pays ? null : Icons.arrow_forward_rounded,
+                        onTap: act,
+                      ),
+                    ],
             ),
           ],
         ],
       ),
     );
   }
+
+  static const double _gapTight676 = 10;
+
+  /// 676 (Daniel, 01/01) — remise de l'animal : UN seul gros bouton,
+  /// « Envoyer mon code à Paul » ; « Montrer mon code » en petit lien.
+  static List<Widget> _sendButtons(
+          BuildContext context, BookingModel b, Color accent, String showLabel, VoidCallback show,
+          {String note = ''}) =>
+      <Widget>[
+        SendCodeButton672(key: ValueKey<String>('home_send_code_${b.id}'), booking: b, accent: accent),
+        if (note.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 12),
+          Center(
+            child: Text(
+              note,
+              key: const ValueKey<String>('todo676_note'),
+              textAlign: TextAlign.center,
+              style: T661.secondary(context).copyWith(fontSize: 14),
+            ),
+          ),
+        ],
+        Center(
+          child: Link661(
+            key: const ValueKey<String>('todo676_show_code'),
+            label: showLabel,
+            color: D667.accent(context, accent),
+            onTap: show,
+          ),
+        ),
+      ];
 
   static String _first(ApplicationModel a) {
     final n = a.sitter.name.trim();
@@ -613,6 +761,62 @@ List<Widget> bookingFaces667(BookingModel b, {required bool isOwner, required Bu
         ring: U661.surface(context),
       ),
   ];
+}
+
+/// 676 — photo de l'animal (carrée, coins ronds) et, dans son coin, le visage de
+/// la personne qui le garde. Sans photo : la patte, jamais une image d'un autre.
+class _PetWith676 extends StatelessWidget {
+  const _PetWith676({required this.booking});
+  final BookingModel booking;
+
+  @override
+  Widget build(BuildContext context) {
+    final BookingModel b = booking;
+    final String url = b.pets.isEmpty ? '' : b.pets.first.avatar.url;
+    final bool walker = (b.providerRole ?? '').toLowerCase() == 'walker' ||
+        ((b.providerRole ?? '').isEmpty && (b.serviceType ?? '').toLowerCase().contains('walk'));
+    const Color owner = AppColors.ownerAccent;
+    final Widget paw = Icon(Icons.pets_rounded, size: 30, color: D667.onTint(context, owner));
+    return ExcludeSemantics(
+      child: SizedBox(
+        width: 78,
+        height: 74,
+        child: Stack(
+          children: <Widget>[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(22),
+              child: Container(
+                width: 70,
+                height: 70,
+                color: D667.slot(context, owner),
+                alignment: Alignment.center,
+                child: url.startsWith('http')
+                    ? Image(
+                        image: CachedNetworkImageProvider(url, maxWidth: 280),
+                        width: 70,
+                        height: 70,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => paw,
+                      )
+                    : paw,
+              ),
+            ),
+            PositionedDirectional(
+              end: 0,
+              bottom: 0,
+              child: Face667(
+                name: b.sitter.name,
+                url: b.sitter.avatar.url,
+                accent: walker ? AppColors.walkerAccent : AppColors.sitterAccent,
+                size: 32,
+                ringWidth: 2.5,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _TodoCardAuto661 extends StatelessWidget {

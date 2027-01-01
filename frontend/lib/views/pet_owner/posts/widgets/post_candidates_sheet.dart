@@ -14,6 +14,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/utils/nbsp655.dart';
 import 'package:hopetsit/utils/slot663.dart';
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
+import 'package:hopetsit/utils/status_bar667.dart';
 
 import 'package:hopetsit/controllers/applications_controller.dart';
 import 'package:hopetsit/models/application_model.dart';
@@ -29,6 +31,7 @@ import 'package:hopetsit/views/pet_owner/posts/widgets/cand644.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/cand645.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/cand655.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/cand661.dart';
+import 'package:hopetsit/views/pet_owner/posts/widgets/cand_msg676.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/pay661.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/hesitation2112.dart';
 import 'package:hopetsit/controllers/bookings_controller.dart';
@@ -79,12 +82,33 @@ class PostCandidatesSheet {
       context: context,
       barrierColor: D667.veilOf(context), // 667 — voile brun
       isScrollControlled: true,
-      useSafeArea: true,
+      useSafeArea: false, // 676 — marge du haut posée dans le builder
       backgroundColor: Colors.transparent,
-      builder: (ctx) => _CandidatesSheetBody(
-          postId: postId,
-          highlightId: highlightApplicationId,
-          chooseNow: chooseNow),
+      // 676 (point 30) — le voile assombrit le haut de l'écran : l'heure et la
+      // batterie passent en blanc. La barre d'état est AU-DESSUS de la feuille :
+      // `sized: false` fait valoir la règle sur tout l'écran, et la marge du
+      // haut est posée ICI (`useSafeArea` coupait la règle sous la barre
+      // d'état). Une page ouverte par-dessus garde la sienne.
+      builder: (ctx) => AnnotatedRegion<SystemUiOverlayStyle>(
+        sized: false,
+        value: StatusBar667.colored(),
+        child: SafeArea(
+          top: false,
+          bottom: false,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(ctx).height - MediaQuery.paddingOf(ctx).top),
+            child: MediaQuery.removePadding(
+              context: ctx,
+              removeTop: true,
+              child: _CandidatesSheetBody(
+                  postId: postId,
+                  highlightId: highlightApplicationId,
+                  chooseNow: chooseNow),
+            ),
+          ),
+        ),
+      ),
     );
     // 628 (PAM) — IMPASSE mesurée au simulateur (bandeau d'accueil → Choisir
     // → retour à l'accueil, rien d'autre) : dès qu'un candidat de cette
@@ -945,6 +969,15 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
     await _write(app, draft: draft);
   }
 
+  /// 676 (point 13) — « Répondre à … » sous le message du candidat : la
+  /// conversation directement (pas de messages prêts : il a déjà écrit). Au
+  /// retour, la liste est relue : « Pas encore lu » disparaît.
+  Future<void> _reply676(ApplicationModel app) async {
+    track654('app_cand_msg_repondre');
+    await _write(app);
+    if (mounted) unawaited(_controller.reloadQuiet663());
+  }
+
   /// 644 — « Payer maintenant » d'une réservation « payer plus tard » : la
   /// feuille se ferme et l'appelant ouvre le paiement existant de la réservation.
   void _payNow(ApplicationModel app) {
@@ -1329,6 +1362,7 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
                                       onOpen: () => _toggle655(app, n),
                                       onChoose: () => _accept(app),
                                       onWrite: () => _talk(app, tbd),
+                                      onReply: () => _reply676(app),
                                       // 663 — « Proposer un autre prix » sur la
                                       // carte ; candidat choisi : « Payer ».
                                       chosen: chosen663,
@@ -1378,6 +1412,7 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
                       postServices: _post?.serviceTypes,
                       held: Flags644.payLater && isHeld644(app),
                       onWrite: () => _talk(app, tbd),
+                      onReply676: () => _reply676(app),
                       onAccept: () => _accept(app),
                       onReject: () => _reject(app),
                       onPayNow: () => _payNow(app),
@@ -1846,6 +1881,7 @@ class _CandidateCard extends StatelessWidget {
     this.cheapest = false,
     this.postServices,
     required this.onWrite,
+    required this.onReply676,
     required this.onAccept,
     required this.onReject,
     required this.held,
@@ -1895,6 +1931,9 @@ class _CandidateCard extends StatelessWidget {
   final bool cheapest;
   final List<String>? postServices;
   final VoidCallback onWrite;
+
+  /// 676 — « Répondre » sous le message du candidat.
+  final VoidCallback onReply676;
   final VoidCallback onAccept;
   final VoidCallback onReject;
 
@@ -1953,6 +1992,8 @@ class _CandidateCard extends StatelessWidget {
     // Présentation : message, sinon bio du profil, sinon une invitation courte.
     Widget pitch663() {
       final pitch = candPitch661(app, first);
+      // 676 — il a écrit : plus de « … n'a pas encore écrit ».
+      if (pitch.invite && app.providerMessage != null) return const SizedBox.shrink();
       return KeyedSubtree(
         key: Key('cand661_pitch_full_${app.id}'),
         child: Text(
@@ -2131,6 +2172,11 @@ class _CandidateCard extends StatelessWidget {
           // lecteur s'ouvre au toucher.
           if (!decisionsFirst && showVideo655(app.sitter.presentationVideo655)) ...[
             video663(),
+            SizedBox(height: 10.h),
+          ],
+          // 676 (point 13) — son dernier message, en entier, et « Répondre ».
+          if (app.providerMessage != null) ...[
+            CandMessage676(app: app, writing: writing, maxLines: null, onReply: onReply676),
             SizedBox(height: 10.h),
           ],
           // Encadré prix : total frais compris, sinon tarif, sinon tarif à venir.

@@ -183,7 +183,7 @@ const Map<String, Map<String, String>> pam672I18n = <String, Map<String, String>
     'rev672_see': "후기 보기",
     'send672_button': "{name}님에게 내 코드 보내기",
     'send672_confirm_title': "{name}님에게 코드를 보낼까요?",
-    'send672_confirm_body': "{pet}이(가) {name}님과 함께 있을 때 보내 주세요. {name}님은 대화방에서 받아 한 번에 확인할 수 있어요.",
+    'send672_confirm_body': "{name}님이 {pet} 데려간 뒤에 보내 주세요. {name}님은 대화방에서 받아 한 번에 확인할 수 있어요.",
     'send672_confirm_yes': "보내기",
     'send672_sent': "대화방에서 {name}님에게 코드를 보냈어요",
     'send672_card_pickup': "{pet} 인계용",

@@ -36,6 +36,8 @@ import 'package:hopetsit/repositories/post_repository.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/pay661.dart' show Pay661Flags;
 import 'package:hopetsit/services/google_pay_tab665.dart';
 import 'package:hopetsit/views/payment/widgets/pay667_kit.dart';
+import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/widgets/maquette676l.dart';
 
 /// v23.1 part 64 — Écran de paiement de réservation, pure Airwallex.
 ///
@@ -562,8 +564,11 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    _hero661(context, 'pay569_amount_label'.tr,
-                        CurrencyHelper.format(currency, widget.autoPayTotal661 ?? total)),
+                    Hero676( // 676 (maquette) — même libellé, même montant
+                      eyebrow: 'pay569_amount_label'.tr,
+                      title: CurrencyHelper.format(currency, widget.autoPayTotal661 ?? total),
+                      titleSize: 30,
+                    ),
                     SizedBox(height: 16.h),
                     PayLoadingCard(
                       message: 'pay569_connecting'.tr,
@@ -605,6 +610,8 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
       // convenu, frais, total, puis « Payer [total] » appuyé par le
       // propriétaire lui-même. Le total vient du serveur.
       body: Backdrop661(accent: accent, child: SafeArea(
+        // 676 — la barre du bas va jusqu'au bord et se dégage elle-même (appBottomInset).
+        bottom: false,
         child: Column(
           children: [
             Expanded(
@@ -638,8 +645,21 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
                       ),
                     ],
                     SizedBox(height: (changedFrom != null || _alreadyPaid0812) ? 12.h : 4.h),
+                    // 676 — petit téléphone : ni bandeau ni titre, le total reste lisible sans défiler.
+                    if (!_short676(context)) ...[
+                      _top676(first),
+                      const SizedBox(height: 12),
+                    ],
                     _facts0812(context, accent),
-                    const SizedBox(height: 12),
+                    SizedBox(height: _short676(context) ? 10 : 20),
+                    if (!_short676(context)) Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: Text(l676('l676_pay_section'), style: T661.title(context, 18)),
+                      ),
+                    ),
+                    if (!_short676(context)) const SizedBox(height: 10),
                     if (_summaryLoading0812 && recap == null)
                       Padding(
                         padding: EdgeInsets.symmetric(vertical: 10.h),
@@ -667,6 +687,7 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
                         providerFirstName: first,
                         fixedPrice661: _fixed661,
                         agreedWith661: _agreedWith661,
+                        maquette676: true,
                       ),
                     // v568 — quand une carte est enregistrée, on l'annonce.
                     Obx(() => _savedCardLabel.value.isEmpty
@@ -698,20 +719,30 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
                       final bool needEmail = _controller.emailNeeded.value;
                       final bool busy = _controller.isProcessing.value;
                       if (needEmail) {
-                        return _EmailNeededCard654(
+                        return Reveal676(key: const ValueKey('l676_reveal_email'), child: _EmailNeededCard654(
                           accent: accent,
                           busy: busy,
                           // 667 — même moyen qu'au premier appui.
                           onConfirm: () => _onPayTap(method667: _controller.payMethod667),
-                        );
+                        ));
                       }
                       if (!busy) return const SizedBox.shrink();
-                      return PayLoadingCard(
+                      return Reveal676(key: const ValueKey('l676_reveal_busy'), child: PayLoadingCard(
                         message: 'pay569_connecting'.tr,
                         hint: 'pay569_dont_close'.tr,
                         accent: accent,
-                      );
+                      ));
                     }),
+                    // 676 (maquette) — le code de remise, annoncé avant de payer.
+                    if (!_alreadyPaid0812) ...[
+                      const SizedBox(height: 14),
+                      Focus676(
+                        key: const Key('l676_code'),
+                        icon: Icons.lock_outline_rounded,
+                        title: l676('l676_code_title'),
+                        body: l676('l676_code_body').replaceAll('{name}', first),
+                      ),
+                    ],
                     SizedBox(height: 14.h),
                     // 661 — réassurance sobre : deux lignes discrètes, sans
                     // pastilles colorées.
@@ -741,13 +772,17 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
               ),
             ),
             Container(
-              // Boutons du bas : complément du SafeArea (0 sur le Samsung de Daniel).
+              // 676 (maquette) — feuille claire aux coins ronds, ombre douce.
               decoration: BoxDecoration(
-                color: U661.bg(context),
+                color: U661.surface(context),
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
                 border: Border(top: BorderSide(color: U661.line(context))),
+                boxShadow: D667.dark(context)
+                    ? null
+                    : const [BoxShadow(color: Color(0x1FE53715), blurRadius: 24, offset: Offset(0, -6))],
               ),
               padding: EdgeInsets.fromLTRB(U661.gutter, 12, U661.gutter,
-                  U661.s1 + appBottomInsetInsideSafeArea(context)),
+                  U661.s1 + appBottomInset(context)),
               child: Obx(() {
                 // Règle GetX : les `.value` sont lus DIRECTEMENT ici.
                 final bool busy = _controller.isProcessing.value;
@@ -757,12 +792,6 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (!_alreadyPaid0812) ...[
-                      Text(
-                        'm0812_pay_note'.tr,
-                        textAlign: TextAlign.center,
-                        style: T661.caption(context),
-                      ),
-                      const SizedBox(height: 10),
                       // 667 (maquettes 08 et 09) — le moyen du téléphone en
                       // premier, la carte juste dessous : un appui de moins.
                       if (_wallet667.isNotEmpty) ...[
@@ -786,6 +815,13 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
                             ? () => _onPayTap(method667: _wallet667.isNotEmpty ? 'card' : null)
                             : null,
                       ),
+                      // 676 (maquette) — la précision sous le bouton.
+                      const SizedBox(height: 10),
+                      Text(
+                        'm0812_pay_note'.tr,
+                        textAlign: TextAlign.center,
+                        style: T661.caption(context),
+                      ),
                     ],
                     Link661(
                       label: _alreadyPaid0812 ? 'common_close'.tr : 'v565_pay_cancel_payment'.tr,
@@ -805,78 +841,72 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
 
   /// 08/12 (lot B) — ce qu'on paie, en clair : animal, personne, service, créneau.
   Widget _facts0812(BuildContext context, Color accent) {
-    final rows = <(IconData, String, String)>[];
     final pet = widget.booking.petName.trim();
-    if (pet.isNotEmpty) rows.add((Icons.pets, 'payment_pet_label'.tr, pet));
-    rows.add((Icons.person_rounded, 'm0812_with'.tr, _providerName()));
     final service = _serviceLabel();
-    if (service.isNotEmpty) rows.add((Icons.work_outline_rounded, 'm0812_service'.tr, service));
     final slot = _dateLabel();
-    if (slot.isNotEmpty) rows.add((Icons.event_outlined, 'm0812_slot'.tr, slot));
     final petAvatar = widget.booking.pets.isNotEmpty ? widget.booking.pets.first.avatar.url : '';
-    // 661 (PAM, finition) — carte blanche à filet, photo de l'animal en tête,
-    // libellés en gris chaud, valeurs anthracite, séparateurs fins.
+    // 676 (maquette « Paiement ») — la photo et le nom de l'animal en tête, le
+    // service dessous, puis « Avec » et « Créneau » séparés par un filet.
     return Card661u(
       key: const Key('m0812_facts'),
-      padding: const EdgeInsets.fromLTRB(U661.s2, 12, U661.s2, 12),
-      child: Row(
+      padding: const EdgeInsets.fromLTRB(U661.s2, 14, U661.s2, 6),
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Avatar661(
-            initial: pet.isNotEmpty ? pet.characters.first.toUpperCase() : '?',
-            accent: accent,
-            size: 48,
-            image: petAvatar.isNotEmpty ? NetworkImage(petAvatar) : null,
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
+          if (pet.isNotEmpty || service.isNotEmpty) ...[
+            Row(
               children: [
-                for (int i = 0; i < rows.length; i++) ...[
-                  if (i > 0) const Divider661(vertical: 2),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        SizedBox(
-                          width: 84,
-                          child: Text(rows[i].$2, style: T661.caption(context)),
-                        ),
-                        const SizedBox(width: U661.s1),
-                        Expanded(child: Text(rows[i].$3, style: T661.bodyStrong(context).copyWith(fontSize: 14.5))),
-                      ],
-                    ),
+                PhotoSquare676(
+                  size: _short676(context) ? 44 : 56,
+                  url: petAvatar,
+                  fallback: pet.isEmpty
+                      ? Icon(Icons.pets_rounded, size: 24, color: D667.onTint(context, accent))
+                      : Text(pet.characters.first.toUpperCase(),
+                          style: T661.title(context, 20, color: D667.onTint(context, accent))),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (pet.isNotEmpty) Text(pet, style: T661.cardTitle(context)),
+                      if (service.isNotEmpty) Text(service, style: T661.secondary(context)),
+                    ],
                   ),
-                ],
+                ),
               ],
             ),
-          ),
+            const SizedBox(height: 12),
+            const Line676(),
+          ],
+          FactRow676(label: 'm0812_with'.tr, value: _providerName()),
+          if (slot.isNotEmpty) ...[
+            const Line676(),
+            FactRow676(label: 'm0812_slot'.tr, value: slot),
+          ],
         ],
       ),
     );
   }
 
-  /// 661 — montant en tête, sobre : libellé discret + total en grand,
-  /// anthracite, chiffres alignés (plus de disque coloré au cadenas).
-  Widget _hero661(BuildContext context, String label, String amount) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: U661.s1),
-      child: Column(
-        children: [
-          Text(label, textAlign: TextAlign.center, style: T661.secondary(context)),
-          const SizedBox(height: 4),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              amount,
-              style: T661.amount(context, total: true).copyWith(fontSize: 36, letterSpacing: -0.6),
-            ),
-          ),
-        ],
-      ),
+  /// 676 — écran court (iPhone SE, petits Android).
+  static bool _short676(BuildContext context) => MediaQuery.sizeOf(context).height < 800;
+
+  /// 676 (maquette) — « PROMENADE AVEC PAUL · 1 h pour Rex », avec Rex. Rien de
+  /// calculé : les mots de la réservation, déjà écrits dans la carte dessous.
+  Widget _top676(String first) {
+    final pet = widget.booking.petName.trim();
+    final service = _serviceLabel();
+    final int minutes = _isWalker ? (widget.booking.duration ?? 0) : 0;
+    final String who = pet.isEmpty ? l676('l676_your_pet') : pet;
+    return Hero676(
+      key: const Key('l676_pay_hero'),
+      eyebrow: service.isEmpty ? '' : l676('l676_pay_with').replaceAll('{service}', service).replaceAll('{name}', first),
+      title: minutes > 0
+          ? l676('l676_pay_time_for').replaceAll('{time}', minutesLabel656(minutes)).replaceAll('{pet}', who)
+          : l676('l676_pay_for').replaceAll('{pet}', who),
     );
   }
 

@@ -9,6 +9,7 @@ import 'package:hopetsit/controllers/friend_controller.dart';
 import 'package:hopetsit/models/friendship_model.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/views/friends/tabs/friends_ui.dart';
+import 'package:hopetsit/views/profile/widgets/profile_ui_kit.dart' show currentRoleAccent;
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
@@ -67,7 +68,7 @@ class RequestsTab extends StatelessWidget {
           children: [
             if (incoming.isNotEmpty || familyInvites.isNotEmpty) ...[
               FriendsSectionHeader(
-                title: 'friends566_received'.tr,
+                title: 'friends566_family_invites_received'.tr,
                 count: incoming.length + familyInvites.length,
                 color: accent,
               ),
@@ -89,7 +90,7 @@ class RequestsTab extends StatelessWidget {
             ],
             if (outgoing.isNotEmpty) ...[
               FriendsSectionHeader(
-                title: 'friends566_sent'.tr,
+                title: 'friends566_family_invites_sent'.tr,
                 count: outgoing.length,
               ),
               for (final f in outgoing)
@@ -163,26 +164,27 @@ class _RequestIdentity extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Flexible(
-                    child: InterText(
-                      text: name,
-                      fontSize: 14.5.sp,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary(context),
-                      maxLines: 2, // 667 — jamais coupé
-                    ),
+                  PoppinsText(
+                    text: name,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary(context),
+                    maxLines: 2, // 667 — jamais coupé
                   ),
-                  SizedBox(width: 6.w),
                   FriendsBadge(label: friendRoleLabel(model), color: roleColor),
                 ],
               ),
               SizedBox(height: 3.h),
               InterText(
                 text: subtitle,
-                fontSize: 12.sp,
+                fontSize: 13.5,
                 color: AppColors.textSecondary(context),
+                maxLines: 3,
               ),
             ],
           ),
@@ -275,13 +277,16 @@ class _IncomingRequestCardState extends State<IncomingRequestCard> {
               other: widget.friendship.other,
               subtitle: 'friends_request_wants'.tr,
             ),
-            SizedBox(height: 12.h),
+            const SizedBox(height: 16),
             Row(
               children: [
                 Expanded(
                   child: FriendsPillButton(
                     label: 'friends566_decline'.tr,
-                    color: AppColors.textSecondary(context),
+                    // 676 (maquette) — « Refuser » au trait, « Accepter » plein, couleur du rôle.
+                    color: currentRoleAccent(),
+                    outline: true,
+                    tall: true,
                     expand: true,
                     loading: _busy == 'decline',
                     onTap: busy ? null : _decline,
@@ -291,8 +296,8 @@ class _IncomingRequestCardState extends State<IncomingRequestCard> {
                 Expanded(
                   child: FriendsPillButton(
                     label: 'friends566_accept'.tr,
-                    icon: Icons.check_rounded,
-                    color: kFriendsGreen,
+                    color: currentRoleAccent(),
+                    tall: true,
                     filled: true,
                     expand: true,
                     loading: _busy == 'accept',
@@ -383,7 +388,8 @@ class _OutgoingRequestCardState extends State<OutgoingRequestCard> {
                 SizedBox(width: 8.w),
                 FriendsPillButton(
                   label: 'friends_pending_banner_cancel'.tr,
-                  color: AppColors.textSecondary(context),
+                  color: currentRoleAccent(),
+                  outline: true,
                   loading: _busy,
                   onTap: _busy ? null : _cancel,
                 ),
@@ -477,38 +483,43 @@ class _FamilyInvitationCardState extends State<FamilyInvitationCard> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      InterText(
+                      PoppinsText(
                         text: name.isEmpty
                             ? 'friends566_family_invite_generic'.tr
                             : name,
-                        fontSize: 14.5.sp,
+                        fontSize: 16,
                         fontWeight: FontWeight.w700,
                         color: AppColors.textPrimary(context),
                       ),
                       SizedBox(height: 3.h),
                       InterText(
                         text: 'friends_pending_banner_family_msg'.tr,
-                        fontSize: 12.sp,
+                        fontSize: 13.5,
                         color: AppColors.textSecondary(context),
+                        maxLines: 3,
+                      ),
+                      const SizedBox(height: 6),
+                      // 676 — sous la phrase : à côté, elle l'écrasait à 320 pt.
+                      FriendsBadge(
+                        label: 'friends_tab_family'.tr,
+                        color: kFamilyViolet,
+                        icon: Icons.family_restroom_rounded,
                       ),
                     ],
                   ),
                 ),
-                SizedBox(width: 6.w),
-                FriendsBadge(
-                  label: 'friends_tab_family'.tr,
-                  color: kFamilyViolet,
-                  icon: Icons.family_restroom_rounded,
-                ),
               ],
             ),
-            SizedBox(height: 12.h),
+            const SizedBox(height: 16),
             Row(
               children: [
                 Expanded(
                   child: FriendsPillButton(
                     label: 'friends566_decline'.tr,
-                    color: AppColors.textSecondary(context),
+                    // 676 (maquette) — « Refuser » au trait, « Accepter » plein, couleur du rôle.
+                    color: currentRoleAccent(),
+                    outline: true,
+                    tall: true,
                     expand: true,
                     loading: _busy == 'refuse',
                     onTap: busy ? null : _refuse,
@@ -518,8 +529,8 @@ class _FamilyInvitationCardState extends State<FamilyInvitationCard> {
                 Expanded(
                   child: FriendsPillButton(
                     label: 'friends566_accept'.tr,
-                    icon: Icons.check_rounded,
-                    color: kFriendsGreen,
+                    color: currentRoleAccent(),
+                    tall: true,
                     filled: true,
                     expand: true,
                     loading: _busy == 'accept',

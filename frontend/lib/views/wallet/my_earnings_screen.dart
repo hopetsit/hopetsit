@@ -26,6 +26,7 @@ import 'package:hopetsit/models/booking_model.dart';
 import 'package:hopetsit/services/app_log655.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/views/booking/widgets/booking_ui_kit.dart';
 import 'package:hopetsit/views/payment/money0812.dart';
 import 'package:hopetsit/views/payment/widgets/money_ui0812.dart';
@@ -34,6 +35,7 @@ import 'package:hopetsit/views/pet_sitter/profile/iban_setup_screen.dart';
 import 'package:hopetsit/views/profile/widgets/profile_ui_kit.dart';
 import 'package:hopetsit/views/wallet/wallet_screen.dart';
 import 'package:hopetsit/widgets/app_text.dart';
+import 'package:hopetsit/widgets/maquette676m.dart';
 
 class EarningRow0812 {
   EarningRow0812(this.raw, this.booking, this.status);
@@ -233,11 +235,9 @@ class _MyEarningsScreenState extends State<MyEarningsScreen> {
   @override
   Widget build(BuildContext context) {
     final accent = _accent;
-    return ProfileSubPageScaffold(
+    return Page676( // 676 — flèche dans son rond (maquette)
       title: 'm0812_earnings_title'.tr,
       accent: accent,
-      scroll: false,
-      padding: EdgeInsets.zero,
       body: RefreshIndicator(
         color: accent,
         onRefresh: _load,
@@ -300,14 +300,9 @@ class _MyEarningsScreenState extends State<MyEarningsScreen> {
 
   Widget _walletCard(BuildContext context, Color accent, {required bool needIban}) {
     final t = walletTotals0912(_rows, _withdrawals, _currency);
-    return Container(
+    return Box676( // 676 (maquette) — carte à filet, coins 24
       key: const Key('m0812_wallet_card'),
-      padding: EdgeInsets.all(16.w),
-      decoration: BoxDecoration(
-        color: AppColors.card(context),
-        borderRadius: BorderRadius.circular(18.r),
-        boxShadow: AppColors.cardShadow(context),
-      ),
+      accent: accent,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -331,7 +326,7 @@ class _MyEarningsScreenState extends State<MyEarningsScreen> {
                   t.credited, AppColors.accentOn(context, kEarnedRose0912), Icons.account_balance_wallet_rounded),
             if (t.withdrawing > 0)
               _totalLine(context, const Key('m0912_total_withdrawing'), 'm0912_w_in_progress'.tr,
-                  t.withdrawing, AppColors.accentOn(context, AppColors.sitterAccent), Icons.sync_rounded),
+                  t.withdrawing, D667.onTint(context, AppColors.sitterAccent), Icons.sync_rounded),
             if (t.sent > 0)
               _totalLine(context, const Key('m0912_total_sent'), 'm0912_w_done_total'.tr,
                   t.sent, AppColors.accentOn(context, AppColors.walkerAccent), Icons.account_balance_rounded),
@@ -468,9 +463,9 @@ class _MyEarningsScreenState extends State<MyEarningsScreen> {
           Icons.schedule_rounded,
         );
       case Earning0812.awaitingEnd:
-        return ('m0812_e_awaiting_end'.tr, 'm0812_e_awaiting_end_body'.tr, AppColors.sitterAccent, Icons.lock_clock_rounded);
+        return ('m0812_e_awaiting_end'.tr, 'm0812_e_awaiting_end_body'.tr, D667.onTint(context, AppColors.sitterAccent), Icons.lock_clock_rounded);
       case Earning0812.inProgress:
-        return ('m0812_e_in_progress'.tr, 'm0812_e_in_progress_body'.tr, AppColors.sitterAccent, Icons.sync_rounded);
+        return ('m0812_e_in_progress'.tr, 'm0812_e_in_progress_body'.tr, D667.onTint(context, AppColors.sitterAccent), Icons.sync_rounded);
       case Earning0812.credited:
         final d = creditedAt0812(row.raw);
         final when = d == null ? '' : shortDate0812(d.toIso8601String());
@@ -484,7 +479,7 @@ class _MyEarningsScreenState extends State<MyEarningsScreen> {
       case Earning0812.actionIban:
         return ('m0812_e_action'.tr, 'm0912_e_action_bank'.tr, AppColors.errorColor, Icons.priority_high_rounded);
       case Earning0812.issue:
-        return ('m0812_e_issue'.tr, 'm0812_e_issue_body'.tr, AppColors.sitterAccent, Icons.support_agent_rounded);
+        return ('m0812_e_issue'.tr, 'm0812_e_issue_body'.tr, D667.onTint(context, AppColors.sitterAccent), Icons.support_agent_rounded);
       case Earning0812.cancelled:
         return ('m0812_e_cancelled'.tr, 'm0812_e_cancelled_body'.tr, AppColors.textSecondary(context), Icons.block_rounded);
     }
@@ -497,14 +492,9 @@ class _MyEarningsScreenState extends State<MyEarningsScreen> {
     final net = row.net;
     final total = b.pricing?.totalPrice;
     final fee = b.pricing?.platformFee;
-    return Container(
+    return Box676(
       key: Key('m0812_earning_${b.id}'),
-      padding: EdgeInsets.all(14.w),
-      decoration: BoxDecoration(
-        color: AppColors.card(context),
-        borderRadius: BorderRadius.circular(18.r),
-        boxShadow: AppColors.cardShadow(context),
-      ),
+      accent: accent,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -516,22 +506,25 @@ class _MyEarningsScreenState extends State<MyEarningsScreen> {
             chip: MoneyStatusChip0812(label: l.$1, color: l.$3, icon: l.$4),
           ),
           if (net != null && net > 0) ...[
-            SizedBox(height: 12.h),
+            const SizedBox(height: 14),
+            Line676m(accent: accent),
+            const SizedBox(height: 12),
             Row(
               children: [
                 Expanded(
                   child: InterText(
                     text: row.status == Earning0812.estimated ? 'm0812_net_estimated'.tr : 'm0812_net'.tr,
-                    fontSize: 13.sp,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textSecondary(context),
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: D667.ink(context),
                   ),
                 ),
+                const SizedBox(width: 8),
                 PoppinsText(
                   text: CurrencyHelper.format(currency, net),
-                  fontSize: 17.sp,
+                  fontSize: 20,
                   fontWeight: FontWeight.w800,
-                  color: row.status == Earning0812.cancelled ? AppColors.textSecondary(context) : accent,
+                  color: row.status == Earning0812.cancelled ? AppColors.textSecondary(context) : D667.accent(context, accent),
                 ),
               ],
             ),

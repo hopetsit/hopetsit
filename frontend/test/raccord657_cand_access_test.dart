@@ -23,6 +23,7 @@ import 'package:hopetsit/widgets/home_quick_action_bar.dart';
 
 import 'cand655_harness.dart';
 import 'lotd_harness.dart';
+import 'zoe676i_dates.dart';
 
 const double _pLat = 48.8566, _pLng = 2.3522;
 
@@ -34,8 +35,8 @@ Map<String, dynamic> _app(String id, String name, String postId,
       'status': status,
       if (bookingId != null) 'bookingId': bookingId,
       'petName': 'Rex',
-      'startDate': '2026-12-25',
-      'endDate': '2026-12-28',
+      'startDate': jour676i(aVenir676i()),
+      'endDate': jour676i(aVenir676i(jours: 18)),
       'createdAt': DateTime.now().toUtc().subtract(Duration(minutes: minutesAgo)).toIso8601String(),
       'description': '',
       role: <String, dynamic>{
@@ -68,9 +69,9 @@ Map<String, dynamic> _paidBooking() => <String, dynamic>{
       'paymentStatus': 'paid',
       'paidAt': DateTime.now().toUtc().subtract(const Duration(minutes: 20)).toIso8601String(),
       'updatedAt': DateTime.now().toUtc().subtract(const Duration(minutes: 20)).toIso8601String(),
-      'date': '2026-12-25T10:00:00.000Z',
-      'startDate': '2026-12-25T10:00:00.000Z',
-      'endDate': '2026-12-28T10:00:00.000Z',
+      'date': '${jour676i(aVenir676i())}T10:00:00.000Z',
+      'startDate': '${jour676i(aVenir676i())}T10:00:00.000Z',
+      'endDate': '${jour676i(aVenir676i(jours: 18))}T10:00:00.000Z',
       'petName': 'Rex',
       'sitter': <String, dynamic>{'id': 's-x1', 'name': 'Nora Lambert'},
       'pricing': <String, dynamic>{'totalPrice': 120, 'currency': 'EUR'},

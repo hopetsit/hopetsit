@@ -363,7 +363,7 @@ const Map<String, Map<String, String>> need649I18n =
     'need649_sub': "1분이면 돼요. 가까운 펫시터가 답해 드려요.",
     'need649_svc_garde': "며칠간 돌봄",
     'need649_svc_garde_sub': "휴가, 주말, 출장",
-    'need649_svc_journee': "낮 시간 돌봄",
+    'need649_svc_journee': "주간 돌봄",
     'need649_svc_journee_sub': "일하는 동안",
     'need649_svc_promenade': "산책",
     'need649_svc_promenade_sub': "한 번 또는 여러 번",

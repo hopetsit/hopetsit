@@ -38,7 +38,7 @@ class ApiClient {
   // depuis package_info_plus, sinon constante) et `X-App-Platform` : le
   // serveur s'en sert pour exiger la ville à l'inscription (build ≥ 565)
   // sans casser les anciennes apps.
-  static const String _fallbackAppVersion = '23.1.635+675';
+  static const String _fallbackAppVersion = '23.1.636+676';
   static String _appVersion = _fallbackAppVersion;
   static bool _versionLoading = false;
   static String get appVersion => _appVersion;
@@ -835,6 +835,83 @@ class ApiClient {
   /// 664 — appelé quand le serveur répond « compte suspendu / banni » (posé par AuthController).
   static void Function(String status)? onAccountBlocked664;
 
+  // ── 676 (NEO, décision de Daniel du 29/12) — accès coupé par le serveur ──
+  //
+  // Le serveur répond 401 `SESSION_REVOKED` quand l'accès de CE téléphone a
+  // été annulé (mot de passe refait ou changé ailleurs). L'app revient alors
+  // à la connexion avec un message clair, au lieu de « Session expirée » et
+  // d'écrans vides. Un 401 sans ce code (jeton périmé, réseau) ne déconnecte
+  // toujours JAMAIS (règle de Daniel, v23.1.154).
+
+  /// Posé par AuthController : l'accès en main vient d'être coupé.
+  static void Function()? onSessionRevoked676;
+
+  static int _swapDepth676 = 0;
+  static String? _revokedDuringSwap676;
+  static DateTime? _swapAt676;
+
+  /// Code serveur d'un accès coupé. Pure.
+  static bool isRevokedBody676(int statusCode, Object? body) =>
+      statusCode == 401 && body is Map && body['code'] == 'SESSION_REVOKED';
+
+  /// Vrai pendant (et 10 s après) un changement d'accès sur ce téléphone : une
+  /// lecture partie avec l'ancien jeton peut être refusée, ce n'est pas une
+  /// session expirée.
+  static bool get swappingSession676 =>
+      _swapDepth676 > 0 ||
+      (_swapAt676 != null &&
+          DateTime.now().difference(_swapAt676!) < const Duration(seconds: 10));
+
+  /// Exécute [task], qui coupe les accès d'avant puis enregistre le nouveau
+  /// (changer son mot de passe). Un refus reçu entre-temps est mis de côté :
+  /// il ne compte que si, à la fin, le jeton refusé est toujours celui en main.
+  static Future<T> duringSessionSwap676<T>(Future<T> Function() task) async {
+    _swapDepth676++;
+    try {
+      return await task();
+    } finally {
+      _swapDepth676--;
+      _swapAt676 = DateTime.now();
+      if (_swapDepth676 == 0) {
+        final String? refused = _revokedDuringSwap676;
+        _revokedDuringSwap676 = null;
+        if (refused != null && refused == SecureTokenStore.currentToken()) {
+          _swapAt676 = null;
+          onSessionRevoked676?.call();
+        }
+      }
+    }
+  }
+
+  static void _noteRevoked676(http.Response response) {
+    final Map<String, String> sent =
+        response.request?.headers ?? const <String, String>{};
+    String auth = '';
+    sent.forEach((String k, String v) {
+      if (k.toLowerCase() == 'authorization') auth = v;
+    });
+    // Requête sans jeton (échange d'un lien…) : la session en main n'est pas
+    // en cause.
+    if (!auth.startsWith('Bearer ')) return;
+    final String used = auth.substring(7);
+    // Réponse tardive à un ANCIEN jeton (mot de passe changé, reconnexion,
+    // changement de profil) : le jeton en main, lui, est bon.
+    if (used.isEmpty || used != SecureTokenStore.currentToken()) return;
+    if (_swapDepth676 > 0) {
+      _revokedDuringSwap676 = used;
+      return;
+    }
+    onSessionRevoked676?.call();
+  }
+
+  @visibleForTesting
+  static void resetRevoked676() {
+    onSessionRevoked676 = null;
+    _swapDepth676 = 0;
+    _revokedDuringSwap676 = null;
+    _swapAt676 = null;
+  }
+
   dynamic _decodeResponse(http.Response response,
       {String? method, Uri? uri, String? screen}) {
     final statusCode = response.statusCode;
@@ -855,6 +932,7 @@ class ApiClient {
         final String st = (decodedBody['status'] ?? '').toString();
         if (st == 'suspended' || st == 'banned') onAccountBlocked664?.call(st);
       }
+      if (isRevokedBody676(statusCode, decodedBody)) _noteRevoked676(response);
       throw ApiException(
         _extractErrorMessage(decodedBody, statusCode),
         statusCode: statusCode,

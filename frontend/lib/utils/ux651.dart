@@ -40,7 +40,9 @@ String serviceLabel651(String? raw) {
 /// Plage de dates d'une demande, la plus courte possible (651b, ZOE) :
 ///   · même mois, année en cours : « 21 → 23 déc. » (« Dec 21 → 23 ») ;
 ///   · mois différents, année en cours : « 28 déc. → 2 janv. » ;
-///   · autre année : « 15 déc. 2027 → 18 janv. 2028 » (années écrites) ;
+///   · une autre année, la même pour les deux jours : l'année UNE fois,
+///     « 25 → 28 déc. 2026 », « 28 nov. → 2 déc. 2026 » (676) ;
+///   · deux années différentes : « 15 déc. 2027 → 18 janv. 2028 » (écrites) ;
 ///   · un seul jour : « 15 déc. 2026 » (comme avant).
 String dateRange651({
   String? startDate,
@@ -76,8 +78,27 @@ String dateRange651({
     return s.year == year ? fmt(DateFormat.MMMd, s) : full(null, null, _ymd651(s), null);
   }
   if (s.year != year || e.year != year) {
-    return '${full(null, null, _ymd651(s), null)} → '
-        '${full(null, null, _ymd651(e), null)}';
+    final startFull = full(null, null, _ymd651(s), null);
+    final endFull = full(null, null, _ymd651(e), null);
+    // 676 (BOB, 01/01/2027 — Daniel : « Oui, ajoute-le ») — les deux jours
+    // dans la MÊME autre année : l'année est écrite UNE fois (« 25 → 28 déc.
+    // 2026 », « Dec 25 → 28, 2026 », « 2026년 12월 25일 → 28일 »). Vu le 1er
+    // janvier : « 25 déc. 2026 → 28 déc. 2026 » poussait le bouton de la carte
+    // d'accueil sous l'écran d'un petit téléphone et coupait l'en-tête de
+    // conversation en coréen. Deux années différentes : rien ne change.
+    if (s.year == e.year) {
+      final short = _sameOtherYear676(
+        startMd: fmt(DateFormat.MMMd, s),
+        startFull: startFull,
+        startD: fmt(DateFormat.d, s),
+        endMd: fmt(DateFormat.MMMd, e),
+        endFull: endFull,
+        endD: fmt(DateFormat.d, e),
+        sameMonth: s.month == e.month,
+      );
+      if (short != null) return short;
+    }
+    return '$startFull → $endFull';
   }
   final endMd = fmt(DateFormat.MMMd, e);
   if (s.month == e.month) {
@@ -87,12 +108,56 @@ String dateRange651({
     // chiffre : en coréen et en japonais le MOIS est un chiffre (« 12월 18일 »),
     // l'ancien test donnait « 15일 → 12월 18일 » (mois après la fin).
     if (endMd.startsWith(fmt(DateFormat.d, e))) {
-      return '${fmt(DateFormat.d, s)} → $endMd';
+      return '${_startDay676(fmt(DateFormat.d, s), fmt(DateFormat.d, e), endMd)} → $endMd';
     }
     return '${fmt(DateFormat.MMMd, s)} → ${fmt(DateFormat.d, e)}';
   }
   return '${fmt(DateFormat.MMMd, s)} → $endMd';
 }
+
+/// 676 — plage dont les deux jours sont dans la même année, qui n'est pas
+/// l'année en cours : la forme la plus courte avec l'année écrite UNE fois.
+/// Logique pure (les textes sont déjà formatés dans la langue), `null` quand
+/// la forme de la langue n'est pas reconnue : l'appelant garde alors la forme
+/// longue d'avant, jamais un texte faux.
+///   · année en tête (ko, ja) : elle reste sur le DÉBUT ;
+///   · année en queue (fr, de, es, it, pt, pl, en) : elle reste sur la FIN.
+String? _sameOtherYear676({
+  required String startMd,
+  required String startFull,
+  required String startD,
+  required String endMd,
+  required String endFull,
+  required String endD,
+  required bool sameMonth,
+}) {
+  if (startMd.isEmpty || endMd.isEmpty || startD.isEmpty || endD.isEmpty) {
+    return null;
+  }
+  // Année en tête : « 2026년 12월 25일 » finit par « 12월 25일 ».
+  if (startFull != startMd &&
+      startFull.endsWith(startMd) &&
+      endFull.endsWith(endMd)) {
+    return sameMonth ? '$startFull → $endD' : '$startFull → $endMd';
+  }
+  // Année en queue : « 28 déc. 2026 », « Dec 28, 2026 » commencent par le
+  // jour et le mois.
+  if (endFull == endMd || !endFull.startsWith(endMd)) return null;
+  if (!sameMonth) return '$startMd → $endFull';
+  // Jour en tête : « 25 → 28 déc. 2026 » (« 25. → 28. Dez. 2026 »).
+  if (endFull.startsWith(endD) && startMd.startsWith(startD)) {
+    return '${_startDay676(startD, endD, endFull)} → $endFull';
+  }
+  // Mois en tête : « Dec 25 → 28, 2026 ».
+  return '$startMd → $endD${endFull.substring(endMd.length)}';
+}
+
+/// 676 (BOB, relevé de ZOE) — le jour de DÉBUT prend la même marque que le jour
+/// de fin : en allemand le jour s'écrit « 28. », donc « 25. → 28. Dez. » et non
+/// « 25 → 28. Dez. ». Les langues sans point (fr, es, it, pt, pl) ne changent pas.
+/// [endText] commence par [endD] (« 28. Dez. », « 28 déc. 2026 »). Pure.
+String _startDay676(String startD, String endD, String endText) =>
+    endText.startsWith('$endD.') && !startD.endsWith('.') ? '$startD.' : startD;
 
 String _ymd651(DateTime d) =>
     '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';

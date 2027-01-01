@@ -3,27 +3,31 @@
 // profile form. Reuses the existing edit controllers to keep backend wiring
 // unchanged.
 //
-// v565 — point 39 : modernisé avec le kit Profil (cartes groupées Devise /
-// Tarifs / Options, champs ProfileInput avec suffixe devise, bouton
+// v565 — point 39 : modernisé avec le kit Profil (cartes groupées Tarifs /
+// Options ; la devise n'est plus un choix depuis la 676, champs ProfileInput avec suffixe devise, bouton
 // « Enregistrer » collant, états chargement / erreur « Réessayer »).
 
 import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/ui661.dart' show T661;
-import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/controllers/edit_sitter_profile_controller.dart';
 import 'package:hopetsit/controllers/edit_walker_profile_controller.dart';
+import 'package:hopetsit/data/network/api_client.dart';
+import 'package:hopetsit/data/network/api_endpoints.dart';
 import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/views/auth/widgets/entry667.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
+import 'package:hopetsit/utils/home_currency676.dart';
+import 'package:hopetsit/utils/logger.dart';
 import 'package:hopetsit/utils/rate646.dart';
 import 'package:hopetsit/views/profile/widgets/edit_profile_widgets.dart';
 import 'package:hopetsit/views/profile/widgets/profile_ui_kit.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/widgets/app_text.dart';
+import 'package:hopetsit/widgets/currency_line676.dart';
 
 class MyRatesScreen extends StatelessWidget {
   final String role; // 'sitter' | 'walker'
@@ -159,6 +163,40 @@ class _WalkerRatesState extends State<_WalkerRates> with _RatesFocus646<_WalkerR
             _amount646(controller.twoHourRateController.text) > 0,
       ),
     );
+    _currencyWorker676 = ever<bool>(controller.isFetching, (bool busy) {
+      if (!busy) _syncCurrency676();
+    });
+    // Contrôleur déjà chargé avant l'ouverture de l'écran.
+    if (!controller.isFetching.value) _syncCurrency676();
+  }
+
+  Worker? _currencyWorker676;
+
+  /// 676 — un promeneur SANS aucun tarif n'a pas de monnaie dans ses tarifs : le
+  /// contrôleur gardait « EUR », même à Dallas (le menu servait à le corriger).
+  /// La route des tarifs dit la monnaie du compte : on lit la sienne.
+  Future<void> _syncCurrency676() async {
+    if (!mounted || controller.loadError.value.isNotEmpty) return;
+    final bool hasRate = <TextEditingController>[
+      controller.halfHourRateController,
+      controller.hourlyRateController,
+      controller.ninetyMinRateController,
+      controller.twoHourRateController,
+    ].any((TextEditingController c) => _amount646(c.text) > 0);
+    if (hasRate) return;
+    try {
+      final dynamic r = await Get.find<ApiClient>().get(ApiEndpoints.walkersMyRates, requiresAuth: true);
+      final String c = (r is Map ? r['currency'] ?? '' : '').toString().trim().toUpperCase();
+      if (mounted && CurrencyHelper.supportedCurrencies.contains(c)) controller.selectedCurrency.value = c;
+    } catch (e) {
+      AppLogger.logError('My rates: currency not loaded', error: e);
+    }
+  }
+
+  @override
+  void dispose() {
+    _currencyWorker676?.dispose();
+    super.dispose();
   }
 
   @override
@@ -183,13 +221,17 @@ class _WalkerRatesState extends State<_WalkerRates> with _RatesFocus646<_WalkerR
           text: 'dates620_rates_grid_hint'.tr,
           accent: accent,
         ),
-        // v540 — sélecteur de devise pour le PROMENEUR aussi (won, yen…).
-        _CurrencyCard(
-          accent: accent,
-          selected: controller.selectedCurrency,
-          onChanged: controller.updateCurrency,
-          hint: 'walker_currency_info'.tr,
-        ),
+        // 676 (décision de Daniel, 01/01/2027) — plus de menu de devise : la
+        // monnaie suit le pays, une ligne le dit.
+        Obx(() => CurrencyLine676(
+              currency: controller.selectedCurrency.value,
+              accent: accent,
+              home: isHomeCurrency676(
+                currency: controller.selectedCurrency.value,
+                country: controller.profileCountry.value,
+                dialCode: controller.selectedCountryCode.value,
+              ),
+            )),
         // v23.1.153 / v445 — 30 min / 1 h / 2 h (le 90 min est retiré ; le
         // contrôleur garde le champ pour compat données).
         ProfileFormCard(
@@ -242,6 +284,7 @@ class _WalkerRatesState extends State<_WalkerRates> with _RatesFocus646<_WalkerR
                   suffix: CurrencyHelper.symbol(controller.selectedCurrency.value),
                   errorText: 'walker_rate_invalid'.tr,
                 )),
+            _ExtraPetWarning676(controller: controller.extraPetRateController, currency: controller.selectedCurrency),
             _ResponseTimeField(
               controller: controller.responseTimeController,
               accent: accent,
@@ -308,12 +351,16 @@ class _SitterRatesState extends State<_SitterRates> with _RatesFocus646<_SitterR
           text: 'dates620_rates_grid_hint'.tr,
           accent: accent,
         ),
-        // v20 — devise AVANT les montants.
-        _CurrencyCard(
-          accent: accent,
-          selected: controller.selectedCurrency,
-          onChanged: controller.updateCurrency,
-        ),
+        // 676 — la monnaie AVANT les montants : une ligne, plus de menu.
+        Obx(() => CurrencyLine676(
+              currency: controller.selectedCurrency.value,
+              accent: accent,
+              home: isHomeCurrency676(
+                currency: controller.selectedCurrency.value,
+                country: controller.profileCountry.value,
+                dialCode: controller.selectedCountryCode.value,
+              ),
+            )),
         ProfileFormCard(
           flat667: true,
           key: const Key('dates620_rates_visit_card'),
@@ -403,6 +450,7 @@ class _SitterRatesState extends State<_SitterRates> with _RatesFocus646<_SitterR
                   suffix: CurrencyHelper.symbol(controller.selectedCurrency.value),
                   errorText: 'walker_rate_invalid'.tr,
                 )),
+            _ExtraPetWarning676(controller: controller.extraPetRateController, currency: controller.selectedCurrency),
             _ResponseTimeField(
               controller: controller.responseTimeController,
               accent: accent,
@@ -511,58 +559,36 @@ class _FocusBox646 extends StatelessWidget {
   }
 }
 
-/// Carte « Devise » : liste centrale (won ₩ et yen ¥ inclus).
-class _CurrencyCard extends StatelessWidget {
-  final Color accent;
-  final RxString selected;
-  final void Function(String?) onChanged;
-  final String? hint;
-  const _CurrencyCard({
-    required this.accent,
-    required this.selected,
-    required this.onChanged,
-    this.hint,
-  });
+/// 676 — sous « Animal supplémentaire » : un AVERTISSEMENT quand le montant est
+/// très élevé (une gardienne avait mis 250 €). Jamais un blocage : on peut
+/// enregistrer quand même. Suit la saisie.
+class _ExtraPetWarning676 extends StatelessWidget {
+  final TextEditingController controller;
+  final RxString currency;
+  const _ExtraPetWarning676({required this.controller, required this.currency});
 
   @override
   Widget build(BuildContext context) {
-    return ProfileFormCard(
-      flat667: true,
-      title: 'my_rates_section_currency'.tr,
-      icon: Icons.currency_exchange_rounded,
-      accent: accent,
-      children: [
-        Obx(() {
-          final current = selected.value;
-          final value = CurrencyHelper.supportedCurrencies.contains(current)
-              ? current
-              : CurrencyHelper.defaultCurrency;
-          return ProfileDropdownField<String>(
-            key: ValueKey('currency_$value'),
-            label: 'currency_label'.tr,
-            value: value,
-            accent: accent,
-            prefix: Icon(Icons.payments_outlined, color: accent, size: 20.sp),
-            items: CurrencyHelper.supportedCurrencies
-                .map((c) => DropdownMenuItem(
-                      value: c,
-                      child: OneLine657(child: Text(CurrencyHelper.label(c),
-                          maxLines: 1,)),
-                    ))
-                .toList(),
-            onChanged: (v) {
-              if (v != null) onChanged(v);
-            },
+    return Obx(() {
+      final String cur = currency.value;
+      return ValueListenableBuilder<TextEditingValue>(
+        valueListenable: controller,
+        builder: (BuildContext ctx, TextEditingValue v, _) {
+          final double amount = _amount646(v.text);
+          if (amount <= extraPetWarnAbove676(cur)) return const SizedBox.shrink();
+          const Color amber = Color(0xFFE28800);
+          return Semantics(
+            liveRegion: true,
+            child: ProfileInfoBanner(
+              key: const Key('argent676_extra_warning'),
+              icon: Icons.warning_amber_rounded,
+              text: 'argent676_extra_high'.tr.replaceAll('{amount}', CurrencyHelper.formatCompact(cur, amount)),
+              accent: amber,
+            ),
           );
-        }),
-        if (hint != null && hint!.isNotEmpty)
-          ProfileInfoBanner(
-            icon: Icons.info_outline_rounded,
-            text: hint!,
-            accent: accent,
-          ),
-      ],
-    );
+        },
+      );
+    });
   }
 }
 

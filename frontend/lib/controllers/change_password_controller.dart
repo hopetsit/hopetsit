@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/controllers/auth_controller.dart';
+import 'package:hopetsit/data/network/api_client.dart';
 import 'package:hopetsit/data/network/api_exception.dart';
 import 'package:hopetsit/repositories/auth_repository.dart';
 import 'package:hopetsit/repositories/sitter_repository.dart';
@@ -97,18 +99,29 @@ class ChangePasswordController extends GetxController {
     isLoading.value = true;
 
     try {
-      // Use SitterRepository for pet_sitter, otherwise use AuthRepository
-      if (userType == 'pet_sitter' && _sitterRepository != null) {
-        await _sitterRepository.changePassword(
-          newPassword: newPasswordController.text.trim(),
-          confirmPassword: confirmPasswordController.text.trim(),
-        );
-      } else {
-        await _authRepository.changePassword(
-          newPassword: newPasswordController.text.trim(),
-          confirmPassword: confirmPasswordController.text.trim(),
-        );
-      }
+      // 676 (NEO, décision de Daniel du 29/12) — changer son mot de passe
+      // déconnecte les AUTRES téléphones. Le serveur coupe tous les accès
+      // d'avant et rend un accès neuf pour celui-ci : on l'enregistre tout de
+      // suite, avant toute autre requête.
+      bool othersClosed = false;
+      await ApiClient.duringSessionSwap676(() async {
+        // Use SitterRepository for pet_sitter, otherwise use AuthRepository
+        final Map<String, dynamic> res =
+            (userType == 'pet_sitter' && _sitterRepository != null)
+                ? await _sitterRepository.changePassword(
+                    newPassword: newPasswordController.text.trim(),
+                    confirmPassword: confirmPasswordController.text.trim(),
+                  )
+                : await _authRepository.changePassword(
+                    newPassword: newPasswordController.text.trim(),
+                    confirmPassword: confirmPasswordController.text.trim(),
+                  );
+        final String token = (res['token'] ?? '').toString();
+        if (token.isNotEmpty) {
+          await Get.find<AuthController>().adoptNewSession676(token);
+        }
+        othersClosed = res['otherSessionsClosed'] == true;
+      });
 
       // Clear fields after successful save
       newPasswordController.clear();
@@ -119,13 +132,18 @@ class ChangePasswordController extends GetxController {
 
       CustomSnackbar.showSuccess(
         title: 'common_success'.tr,
-        message: (creating ? 'pwd650_create_success' : 'change_password_success').tr,
+        message: (creating
+                ? 'pwd650_create_success'
+                : (othersClosed ? 'secu676_changed_others' : 'change_password_success'))
+            .tr,
       );
 
       // Navigate back after a short delay to ensure snackbar is visible
       await Future.delayed(const Duration(milliseconds: 500));
       Get.back();
     } on ApiException catch (error) {
+      // 676 — accès déjà coupé : le retour à la connexion le dit.
+      if (ApiClient.isRevokedBody676(error.statusCode ?? 0, error.details)) return;
       CustomSnackbar.showError(
         title: 'common_error'.tr,
         message: error.message,

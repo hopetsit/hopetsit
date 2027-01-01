@@ -13,6 +13,7 @@
 // Tous les candidats restent visibles (aucun « recommandé »). Le haut de la
 // carte (clé `cand655_row_<id>`) déplie toujours la fiche complète d'avant
 // (vidéo, proposer un prix, payer plus tard, refuser).
+import 'package:hopetsit/views/pet_owner/posts/widgets/post_candidates_sheet.dart' show openCandidateProfile628;
 import 'package:hopetsit/utils/note671.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -26,6 +27,7 @@ import 'package:hopetsit/utils/units657.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_pins.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/cand644.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/cand645.dart';
+import 'package:hopetsit/views/pet_owner/posts/widgets/cand_msg676.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/cand655.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/dates620_candidates.dart';
 import 'package:hopetsit/widgets/net_image620.dart';
@@ -162,7 +164,11 @@ class CandCard661 extends StatelessWidget {
     this.onPay,
     this.payState = '',
     this.actionsEndKey,
+    this.onReply,
   });
+
+  /// 676 — « Répondre » sous le message du candidat ; null = comme [onWrite].
+  final VoidCallback? onReply;
 
   /// 663 (contrôle de ZOE, G4) — repère posé juste SOUS les deux choix de la
   /// carte (« Choisir à … » / « Payer … » et « Proposer un autre prix ») : la
@@ -260,18 +266,24 @@ class CandCard661 extends StatelessWidget {
                   role: isWalker ? 'walker' : 'sitter',
                   providerId: app.sitter.id,
                 ),
-                child: Avatar662(
-                  initial: first.isNotEmpty
-                      ? first.characters.first.toUpperCase()
-                      : '?',
-                  accent: role,
-                  size: 46,
-                  image: avatarUrl.isNotEmpty
-                      ? CachedNetworkImageProvider(avatarUrl, maxWidth: 150)
-                      : null,
-                  onImageError: avatarUrl.isNotEmpty
-                      ? netImageOnError620
-                      : null,
+                // 676 (point 8) — la photo ouvre la fiche, carte repliée aussi ; le reste de la carte la déplie.
+                child: GestureDetector(
+                  key: Key('cand676_photo_${app.id}'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => openCandidateProfile628(app),
+                  child: Avatar662(
+                    initial: first.isNotEmpty
+                        ? first.characters.first.toUpperCase()
+                        : '?',
+                    accent: role,
+                    size: 46,
+                    image: avatarUrl.isNotEmpty
+                        ? CachedNetworkImageProvider(avatarUrl, maxWidth: 150)
+                        : null,
+                    onImageError: avatarUrl.isNotEmpty
+                        ? netImageOnError620
+                        : null,
+                  ),
                 ),
               ),
               const SizedBox(width: 12),
@@ -361,15 +373,25 @@ class CandCard661 extends StatelessWidget {
               ),
             ),
           );
+    // 676 — petit écran (320 px) : « Schreiben » se cassait en trois lignes ;
+    // sans l'icône et sur une ligne, rétréci si besoin.
+    final bool tight676 = MediaQuery.sizeOf(context).width < 350;
     final Widget write = Obx(
-      () => Secondary662(
-        key: Key('cand661_write_${app.id}'),
-        label: 'cand661_write'.tr,
-        loading: writing.value == app.id,
-        icon: Icons.chat_bubble_outline_rounded,
-        height: U661.hTap,
-        onTap: writing.value == app.id ? null : onWrite,
-      ),
+      () => tight676
+          ? OfferButton663(
+              key: Key('cand661_write_${app.id}'),
+              label: 'cand661_write'.tr,
+              accent: owner,
+              onTap: writing.value == app.id ? null : onWrite,
+            )
+          : Secondary662(
+              key: Key('cand661_write_${app.id}'),
+              label: 'cand661_write'.tr,
+              loading: writing.value == app.id,
+              icon: Icons.chat_bubble_outline_rounded,
+              height: U661.hTap,
+              onTap: writing.value == app.id ? null : onWrite,
+            ),
     );
     // 661 (compacité) — « Plus de détails » en bouton carré discret.
     final Widget more = Semantics(
@@ -425,11 +447,13 @@ class CandCard661 extends StatelessWidget {
                   // Un repère de comparaison au plus (le plus proche / le
                   // moins cher), jamais un « recommandé » : sur la ligne du
                   // prix, plus bas.
+                  // 676 — il a écrit : plus de « … n'a pas encore écrit ».
+                  if (!(pitch.invite && app.providerMessage != null))
                   KeyedSubtree(
                     key: Key('cand661_pitch_${app.id}'),
                     child: Text(
                       pitch.invite ? pitch.text : quote667(pitch.text, Get.locale?.languageCode), // 667 — guillemets de la langue
-                      maxLines: 2,
+                      maxLines: pitch.invite ? 4 : 2, // 676 — notre phrase : jamais coupée (allemand, 320 px)
                       overflow: TextOverflow.ellipsis,
                       style: pitch.invite
                           ? T661
@@ -438,6 +462,11 @@ class CandCard661 extends StatelessWidget {
                           : T661.body(context).copyWith(fontSize: 14.5),
                     ),
                   ),
+                  // 676 (point 13) — son dernier message, avec « Répondre ».
+                  if (app.providerMessage != null) ...[
+                    const SizedBox(height: 8),
+                    CandMessage676(app: app, writing: writing, onReply: onReply ?? onWrite),
+                  ],
                   // 663 (contrôle de ZOE, D6) — « Il reste à payer » seulement
                   // tant que c'est vrai : payé (ou paiement en cours de
                   // vérification), l'état du paiement le dit seul.

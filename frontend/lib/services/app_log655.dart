@@ -294,6 +294,10 @@ class AppLog655 {
     if (!enabled) return;
     try {
       final c = normalizeCode655(code);
+      if (c == 'ZONE_ERROR' && isDiskRefusal676(err)) {
+        _diskRefused676(level, code, screen, err!, stack);
+        return;
+      }
       if (c != 'LOAD_FAILED' && c != 'LOAD_RETRY') {
         _add(level, code, screen, err, stack, route, status, message, cause: cause657);
         return;
@@ -361,6 +365,22 @@ class AppLog655 {
     } catch (_) {/* le journal ne casse jamais l'app */}
   }
 
+  /// 676 (lot I) — le téléphone refuse d'écrire (plus de place…). Noter cette
+  /// erreur réécrivait la file sur ce même disque : nouveau refus, nouvelle
+  /// erreur, et ainsi de suite, une toutes les 2 s (99 en 3 minutes le 27/12).
+  /// Notée UNE fois par ouverture de l'app, SANS réécrire la file : elle reste
+  /// en mémoire, part au serveur, et s'écrit à l'événement suivant ou quand
+  /// l'app passe derrière. Les autres erreurs ne changent pas.
+  static bool _diskNoted676 = false;
+
+  static void _diskRefused676(
+      String level, String code, String? screen, Object err, StackTrace? stack) {
+    if (_diskNoted676) return;
+    _diskNoted676 = true;
+    _add(level, code, screen, err, stack, null, null, null,
+        detail: diskRefusalDetail676(err), persist: false);
+  }
+
   static String _screenOf(String? screen) {
     final raw = screen == null ? null : screenName655(screen);
     return (raw == null ? null : frenchScreen655(raw)) ?? currentScreen655();
@@ -423,7 +443,8 @@ class AppLog655 {
       String? detail,
       String? causeText,
       String? cause,
-      String? atScreen}) {
+      String? atScreen,
+      bool persist = true}) {
     if (!enabled) return;
     try {
       if (route != null && kAppLogSkipRoutes655.any(route.contains)) return;
@@ -452,7 +473,7 @@ class AppLog655 {
         q['at'] = e['at'];
         // 657 — la cause de la DERNIÈRE occurrence (comme le serveur).
         if (e['cause'] != null) q['cause'] = e['cause'];
-        _persist();
+        persist ? _persist() : _dirty = true;
         _schedule();
         return;
       }
@@ -460,7 +481,7 @@ class AppLog655 {
       while (_queue.length > maxQueue) {
         _queue.removeAt(0);
       }
-      _persist();
+      persist ? _persist() : _dirty = true;
       if (kDebugMode) debugPrint('[APPLOG655] ${e['code']} ${e['screen']} ${e['route'] ?? ''} ${e['status'] ?? ''}');
       _schedule();
     } catch (_) {/* le journal ne casse jamais l'app */}
@@ -640,6 +661,7 @@ class AppLog655 {
     _persistTimer = null;
     _lastPersist = null;
     _dirty = false;
+    _diskNoted676 = false;
     persistWrites = 0;
     _lastCause = null;
     _overlay = null;
@@ -660,6 +682,26 @@ class _Resume655 with WidgetsBindingObserver {
 }
 
 // ───────────── fonctions pures (testées) ─────────────
+
+/// 676 — le téléphone a refusé une écriture du stockage de l'app : fichier de
+/// GetStorage (`.gs`) ou sa copie de secours (`.bak`), ou disque plein / en
+/// lecture seule quel que soit le fichier. Pure.
+bool isDiskRefusal676(Object? e) {
+  if (e is! FileSystemException) return false;
+  final p = e.path ?? '';
+  if (p.endsWith('.gs') || p.endsWith('.bak')) return true;
+  // ENOSPC, EROFS, EDQUOT (iPhone), EDQUOT (Android).
+  return const <int>{28, 30, 69, 122}.contains(e.osError?.errorCode);
+}
+
+/// « errno 28, GetStorage.gs » : le numéro donné par le téléphone et le nom du
+/// fichier de GetStorage ; jamais le chemin, jamais le nom d'un autre fichier. Pure.
+String diskRefusalDetail676(Object e) {
+  if (e is! FileSystemException) return '';
+  final name = (e.path ?? '').split('/').last;
+  return 'errno ${e.osError?.errorCode ?? '?'}'
+      '${name.endsWith('.gs') || name.endsWith('.bak') ? ', $name' : ''}';
+}
 
 /// Clé de regroupement : code + écran + route + statut.
 /// 657 (contrat §3.2) — `ERROR_SHOWN` : + le message (ses clés de texte), sinon

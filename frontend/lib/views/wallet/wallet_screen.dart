@@ -17,12 +17,15 @@ import 'package:hopetsit/views/boost/coin_shop_screen.dart';
 import 'package:hopetsit/views/booking/widgets/booking_ui_kit.dart';
 import 'package:hopetsit/views/pet_owner/payments/saved_cards_screen.dart';
 import 'package:hopetsit/views/profile/widgets/profile_ui_kit.dart';
+import 'package:hopetsit/views/shared/widgets/home667_kit.dart' show IconTile667;
 import 'package:hopetsit/views/pet_sitter/profile/iban_setup_screen.dart';
 import 'package:hopetsit/views/pet_sitter/payment/payment_management_screen.dart';
 import 'package:intl/intl.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/views/wallet/billing_mandate_consent.dart';
 import 'package:hopetsit/views/wallet/my_earnings_screen.dart';
+import 'package:hopetsit/widgets/maquette676m.dart';
+import 'package:hopetsit/widgets/rex667.dart';
 import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/services/app_log655.dart';
 
@@ -157,11 +160,9 @@ class _WalletScreenState extends State<WalletScreen> {
   @override
   Widget build(BuildContext context) {
     final accent = _roleColor;
-    return ProfileSubPageScaffold(
+    return Page676( // 676 — flèche dans son rond (maquette)
       title: 'wallet_title'.tr,
       accent: accent,
-      scroll: false,
-      padding: EdgeInsets.zero,
       body: RefreshIndicator(
         color: accent,
         onRefresh: _load,
@@ -176,9 +177,9 @@ class _WalletScreenState extends State<WalletScreen> {
                         32.h + appBottomInsetInsideSafeArea(context)),
                     children: [
                       _balanceCard(),
-                      SizedBox(height: 12.h),
+                      const SizedBox(height: 16),
                       _actionsRow(),
-                      SizedBox(height: 12.h),
+                      const SizedBox(height: 16),
                       // v23.1.330 — Daniel : message clair pour sitter/walker —
                       // l'argent d'une prestation est BLOQUÉ jusqu'à ce que le
                       // propriétaire confirme la fin du service.
@@ -198,33 +199,46 @@ class _WalletScreenState extends State<WalletScreen> {
                       else if (_transactions.isEmpty)
                         _emptyState()
                       else
-                        ProfileGroupCard(
-                          children: _transactions
-                              .map((tx) =>
-                                  _TransactionTile(tx: tx as Map<String, dynamic>))
-                              .toList(),
-                        ),
-                      // 662 — « Mes gains » ouvre désormais le wallet ; le
-                      // détail par réservation reste à un geste d'ici.
-                      SizedBox(height: 14.h),
-                      Center(
-                        child: Link661(
-                          key: const ValueKey<String>('wallet662_earnings_link'),
-                          label: 'wallet662_earnings_link'.tr,
-                          icon: Icons.receipt_long_rounded,
-                          color: accent,
-                          onTap: () => Get.to(() => const MyEarningsScreen(fromWallet: true)),
-                        ),
-                      ),
-                      // 662 (ZOE) — une fois un compte enregistré, le wallet n'avait
-                      // plus d'entrée vers « Mes comptes bancaires ».
-                      Center(
-                        child: Link661(
-                          key: const ValueKey<String>('wallet662_bank_accounts_link'),
-                          label: 'iban661_title'.tr,
-                          icon: Icons.account_balance_rounded,
-                          color: accent,
-                          onTap: () => Get.to(() => const IbanSetupScreen())?.then((_) => _load()),
+                        for (final tx in _transactions)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: Box676(
+                              accent: accent,
+                              padding: const EdgeInsets.symmetric(vertical: 5),
+                              child: _TransactionTile(tx: tx as Map<String, dynamic>),
+                            ),
+                          ),
+                      const SizedBox(height: 8),
+                      // 676 (maquette) — les deux liens du bas deviennent deux lignes à chevron, comme
+                      // « Inviter un proche » : mêmes textes, mêmes destinations, plus faciles à toucher.
+                      Box676(
+                        accent: accent,
+                        padding: const EdgeInsets.symmetric(vertical: 5),
+                        child: Column(
+                          children: [
+                            // 662 — « Mes gains » ouvre désormais le wallet ; le
+                            // détail par réservation reste à un geste d'ici.
+                            ProfileRow(
+                              key: const ValueKey<String>('wallet662_earnings_link'),
+                              title: 'wallet662_earnings_link'.tr,
+                              icon: Icons.receipt_long_rounded,
+                              color: accent,
+                              onTap: () => Get.to(() => const MyEarningsScreen(fromWallet: true)),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                              child: Line676m(accent: accent),
+                            ),
+                            // 662 (ZOE) — une fois un compte enregistré, le wallet n'avait
+                            // plus d'entrée vers « Mes comptes bancaires ».
+                            ProfileRow(
+                              key: const ValueKey<String>('wallet662_bank_accounts_link'),
+                              title: 'iban661_title'.tr,
+                              icon: Icons.account_balance_rounded,
+                              color: accent,
+                              onTap: () => Get.to(() => const IbanSetupScreen())?.then((_) => _load()),
+                            ),
+                          ],
                         ),
                       ),
                     ],
@@ -233,67 +247,61 @@ class _WalletScreenState extends State<WalletScreen> {
     );
   }
 
+  /// 676 (maquette du 21/12) — la grande carte pleine du rôle avec Rex. Mêmes textes, même montant.
   Widget _balanceCard() {
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 22.h),
+      padding: const EdgeInsetsDirectional.fromSTEB(20, 18, 14, 18),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            _roleColor,
-            _roleColor.withValues(alpha: 0.75),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(22.r),
-        boxShadow: [
-          BoxShadow(
-            color: _roleColor.withValues(alpha: 0.3),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
+        gradient: deepGradient676(_roleColor),
+        borderRadius: BorderRadius.circular(D667.rMain),
+        boxShadow: D667.cardShadow(context, _roleColor, main: true),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(Icons.account_balance_wallet_rounded,
-                  color: Colors.white, size: 22.sp),
-              SizedBox(width: 8.w),
-              InterText(
-                text: 'wallet_available_balance'.tr,
-                fontSize: 13.sp,
-                fontWeight: FontWeight.w500,
-                color: Colors.white.withValues(alpha: 0.9),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    InterText(
+                      text: 'wallet_available_balance'.tr,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                      maxLines: 2,
+                    ),
+                    const SizedBox(height: 2),
+                    // Un grand montant (wons, yens) rétrécit, jamais coupé.
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerStart,
+                      child: PoppinsText(
+                        text: CurrencyHelper.format(_currency, _balance),
+                        fontSize: 36,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
               ),
+              const SizedBox(width: 8),
+              Rex667(D667.of(_roleColor) == D667.walker ? RexPose667.leash : RexPose667.house, size: rexSize676(context)),
             ],
           ),
-          SizedBox(height: 12.h),
-          PoppinsText(
-            text: CurrencyHelper.format(_currency, _balance),
-            fontSize: 36.sp,
-            fontWeight: FontWeight.w800,
-            color: Colors.white,
-          ),
-          SizedBox(height: 6.h),
-          Wrap(
-            spacing: 8.w,
-            runSpacing: 6.h,
-            children: [
-              _whitePill('v565_pay_wallet_min_hint'.trParams({
-                'amount': CurrencyHelper.format(_currency, _minWithdrawal),
-              })),
-            ],
-          ),
-          SizedBox(height: 8.h),
+          const SizedBox(height: 10),
+          _whitePill('v565_pay_wallet_min_hint'.trParams({
+            'amount': CurrencyHelper.format(_currency, _minWithdrawal),
+          })),
+          const SizedBox(height: 8),
           InterText(
             text: 'wallet_earn_more_hint'.tr,
-            fontSize: 11.sp,
-            color: Colors.white.withValues(alpha: 0.85),
-            maxLines: 2,
+            fontSize: 13,
+            color: Colors.white,
+            maxLines: 3,
           ),
         ],
       ),
@@ -301,14 +309,14 @@ class _WalletScreenState extends State<WalletScreen> {
   }
 
   Widget _whitePill(String text) => Container(
-        padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.18),
+          color: Color.lerp(AppColors.textFor(D667.of(_roleColor).main), D667.inkLight, 0.42),
           borderRadius: BorderRadius.circular(999),
         ),
         child: OneLine657(child: InterText(
           text: text,
-          fontSize: 11.sp,
+          fontSize: 12.5,
           fontWeight: FontWeight.w600,
           color: Colors.white,
           maxLines: 1,
@@ -316,19 +324,14 @@ class _WalletScreenState extends State<WalletScreen> {
       );
 
   Widget _heldFundsBanner() {
-    return Container(
-      padding: EdgeInsets.all(14.w),
-      // 667 (essai Android, p_61) — teinte du rôle et son texte (contraste
-      // ≥ 4,5 en clair et en sombre) ; la règle des 48 h est dans le texte.
-      decoration: BoxDecoration(
-        color: D667.tint(context, _roleColor),
-        borderRadius: BorderRadius.circular(16.r),
-      ),
+    // 676 (maquette) — carte à filet et case d'icône ; la phrase (montant, 48 h) ne change pas.
+    return Box676(
+      accent: _roleColor,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.lock_clock_rounded, color: D667.onTint(context, _roleColor), size: 20.sp),
-          SizedBox(width: 10.w),
+          IconTile667(icon: Icons.lock_clock_rounded, accent: _roleColor, size: 40),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -342,20 +345,20 @@ class _WalletScreenState extends State<WalletScreen> {
                       'amount': CurrencyHelper.format(
                           _currency, _pendingEscrowTotal),
                     }),
-                    fontSize: 13.sp,
+                    fontSize: 14.5,
                     height: 1.4,
                     fontWeight: FontWeight.w700,
-                    color: D667.onTint(context, _roleColor),
-                    maxLines: 3,
+                    color: D667.accent(context, _roleColor),
+                    maxLines: 6,
                   ),
                   SizedBox(height: 4.h),
                 ],
                 InterText(
                   text: 'wallet_held_funds_info'.tr,
-                  fontSize: 12.sp,
+                  fontSize: 13,
                   height: 1.4,
-                  color: D667.ink(context),
-                  maxLines: 6,
+                  color: D667.soft(context),
+                  maxLines: 12,
                 ),
               ],
             ),
@@ -369,10 +372,10 @@ class _WalletScreenState extends State<WalletScreen> {
     return Row(
       children: [
         Expanded(
-          child: _actionBtn(
+          child: Primary661(
             icon: Icons.call_made_rounded,
             label: 'wallet_withdraw_button'.tr,
-            primary: true,
+            accent: _roleColor,
             // v19.1.5 — quand le solde est insuffisant, on affiche un snackbar
             // explicite au lieu de simplement griser le bouton (utilisateur
             // ne comprenait pas pourquoi rien ne se passait).
@@ -390,10 +393,11 @@ class _WalletScreenState extends State<WalletScreen> {
         ),
         SizedBox(width: 10.w),
         Expanded(
-          child: _actionBtn(
+          child: Secondary661(
             icon: Icons.storefront_rounded,
             label: 'wallet_spend_button'.tr,
-            primary: false,
+            accent: _roleColor,
+            height: D667.hPrimary,
             // v19.1.5 — Ouvre le shop direct (onglet Boost). L'user choisit
             // ensuite Boost/Premium/MapBoost et peut payer avec son solde
             // wallet (endpoint /boost/purchase/wallet).
@@ -401,45 +405,6 @@ class _WalletScreenState extends State<WalletScreen> {
           ),
         ),
       ],
-    );
-  }
-
-  Widget _actionBtn({
-    required IconData icon,
-    required String label,
-    required bool primary,
-    required VoidCallback? onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16.r),
-      child: Container(
-        height: 52.h,
-        decoration: BoxDecoration(
-          // 18/12 (contrôle 667) — bouton secondaire : teinte pâle du kit et son
-          // texte foncé (« Dépenser » en bleu brut faisait 4,02 sur le bleu pâle).
-          color: primary ? _roleColor : D667.tint(context, _roleColor),
-          borderRadius: BorderRadius.circular(16.r),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon,
-                size: 18.sp,
-                color: primary ? Colors.white : D667.onTint(context, _roleColor)),
-            SizedBox(width: 8.w),
-            Flexible(
-              child: OneLine657(child: PoppinsText(
-                text: label,
-                fontSize: 14.sp,
-                fontWeight: FontWeight.w700,
-                color: primary ? Colors.white : D667.onTint(context, _roleColor),
-                maxLines: 1,
-              )),
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -494,7 +459,7 @@ class _WalletScreenState extends State<WalletScreen> {
               child: Container(
                 padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
                 decoration: BoxDecoration(
-                  color: _roleColor,
+                  color: D667.of(_roleColor).onTint,
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Row(
@@ -851,16 +816,16 @@ class _WithdrawSheetState extends State<_WithdrawSheet> {
                     _amountError = '';
                   }),
                   style: TextButton.styleFrom(
-                    foregroundColor: widget.roleColor,
-                    minimumSize: Size(0, 32.h),
+                    foregroundColor: D667.onTint(context, widget.roleColor),
+                    minimumSize: const Size(48, 40),
                     padding: EdgeInsets.symmetric(horizontal: 10.w),
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
                   child: InterText(
                     text: 'v565_pay_wallet_all'.tr,
-                    fontSize: 12.sp,
+                    fontSize: 13.5,
                     fontWeight: FontWeight.w700,
-                    color: widget.roleColor,
+                    color: D667.onTint(context, widget.roleColor),
                   ),
                 ),
               ),
@@ -1023,8 +988,8 @@ class _TransactionTile extends StatelessWidget {
         : isCredit
         ? (isDark ? const Color(0xFF2AC469) : const Color(0xFF077A38))
         : (status == 'pending'
-            ? (isDark ? const Color(0xFFFDA41C) : const Color(0xFFF09300))
-            : (isDark ? const Color(0xFFF68B84) : const Color(0xFFE63131)));
+            ? (isDark ? const Color(0xFFFDA41C) : D667.amber.onTint) // 676 : l'ambre vif faisait 2,3 sur la crème
+            : (isDark ? const Color(0xFFF68B84) : const Color(0xFFC42020)));
 
     final icon = {
       'credit_booking': Icons.call_received_rounded,
@@ -1055,7 +1020,8 @@ class _TransactionTile extends StatelessWidget {
           builder: (ctx) => AlertDialog(
             title: Text(label),
             content: SelectableText([
-              'wallet675_booking'.tr, '#$id', date, subtitle,
+              // 676 — numéro COURT, le même que dans la liste (avant : les 24 caractères techniques).
+              'argent676_booking_ref'.tr.replaceAll('{ref}', '#$ref'), date, subtitle,
               '$sign${CurrencyHelper.format(currency, amount)}',
             ].where((s) => s.isNotEmpty).join('\n')),
             actions: [AppDialogSecondaryButton(
@@ -1071,17 +1037,17 @@ class _TransactionTile extends StatelessWidget {
         children: [
           PoppinsText(
             text: '$sign${CurrencyHelper.format(currency, amount)}',
-            fontSize: 14.sp,
+            fontSize: 15.5,
             fontWeight: FontWeight.w800,
             color: color,
           ),
           if (status == 'pending')
             InterText(
               text: 'wallet_status_pending'.tr,
-              fontSize: 10.sp,
+              fontSize: 11.5,
               fontWeight: FontWeight.w600,
               color:
-                  isDark ? const Color(0xFFFDA41C) : const Color(0xFFF09300),
+                  isDark ? const Color(0xFFFDA41C) : D667.amber.onTint,
             ),
         ],
       ),

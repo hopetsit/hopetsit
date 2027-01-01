@@ -1,3 +1,4 @@
+import 'package:hopetsit/views/team_chat676/team_chat_store676.dart';
 import 'package:hopetsit/widgets/status0912.dart';
 import 'package:hopetsit/controllers/sitter_chat_controller.dart';
 import 'package:hopetsit/controllers/chat_controller.dart';
@@ -323,6 +324,7 @@ class NotificationsController extends GetxController with WidgetsBindingObserver
       // (qui font pareil), puis carrément supprimé quand on quittait un chat.
       // Le mux garantit que le badge survit à l'ouverture/fermeture des chats.
       s.addMessageNewListener(_onSocketMessageNew);
+      TeamChat676.attach(s); // 676 — `team:message`, `team:read`
       // v566 — synchro « lu / supprimé » entre appareils (iPhone ↔ Android ↔ site).
       s.socket?.off('notification.read');
       s.socket?.on('notification.read', _onSocketNotificationRead);
@@ -935,6 +937,8 @@ class NotificationsController extends GetxController with WidgetsBindingObserver
     _chatSyncs657++;
     try {
       final chatRepo = ChatRepository(Get.find<ApiClient>());
+      // 676 — pastille Messages = conversations + fil « HoPetSit » (0 quand il est éteint).
+      final Future<int> team676 = TeamChat676.resume();
       final convs = await chatRepo.getChatList();
       // v448 — AUDIT MESSAGERIE : DÉDUP par interlocuteur AVANT de sommer. Le
       // backend peut renvoyer 2 conversations pour la même personne (un fil
@@ -966,6 +970,7 @@ class NotificationsController extends GetxController with WidgetsBindingObserver
         if (u is num) total += u.toInt();
       }
       if (total < 0) total = 0;
+      total += await team676;
       unreadChat.value = total;
       _storage.write(_kUnreadChat, total);
     } catch (_) {

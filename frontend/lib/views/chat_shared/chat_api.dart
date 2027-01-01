@@ -19,6 +19,7 @@ import 'package:hopetsit/data/network/api_exception.dart';
 import 'package:hopetsit/data/network/secure_token_store.dart';
 import 'package:hopetsit/utils/logger.dart';
 import 'package:hopetsit/views/chat_shared/chat_models.dart';
+import 'package:hopetsit/views/chat_shared/chat_pair676.dart';
 
 class ChatApi {
   ChatApi._();
@@ -30,6 +31,69 @@ class ChatApi {
   static const Duration uploadTimeout = Duration(seconds: 150);
 
   static ApiClient get _api => Get.find<ApiClient>();
+
+  // ── 676 — vue « par personne » (une seule conversation entre deux personnes) ──
+  /// Toujours demandée. Un serveur plus ancien, ou son interrupteur éteint, l'ignore et répond comme avant.
+  static const Map<String, dynamic> par676 = <String, dynamic>{'par': 'personne'};
+
+  static List<Map<String, dynamic>> _list676(dynamic r, String key, String what) {
+    if (r == null) return <Map<String, dynamic>>[];
+    final dynamic l = r is List ? r : (r is Map ? (r[key] is List ? r[key] : r['data']) : null);
+    if (l is! List) throw ApiException('Unexpected response type when fetching $what.', details: r);
+    return <Map<String, dynamic>>[for (final dynamic x in l) if (x is Map) Map<String, dynamic>.from(x)];
+  }
+
+  /// `GET /conversations/list`. Les paires sont enregistrées ici (ou oubliées, vue éteinte) : les lignes rendues sont
+  /// celles du serveur. `grouped` = une ligne par personne, rien à regrouper dans l'app.
+  static Future<({List<Map<String, dynamic>> rows, bool grouped})> list676() async {
+    final dynamic r = await _api.get('/conversations/list', queryParameters: par676, requiresAuth: true);
+    final List<Map<String, dynamic>> rows = _list676(r, 'conversations', 'chat list');
+    final bool on = r is Map && r['par'] == 'personne';
+    if (!on) {
+      ChatPairs676.clear();
+      return (rows: rows, grouped: false);
+    }
+    final Set<String> mine = <String>{if (r['myIds'] is List) for (final dynamic i in r['myIds'] as List) '$i'};
+    ChatPairs676.replaceAll(<ChatPair676>[for (final Map<String, dynamic> c in rows) ?ChatPair676.tryParse(c, myIds: mine)]);
+    return (rows: rows, grouped: true);
+  }
+
+  /// `GET /conversations/:id/messages` : les messages de tous les fils de la paire, dans l'ordre.
+  static Future<List<Map<String, dynamic>>> messages676(String id, {required String role, required String userId}) async {
+    final dynamic r = await _api.get('/conversations/$id/messages',
+        queryParameters: <String, dynamic>{'role': role, 'userId': userId, ...par676}, requiresAuth: true);
+    final List<Map<String, dynamic>> rows = _list676(r, 'messages', 'conversation messages');
+    if (r is Map && r['par'] == 'personne') {
+      final ChatPair676? p = ChatPair676.tryParse(r);
+      if (p != null) ChatPairs676.put(p);
+    }
+    return rows;
+  }
+
+  /// `DELETE /conversations/:id` : tout l'échange avec cette personne, chez moi seulement. Un fil oublié par le serveur
+  /// est redemandé une fois (sans danger).
+  static Future<bool> deleteConversation676(String id) async {
+    for (int i = 0; i < 2; i++) {
+      final dynamic r = await _api.delete('/conversations/$id', queryParameters: par676, requiresAuth: true);
+      if (r is! Map || r['deleted'] != true) return false;
+      if (r['failedThreadIds'] is! List || (r['failedThreadIds'] as List).isEmpty) return true;
+    }
+    return false;
+  }
+
+  /// `DELETE /conversations/:id/messages/:messageId` — [threadId] = le fil DU MESSAGE.
+  static Future<bool> deleteMessage676(String threadId, String messageId) async {
+    final dynamic r = await _api.delete('/conversations/$threadId/messages/$messageId', queryParameters: par676, requiresAuth: true);
+    return r is Map && r['deleted'] == true;
+  }
+
+  /// Partager son numéro ou son adresse ([what] : `share-phone`, `share-address`) dans la conversation [id] : part dans
+  /// le fil de la demande montrée.
+  static Future<void> share676(String id, String what) async {
+    final dynamic r = await _api.post('/conversations/${ChatPairs676.writeOf(id)}/$what',
+        body: const <String, dynamic>{}, queryParameters: par676, requiresAuth: true);
+    if (r is! Map) throw ApiException('Unexpected response when sharing.', details: r);
+  }
 
   /// `GET /app-config/chat-features` → { media, voice, reply }.
   static Future<ChatFeatureFlags> fetchFeatures() async {
@@ -48,7 +112,7 @@ class ChatApi {
   static Future<void> markRead(String conversationId) async {
     if (conversationId.isEmpty) return;
     try {
-      await _api.post('/conversations/$conversationId/read', requiresAuth: true);
+      await _api.post('/conversations/$conversationId/read', queryParameters: par676, requiresAuth: true);
     } catch (e) {
       AppLogger.logError('chat markRead failed', error: e);
     }
@@ -71,6 +135,7 @@ class ChatApi {
         if (replyToMessageId != null && replyToMessageId.isNotEmpty)
           'replyTo': {'messageId': replyToMessageId},
       },
+      queryParameters: par676,
       requiresAuth: true,
     );
     return _unwrapMessage(r);
@@ -95,7 +160,7 @@ class ChatApi {
           statusCode: 401);
     }
     final uri = Uri.parse(
-      '${ApiConfig.baseUrl}/conversations/$conversationId/messages/attachments',
+      '${ApiConfig.baseUrl}/conversations/$conversationId/messages/attachments?par=personne',
     );
     final request = http.MultipartRequest('POST', uri);
     request.headers['Authorization'] = 'Bearer $token';
@@ -226,6 +291,15 @@ class ChatApi {
     }
     return null;
   }
+
+  /// 676 — mon profil de ce fil est suspendu ou bloqué : le texte du serveur, tel quel. null = autre refus.
+  static String? profileRefusal676(Object e) =>
+      e is ApiException && errorCode(e) == 'PROFILE_NOT_ACTIVE' && e.message.trim().isNotEmpty ? e.message : null;
+
+  /// 676 — ce que dit le serveur quand il refuse un partage (personne en pause, profil suspendu, blocage), sans code ni
+  /// détail technique.
+  static String refusalText676(Object e) =>
+      e is ApiException && e.message.trim().isNotEmpty ? e.message.trim() : e.toString().replaceAll('ApiException:', '').trim();
 
   static bool isFeatureDisabled(Object e) =>
       e is ApiException &&

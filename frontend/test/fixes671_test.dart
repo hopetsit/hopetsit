@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:get_storage/get_storage.dart';
 import 'package:hopetsit/controllers/chat_controller.dart';
 import 'package:hopetsit/models/booking_model.dart';
 import 'package:hopetsit/utils/dates620.dart';
@@ -28,6 +29,9 @@ Map<String, dynamic> _ctx(String state, {bool owner = true}) => <String, dynamic
     };
 
 void main() {
+  // 676 (lot I) — GetStorage ouvert ICI, dans le vrai temps. Sinon le premier test qui le touche le crée dans le
+  // temps factice de `testWidgets` : son ouverture (une minuterie de 0 s) reste en attente, « A Timer is still pending ».
+  setUpAll(() async => GetStorage.init());
   tearDown(() async => bTearDown());
 
   for (final (String state, String? label) in <(String, String?)>[

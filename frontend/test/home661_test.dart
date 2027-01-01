@@ -39,6 +39,7 @@ import 'package:hopetsit/views/profile/widgets/my_profiles_card.dart';
 import 'cand655_harness.dart';
 import 'home640_harness.dart';
 import 'lotd_harness.dart';
+import 'zoe676i_dates.dart';
 
 const List<Locale> kLocales = <Locale>[
   Locale('fr', 'FR'),
@@ -52,7 +53,8 @@ const List<Locale> kLocales = <Locale>[
   Locale('pl', 'PL'),
 ];
 
-final DateTime _now = DateTime(2026, 12, 10, 12);
+/// 676 (lot I) — midi aujourd'hui ; la réservation [_booking] est 17 jours plus tard (comme 10 → 27 déc. 2026).
+final DateTime _now = aVenir676i(jours: 0, heure: 12);
 
 Map<String, dynamic> _booking(String id,
         {String status = 'agreed', String pay = 'pending', double total = 8}) =>
@@ -60,9 +62,9 @@ Map<String, dynamic> _booking(String id,
       'id': id,
       'status': status,
       'paymentStatus': pay,
-      'date': '2026-12-27T10:00:00.000Z',
-      'startDate': '2026-12-27T10:00:00.000Z',
-      'endDate': '2026-12-27T11:00:00.000Z',
+      'date': '${jour676i(aVenir676i(jours: 17))}T10:00:00.000Z',
+      'startDate': '${jour676i(aVenir676i(jours: 17))}T10:00:00.000Z',
+      'endDate': '${jour676i(aVenir676i(jours: 17))}T11:00:00.000Z',
       'timeSlot': '10:00',
       'petName': 'Rex',
       'serviceType': 'dog_walking',
@@ -78,8 +80,8 @@ Map<String, dynamic> _app(String id, String name, {String postId = 'p2', int min
       'postId': postId,
       'status': 'pending',
       'petName': 'Rex',
-      'startDate': '2026-12-25',
-      'endDate': '2026-12-28',
+      'startDate': cetteAnnee676i('12-25'),
+      'endDate': cetteAnnee676i('12-28'),
       'createdAt': DateTime.now().toUtc().subtract(Duration(minutes: minutesAgo)).toIso8601String(),
       'description': '',
       'sitter': <String, dynamic>{'id': 's-$id', 'name': name, 'currency': 'EUR', 'rating': 0, 'reviewsCount': 0},

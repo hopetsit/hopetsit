@@ -44,6 +44,7 @@ import 'package:hopetsit/widgets/todo_card661.dart';
 import 'cand655_harness.dart';
 import 'lotd_harness.dart';
 import 'raffine661_harness.dart';
+import 'zoe676i_dates.dart';
 
 const double kLat = -35.2;
 const double kLng = -30.4;
@@ -488,8 +489,8 @@ void main() {
           'postId': 'p2',
           'status': 'pending',
           'petName': 'Rex',
-          'startDate': '2026-12-25',
-          'endDate': '2026-12-28',
+          'startDate': jour676i(aVenir676i(jours: 5)), // 676 — une garde finie n'est plus annoncée
+          'endDate': jour676i(aVenir676i(jours: 8)),
           'createdAt': _iso(DateTime.now()),
           'description': '',
           'sitter': <String, dynamic>{'id': 's-$id', 'name': name, 'currency': 'EUR', 'rating': 0, 'reviewsCount': 0},

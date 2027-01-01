@@ -14,6 +14,7 @@ import 'package:hopetsit/views/pet_sitter/widgets/short_post_card655.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import 'lotd_harness.dart';
+import 'zoe676i_dates.dart';
 
 const _langs = <String, Locale>{
   'fr': Locale('fr', 'FR'), 'en': Locale('en', 'US'), 'es': Locale('es', 'ES'), 'de': Locale('de', 'DE'),
@@ -25,7 +26,7 @@ Map<String, dynamic> _ctx(Map<String, dynamic> o) => <String, dynamic>{
       'context': <String, dynamic>{
         'state': 'request_open', 'nextAction': 'apply', 'awaiting': 'provider', 'viewerSide': 'provider',
         'postId': 'p1', 'serviceType': 'day_care', 'petNames': <String>['Rex'], 'petPhoto': '', 'others': 0,
-        'slot': <String, dynamic>{'startDay': '2026-12-16', 'endDay': '2026-12-16', 'timeFrom': '09:00', 'timeTo': '20:00', 'tbd': false},
+        'slot': <String, dynamic>{'startDay': cetteAnnee676i('12-16'), 'endDay': cetteAnnee676i('12-16'), 'timeFrom': '09:00', 'timeTo': '20:00', 'tbd': false},
         'serviceLocation': 'at_owner', 'placeChosen667': true, 'animalTypes': <String>['dog'], ...o,
       },
     };

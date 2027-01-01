@@ -9,6 +9,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/views/chat_shared/chat_pair676.dart';
 import 'package:hopetsit/controllers/applications_controller.dart';
 import 'package:hopetsit/models/application_model.dart';
 import 'package:hopetsit/services/deep_link_service.dart';
@@ -62,7 +63,12 @@ class ChatChooseBanner628 extends StatefulWidget {
     required this.conversationId,
     required this.conversations,
     this.onOpen,
+    this.offlineApplicationId676 = '',
   });
+
+  /// 676 — la candidature montrée porte sur une demande close ou masquée : le serveur refuserait le choix, pas de bouton.
+  /// Une AUTRE candidature de la même personne, sur une demande en ligne, garde le sien.
+  final String offlineApplicationId676;
 
   final String conversationId;
 
@@ -114,13 +120,22 @@ class _ChatChooseBanner628State extends State<ChatChooseBanner628> {
   Widget build(BuildContext context) {
     final owner = AppColors.primaryColor;
     return Obx(() {
-      final contactId =
-          pawFollowContactId(widget.conversations(), widget.conversationId);
-      final app = chatChooseApplication628(_ctrl.applications, contactId);
-      if (app == null) return const SizedBox.shrink();
-      final payable = chatChoosePayable628(app);
+      ChatPairs676.tick.value;
+      // 676 — les fils où JE suis le propriétaire : son profil gardien, son profil promeneur.
+      final List<String> contacts = <String>[
+        for (final ChatThread676 t in ChatPairs676.of(widget.conversationId)?.threads ?? const <ChatThread676>[])
+          if (t.viewerSide == 'owner' && t.otherId.isNotEmpty) t.otherId,
+      ];
+      if (ChatPairs676.of(widget.conversationId) == null) contacts.add(pawFollowContactId(widget.conversations(), widget.conversationId));
+      ApplicationModel? app;
+      for (final String id in contacts) {
+        app ??= chatChooseApplication628(_ctrl.applications.where((ApplicationModel a) => widget.offlineApplicationId676.isEmpty || a.id != widget.offlineApplicationId676), id);
+      }
+      final ApplicationModel? found = app;
+      if (found == null) return const SizedBox.shrink();
+      final payable = chatChoosePayable628(found);
       final name =
-          app.sitter.name.isNotEmpty ? app.sitter.name : 'provider_unknown'.tr;
+          found.sitter.name.isNotEmpty ? found.sitter.name : 'provider_unknown'.tr;
       final first = name.split(' ').first;
       final bool dark = Theme.of(context).brightness == Brightness.dark;
       // 667 (PAM, 15/12) — carte crème flottante (coins 22, ombre douce
@@ -155,7 +170,7 @@ class _ChatChooseBanner628State extends State<ChatChooseBanner628> {
             SizedBox(height: 8.h),
             ResaAction667(
               key: const Key('chat628_cta'),
-              label: chatChooseLabel628(app),
+              label: chatChooseLabel628(found),
               icon: payable
                   ? Icons.account_balance_wallet_rounded
                   : Icons.visibility_rounded,
@@ -163,7 +178,7 @@ class _ChatChooseBanner628State extends State<ChatChooseBanner628> {
               compact: true,
               haptic: payable,
               busy: _busy,
-              onPressed: () => _open(app),
+              onPressed: () => _open(found),
             ),
             if (payable) ...[
               SizedBox(height: 5.h),

@@ -18,6 +18,7 @@
 //   • les boîtes d'attributs défilaient horizontalement dans une carte déjà
 //     dans une liste verticale (et débordaient en allemand) → `Wrap`.
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:hopetsit/views/service_provider/open_profile676.dart';
 import 'package:hopetsit/utils/units657.dart';
 import 'package:hopetsit/widgets/net_image620.dart';
 import 'package:flutter/material.dart';
@@ -330,10 +331,19 @@ class _PetSitterApplicationCardState extends State<PetSitterApplicationCard> {
           : Align(alignment: Alignment.centerLeft, child: statusPill);
     }
 
+    // 676 (point 8) — la photo et le nom ouvrent la fiche du propriétaire ; le bouton « Voir profil » reste.
+    Widget tap(String key, Widget child) => ProfileTap676(
+          key: ValueKey<String>(key),
+          id: application.ownerId,
+          role: 'owner',
+          name: name,
+          avatar: avatarUrl,
+          child: child,
+        );
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        CircleAvatar(onBackgroundImageError: (avatarUrl.isNotEmpty) ? netImageOnError620 : null, 
+        tap('demande676_face', CircleAvatar(onBackgroundImageError: (avatarUrl.isNotEmpty) ? netImageOnError620 : null, 
           radius: 24.r,
           backgroundColor: AppColors.softTint(_roleAccent, 0.12),
           backgroundImage: avatarUrl.isNotEmpty
@@ -342,10 +352,10 @@ class _PetSitterApplicationCardState extends State<PetSitterApplicationCard> {
           child: avatarUrl.isEmpty
               ? Icon(Icons.person, size: 24.sp, color: _roleAccent)
               : null,
-        ),
+        )),
         SizedBox(width: 12.w),
         Expanded(
-          child: Column(
+          child: tap('demande676_name', Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -380,7 +390,7 @@ class _PetSitterApplicationCardState extends State<PetSitterApplicationCard> {
                 ],
               ),
             ],
-          ),
+          )),
         ),
         if (statusPill != null) ...[
           SizedBox(width: 8.w),

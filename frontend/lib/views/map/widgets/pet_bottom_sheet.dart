@@ -27,7 +27,11 @@ Widget petBottomSheet(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          // 676 (point 8) — la photo et le nom ouvrent la fiche.
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onViewProfile,
+            child: Row(
             children: [
               CircleAvatar(onBackgroundImageError: (pet.avatarUrl.isNotEmpty) ? netImageOnError620 : null, 
                 radius: 30.r,
@@ -65,6 +69,7 @@ Widget petBottomSheet(
                 ),
               ),
             ],
+          ),
           ),
           SizedBox(height: 12.h),
           Row(

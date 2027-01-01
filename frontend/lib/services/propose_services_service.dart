@@ -142,7 +142,11 @@ Future<OwnerRequestApplyState> proposeMyServices(OwnerActiveRequest r, {required
     final dup = res['duplicatePrevented'] == true;
     if (!dup && isRateToCome646(res)) {
       // 646 — « Candidature envoyée 💶 — Il manque ton prix par jour… ».
-      await RateSheet646.showSent(role: role);
+      await RateSheet646.showSent(
+        role: role,
+        service: serviceType, // 676 — le prix qui manque vraiment
+        applicationId: '${(res['application'] as Map?)?['id'] ?? ''}',
+      );
       return OwnerRequestApplyState.sent;
     }
     CustomSnackbar.showSuccess(

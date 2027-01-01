@@ -3,7 +3,8 @@
 // Qui, quel animal, quel service et quelles dates ; puis jour, heure, durée,
 // lieu public (propositions, texte libre, carte), message facultatif.
 //   · toutes les heures sont celles du LIEU (`tz` du serveur) ;
-//   · aucune adresse privée n'est proposée ;
+//   · lieu public ; 676 — ou « Chez moi », pour le PROPRIÉTAIRE seul (mots et règles du site, Meet667.tsx) : son adresse
+//     n'est montrée à l'autre qu'une fois la rencontre acceptée par les deux ;
 //   · gratuit, sans engagement : rien n'est débité ni réservé ;
 //   · fermée sans envoyer, la saisie est gardée pour ce fil.
 // La même fenêtre sert à « Proposer un autre créneau ».
@@ -13,7 +14,13 @@ import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/time_sheet667.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/controllers/my_pets_controller.dart';
+import 'package:hopetsit/controllers/profile_controller.dart';
+import 'package:hopetsit/models/map_poi_model.dart' show PoiCategories;
+import 'package:hopetsit/models/pet_model.dart' show PetModel;
+import 'package:hopetsit/models/post_model.dart' show PostModel;
 import 'package:hopetsit/services/pre_meet667.dart';
+import 'package:hopetsit/utils/de_nom667.dart';
 import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/utils/meet_time667.dart';
 import 'package:hopetsit/utils/slot663.dart' show durationText663;
@@ -29,7 +36,7 @@ import 'package:hopetsit/widgets/ui661.dart';
 
 /// Saisie gardée quand la fenêtre se ferme sans envoyer.
 class MeetDraft667 {
-  MeetDraft667({required this.day, required this.hour, required this.minute, required this.duration, this.place, this.placeText = '', this.note = ''});
+  MeetDraft667({required this.day, required this.hour, required this.minute, required this.duration, this.place, this.placeText = '', this.note = '', this.home = false, this.address = ''});
   final DateTime day;
   final int hour;
   final int minute;
@@ -37,6 +44,10 @@ class MeetDraft667 {
   final MeetPlace667? place;
   final String placeText;
   final String note;
+
+  /// 676 — « Chez moi » choisi, et l'adresse écrite (gardée en mémoire seulement, effacée une fois envoyée).
+  final bool home;
+  final String address;
 
   static final Map<String, MeetDraft667> kept = <String, MeetDraft667>{};
 }
@@ -110,6 +121,14 @@ class _MeetSheet667State extends State<MeetSheet667> {
   MeetPlace667? _place;
   final TextEditingController _placeCtl = TextEditingController();
   final TextEditingController _noteCtl = TextEditingController();
+
+  /// 676 — « Chez moi ».
+  final TextEditingController _addrCtl = TextEditingController();
+  bool _home = false;
+  bool get _canHome => widget.conv.isOwner;
+
+  /// Le prestataire déplace une rencontre chez le propriétaire : « Chez Max » reste (il ne s'écrit pas), ou un lieu public.
+  bool get _peerHome => !_canHome && widget.move?.atHome676 == true;
   MeetOrigin667? _origin;
   List<MeetPlace667> _near = const <MeetPlace667>[];
 
@@ -146,6 +165,8 @@ class _MeetSheet667State extends State<MeetSheet667> {
       _place = d.place;
       _placeCtl.text = d.placeText;
       _noteCtl.text = d.note;
+      _home = (_canHome || _peerHome) && d.home;
+      _addrCtl.text = d.address;
       if (_day.isBefore(DateTime(n.year, n.month, n.day))) _day = DateTime(n.year, n.month, n.day).add(const Duration(days: 1));
     } else if (widget.move != null) {
       final PreMeet667 m = widget.move!;
@@ -154,8 +175,21 @@ class _MeetSheet667State extends State<MeetSheet667> {
       _hour = w.hour;
       _minute = w.minute;
       _duration = kMeetDurations667.contains(m.durationMin) ? m.durationMin : 30;
-      _place = MeetPlace667(label: m.placeLabel, lat: m.lat, lng: m.lng);
-      _placeCtl.text = m.placeLabel;
+      if (_canHome && m.atHome676) {
+        // Le champ « lieu public » repart vide : il choisit, comme sur le site.
+        _home = true;
+        _addrCtl.text = m.homeAddress676;
+      } else if (_peerHome) {
+        _home = true;
+      } else {
+        _place = MeetPlace667(label: m.placeLabel, lat: m.lat, lng: m.lng);
+        _placeCtl.text = m.placeLabel;
+      }
+    }
+    // Mon adresse de profil : proposée, modifiable, jamais envoyée sans « Chez moi ».
+    if (_canHome && _addrCtl.text.trim().isEmpty && Get.isRegistered<ProfileController>()) {
+      final String a = (Get.find<ProfileController>().profile.value?.address ?? '').trim();
+      _addrCtl.text = a.length > 140 ? a.substring(0, 140) : a;
     }
     _placeCtl.addListener(_onPlaceTyped);
     unawaited(_loadPlaces());
@@ -174,26 +208,48 @@ class _MeetSheet667State extends State<MeetSheet667> {
         place: _place,
         placeText: _placeCtl.text,
         note: _noteCtl.text,
+        home: _home,
+        address: _addrCtl.text,
       );
     }
     _placeCtl.dispose();
     _placeFocus.dispose();
     _noteCtl.dispose();
+    _addrCtl.dispose();
     super.dispose();
   }
 
   Future<void> _loadPlaces() async {
-    final MeetOrigin667? o = await MeetPlaces667.origin(widget.conv.postId ?? _ctx?.postId);
+    final String? postId = widget.conv.postId ?? _ctx?.postId;
+    final PostModel? post = await MeetPlaces667.post676(postId);
+    final MeetOrigin667? o = await MeetPlaces667.origin(postId, post: post);
     if (!mounted || o == null) return;
     _origin = o;
-    final List<MeetPlace667> l = await MeetPlaces667.nearby(o, limit: 60);
+    final bool noDog = noDog676(_species(post));
+    // Sans chien : les cafés proches à part, la liste entière peut n'avoir que des parcs à chiens dans ses 60 premiers.
+    final List<List<MeetPlace667>> got = await Future.wait(<Future<List<MeetPlace667>>>[
+      MeetPlaces667.nearby(o, limit: 60),
+      if (noDog) MeetPlaces667.nearby(o, limit: 3, categories: const <String>[PoiCategories.restaurant]),
+    ]);
     if (!mounted) return;
     setState(() {
-      _pool = l;
-      _near = l.take(3).toList();
+      _pool = got.first;
+      _near = meetNear676(got.last, noDog: noDog);
       // Un lieu public par défaut : le plus proche, modifiable.
       if (_placeCtl.text.trim().isEmpty && _place == null && _near.isNotEmpty) _setPlace(_near.first);
     });
+  }
+
+  /// Espèces des animaux de la demande ; sans demande (réservation directe), celles de MES animaux, pour le propriétaire.
+  List<String> _species(PostModel? post) {
+    final List<String> l = MeetPlaces667.speciesOf676(post);
+    if (l.isNotEmpty || post != null || !widget.conv.isOwner || !Get.isRegistered<MyPetsController>()) return l;
+    final List<String> names = _ctx?.petNames ?? const <String>[];
+    final List<String> mine = <String>[
+      for (final PetModel p in Get.find<MyPetsController>().pets)
+        if (names.isEmpty || names.contains(p.petName)) p.category,
+    ];
+    return mine.every((String s) => s.trim().isNotEmpty) ? mine : const <String>[];
   }
 
   /// Le texte a été réécrit : le point de la carte ne correspond plus.
@@ -222,8 +278,11 @@ class _MeetSheet667State extends State<MeetSheet667> {
 
   /// 667 (essai Android, p_26) — « Indique un lieu public » disparaît dès qu'un
   /// lieu est écrit ou choisi ; les autres messages restent jusqu'au prochain envoi.
-  String get _shownErr =>
-      _err == 'meet667_err_place'.tr && _placeCtl.text.trim().isNotEmpty ? '' : _err;
+  String get _shownErr {
+    if (_err == 'meet667_err_place'.tr && (_home || _placeCtl.text.trim().isNotEmpty)) return '';
+    if (_err == 'meet676_err_address'.tr && (!_home || _addrCtl.text.trim().length >= 5)) return '';
+    return _err;
+  }
 
   /// Suggestions pendant la frappe : 2 lettres au moins, aucun lieu déjà retenu.
   bool get _suggesting => _place == null && !_keepTyped && meetFold667(_placeCtl.text).length >= 2;
@@ -266,7 +325,12 @@ class _MeetSheet667State extends State<MeetSheet667> {
   Future<void> _send() async {
     if (_inFlight) return;
     final String place = _placeCtl.text.trim();
-    if (place.isEmpty) {
+    final String address = _addrCtl.text.trim();
+    if (_home && _canHome && address.length < 5) {
+      setState(() => _err = 'meet676_err_address'.tr);
+      return;
+    }
+    if (!_home && place.isEmpty) {
       setState(() => _err = 'meet667_err_place'.tr);
       return;
     }
@@ -290,14 +354,21 @@ class _MeetSheet667State extends State<MeetSheet667> {
               lat: p?.lat,
               lng: p?.lng,
               note: _noteCtl.text,
+              homeAddress676: _home ? address : null,
             )
           : await PreMeetStore667.act(widget.move!, 'reschedule', <String, dynamic>{
               'day': day,
               'time': time,
               'durationMin': _duration,
-              'placeLabel': place,
-              'lat': p?.lat,
-              'lng': p?.lng,
+              // 676 — chez le propriétaire, déplacé par le prestataire : sans lieu, le serveur garde le domicile.
+              if (_home && _canHome) ...<String, dynamic>{
+                'placeKind': 'home',
+                'homeAddress': address,
+              } else if (!_home) ...<String, dynamic>{
+                'placeLabel': place,
+                'lat': p?.lat,
+                'lng': p?.lng,
+              },
             });
       // Verrou gardé : la fenêtre se ferme, un 2e appui n'envoie rien.
       _sent = true;
@@ -341,47 +412,29 @@ class _MeetSheet667State extends State<MeetSheet667> {
                 onTap: () => setState(() => _duration = m),
               ),
           ]),
-          _section(context, 'meet667_place'.tr, Icons.place_rounded),
-          _field(
-            context,
-            key: const ValueKey<String>('meet667_place_field'),
-            controller: _placeCtl,
-            hint: 'meet667_place_hint'.tr,
-            max: 140,
-            focus: _placeFocus,
-            suffix: _place != null && _place!.lat != null
-                ? Semantics(
-                    key: const ValueKey<String>('meet667_place_ok'),
-                    label: 'dz667_mp_chosen'.tr,
-                    child: Icon(Icons.check_circle_rounded, color: D667.accent(context, widget.accent), size: 22),
-                  )
-                : null,
-          ),
-          if (_suggesting) ...<Widget>[
-            const SizedBox(height: 8),
-            _suggestions(context),
-          ] else if (_near.isNotEmpty) ...<Widget>[
-            const SizedBox(height: 8),
+          _section(context, (_canHome || _peerHome ? 'meet676_where' : 'meet667_place').tr, Icons.place_rounded),
+          if (_canHome || _peerHome) ...<Widget>[
             _choices(<Widget>[
-              for (int i = 0; i < _near.length; i++)
-                _chip(
-                  context,
-                  key: ValueKey<String>('meet667_near_$i'),
-                  label: _near[i].label,
-                  on: _place?.label == _near[i].label,
-                  onTap: () => setState(() => _setPlace(_near[i])),
-                ),
+              _chip(
+                context,
+                key: const ValueKey<String>('meet676_public'),
+                label: 'meet676_place_public'.tr,
+                icon: Icons.park_rounded,
+                on: !_home,
+                onTap: () => _setHome(false),
+              ),
+              _chip(
+                context,
+                key: const ValueKey<String>('meet676_home'),
+                label: _canHome ? 'meet676_home_chip'.tr : _peerPlace,
+                icon: Icons.home_rounded,
+                on: _home,
+                onTap: () => _setHome(true),
+              ),
             ]),
+            const SizedBox(height: 10),
           ],
-          const SizedBox(height: 10),
-          Secondary661(
-            key: const ValueKey<String>('meet667_on_map'),
-            label: 'meet667_on_map'.tr,
-            icon: Icons.map_rounded,
-            accent: widget.accent,
-            onTap: _pickOnMap,
-          ),
-          RexNote667(text: 'meet667_place_safe'.tr, accent: widget.accent),
+          if (!_home) ..._public(context) else if (_canHome) ..._homeWrite(context) else _homeWait(context),
           if (!moving) ...<Widget>[
             _section(context, 'meet667_note'.tr, Icons.edit_note_rounded),
             _field(
@@ -430,6 +483,93 @@ class _MeetSheet667State extends State<MeetSheet667> {
       ),
     );
   }
+
+  void _setHome(bool v) {
+    HapticFeedback.selectionClick();
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _home = v;
+      _err = '';
+    });
+  }
+
+  /// 676 — « Chez moi » : mon adresse, et qui la verra, quand.
+  List<Widget> _homeWrite(BuildContext context) => <Widget>[
+        _field(
+          context,
+          key: const ValueKey<String>('meet676_address_field'),
+          controller: _addrCtl,
+          hint: 'meet676_address_hint'.tr,
+          label: 'meet676_address'.tr,
+          max: 140,
+          autofill: const <String>[AutofillHints.fullStreetAddress],
+          onChanged: (_) => setState(() {}),
+        ),
+        RexNote667(
+          key: const ValueKey<String>('meet676_home_safe'),
+          icon: Icons.lock_outline_rounded,
+          text: 'meet676_home_safe'.tr.nom667('{name}', ChatOpen0812.firstNameOf(widget.peerName)),
+          accent: widget.accent,
+        ),
+      ];
+
+  /// « Chez Max », sans l'adresse que la carte ajoute après l'accord.
+  String get _peerPlace {
+    final PreMeet667 m = widget.move!;
+    return m.homeAddress676.isEmpty ? m.placeLabel : m.placeLabel.replaceFirst(' · ${m.homeAddress676}', '');
+  }
+
+  /// 676 (ZOE, 24/12) — le prestataire garde « Chez Max » : jamais « Ne donne pas ton adresse personnelle » ici.
+  Widget _homeWait(BuildContext context) => RexNote667(
+        key: const ValueKey<String>('meet676_home_wait'),
+        icon: Icons.lock_outline_rounded,
+        text: 'meet676_home_wait'.tr,
+        accent: widget.accent,
+      );
+
+  /// Lieu public : propositions, texte libre, carte.
+  List<Widget> _public(BuildContext context) => <Widget>[
+        _field(
+          context,
+          key: const ValueKey<String>('meet667_place_field'),
+          controller: _placeCtl,
+          hint: 'meet667_place_hint'.tr,
+          max: 140,
+          focus: _placeFocus,
+          suffix: _place != null && _place!.lat != null
+              ? Semantics(
+                  key: const ValueKey<String>('meet667_place_ok'),
+                  label: 'dz667_mp_chosen'.tr,
+                  child: Icon(Icons.check_circle_rounded, color: D667.accent(context, widget.accent), size: 22),
+                )
+              : null,
+        ),
+        if (_suggesting) ...<Widget>[
+          const SizedBox(height: 8),
+          _suggestions(context),
+        ] else if (_near.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 8),
+          _choices(<Widget>[
+            for (int i = 0; i < _near.length; i++)
+              _chip(
+                context,
+                key: ValueKey<String>('meet667_near_$i'),
+                label: _near[i].label,
+                on: _place?.label == _near[i].label,
+                onTap: () => setState(() => _setPlace(_near[i])),
+              ),
+          ]),
+        ],
+        const SizedBox(height: 10),
+        Secondary661(
+          key: const ValueKey<String>('meet667_on_map'),
+          label: 'meet667_on_map'.tr,
+          icon: Icons.map_rounded,
+          accent: widget.accent,
+          onTap: _pickOnMap,
+        ),
+        RexNote667(text: 'meet667_place_safe'.tr, accent: widget.accent),
+      ];
 
   Widget _who(BuildContext context) {
     final String first = ChatOpen0812.firstNameOf(widget.peerName);
@@ -695,13 +835,18 @@ class _MeetSheet667State extends State<MeetSheet667> {
     int lines = 1,
     FocusNode? focus,
     Widget? suffix,
+    String? label,
+    List<String>? autofill,
+    ValueChanged<String>? onChanged,
   }) {
     final OutlineInputBorder b = OutlineInputBorder(
       borderRadius: BorderRadius.circular(18),
       borderSide: BorderSide(color: D667.line(context, widget.accent), width: 1.4),
     );
-    return TextField(
+    final Widget f = TextField(
       key: key,
+      autofillHints: autofill,
+      onChanged: onChanged,
       controller: controller,
       focusNode: focus,
       minLines: lines,
@@ -723,5 +868,6 @@ class _MeetSheet667State extends State<MeetSheet667> {
         focusedBorder: b.copyWith(borderSide: BorderSide(color: D667.of(widget.accent).main, width: 2)),
       ),
     );
+    return label == null ? f : Semantics(label: label, child: f);
   }
 }

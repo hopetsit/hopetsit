@@ -154,6 +154,32 @@ import 'package:hopetsit/views/map/widgets/pawmap_line667.dart';
 import 'package:hopetsit/views/map/pawmap_signals0912.dart'; // 09/12 (PAM, lot G)
 import 'package:hopetsit/utils/suivi661.dart' show ProviderApps661; // 663 (D3) — mes candidatures
 import 'package:hopetsit/services/app_log655.dart';
+import 'package:hopetsit/models/post_model.dart' show PostReservation; // 676 — demande réservée
+
+/// 676 (Daniel, 23/12 : « Ma demande reste alors qu'elle est réservée ou finie ») — cette demande de `/posts/my`
+/// attend-elle encore un gardien ? Réservée (`reservedBy`, candidature choisie ou réservation directe payée), fermée
+/// ou passée : elle quitte la carte et vit dans Réservations. Annulée : le serveur vide `reservedBy`, elle revient.
+/// Dans le doute (sans date, dates à prévoir), elle reste. Pure.
+bool pawMyRequestWaiting676(Map<dynamic, dynamic> j, {DateTime? now}) {
+  if ((j['postType'] ?? 'request').toString() != 'request') return false;
+  if ((j['status'] ?? 'open').toString() == 'closed') return false;
+  if (PostReservation.tryParse(j['reservedBy']) != null) return false;
+  if ((j['dateMode'] ?? '').toString() == 'tbd') return true;
+  DateTime? at(Object? v) => DateTime.tryParse((v ?? '').toString());
+  final DateTime? last = ServiceDay650.shown(
+          day: j['endDay']?.toString(), inst: at(j['endDate']), dayOnly: ServiceDay650.flag(j['dayOnly'])) ??
+      ServiceDay650.shown(
+          day: j['startDay']?.toString(), inst: at(j['startDate']), dayOnly: ServiceDay650.flag(j['dayOnly']));
+  if (last == null) return true;
+  final DateTime n = now ?? DateTime.now();
+  return !DateTime(n.year, n.month, n.day).isAfter(last);
+}
+
+/// 676 — largeur de l'étiquette de prix posée sous une épingle, telle qu'elle est DESSINÉE (Poppins 11 gras + 2 × 8,5,
+/// voir `paintPin639`), plafond 160. Avant, elle était mesurée dans une autre police : un peu trop courte en euros
+/// (« 25 €/jour »), trop large en wons et en yens. `priceBubbleWidth` = la même police en 11,5, plus 31.
+double pawPriceTagWidth676(String t) =>
+    math.min(160.0, (PawMapPinPainter.priceBubbleWidth(t.replaceAll('|', ' ')) - 31) * 11 / 11.5 + 17);
 
 /// 649 — le point bleu natif de Google : seulement tant que « Moi » n'est pas
 /// posé (612), jamais dans les sondes (625), et jamais pendant l'écran
@@ -206,6 +232,8 @@ class PawMapScreen extends StatefulWidget {
   static final Set<String> debugPricedIds622 = <String>{};
   static Future<String?> Function(bool sheet)? debugRequestTap622;
   static LatLng? Function()? debugFirstRequestPos622;
+  /// 676 — (tests) étiquettes de prix posées, px relatifs au point visé par la caméra.
+  static final Map<String, Rect> debugTags676 = <String, Rect>{};
   /// 622 — boîtes posées par la simulation (px relatifs au centre), par id.
   static final Map<String, Rect> debugLayout622 = <String, Rect>{};
   /// 623 — (tests) rôles de chaque rond posé, taille de chaque groupe, et
@@ -586,6 +614,7 @@ class _PawMapScreenState extends State<PawMapScreen>
       pawMap603Log('onglet PawMap visible');
       // 663 — retour sur la carte : les demandes près de moi sont relues (60 s au plus, après l'image).
       unawaited(Future<void>.microtask(_refreshRequests663));
+      unawaited(Future<void>.microtask(_refreshMyRequests676)); // 676 — propriétaire
       _cover.visible();
       // 612 — plafond dur du voile Android : 4 s après l'onglet visible.
       if (_veil612.value && _veilCap612 == null) {
@@ -5436,7 +5465,7 @@ class _PawMapScreenState extends State<PawMapScreen>
               '${p.latitude.toStringAsFixed(5)},${p.longitude.toStringAsFixed(5)},${p.isStale ? 1 : 0}')
           .join('|'),
       _requests.length,
-      _myRequests.length,
+      _myRequests.map((r) => r.id).join(','), // 676 — l'une part, une autre arrive : même nombre
       _sig0912.markerKey, // 09/12 (lot G) — « Nouveau » + candidats de mon annonce
       _showRequests.value ? 1 : 0,
       // 622 — prix des demandes arrivés ; centre de la caméra à 40 px près
@@ -5448,6 +5477,7 @@ class _PawMapScreenState extends State<PawMapScreen>
       }(),
       _topChromeBottom.round(),
       '${_railRect622.top.round()},${_railRect622.width.round()},${_capsuleRect622.top.round()},${_capsuleRect622.width.round()}',
+      _bottomRects676.map((r) => '${r.left.round()},${r.top.round()},${r.width.round()}').join('|'), // 676
       _showFriends.value ? 1 : 0,
       _showEveryone.value ? 1 : 0, // v607
       // v584 — épingles / photos prêtes, mode amis seulement, ma photo.
@@ -6828,6 +6858,7 @@ class _PawMapScreenState extends State<PawMapScreen>
     if (kPawMap603Probe) PawProbe607.instance.onBuildMarkers();
     final Set<Marker> markers = {};
     if (kDebugMode) PawMapScreen.debugPricedIds622.clear(); // 622
+    if (kDebugMode) PawMapScreen.debugTags676.clear(); // 676
     // 622 — demandes regroupées AVANT les membres (même passe d'écartement).
     var reqGroups622 = _requestGroups622();
     Map<String, Offset>? reqShifts622;
@@ -7521,8 +7552,28 @@ class _PawMapScreenState extends State<PawMapScreen>
       // (Daniel : « moche, ça sert à quoi ») : le décalage est court et
       // un appui sur la photo recentre sur la vraie position.
       final List<Rect> placedLabels = <Rect>[];
+      // 676 — ce qu'une étiquette (prix, prénom d'un ami) ne doit jamais couvrir non plus : « Ma demande » et les
+      // autres demandes, les amis en direct et leur prénom, l'en-tête, les barres, les boutons du bas, le menu.
+      final List<Rect> labelBlocks676 = <Rect>[
+        ..._chromeBlocks676(),
+        // Capture coréenne du 23/12 : « ₩16,800/시간 » posé sur un PawSpot.
+        ..._thingBlocks676(pxOf, <LatLng>[
+          for (final g in groups) _anchor625<Map<String, dynamic>>(g, (p) => posOfMember(p)!),
+        ]),
+        for (final g in reqGroups622) _reqBlock676(g).shift(pxOf(g.at) + g.shift),
+        for (var k = 0; k < liveFriends.length; k++) ...<Rect>[
+          pawCircleRect(fanAt[k] + fanShift[k], kPawFriendBoxR640),
+          if (friendLabels613)
+            pawLabelRect(
+                fanAt[k] + fanShift[k],
+                kPawFriendLabelR640,
+                PawMapPinPainter.photoLabelWidth(pawMapShortName(liveFriends[k].name)) - 8,
+                PawLabelSide.below),
+        ],
+      ];
       List<Rect> obstaclesBut(int self) => <Rect>[
             ...meRects,
+            ...labelBlocks676,
             for (var j = 0; j < groupPx.length; j++)
               if (j != self) pawCircleRect(groupPx[j], groupR[j]),
             ...placedLabels,
@@ -7803,8 +7854,7 @@ class _PawMapScreenState extends State<PawMapScreen>
                 if (segs.isNotEmpty) {
                   final String t = '${segs.first.amount}${segs.first.unit}';
                   final bool multi = pawMapPersonRoles(p).length > 1;
-                  final double lw =
-                      math.min(160.0, PawMapPinPainter.photoLabelWidth(t) - 8);
+                  final double lw = pawPriceTagWidth676(t);
                   final side = pawPickLabelSide(
                     center: at,
                     radius: pawPinCaptionR639(multi),
@@ -7817,6 +7867,9 @@ class _PawMapScreenState extends State<PawMapScreen>
                     priceTags667++;
                     placedLabels
                         .add(pawLabelRect(at, pawPinCaptionR639(multi), lw, side));
+                    if (kDebugMode) {
+                      PawMapScreen.debugTags676['nearby_$id'] = placedLabels.last;
+                    }
                   }
                 }
               }
@@ -8175,6 +8228,15 @@ class _PawMapScreenState extends State<PawMapScreen>
             (friend?.other?.personIds ?? const <String>[]).any(_personBoosted);
         // 640 — halo FIXE sur la photo d'un ami (voir kPawSmooth640).
         if (liveBoosted && !kPawFriendBoostFixed640) _anyBoosted = true;
+        // 676 — le prénom n'est plus coupé par un bouton ou le bandeau du bas.
+        final String? liveLabel676 = _focusTapId == pos.userId || _pinZoom >= _priceZoom
+            ? pawMapShortName(displayName)
+            : null;
+        final PawLabelSide side676 = liveLabel676 == null
+            ? PawLabelSide.none
+            : (_focusTapId == pos.userId
+                ? PawLabelSide.below
+                : _liveLabelSide676(pos, liveLabel676));
         markers.add(
           Marker(
             markerId: MarkerId('friend_${pos.userId}'),
@@ -8205,14 +8267,14 @@ class _PawMapScreenState extends State<PawMapScreen>
               // dont une quasi invisible (s = 0). Désormais FIXE, à son plein
               // (phase 1/4 → s = 1) : la personne suivie se voit toujours.
               followPhase: _followedByMe(pos) ? kPawFollowHaloPhase613 : -1,
-              label: _focusTapId == pos.userId || _pinZoom >= _priceZoom
-                  ? pawMapShortName(displayName)
-                  : null,
+              label: side676 == PawLabelSide.none ? null : liveLabel676,
+              labelAbove: side676 == PawLabelSide.above,
               fallbackTint: PawMapLegend.roleColor(role),
             ),
             anchor: _anchorShift(
                 _photoAnchor(kPawFriendSize640,
-                    withLabel: _pinZoom >= _priceZoom || _focusTapId == pos.userId),
+                    withLabel: side676 != PawLabelSide.none,
+                    labelAbove: side676 == PawLabelSide.above),
                 _followedByMe(pos)
                     ? Offset.zero
                     : (_liveFan607[pos.userId] ?? Offset.zero)),
@@ -8703,6 +8765,116 @@ class _PawMapScreenState extends State<PawMapScreen>
     ];
   }
 
+  /// 676 — boutons du bas mesurés à l'écran : Ma position, PawSpots, Publier / Gardes / Balades, barre Direct.
+  final List<GlobalKey> _bottomKeys676 = List<GlobalKey>.generate(4, (_) => GlobalKey());
+  List<Rect> _bottomRects676 = const <Rect>[Rect.zero, Rect.zero, Rect.zero, Rect.zero];
+
+  /// Marge donnée à Google : le point visé par la caméra est au milieu de la zone qui reste, pas de l'écran.
+  EdgeInsets _mapPadding676(BuildContext context) => EdgeInsets.only(
+      left: kPawTabBarSideMargin + 4,
+      // 667 — dans la bande libre entre le menu et la barre Direct.
+      bottom: _menuTop667(context) + 3);
+
+  /// 676 — tout ce qui est posé SUR la carte, en px relatifs au point visé par la caméra (comme `pawScreenDelta`) :
+  /// en-tête, barres, boutons du bas, menu. Aucune étiquette ne s'y pose.
+  List<Rect> _chromeBlocks676() {
+    final Size? size = MediaQuery.maybeSizeOf(context);
+    if (size == null || size.isEmpty) return const <Rect>[];
+    final EdgeInsets pad = _mapPadding676(context);
+    final Offset eye = Offset(
+        (pad.left + size.width - pad.right) / 2, (pad.top + size.height - pad.bottom) / 2);
+    return <Rect>[
+      for (final r in <Rect>[
+        if (_topChromeBottom > 0) Rect.fromLTRB(0, 0, size.width, _topChromeBottom),
+        _railRect622,
+        _capsuleRect622,
+        ..._bottomRects676,
+        Rect.fromLTRB(0, size.height - _menuInset(context), size.width, size.height),
+      ])
+        if (r.width > 4 && r.height > 4) r.shift(-eye),
+    ];
+  }
+
+  /// 676 — PawSpots (goutte et nom), lieux et signalements posés sur la carte, px d'écran. [people] : positions des
+  /// ronds de membres, qui écartent un PawSpot sur le côté (même calcul que le dessin, 610 / 614).
+  List<Rect> _thingBlocks676(Offset Function(LatLng) pxOf, List<LatLng> people) {
+    final Rect? screen = _screenRect622()?.inflate(120);
+    final out = <Rect>[];
+    void add(LatLng at, Rect box) {
+      final r = box.shift(pxOf(at));
+      if (screen == null || r.overlaps(screen)) out.add(r);
+    }
+
+    // La pointe d'une goutte est sur le point : 1,32 fois sa largeur au-dessus.
+    Rect drop(double w) => Rect.fromLTRB(-w / 2 - 2, -w * 1.32 - 2, w / 2 + 2, 2);
+    if (_showPawSpots.value && _pawSpotController.spots.isNotEmpty) {
+      Offset merc(LatLng p) => pawMercatorPx(p.latitude, p.longitude, _pinZoom);
+      final LatLng? me = _userPosition;
+      final List<Offset> near = <Offset>[
+        if (me != null) merc(me),
+        for (final p in people) merc(p),
+        if (_showFriends.value && _showLiveLayer.value)
+          for (final fp in _liveMap.friendPositions.values) merc(LatLng(fp.latitude, fp.longitude)),
+      ];
+      final groups = _clusters626<PawSpotModel>('spots', _pawSpotController.spots.toList(), (s) => s.id.toString(),
+          (s) => LatLng(s.lat, s.lng), radiusAt: (z) => z >= 13 ? 18 : 44);
+      for (final g in groups) {
+        final LatLng raw = _anchor625<PawSpotModel>(g, (s) => LatLng(s.lat, s.lng));
+        final LatLng at = pawSpotDisplayLatLng614(raw, pawSpotShiftFromPeople610(merc(raw), near), _pinZoom);
+        if (g.length > 1) {
+          add(at, Rect.fromCircle(center: Offset.zero, radius: 24));
+          continue;
+        }
+        final s = g.first;
+        add(at, drop(s.isGolden ? PawMapLegend.spotGoldSize : PawMapLegend.spotSize));
+        final String name = s.name.trim();
+        if (_pinZoom >= _priceZoom && name.isNotEmpty) {
+          final double w = PawMapPinPainter.spotLabelWidth(name);
+          add(at, Rect.fromLTRB(-w / 2, 0, w / 2, PawMapPinPainter.spotLabelZone));
+        }
+      }
+    }
+    if (_showPois.value) {
+      for (final p in _poiController.visiblePois) {
+        add(LatLng(p.latitude, p.longitude), drop(PawMapLegend.placeSize));
+      }
+    }
+    if (_showReports.value) {
+      for (final r in _reportController.reports) {
+        if (!r.isExpired) add(LatLng(r.latitude, r.longitude), const Rect.fromLTRB(-20, -42, 20, 2));
+      }
+    }
+    return out;
+  }
+
+  /// 676 — place d'une bulle de demande, étiquette « Ma demande » / « Nouveau » et chiffre compris (relatif à sa
+  /// pointe).
+  Rect _reqBlock676(_ReqGroup622 g) {
+    final String? label =
+        g.mine ? 'pawmap_request_mine'.tr : _sig0912.newLabelFor(g.reqs.map((r) => r.id));
+    if (label == null) return g.box;
+    final double w = PawMapPinPainter.requestBubbleWidth(
+        priceLabel: g.label.isEmpty ? null : g.label, mineLabel: label);
+    return g.box.expandToInclude(Rect.fromLTRB(-w / 2, -52, w / 2, 0));
+  }
+
+  /// 676 — prénom d'un ami EN DIRECT : dessous, sinon dessus si un bouton le couperait, sinon rien. La personne
+  /// suivie garde toujours le sien dessous.
+  PawLabelSide _liveLabelSide676(FriendPosition f, String label) {
+    if (_followedByMe(f)) return PawLabelSide.below;
+    final Offset at = pawScreenDelta(
+            pawMercatorPx(f.latitude, f.longitude, _zoomLevel) -
+                pawMercatorPx(_currentCenter.latitude, _currentCenter.longitude, _zoomLevel),
+            bearingDeg: _camBearing612,
+            tiltDeg: _camTilt612) +
+        (_liveFan607[f.userId] ?? Offset.zero);
+    return pawPickLabelSide(
+        center: at,
+        radius: kPawFriendLabelR640,
+        width: PawMapPinPainter.photoLabelWidth(label) - 8,
+        obstacles: _chromeBlocks676());
+  }
+
   /// 622 — hauteur de la pilule Direct (repli avant la 1re mesure).
   double _directPillH622() => pawMapShowsDirectPill(_role) ? 42.h : 0.0;
 
@@ -9067,7 +9239,11 @@ class _PawMapScreenState extends State<PawMapScreen>
       final dup = res['duplicatePrevented'] == true;
       if (!dup && isRateToCome646(res)) {
         // 646 — « Candidature envoyée 💶 — Il manque ton prix par jour… ».
-        await RateSheet646.showSent(role: _role);
+        await RateSheet646.showSent(
+          role: _role,
+          service: serviceType, // 676 — le prix qui manque vraiment
+          applicationId: '${(res['application'] as Map?)?['id'] ?? ''}',
+        );
         await _afterApply655(r.id);
         return PawProposeState.sent;
       }
@@ -9182,8 +9358,18 @@ class _PawMapScreenState extends State<PawMapScreen>
     }
   }
 
+  /// 676 — retour sur la carte (après avoir payé, annulé…) : mes demandes sont relues, 10 s au plus tôt.
+  DateTime? _myReqAt676;
+  Future<void> _refreshMyRequests676() async {
+    if (!mounted || !_started657 || _isSitterOrWalker || !_viewerLoggedIn) return;
+    final DateTime? at = _myReqAt676;
+    if (at != null && DateTime.now().difference(at) < const Duration(seconds: 10)) return;
+    await _loadMyRequests();
+  }
+
   Future<void> _loadMyRequests() async {
     if (!_viewerLoggedIn) return; // 667 (15/12) — sans compte : aucune demande à moi
+    _myReqAt676 = DateTime.now();
     try {
       final api = Get.isRegistered<ApiClient>() ? Get.find<ApiClient>() : null;
       if (api == null) return;
@@ -9192,12 +9378,14 @@ class _PawMapScreenState extends State<PawMapScreen>
       final out = <NearbyRequestPost>[];
       for (final j in list) {
         if (j is! Map) continue;
-        if ((j['postType'] ?? 'request').toString() != 'request') continue;
-        if ((j['status'] ?? 'open').toString() == 'closed') continue;
+        if (!pawMyRequestWaiting676(j)) continue; // 676 — réservée, fermée ou passée
         final p = NearbyRequestPost.fromJson(Map<String, dynamic>.from(j));
         if (p.lat != 0 || p.lng != 0) out.add(p);
       }
       _myRequests.assignAll(out);
+      // 676 — la demande dont je regardais les candidats n'attend plus personne : sa légende part avec elle.
+      final String? sel = _sig0912.selectedPostId.value;
+      if (sel != null && !out.any((r) => r.id == sel)) _sig0912.clearSelection();
       unawaited(_loadCandCounts667(out));
     } catch (e) {
       debugPrint('[PawMap] mes demandes : $e');
@@ -10038,10 +10226,16 @@ class _PawMapScreenState extends State<PawMapScreen>
       bool moved(Rect a, Rect b) =>
           (a.left - b.left).abs() > 2 || (a.top - b.top).abs() > 2 ||
           (a.width - b.width).abs() > 2 || (a.height - b.height).abs() > 2;
-      if (moved(r, _railRect622) || moved(c, _capsuleRect622)) {
+      final List<Rect> low = <Rect>[for (final k in _bottomKeys676) _globalRect622(k)]; // 676
+      bool lowMoved = false;
+      for (var i = 0; i < low.length; i++) {
+        if (moved(low[i], _bottomRects676[i])) lowMoved = true;
+      }
+      if (moved(r, _railRect622) || moved(c, _capsuleRect622) || lowMoved) {
         setState(() {
           _railRect622 = r;
           _capsuleRect622 = c;
+          _bottomRects676 = low;
         });
       }
     });
@@ -10345,42 +10539,54 @@ class _PawMapScreenState extends State<PawMapScreen>
       Positioned(
         left: pill,
         bottom: l.locateBottom,
-        child: PawMapLocate667(
-          dark: dark,
-          role: _role,
-          onTap: () => unawaited(_onMyPositionButton()),
-          onLongPress: () => _showRailHelp('locate'),
+        child: KeyedSubtree(
+          key: _bottomKeys676[0], // 676 — mesuré (obstacle des étiquettes)
+          child: PawMapLocate667(
+            dark: dark,
+            role: _role,
+            onTap: () => unawaited(_onMyPositionButton()),
+            onLongPress: () => _showRailHelp('locate'),
+          ),
         ),
       ),
       Positioned(
         left: pill,
         bottom: l.pillsBottom,
-        child: _fading(PawMapSpotsPill667(
-          dark: dark,
-          onTap: _openSpotsHub667,
-          onLongPress: () => _showRailHelp('spots'),
-        )),
+        child: KeyedSubtree(
+          key: _bottomKeys676[1],
+          child: _fading(PawMapSpotsPill667(
+            dark: dark,
+            onTap: _openSpotsHub667,
+            onLongPress: () => _showRailHelp('spots'),
+          )),
+        ),
       ),
       Positioned(
         right: pill,
         bottom: l.pillsBottom,
-        child: _fading(Obx(() => PawMapRolePill667(
-              role: _role,
-              dark: dark,
-              // 655 (audit 19) — gardien / promeneur : le nombre de demandes
-              // près de moi, sur le bouton NOMMÉ qui ouvre leur liste.
-              count: _isSitterOrWalker && _viewerLoggedIn ? _requests.length : 0,
-              maxWidth: w - 2 * pill - 128,
-              onTap: _onRoleAction667,
-              onLongPress: () =>
-                  _showCapsuleHelp(_isSitterOrWalker ? 'requests' : 'publish'),
-            ))),
+        child: KeyedSubtree(
+          key: _bottomKeys676[2],
+          child: _fading(Obx(() => PawMapRolePill667(
+                role: _role,
+                dark: dark,
+                // 655 (audit 19) — gardien / promeneur : le nombre de demandes
+                // près de moi, sur le bouton NOMMÉ qui ouvre leur liste.
+                count: _isSitterOrWalker && _viewerLoggedIn ? _requests.length : 0,
+                maxWidth: w - 2 * pill - 128,
+                onTap: _onRoleAction667,
+                onLongPress: () =>
+                    _showCapsuleHelp(_isSitterOrWalker ? 'requests' : 'publish'),
+              ))),
+        ),
       ),
       Positioned(
         left: side,
         right: side,
         bottom: l.stripBottom,
-        child: _buildDirectBar667(l, dark),
+        child: KeyedSubtree(
+          key: _bottomKeys676[3],
+          child: _buildDirectBar667(l, dark),
+        ),
       ),
     ]);
   }
@@ -10728,10 +10934,7 @@ class _PawMapScreenState extends State<PawMapScreen>
         // Google, qui exige qu'il reste visible). Il se pose donc au plus
         // bas possible : juste au-dessus du BORD GAUCHE de la pilule (la
         // patte ne dépasse qu'au centre), sous la barre de gauche.
-        padding: EdgeInsets.only(
-            left: kPawTabBarSideMargin + 4,
-            // 667 — dans la bande libre entre le menu et la barre Direct.
-            bottom: _menuTop667(context) + 3),
+        padding: _mapPadding676(context),
         mapType: _mapType,
         // v593 — sous les tuiles OSM, la carte Google dessinait ENCORE ses
         // noms, icônes de lieux et stations PAR-DESSUS (vu au banc d'essai) :

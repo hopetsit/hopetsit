@@ -6,6 +6,8 @@ import 'package:get/get.dart';
 import 'package:hopetsit/controllers/petsitter_onboarding_controller.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
+import 'package:hopetsit/utils/home_currency676.dart';
+import 'package:hopetsit/widgets/currency_line676.dart';
 import 'package:hopetsit/views/profile/widgets/edit_profile_widgets.dart';
 import 'package:hopetsit/views/profile/widgets/pet_form_widgets.dart';
 import 'package:hopetsit/views/profile/widgets/profile_ui_kit.dart';
@@ -298,25 +300,16 @@ class _PetsitterOnboardingScreenState extends State<PetsitterOnboardingScreen> {
                 ],
               ),
             ),
-            Obx(() {
-              final label = CurrencyHelper.label(_controller.selectedCurrency.value);
-              return ProfileDropdownField<String>(
-                key: ValueKey('onb_currency_$label'),
-                label: 'onb_currency_label'.tr,
-                value: _controller.currencyOptions.contains(label)
-                    ? label
-                    : _controller.currencyOptions.first,
-                accent: _accent,
-                prefix: Icon(Icons.currency_exchange_rounded, color: _accent, size: 20.sp),
-                items: _controller.currencyOptions
-                    .map((l) => DropdownMenuItem(
-                          value: l,
-                          child: Text(l, maxLines: 1, overflow: TextOverflow.ellipsis),
-                        ))
-                    .toList(),
-                onChanged: _controller.updateCurrency,
-              );
-            }),
+            // 676 (décision de Daniel, 01/01/2027) — plus de menu de devise.
+            Obx(() => CurrencyLine676(
+                  currency: _controller.selectedCurrency.value,
+                  accent: _accent,
+                  home: isHomeCurrency676(
+                    currency: _controller.selectedCurrency.value,
+                    country: _controller.accountCountry.value,
+                    dialCode: _controller.accountDial.value,
+                  ),
+                )),
           ],
         ),
       ],

@@ -1,7 +1,9 @@
 // v569 — Daniel : « dans le chat, si on clique sur le profil ou la photo de la
 // personne, on peut la bloquer ou la demander en ami si elle ne l'est pas
 // déjà ». Fiche ouverte depuis l'en-tête d'une discussion (3 rôles).
-import 'package:hopetsit/views/map/pawmap_member_profile_route.dart';
+import 'package:hopetsit/views/service_provider/open_profile676.dart';
+import 'package:hopetsit/views/chat_shared/chat_peer_map605.dart';
+import 'package:hopetsit/views/chat_shared/chat_pair676.dart';
 import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter/services.dart';
@@ -46,6 +48,12 @@ Future<void> showChatPeerSheet(
       break;
     }
   }
+  // 676 — son profil dans la réservation montrée.
+  final ChatThread676? t676 = shownThread676(conversationId);
+  if (t676 != null && t676.otherId.isNotEmpty) {
+    peerId = t676.otherId;
+    peerRole = t676.otherRole;
+  }
   if (peerId.isEmpty) return;
 
   final friends = _friendController();
@@ -62,6 +70,7 @@ Future<void> showChatPeerSheet(
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
     builder: (ctx) => _ChatPeerSheet(
+      page: context,
       friends: friends,
       peerId: peerId,
       peerRole: peerRole.isEmpty ? 'owner' : peerRole,
@@ -81,6 +90,7 @@ Future<void> showChatPeerSheet(
 
 class _ChatPeerSheet extends StatefulWidget {
   const _ChatPeerSheet({
+    required this.page,
     required this.friends,
     required this.peerId,
     required this.peerRole,
@@ -92,6 +102,8 @@ class _ChatPeerSheet extends StatefulWidget {
     this.onMore,
   });
 
+  /// La page sous la feuille : ses messages s'y affichent une fois la feuille fermée.
+  final BuildContext page;
   final RxBool online;
   final VoidCallback? onMore;
   final VoidCallback? onReport;
@@ -110,6 +122,12 @@ class _ChatPeerSheetState extends State<_ChatPeerSheet> {
   bool _sending = false;
   bool _blocking = false;
   bool _justSent = false;
+
+  /// 676 (point 8) — la photo, le nom et « Voir le profil » : la feuille se ferme, la fiche s'ouvre.
+  void _profile676() {
+    Navigator.of(context).pop();
+    openProfile676(id: widget.peerId, role: widget.peerRole, name: widget.name, avatar: widget.image);
+  }
 
   double _bottomInset(BuildContext context) => appBottomInset(context);
 
@@ -193,34 +211,43 @@ class _ChatPeerSheetState extends State<_ChatPeerSheet> {
       ),
       padding: EdgeInsets.fromLTRB(
           20.w, 12, 20.w, 18.h + _bottomInset(context)),
-      child: Column(
+      // 676 — petit téléphone ou grand texte : la feuille défile au lieu de dépasser.
+      child: SingleChildScrollView(child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           SheetHandle667(accent: accent),
           const SizedBox(height: 18),
-          // 671 (ZOE) — le même point qu'en haut du chat (il restait « hors ligne »).
-          Obx(() => ChatAvatar(
-                imageUrl: widget.image,
-                size: 80,
-                online: widget.online.value,
-                borderColor: accent,
-                borderWidth: 3,
-              )),
-          const SizedBox(height: 12),
-          Text(
-            widget.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: pop667(size: 23, color: D667.ink(context)),
+          Semantics(
+            button: true,
+            hint: 'common_view_profile'.tr,
+            child: GestureDetector(
+              key: const ValueKey<String>('chat676_sheet_person'),
+              behavior: HitTestBehavior.opaque,
+              onTap: _profile676,
+              child: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
+                // 671 (ZOE) — le même point qu'en haut du chat (il restait « hors ligne »).
+                Obx(() => ChatAvatar(
+                      imageUrl: widget.image,
+                      size: 80,
+                      online: widget.online.value,
+                      borderColor: accent,
+                      borderWidth: 3,
+                    )),
+                const SizedBox(height: 12),
+                Text(
+                  widget.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: pop667(size: 23, color: D667.ink(context)),
+                ),
+              ]),
+            ),
           ),
           const SizedBox(height: 20),
           Obx(() {
             // Lectures directes des listes observables (règle GetX du projet).
-            final isFriend = widget.friends.friends.any((f) =>
-                f.status == 'accepted' &&
-                (f.other?.id ?? '').trim().toLowerCase() ==
-                    widget.peerId.trim().toLowerCase());
+            final isFriend = chatPeerFriend(widget.friends.friends, widget.peerId) != null; // 676 — sous n'importe lequel de ses rôles
             final pending = widget.friends.outgoingRequests.any((f) =>
                 f.status == 'pending' &&
                 (f.other?.id ?? '').trim().toLowerCase() ==
@@ -259,21 +286,33 @@ class _ChatPeerSheetState extends State<_ChatPeerSheet> {
               },
             ),
           ],
-          // 671 — la fiche du gardien ou du promeneur s'ouvre aussi depuis le chat.
-          if (widget.peerRole == 'sitter' || widget.peerRole == 'walker') ...[
-            SizedBox(height: 10.h),
-            Secondary661(
-              key: const ValueKey<String>('chat671_profile'),
-              label: 'ps0912_view_profile'.tr,
-              icon: Icons.person_outline_rounded,
-              accent: widget.theme.accent,
-              height: D667.hSecondary,
-              onTap: () {
-                Navigator.of(context).pop();
-                Get.to(() => pawMapMemberProfilePage(id: widget.peerId, role: widget.peerRole, name: widget.name, avatar: widget.image));
-              },
-            ),
-          ],
+          // 676 — « Voir sur la carte » un ami : aussi ici (petit téléphone : l'en-tête n'a pas la place de son bouton).
+          Obx(() => chatPeerFriend(widget.friends.friends, widget.peerId) == null
+              ? const SizedBox.shrink()
+              : Padding(
+                  padding: EdgeInsets.only(top: 10.h),
+                  child: Secondary661(
+                    key: const ValueKey<String>('chat676_map'),
+                    label: 'friends588_show_on_map'.tr,
+                    icon: Icons.location_on_rounded,
+                    accent: widget.theme.accent,
+                    height: D667.hSecondary,
+                    onTap: () {
+                      Navigator.of(context).pop();
+                      openFriendOnMap676(widget.page, widget.friends.friends, widget.peerId, image: widget.image);
+                    },
+                  ),
+                )),
+          // 671, 676 — la fiche s'ouvre aussi d'ici, propriétaire compris.
+          SizedBox(height: 10.h),
+          Secondary661(
+            key: const ValueKey<String>('chat671_profile'),
+            label: 'ps0912_view_profile'.tr,
+            icon: Icons.person_outline_rounded,
+            accent: widget.theme.accent,
+            height: D667.hSecondary,
+            onTap: _profile676,
+          ),
           if (widget.onReport != null) ...[
             SizedBox(height: 10.h),
             Secondary661(
@@ -298,7 +337,7 @@ class _ChatPeerSheetState extends State<_ChatPeerSheet> {
             onTap: _block,
           ),
         ],
-      ),
+      )),
     );
   }
 }

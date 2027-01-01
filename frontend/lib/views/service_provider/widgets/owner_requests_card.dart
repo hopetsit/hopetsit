@@ -6,6 +6,7 @@
 // les états et le rappel.
 import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/utils/units657.dart';
+import 'package:hopetsit/utils/ux651.dart' show dateRange651;
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -17,7 +18,7 @@ import 'package:hopetsit/utils/post_date_label.dart';
 import 'package:hopetsit/utils/service_type_translator.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_buttons.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_pins.dart';
-import 'package:hopetsit/views/service_provider/widgets/public_profile_kit.dart';
+import 'package:hopetsit/views/service_provider/widgets/profile_kit670.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 
 class OwnerRequestsCard extends StatelessWidget {
@@ -42,18 +43,12 @@ class OwnerRequestsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color accent = PawMapLegend.roleColor('owner');
-    return PublicProfileSection(
+    return ProfileCard670(
       key: const ValueKey<String>('owner_requests_card'),
-      accent: accent,
+      role: 'owner', // 676 — même carte que les autres sections de la fiche
       icon: Icons.campaign_rounded,
       title: 'pawmap586b_requests_title'.tr,
-      trailing: InterText(
-        text: '${requests.length}',
-        fontSize: 13,
-        fontWeight: FontWeight.w700,
-        color: AppColors.textSecondary(context),
-      ),
+      count676: requests.length,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
@@ -92,19 +87,18 @@ class _RequestTile extends StatelessWidget {
   final VoidCallback? onProposePrice665;
   final VoidCallback onPropose;
 
-  String _dates(BuildContext context) {
-    final loc = MaterialLocalizations.of(context);
+  String _dates() {
     // 650e (ZOE) — demande « jour seul » (minuit UTC) : le jour écrit par le
     // serveur, sans conversion de fuseau (un jour de moins à Dallas sinon).
     final bare = PostDateLabel.bareDays650(request.startDate, request.endDate,
         timeFrom: request.timeFrom, timeTo: request.timeTo);
     final s = PostDateLabel.dayFor650(request.startDate, bare);
     final e = PostDateLabel.dayFor650(request.endDate, bare);
-    if (s == null && e == null) return '';
-    if (s != null && e != null && !DateUtils.isSameDay(s, e)) {
-      return '${loc.formatShortDate(s)} → ${loc.formatShortDate(e)}';
-    }
-    return loc.formatShortDate((s ?? e)!);
+    // 676 — la règle commune des dates : « 21 → 24 janv. », l'année une fois
+    // quand ce n'est pas l'année en cours. Jours déjà choisis ci-dessus :
+    // passés tels quels, sans nouvelle conversion de fuseau.
+    String? day(DateTime? d) => d == null ? null : DateTime.utc(d.year, d.month, d.day).toIso8601String().substring(0, 10);
+    return dateRange651(serviceDay: day(s ?? e), endDay: s == null ? null : day(e), dayOnly: true);
   }
 
   String get _service {
@@ -123,7 +117,7 @@ class _RequestTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Color color = PawMapLegend.roleColor(viewerRole);
-    final String dates = _dates(context);
+    final String dates = _dates();
     final String pets = request.pets.map((p) => p.name.trim()).where((n) => n.isNotEmpty).join(', ');
     final String budget = request.budgetLabel;
     final String place = _place;

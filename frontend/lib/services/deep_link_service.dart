@@ -1,8 +1,12 @@
+import 'package:hopetsit/views/team_chat676/team_chat_screen676.dart' show openTeamChat676;
+import 'package:hopetsit/views/team_chat676/team_chat_store676.dart';
+import 'package:hopetsit/views/chat_shared/chat_pair676.dart' show ChatPairs676;
 import 'package:hopetsit/views/payment/widgets/pay667_kit.dart' show showPaidSheet667;
 import 'dart:async';
 
 import 'package:app_links/app_links.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/views/booking/widgets/booking_actions0812.dart';
@@ -875,7 +879,9 @@ class DeepLinkService {
         // FIXE « Écris ici ton prix pour une journée, puis enregistre. ».
         // Avant : un bandeau de 2 secondes, et l'écran restait en haut sur
         // « Visite à domicile ».
-        Get.to(() => MyRatesScreen(role: role, focus: 'auto'));
+        // 676 — `/rates/visit`, `/rates/walk`, `/rates/day` : la rubrique que
+        // le serveur réclame. Sinon 'auto' : la première vide.
+        Get.to(() => MyRatesScreen(role: role, focus: ratesFocus676(second)));
       } else {
         _openProfileScreen();
       }
@@ -893,6 +899,12 @@ class DeepLinkService {
       } else {
         Get.to(() => const OwnerPaymentsScreen());
       }
+    } else if (first == 'team-chat') {
+      // 676 — la conversation « HoPetSit » ; éteinte, ou serveur plus ancien : la cloche.
+      if (!await openTeamChat676()) _openNotificationsScreen();
+    } else if (first == 'update') {
+      // 676 — mise à jour de l'app : sa page sur le store, sinon les notifications.
+      if (!await openStore676()) _openNotificationsScreen();
     } else if (first == 'subscription') {
       Get.to(() => const CoinShopScreen(initialTab: 3));
     } else if (first == 'paw-spot' || first == 'pawspot') {
@@ -1150,7 +1162,9 @@ class DeepLinkService {
     // 651b (ZOE) — « Mes candidatures » (proposition de prix) gère elle-même
     // l'autre profil : bascule sur le profil prestataire s'il existe, sinon la
     // liste des notifications (voir _openMyApplications651).
-    final ownRole651 = path.startsWith('/my-applications') ||
+    // 676 — `/update` (le store) ne dépend d'aucun profil.
+    // `/team-chat` : le même fil pour ses trois profils.
+    final ownRole651 = path == '/update' || path == '/team-chat' || path.startsWith('/my-applications') ||
         path.startsWith('/candidatures');
     // 663 (lot PUSH) — alerte touchée SANS session (appareil gardé après déconnexion) : on mémorise la route ET
     // le profil destinataire ; ils sont rejoués après la connexion (replayPendingRoute).
@@ -1270,6 +1284,27 @@ class DeepLinkService {
   static const String kPushGenericType663 = 'push_generic_663';
   static const String kPushGenericRoute663 = '/notifications?generic=1';
 
+  /// 676 — page de l'app sur le store de ce téléphone (mêmes adresses que
+  /// `AppUpdateService`). Faux si rien ne s'est ouvert. Remplaçable en test.
+  static Future<bool> Function() openStore676 = _openStoreDefault676;
+
+  static String storeUrl676(TargetPlatform platform) => platform == TargetPlatform.iOS
+      ? 'https://apps.apple.com/app/id6763645719'
+      : 'https://play.google.com/store/apps/details?id=com.cardellihermanos.hopetsit';
+
+  static Future<bool> _openStoreDefault676() async {
+    try {
+      return await launchUrl(Uri.parse(storeUrl676(defaultTargetPlatform)), mode: LaunchMode.externalApplication);
+    } catch (e) {
+      AppLogger.logError('DeepLink: store not opened', error: e);
+      return false;
+    }
+  }
+
+  /// 676 — rubrique de « Mes tarifs » visée par `/rates/<rubrique>`. Pure.
+  static String ratesFocus676(String segment) =>
+      const <String>{'day', 'visit', 'walk'}.contains(segment.toLowerCase()) ? segment.toLowerCase() : 'auto';
+
   static String routeForNotification(
     String type,
     Map<String, dynamic>? data, {
@@ -1291,6 +1326,12 @@ class DeepLinkService {
       // (serveur du 25/11) : envoyé sous le type `application_service_changed`
       // → Mes tarifs. Même destination si le gabarit arrivait comme type.
       'rate_to_confirm_2511': 'application_service_changed',
+      // 676 — les quatre messages du 30/12 (quel prix manque) : même type, le
+      // gabarit dit la destination exacte (voir `application_service_changed`).
+      'rate_walk_offer_3012': 'application_service_changed',
+      'rate_walk_dates_3012': 'application_service_changed',
+      'rate_walk_3012': 'application_service_changed',
+      'rate_visit_3012': 'application_service_changed',
     };
     // 663 (FINITIONS) — gabarits du serveur de la 663 (locales/*/notifications.json) : ils voyagent sous un type
     // existant (`new_request_nearby` + templateKey ; avis générique : le type d'origine + generic663). S'ils arrivaient
@@ -1319,6 +1360,14 @@ class DeepLinkService {
     final postPath = postId.isNotEmpty ? '/post/$postId' : '/bookings';
     final reportId = id('reportId');
     final applicationId = id('applicationId');
+    // « Mes candidatures » du profil prestataire destinataire, sur la bonne.
+    String myApplications() {
+      final q = <String>[
+        if (applicationId.isNotEmpty) 'id=$applicationId',
+        if (isProvider) 'role=$r',
+      ];
+      return q.isEmpty ? '/my-applications' : '/my-applications?${q.join('&')}';
+    }
     if (t == 'booking_accepted' || t == 'payment_failed' || t == 'payment_required') {
       return bookingId.isNotEmpty ? '/pay?bookingId=$bookingId' : bookingPath;
     }
@@ -1352,11 +1401,7 @@ class DeepLinkService {
       // 651b (ZOE) — le rôle destinataire voyage dans la route : ouverte
       // pendant que le profil PROPRIÉTAIRE est actif, elle bascule sur ce
       // profil prestataire (jamais « Mes réservations » du propriétaire).
-      final q = <String>[
-        if (applicationId.isNotEmpty) 'id=$applicationId',
-        if (isProvider) 'role=$r',
-      ];
-      return q.isEmpty ? '/my-applications' : '/my-applications?${q.join('&')}';
+      return myApplications();
     }
     if (t == 'walk_started' || t == 'walk_finished') {
       return bookingId.isNotEmpty ? '/walk/$bookingId' : bookingPath;
@@ -1386,7 +1431,17 @@ class DeepLinkService {
     // gardien / promeneur, directement (sa candidature est recalculée par le
     // serveur dès que le tarif existe).
     if (t == 'application_service_changed') {
-      return isProvider || !isOwner ? '/rates' : postPath;
+      if (isOwner) return postPath;
+      // 676 — le serveur dit depuis le 30/12 quel prix manque (`templateKey`,
+      // utils/rateMissingTemplate3012). Un GARDIEN candidat à une promenade n'a
+      // pas de prix de promenade dans « Mes tarifs » : c'est dans « Mes
+      // candidatures » qu'il propose son prix.
+      final key = (d['templateKey'] ?? '').toString().toLowerCase();
+      final template = key.isNotEmpty ? key : type.toLowerCase();
+      if (template.startsWith('rate_walk_offer') || template.startsWith('rate_walk_dates')) return myApplications();
+      if (template.startsWith('rate_walk')) return '/rates/walk';
+      if (template.startsWith('rate_visit')) return '/rates/visit';
+      return '/rates';
     }
     if (t == 'application_new' || t == 'request_expiry_617') {
       if (applicationId.isNotEmpty && !isProvider) {
@@ -1484,6 +1539,13 @@ class DeepLinkService {
     // propriétaire), jamais la simple liste ni la PawMap.
     if (t == 'app_update_0912') return '/wallet';
     if (t == 'app_update_664' || t == 'app_update_668') return '/bookings'; // 664, 668 — jamais une notification qui n'ouvre rien
+    // 676 — « Mets à jour l'app » (serveur du 22/12) : la page de l'app sur le store.
+    if (t == 'app_update_675') return '/update';
+    // 676 — message privé de l'équipe HoPetSit (27/12) : il se lit dans la
+    // cloche, c'est sa destination VOULUE (`private=1`), pas le repli des types
+    // inconnus. Écrit dans la conversation « HoPetSit » (`teamChat`) : ce fil.
+    if (TeamChat676.isTeamAlert(t, d)) return '/team-chat';
+    if (t == 'admin_private_2712') return '/notifications?private=1';
     return '/notifications';
   }
 
@@ -1577,7 +1639,7 @@ class DeepLinkService {
         final c = Get.find<SitterChatController>();
         await c.reloadConversations();
         for (final conv in c.conversations) {
-          if (conv.id == conversationId) {
+          if (ChatPairs676.same(conv.id, conversationId)) { // 676 — l'autre réservation de la même personne
             if (name.isEmpty) name = conv.contactName;
             image = conv.contactImage;
             break;
@@ -1590,7 +1652,7 @@ class DeepLinkService {
         final c = Get.find<ChatController>();
         await c.reloadConversations();
         for (final conv in c.conversations) {
-          if (conv.id == conversationId) {
+          if (ChatPairs676.same(conv.id, conversationId)) { // 676 — l'autre réservation de la même personne
             if (name.isEmpty) name = conv.contactName;
             image = conv.contactImage;
             break;

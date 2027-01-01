@@ -5,6 +5,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/widgets/rex667.dart';
 import 'package:hopetsit/utils/design667.dart';
+import 'package:hopetsit/widgets/maquette676l.dart';
 import 'package:hopetsit/controllers/chat_controller.dart';
 import 'package:hopetsit/data/network/api_client.dart';
 import 'package:hopetsit/models/booking_model.dart';
@@ -12,6 +13,8 @@ import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/utils/logger.dart';
+import 'package:hopetsit/utils/service_day650.dart';
+import 'package:hopetsit/utils/ux651.dart' show dateRange651;
 import 'package:hopetsit/views/payment/widgets/payment_ui_kit.dart';
 import 'package:hopetsit/views/payment/money0812.dart';
 import 'package:hopetsit/views/payment/widgets/price_recap0812.dart';
@@ -280,19 +283,26 @@ class PaymentResultScreen extends StatelessWidget {
       icon: Icons.pets_rounded,
       text: date.isEmpty
           ? 'pay569_step_handover_generic'.tr
-          : 'pay569_step_handover'.tr.replaceAll('@date', date),
+          // « 1 janv. » finit déjà par un point : jamais deux de suite.
+          : 'pay569_step_handover'.tr.replaceAll('@date', date).replaceAll('..', '.'),
     ));
     return steps;
   }
 
-  /// Date de la réservation, formatée dans la langue de l'app. Vide si la
-  /// réservation n'en porte pas (on affiche alors la version générique).
+  /// Jour de la remise, dans la langue de l'app. Vide si la réservation n'en
+  /// porte pas (on affiche alors la version générique).
+  /// 676 — même règle que « Mon rendez-vous » : le jour rendu par le serveur
+  /// prime, puis son marqueur `dayOnly` ; sinon l'heure locale, comme avant.
+  /// (À Dallas, une garde du 10 enregistrée à minuit UTC disait « le 9 ».)
   String _handoverDate() {
     final raw = (booking?.date ?? '').trim();
-    if (raw.isEmpty) return '';
+    final known = ServiceDay650.parse(booking?.serviceDay);
+    if (known == null && raw.isEmpty) return '';
     try {
-      final dt = DateTime.parse(raw).toLocal();
-      return DateFormat.yMMMd(Get.locale?.languageCode).format(dt);
+      final day = known ??
+          ServiceDay650.dayOf(DateTime.parse(raw), bare: booking?.dayOnly ?? false)!;
+      // Date courte, l'année seulement si ce n'est pas l'année en cours.
+      return dateRange651(serviceDay: ServiceDay650.format(day));
     } catch (_) {
       return raw;
     }
@@ -303,9 +313,11 @@ class PaymentResultScreen extends StatelessWidget {
       padding: EdgeInsets.all(18.w),
       margin: EdgeInsets.only(bottom: 24.h),
       decoration: BoxDecoration(
-        color: AppColors.card(context),
-        borderRadius: BorderRadius.circular(20.r),
-        boxShadow: AppColors.cardShadow(context),
+        // 676 (maquette) — la carte à filet fin des écrans de paiement.
+        color: D667.card(context),
+        borderRadius: BorderRadius.circular(D667.rCard),
+        border: Border.all(color: D667.line(context, AppColors.ownerAccent)),
+        boxShadow: D667.cardShadow(context, AppColors.ownerAccent),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -316,10 +328,10 @@ class PaymentResultScreen extends StatelessWidget {
             fontWeight: FontWeight.w600,
             color: AppColors.textPrimary(context),
           ),
-          SizedBox(height: 16.h),
+          SizedBox(height: 8.h),
           if (transactionId != null) ...[
-            _buildDetailRow('payment_transaction_id_label'.tr, transactionId!, context),
-            SizedBox(height: 12.h),
+            _buildDetailRow('payment_transaction_id_label'.tr, transactionId!),
+            const Line676(),
           ],
           if (amount != null) ...[
             // 09/12 (lot E) — une fois payé : « Montant payé » (plus jamais
@@ -334,18 +346,19 @@ class PaymentResultScreen extends StatelessWidget {
                     booking?.sitter.currency ??
                     CurrencyHelper.eur,
               ),
-              context,
             ),
-            SizedBox(height: 12.h),
+            const Line676(),
           ],
-          _buildDetailRow('payment_date_label'.tr, _formatDate(DateTime.now()), context),
+          _buildDetailRow('payment_date_label'.tr, _formatDate(DateTime.now())),
           if (isSuccess && _paidRecap0912() != null) ...[
-            SizedBox(height: 14.h),
+            const Line676(),
             PriceRecapCard0812(
               key: const Key('st0912_paid_recap'),
               recap: _paidRecap0912()!,
               accent: _resolveAccentColor(),
               showNote: false,
+              maquette676: true,
+              flat676: true,
               totalLabel: 'm0812_total_paid'.tr,
             ),
           ],
@@ -364,35 +377,7 @@ class PaymentResultScreen extends StatelessWidget {
     return PriceRecap0812.fromPricing(booking!.pricing, a, cur);
   }
 
-  Widget _buildDetailRow(String label, String value, BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Flexible(
-          child: InterText(
-            text: label,
-            fontSize: 14.sp,
-            fontWeight: FontWeight.w400,
-            color: AppColors.textSecondary(context),
-          ),
-        ),
-        SizedBox(width: 12.w),
-        Expanded(
-          child: Align(
-            alignment: Alignment.centerRight,
-            child: InterText(
-              text: value,
-              fontSize: 14.sp,
-              fontWeight: FontWeight.w500,
-              color: AppColors.textPrimary(context),
-              textAlign: TextAlign.right,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
+  Widget _buildDetailRow(String label, String value) => FactRow676(label: label, value: value);
 
   String _formatPrice(double price, String currency) {
     return CurrencyHelper.format(currency, price);

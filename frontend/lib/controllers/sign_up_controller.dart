@@ -23,6 +23,7 @@ import 'package:hopetsit/utils/logger.dart';
 import 'package:hopetsit/utils/pick_image657.dart';
 import 'package:hopetsit/utils/profile_completion.dart' show joinPersonName;
 import 'package:hopetsit/utils/currency_helper.dart';
+import 'package:hopetsit/utils/home_currency676.dart';
 import 'package:country_code_picker/country_code_picker.dart'
     show CountryCode;
 import 'package:hopetsit/utils/date_slash_formatter.dart'
@@ -245,32 +246,73 @@ class SignUpController extends GetxController {
     try {
       final dial = CountryCode.fromCountryCode(initialCountryIso).dialCode;
       if (dial != null && dial.isNotEmpty) selectedCountryCode.value = dial;
-  
-    // v540 — Daniel : « la monnaie doit s'aligner au pays du téléphone ».
-    // Mappe la région du device vers une devise supportée (sinon EUR).
-    const isoToCurrency = {
-      'US': CurrencyHelper.usd,
-      'GB': CurrencyHelper.gbp,
-      'CH': CurrencyHelper.chf,
-      'KR': CurrencyHelper.krw,
-      'JP': CurrencyHelper.jpy,
-    };
-    selectedCurrency.value =
-        isoToCurrency[initialCountryIso] ?? CurrencyHelper.eur;
-  } catch (_) {/* ISO hors liste du package → on garde +1 */}
+    } catch (_) {/* ISO hors liste du package → on garde +1 */}
 
-    // v540 — Daniel : « la monnaie doit s'aligner au pays du téléphone ».
-    // Mappe la région du device vers une devise supportée (sinon EUR).
-    const isoToCurrency = {
-      'US': CurrencyHelper.usd,
-      'GB': CurrencyHelper.gbp,
-      'CH': CurrencyHelper.chf,
-      'KR': CurrencyHelper.krw,
-      'JP': CurrencyHelper.jpy,
-    };
-    selectedCurrency.value =
-        isoToCurrency[initialCountryIso] ?? CurrencyHelper.eur;
+    // 676 (décision de Daniel, 01/01/2027) — la monnaie suit le PAYS où la
+    // personne travaille, jamais la région du téléphone (un téléphone réglé
+    // « États-Unis » à Berlin donnait un profil en dollars, donc des
+    // candidatures refusées). La ville choisie décide ; en attendant, le pays
+    // du numéro de téléphone que la personne voit et confirme à l'étape 1.
+    _applyCurrency676();
+    _currencyWorkers676.addAll(<Worker>[
+      ever<String>(selectedCountry, (_) => _applyCurrency676()),
+      // La latitude est toujours écrite AVANT la longitude.
+      ever<double?>(userLongitude, (_) => _readPlaceCountry676()),
+      ever<double?>(userLatitude, (_) => _readPlaceCountry676()),
+    ]);
   }
+
+  final List<Worker> _currencyWorkers676 = <Worker>[];
+
+  /// Pays (ISO-2) de la ville choisie ; '' tant qu'il n'est pas connu.
+  final RxString placeCountry676 = ''.obs;
+  (double, double)? _placeRead676;
+
+  /// Pays d'un point de la carte. Remplaçable en test.
+  static Future<String?> Function(double lat, double lng)? countryOfPoint676;
+
+  Future<void> _readPlaceCountry676() async {
+    final double? lat = userLatitude.value, lng = userLongitude.value;
+    if (lat == null || lng == null) {
+      _placeRead676 = null;
+      placeCountry676.value = '';
+      _applyCurrency676();
+      return;
+    }
+    if (_placeRead676 == (lat, lng)) return;
+    _placeRead676 = (lat, lng);
+    // Deux écritures à la suite (latitude, puis longitude) : on attend la fin
+    // du geste pour ne pas chercher un point qui n'existe pas.
+    await Future<void>.value();
+    if (_placeRead676 != (lat, lng) || userLatitude.value != lat || userLongitude.value != lng) return;
+    String iso = '';
+    try {
+      final Future<String?> Function(double, double)? test = countryOfPoint676;
+      iso = (test != null
+              ? await test(lat, lng)
+              : (await _locationService.getAddressFromCoordinates(lat, lng))?['countryCodeIso'] as String?) ??
+          '';
+    } catch (e) {
+      AppLogger.logError('Signup: country of the place not found', error: e);
+    }
+    // La personne a changé de ville pendant la recherche : réponse périmée.
+    if (isClosed || _placeRead676 != (lat, lng)) return;
+    placeCountry676.value = iso.trim().toUpperCase();
+    _applyCurrency676();
+  }
+
+  void _applyCurrency676() {
+    final String place = placeCountry676.value;
+    // Un pays dont HoPetSit ne gère pas la monnaie reste en euros, comme côté serveur.
+    selectedCurrency.value =
+        currencyOfCountry676(place.isNotEmpty ? place : selectedCountry.value) ?? CurrencyHelper.defaultCurrency;
+  }
+
+  /// La monnaie affichée est-elle bien celle du pays (phrase complète) ?
+  bool get currencyIsHome676 => isHomeCurrency676(
+        currency: selectedCurrency.value,
+        country: placeCountry676.value.isNotEmpty ? placeCountry676.value : selectedCountry.value,
+      );
 
   /// v532 — symbole de la devise CHOISIE à l'étape 4. Les champs de tarif
   /// affichaient « € » en dur alors que la devise est sélectionnable juste
@@ -303,6 +345,9 @@ class SignUpController extends GetxController {
   @override
   void onClose() {
     emailFirst.dispose(); // 1711 — arrête le compte à rebours
+    for (final Worker w in _currencyWorkers676) {
+      w.dispose();
+    }
     // Don't dispose controllers here - they should persist during auth flow
     // Since SignUpController is permanent with tags, controllers will persist across navigation
     // They will be cleaned up when the auth flow is complete or user logs out

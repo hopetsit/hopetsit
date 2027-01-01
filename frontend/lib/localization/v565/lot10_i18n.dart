@@ -434,7 +434,7 @@ const Map<String, Map<String, String>> lot10I18n = <String, Map<String, String>>
     'lot10_alone': "혼자 있기",
     'lot10_behavior': "행동",
     'lot10_add_photo': "{name}의 사진을 추가해 주세요. 시터들이 더 기꺼이 답해요.",
-    'lot10_for_pet': "{name}을(를) 위한 요청 · {dates}",
+    'lot10_for_pet': "{name} 요청 · {dates}",
     'lot10_where_when': "장소와 일정",
     'lot10_sp_dog': "강아지",
     'lot10_sp_cat': "고양이",

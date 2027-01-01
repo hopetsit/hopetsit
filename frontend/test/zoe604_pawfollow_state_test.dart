@@ -312,7 +312,8 @@ void main() {
       expect(src, contains('PawFollowStateStore.watch(widget.conversationId)'), reason: f);
       expect(src, contains('PawFollowStateStore.unwatch(widget.conversationId)'), reason: f);
       expect(src, contains('pawFollowHeaderFor('), reason: f);
-      expect(src, contains('conversationId: widget.conversationId,\n        build:'), reason: f);
+      // 676 — chaque carte de suivi lit l'état de SON fil (une seule conversation, plusieurs réservations).
+      expect(src, matches(RegExp(r'conversationId: _thread667\.idOf\(\w+\),[^\n]*\n        build:')), reason: f);
       // v605 — les arrêts passent par le branchement unique (feuille « En direct »).
       expect(src, contains('openLiveSheetFromChat(context'), reason: f);
     }

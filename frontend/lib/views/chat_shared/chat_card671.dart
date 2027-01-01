@@ -171,6 +171,59 @@ class ChatFact671 extends StatelessWidget {
       );
 }
 
+/// 676 (ZOE) — le créneau : « 25 déc. 2026 · 9 h–20 h ». Tout sur une ligne si la place le permet ; sinon les heures passent
+/// ENTIÈRES à la ligne suivante, jamais coupées (« 9 h » / « –20 h »). Une plage plus large que la ligne (très grand texte)
+/// se réduit juste ce qu'il faut.
+class ChatSlot676 extends StatelessWidget {
+  const ChatSlot676({super.key, required this.days, required this.hours, required this.color, this.size = 14, this.textKey});
+  final String days;
+  final String hours;
+  final Color color;
+  final double size;
+  final Key? textKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextStyle style = inter667(size: size, weight: FontWeight.w600, color: color, height: 1.28);
+    final String full = <String>[days, hours].where((String x) => x.isNotEmpty).join(' · ');
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+        Padding(padding: const EdgeInsets.only(top: 1), child: Icon(Icons.calendar_today_rounded, size: size + 3, color: color)),
+        const SizedBox(width: 6),
+        Expanded(
+          child: LayoutBuilder(builder: (BuildContext context, BoxConstraints box) {
+            bool fits(String text) {
+              final TextPainter p = TextPainter(
+                text: TextSpan(text: text, style: DefaultTextStyle.of(context).style.merge(style)),
+                maxLines: 1,
+                textDirection: Directionality.of(context),
+                textScaler: MediaQuery.textScalerOf(context),
+              )..layout(maxWidth: box.maxWidth);
+              final bool ok = !p.didExceedMaxLines;
+              p.dispose();
+              return ok;
+            }
+
+            if (days.isEmpty || hours.isEmpty || fits(full)) {
+              final Text one = Text(full, key: textKey, maxLines: hours.isEmpty ? 3 : 1, softWrap: hours.isEmpty, style: style);
+              return hours.isEmpty || days.isNotEmpty ? one : FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: one);
+            }
+            return Column(key: textKey, crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+              Text(days, key: const Key('chat676_slot_days'), maxLines: 3, style: style),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(hours, key: const Key('chat676_slot_hours'), maxLines: 1, softWrap: false, style: style),
+              ),
+            ]);
+          }),
+        ),
+      ]),
+    );
+  }
+}
+
 /// « 2 janv. 2027 → 5 janv. 2027 » → « 2 → 5 janv. 2027 » quand seul le jour change. Autres écritures : inchangées. Pure.
 String shortRange671(String s) {
   final List<String> p = s.split(' → ');

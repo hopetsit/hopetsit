@@ -9,11 +9,12 @@ import 'package:hopetsit/views/pet_owner/chat/individual_chat_screen.dart';
 
 import 'lotd_harness.dart';
 
-Map<String, dynamic> _booking({String pay = 'paid', String status = 'agreed', String sitterId = 's-1', String name = 'Imane Benali'}) =>
+Map<String, dynamic> _booking({String pay = 'paid', String status = 'agreed', String sitterId = 's-1', String name = 'Imane Benali', String step = 'in_progress'}) =>
     <String, dynamic>{
       'id': 'b1',
       'status': status,
       'paymentStatus': pay,
+      'confirmationStatus': step, // 676 — « en cours » = animal récupéré, pas encore rendu
       'serviceType': 'pet_sitting',
       'petName': 'Rex',
       'date': '2026-12-25',
@@ -33,6 +34,8 @@ void main() {
     expect(hasLivePaidBooking655([b(_booking(pay: 'pending'))], contactId: 's-1', contactName: ''), isFalse);
     expect(hasLivePaidBooking655([b(_booking(status: 'completed'))], contactId: 's-1', contactName: ''), isFalse);
     expect(hasLivePaidBooking655([b(_booking(status: 'cancelled'))], contactId: 's-1', contactName: ''), isFalse);
+    expect(hasLivePaidBooking655([b(_booking(step: 'awaiting_start'))], contactId: 's-1', contactName: ''), isFalse, reason: '676 : pas encore commencée');
+    expect(hasLivePaidBooking655([b(_booking(step: 'awaiting_confirmation'))], contactId: 's-1', contactName: ''), isFalse, reason: '676 : rendu');
     expect(hasLivePaidBooking655([b()], contactId: '', contactName: 'imane benali'), isTrue, reason: 'sans id : le nom');
     expect(hasLivePaidBooking655(const [], contactId: 's-1', contactName: 'Imane'), isFalse);
   });
@@ -45,7 +48,7 @@ void main() {
     });
 
     for (final paid in const [false, true]) {
-      testWidgets(paid ? 'réservation payée : pilule « Suivre en direct »' : 'avant réservation : pas de pilule',
+      testWidgets(paid ? 'prestation en cours : pilule « Suivre en direct »' : 'avant réservation : pas de pilule',
           timeout: const Timeout(Duration(minutes: 2)), (tester) async {
         lotdPhone(tester);
         lotdResponder = (req) {

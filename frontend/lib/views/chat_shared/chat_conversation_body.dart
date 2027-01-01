@@ -3,9 +3,13 @@
 // jour, cartes spéciales (PawFollow, numéro, adresse, système), défilement
 // vers le message cité, et la zone du bas fournie par l'écran (saisie ou
 // verrous paiement).
+import 'dart:async';
+
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/views/chat_shared/chat_pair676.dart';
 import 'package:hopetsit/views/booking/handover/send_code672.dart' show HandoverCodeCard672, isHandoverCode672;
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/design667.dart';
@@ -15,6 +19,7 @@ import 'package:hopetsit/views/chat_shared/chat_help669.dart';
 import 'package:hopetsit/views/chat_shared/chat_models.dart';
 import 'package:hopetsit/views/chat_shared/chat_open0812.dart';
 import 'package:hopetsit/views/chat_shared/chat_receipt_ticks.dart';
+import 'package:hopetsit/views/chat_shared/chat_role676.dart';
 import 'package:hopetsit/views/chat_shared/chat_session.dart';
 import 'package:hopetsit/views/chat_shared/chat_states.dart';
 import 'package:hopetsit/views/chat_shared/chat_theme.dart';
@@ -69,6 +74,18 @@ class _ChatConversationBodyState extends State<ChatConversationBody>
   final Map<String, GlobalKey> _keys = {};
   String? _highlightId;
 
+  /// 676 (point 32) — il y a des messages plus haut : le bord du fil se fond au lieu de couper une bulle net.
+  final ValueNotifier<bool> _above676 = ValueNotifier<bool>(false);
+  bool _onScroll676(ScrollMetrics m) {
+    final bool on = m.axis == Axis.vertical && m.extentAfter > 6; // liste inversée : « après » = plus haut
+    if (on != _above676.value) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _above676.value = on;
+      });
+    }
+    return false;
+  }
+
   /// v569 — la conversation affichée vient d'être supprimée (ici ou sur un
   /// autre de mes appareils) → on ferme l'écran de discussion.
   Worker? _deletedWatch;
@@ -82,7 +99,7 @@ class _ChatConversationBodyState extends State<ChatConversationBody>
     WidgetsBinding.instance.addObserver(this);
     widget.session.setChatVisible(widget.conversationId, true);
     _deletedWatch = ever<String>(widget.session.deletedConversationId, (id) {
-      if (!mounted || id != widget.conversationId) return;
+      if (!mounted || !ChatPairs676.same(id, widget.conversationId)) return;
       // Après la frame : jamais de pop pendant un build / une notification.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
@@ -108,6 +125,7 @@ class _ChatConversationBodyState extends State<ChatConversationBody>
     WidgetsBinding.instance.removeObserver(this);
     widget.session.setChatVisible(widget.conversationId, false);
     _deletedWatch?.dispose();
+    _above676.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -158,7 +176,7 @@ class _ChatConversationBodyState extends State<ChatConversationBody>
   Widget _systemBubble(BuildContext context, ChatMessageBase m) {
     final slot = m.systemSlotLabel;
     final bookingId = m.systemBookingId;
-    final Color accent = widget.theme.accent;
+    final Color accent = _themeOf676(m).accent;
     // 667 — bulle de réservation (paiement confirmé, rendez-vous) : petite
     // carte crème à ombre douce, case d'icône teintée, créneau en Poppins à
     // la couleur du rôle, flèche quand elle ouvre la réservation. Un message
@@ -245,20 +263,44 @@ class _ChatConversationBodyState extends State<ChatConversationBody>
     // 663 — un appui ouvre la bonne réservation (même routeur que le reste de l'app).
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: () => openBookingDetail0812(bookingId),
+      onTap: () => openBookingDetail0812(bookingId, role: _otherRole676(m)),
       child: bubble,
     );
   }
 
+  /// 676 — la couleur d'une bulle est celle de MON rôle dans SON fil ; sans vue par personne, celle de l'écran.
+  ChatThread676? _thread676(ChatMessageBase m) => ChatPairs676.of(widget.conversationId)?.thread(m.conversationId);
+  ChatRoleTheme _themeOf676(ChatMessageBase m) {
+    final ChatThread676? t = _thread676(m);
+    return t == null || t.isFriend || t.viewerRole.isEmpty ? widget.theme : ChatRoleTheme.forRole(t.viewerRole);
+  }
+
+  /// Mon rôle dans le fil de ce message, s'il n'est pas le profil connecté ('' sinon).
+  String _otherRole676(ChatMessageBase m) {
+    final ChatThread676? t = _thread676(m);
+    return t == null || t.isFriend || t.viewerRole.isEmpty || t.viewerRole == widget.session.myRole ? '' : t.viewerRole;
+  }
+
   Widget _item(BuildContext context, ChatMessageBase m, ChatMessageBase? older,
       ChatMessageBase? newer, {bool showReadLabel = false}) {
+    final ChatRoleTheme theme = _themeOf676(m);
     Widget content;
     final special = widget.specialCardBuilder(m);
     if (special != null) {
       content = special;
     } else if (isHandoverCode672(m)) {
       // 672 — « Code de remise » envoyé par le propriétaire : « Valider » en un appui chez le prestataire.
-      content = HandoverCodeCard672(message: m, accent: widget.theme.accent);
+      content = HandoverCodeCard672(message: m, accent: theme.accent);
+      // 676 — « Valider » agit avec le profil connecté : sous un autre profil, on y passe d'abord (jamais un refus).
+      final String role = _otherRole676(m);
+      if (role.isNotEmpty && !m.isFromCurrentUser && '${m.metadata['status'] ?? 'active'}' == 'active') {
+        content = GestureDetector(
+          key: ValueKey<String>('chat676_code_guard_${m.id}'),
+          behavior: HitTestBehavior.opaque,
+          onTap: () => unawaited(askRole676(context, role: role, conversationId: m.conversationId, accent: theme.accent)),
+          child: AbsorbPointer(child: content),
+        );
+      }
     } else if (m.isAddressShare) {
       content = AddressShareCard(
         address: m.addressShareAddress,
@@ -274,18 +316,19 @@ class _ChatConversationBodyState extends State<ChatConversationBody>
       );
     } else if (m.isSystem) {
       content = m.systemKind == 'admin_message_1912'
-          ? AdminMessageCard669(message: m, accent: widget.theme.accent)
+          ? AdminMessageCard669(message: m, accent: theme.accent)
           : _systemBubble(context, m);
     } else {
       // Avatar seulement sur le dernier message d'une suite reçue.
       final showAvatar = newer == null ||
+          (_thread676(newer)?.id ?? '') != (_thread676(m)?.id ?? '') ||
           newer.isFromCurrentUser != m.isFromCurrentUser ||
           newer.isSystem;
       content = ChatMessageBubble(
         message: m,
         session: widget.session,
-        theme: widget.theme,
-        conversationId: widget.conversationId,
+        theme: theme,
+        conversationId: _thread676(m)?.id ?? widget.conversationId,
         contactName: widget.contactName,
         onQuoteTap: _scrollToMessage,
         highlighted: _highlightId == m.id,
@@ -302,12 +345,26 @@ class _ChatConversationBodyState extends State<ChatConversationBody>
       );
     }
     final needsDay = older == null || !chatSameDay(older.timestamp, m.timestamp);
+    // 676 — plusieurs réservations dans la même conversation : on dit où l'on passe de l'une à l'autre.
+    final ChatPair676? pair = ChatPairs676.of(widget.conversationId);
+    final ChatThread676? thread = _thread676(m);
+    final bool needsThread = pair != null && pair.many && thread != null && (older == null || _thread676(older)?.id != thread.id);
     return KeyedSubtree(
       key: _keyFor(m.id),
-      child: needsDay
+      child: needsDay || needsThread
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [_daySeparator(context, m.timestamp), content],
+              children: [
+                if (needsDay) _daySeparator(context, m.timestamp),
+                if (needsThread)
+                  ThreadLine676(
+                    key: ValueKey<String>('chat676_line_${m.id}'),
+                    label: separatorText676(thread),
+                    accent: theme.accent,
+                    walk: (thread.subject?.serviceType ?? '').toLowerCase().contains('walk'),
+                  ),
+                content,
+              ],
             )
           : content,
     );
@@ -358,6 +415,7 @@ class _ChatConversationBodyState extends State<ChatConversationBody>
         paintBase: false,
         opacity: dark ? 0.07 : 0.05,
         child: Obx(() {
+        ChatPairs676.tick.value; // 676 — séparateurs, couleurs
         final msgs = s.messagesRx;
         final loading = s.isMessagesLoading.value;
         final error = s.errorMessage.value;
@@ -375,17 +433,21 @@ class _ChatConversationBodyState extends State<ChatConversationBody>
               low.contains('forbidden') ||
               low.contains('not a chat participant') ||
               low.contains('payment required');
-          return ChatErrorState(
-            theme: t,
-            locked: is403,
-            title: is403
-                ? 'chat_error_403_title'.tr
-                : 'chat_error_loading_messages'.tr,
-            detail: error,
-            onRetry: () {
-              s.errorMessage.value = '';
-              s.loadChatMessages(widget.conversationId);
-            },
+          // 676 (ZOE) — « Réessayer » finissait 7 px sous la barre du téléphone (petit Android, grand texte).
+          return Padding(
+            padding: EdgeInsets.only(bottom: appBottomInset(context)),
+            child: ChatErrorState(
+              theme: t,
+              locked: is403,
+              title: is403
+                  ? 'chat_error_403_title'.tr
+                  : 'chat_error_loading_messages'.tr,
+              detail: error,
+              onRetry: () {
+                s.errorMessage.value = '';
+                s.loadChatMessages(widget.conversationId);
+              },
+            ),
           );
         }
         // v566 — « Lu · heure » sous le DERNIER de mes messages lus.
@@ -430,7 +492,14 @@ class _ChatConversationBodyState extends State<ChatConversationBody>
                         ),
                         footer,
                       )
-                    : ListView.builder(
+                    : Stack(
+                        children: [
+                          Positioned.fill(
+                            child: NotificationListener<ScrollMetricsNotification>(
+                              onNotification: (n) => n.depth == 0 && _onScroll676(n.metrics),
+                              child: NotificationListener<ScrollUpdateNotification>(
+                                onNotification: (n) => n.depth == 0 && _onScroll676(n.metrics),
+                                child: ListView.builder(
                         controller: _scroll,
                         reverse: true,
                         keyboardDismissBehavior:
@@ -448,6 +517,12 @@ class _ChatConversationBodyState extends State<ChatConversationBody>
                           return _item(context, m, older, newer,
                               showReadLabel: m.id == lastReadId);
                         },
+                      ),
+                              ),
+                            ),
+                          ),
+                          Positioned(top: 0, left: 0, right: 0, child: TopFade676(show: _above676, color: t.background(context))),
+                        ],
                       ),
               ),
               if (widget.actionsBuilder != null && !keyboard && !locked && !paymentRequired) widget.actionsBuilder!(),
@@ -492,4 +567,36 @@ class _ChatConversationBodyState extends State<ChatConversationBody>
       ),
     );
   }
+}
+
+/// 676 (point 32, Daniel) — haut du fil : la bulle qui dépasse se fond dans la page, au lieu d'être coupée net sous
+/// « Demander l'aide de HoPetSit » (on n'en voyait que l'heure). Rien quand tout le fil tient. Ne prend aucun appui.
+class TopFade676 extends StatelessWidget {
+  const TopFade676({super.key, required this.show, required this.color});
+  final ValueListenable<bool> show;
+  final Color color;
+  static const double height = 34;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+        child: ValueListenableBuilder<bool>(
+          valueListenable: show,
+          builder: (BuildContext c, bool on, _) => AnimatedOpacity(
+            opacity: on ? 1 : 0,
+            duration: const Duration(milliseconds: 160),
+            child: Container(
+              key: const ValueKey<String>('chat676_fade'),
+              height: height,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  stops: const <double>[0, 0.4, 1],
+                  colors: <Color>[color, color.withValues(alpha: 0.92), color.withValues(alpha: 0)],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
 }

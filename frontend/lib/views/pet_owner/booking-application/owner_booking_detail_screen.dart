@@ -1,3 +1,4 @@
+import 'package:hopetsit/views/service_provider/open_profile676.dart';
 import 'package:hopetsit/views/booking/widgets/rdv661.dart' show hubAllDayText664;
 import 'package:hopetsit/utils/nbsp655.dart';
 import 'package:hopetsit/views/booking/widgets/booking_actions0812.dart';
@@ -337,14 +338,15 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // 656 (Daniel) — réservation payée : la photo ouvre
-                    // « écrire / garder / noter / voir le profil ».
-                    GestureDetector(
+                    // 676 (point 8 de Daniel) — la photo et le nom ouvrent
+                    // la fiche ; « écrire / garder / noter » (656) passent sur
+                    // leur propre bouton, à droite.
+                    ProfileTap676(
                       key: const ValueKey<String>('booking_detail_party_tap656'),
-                      behavior: HitTestBehavior.opaque,
-                      onTap: bookingProviderSheetAvailable656(booking)
-                          ? () => showBookingProviderSheet656(context, booking)
-                          : null,
+                      id: sitter.id,
+                      role: bookingProviderRole656(booking),
+                      name: sitter.name,
+                      avatar: sitter.avatar.url,
                       child: CircleAvatar(onBackgroundImageError: (sitter.avatar.url.isNotEmpty) ? netImageOnError620 : null, 
                       radius: 28.r,
                       backgroundColor: D667.slot(context, AppColors.ownerAccent), // 667 — jamais gris
@@ -365,14 +367,13 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // 657 — le nom ouvre aussi la feuille, avec un
-                          // petit chevron pour le dire (réservation payée).
-                          GestureDetector(
+                          // 657 — un petit chevron dit que le nom s'ouvre.
+                          ProfileTap676(
                             key: const ValueKey<String>('booking_detail_name_tap657'),
-                            behavior: HitTestBehavior.opaque,
-                            onTap: bookingProviderSheetAvailable656(booking)
-                                ? () => showBookingProviderSheet656(context, booking)
-                                : null,
+                            id: sitter.id,
+                            role: bookingProviderRole656(booking),
+                            name: sitter.name,
+                            avatar: sitter.avatar.url,
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
@@ -384,7 +385,7 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
                                     color: AppColors.textPrimary(context),
                                   ),
                                 ),
-                                if (bookingProviderSheetAvailable656(booking)) ...[
+                                if (sitter.id.trim().isNotEmpty) ...[
                                   SizedBox(width: 2.w),
                                   Icon(
                                     Icons.chevron_right_rounded,
@@ -441,11 +442,26 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
                         ],
                       ),
                     ),
-                    InterText(
-                      text: _timeAgo(booking.createdAt),
-                      fontSize: 12.sp,
-                      fontWeight: FontWeight.w400,
-                      color: AppColors.textSecondary(context),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        InterText(
+                          text: _timeAgo(booking.createdAt),
+                          fontSize: 12.sp,
+                          fontWeight: FontWeight.w400,
+                          color: AppColors.textSecondary(context),
+                        ),
+                        if (bookingProviderSheetAvailable656(booking))
+                          IconButton(
+                            key: const ValueKey<String>('booking_detail_more676'),
+                            tooltip: 'profil676_more'.tr,
+                            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                            alignment: AlignmentDirectional.centerEnd,
+                            padding: EdgeInsets.zero,
+                            onPressed: () => showBookingProviderSheet656(context, booking),
+                            icon: Icon(Icons.more_horiz_rounded, size: 26, color: AppColors.textPrimary(context)),
+                          ),
+                      ],
                     ),
                   ],
                 ),

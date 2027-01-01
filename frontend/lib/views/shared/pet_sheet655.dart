@@ -14,6 +14,7 @@
 //     Seulement ce qui est rempli, rien d'inventé ; un bloc par animal ;
 //   • [MeetingAfterBooking655] — « Lieu de rendez-vous communiqué après la
 //     réservation » (BOB 06/12), dans le bloc « Où et quand ».
+import 'package:hopetsit/utils/pet_age_format.dart';
 import 'package:hopetsit/utils/units657.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -82,7 +83,7 @@ String petAge655(int? age) {
   if (age == null || age < 0) return '';
   if (age == 0) return 'lot10_age_0'.tr;
   if (age == 1) return 'lot10_age_1'.tr;
-  return 'lot10_age_y'.tr.replaceAll('{n}', '$age');
+  return petYears676(age, 'lot10_age_y'.tr.replaceAll('{n}', '$age'));
 }
 
 /// Ligne d'en-tête d'une demande : 1 animal → « Rex · Golden retriever ·

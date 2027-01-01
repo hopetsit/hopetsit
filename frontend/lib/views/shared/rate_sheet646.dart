@@ -2,7 +2,8 @@
 // comprennent », « ça doit être ludique ») — UNE petite feuille, UNE action.
 //
 //  · après l'envoi d'une candidature en « tarif à venir » : « Candidature
-//    envoyée 💶 — Il manque ton prix par jour… » + « Ajouter mon tarif » ;
+//    envoyée 💶 — Il manque ton prix par jour / par visite / de promenade… »
+//    + « Ajouter mon tarif » (676 : le tarif qui manque vraiment) ;
 //  · quand le serveur refuse faute de tarif (visite, balade…) : la phrase qui
 //    dit quoi faire et où + « Ouvrir Mes tarifs ».
 // Le bouton ouvre Mes tarifs sur la bonne rubrique, curseur dans le champ.
@@ -15,6 +16,7 @@ import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/utils/logger.dart';
 import 'package:hopetsit/utils/rate646.dart';
+import 'package:hopetsit/views/pet_sitter/applications/my_applications651_screen.dart';
 import 'package:hopetsit/views/profile/my_rates_screen.dart';
 import 'package:hopetsit/widgets/action_banner_kit.dart';
 import 'package:hopetsit/widgets/app_text.dart';
@@ -26,23 +28,61 @@ class RateSheet646 {
   /// 'auto'). Remplaçable en test.
   static void Function(String role, String focus) openRates = _openRatesDefault;
 
-  static void resetForTest() => openRates = _openRatesDefault;
+  static void resetForTest() {
+    openRates = _openRatesDefault;
+    openApplications = _openApplicationsDefault;
+  }
 
   static void _openRatesDefault(String role, String focus) {
     Get.to(() => MyRatesScreen(role: role, focus: focus));
   }
 
-  /// Après l'envoi : la candidature est partie, il manque le prix par jour.
-  static Future<void> showSent({BuildContext? context, required String role}) {
+  /// 676 — « Mes candidatures », où se trouve « Proposer mon prix »
+  /// ([applicationId] mise en avant). Remplaçable en test.
+  static void Function(String role, String applicationId) openApplications = _openApplicationsDefault;
+
+  static void _openApplicationsDefault(String role, String applicationId) {
+    Get.to(() => MyApplications651Screen(role: role, highlightId: applicationId.isEmpty ? null : applicationId));
+  }
+
+  /// 676 — ce qui manque VRAIMENT à une candidature partie sans prix, même
+  /// règle que le message du serveur (`utils/rateMissingTemplate3012.js`) :
+  ///   · promeneur               → 'walk'  (son prix de promenade) ;
+  ///   · gardien, promenade      → 'offer' (il n'a AUCUN prix de promenade :
+  ///     « Mes candidatures › Proposer mon prix ») ;
+  ///   · gardien, visite         → 'visit' ;
+  ///   · gardien, garde          → 'day' ;
+  ///   · service inconnu         → '' (phrase neutre, rubrique vide). Pure.
+  static String sentNeed676({required String role, String service = ''}) {
+    if (role.toLowerCase() == 'walker') return 'walk';
+    final String s = service.trim().toLowerCase().replaceAll(RegExp(r'[-\s]+'), '_');
+    if (s.isEmpty) return '';
+    if (s == 'dog_walking' || s == 'walking' || s == 'promenade') return 'offer';
+    return needOfService646(s) == 'visit' ? 'visit' : 'day';
+  }
+
+  /// Après l'envoi : la candidature est partie, il manque un prix. Avant la
+  /// 676, la feuille réclamait « ton prix par jour » même pour une promenade ou
+  /// une visite. [service] = service principal de la demande (le premier) ;
+  /// [applicationId] = la candidature créée.
+  static Future<void> showSent({
+    BuildContext? context,
+    required String role,
+    String service = '',
+    String applicationId = '',
+  }) {
+    final String need = sentNeed676(role: role, service: service);
+    final bool offer = need == 'offer';
     return _show(
       context: context,
       role: role,
       sheetKey: const Key('rate646_sent_sheet'),
       icon: Icons.check_circle_rounded,
       titleKey: 'pam646_sent_title',
-      bodyKey: 'pam646_sent_body',
-      ctaKey: 'pam646_sent_cta',
-      focus: role.toLowerCase() == 'walker' ? 'walk' : 'day',
+      bodyKey: need.isEmpty ? 'pam646_sent_body' : 'argent676_sent_$need',
+      ctaKey: offer ? 'argent676_offer_cta' : 'pam646_sent_cta',
+      focus: need.isEmpty ? 'auto' : need,
+      onOpen: offer ? () => openApplications(role, applicationId) : null,
     );
   }
 
@@ -80,6 +120,7 @@ class RateSheet646 {
     required String bodyKey,
     required String? ctaKey,
     required String focus,
+    VoidCallback? onOpen, // 676 — autre destination que Mes tarifs
   }) async {
     try {
       final BuildContext? host = context ?? Get.context;
@@ -132,7 +173,7 @@ class RateSheet646 {
                   ),
                   SizedBox(height: 6.h),
                   InterText(
-                    text: bodyKey.tr,
+                    text: bodyKey.tr.replaceAll('{apps}', 'ux651_my_apps_title'.tr),
                     fontSize: 14.sp,
                     height: 1.4,
                     color: AppColors.textSecondary(ctx),
@@ -190,7 +231,7 @@ class RateSheet646 {
           );
         },
       );
-      if (open == true) openRates(role, focus);
+      if (open == true) onOpen != null ? onOpen() : openRates(role, focus);
     } catch (e) {
       AppLogger.logError('[rate646] feuille tarif', error: e);
     }

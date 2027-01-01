@@ -18,6 +18,7 @@ import 'package:hopetsit/utils/profile_completion.dart'
     show splitPersonName, joinPersonName;
 import 'package:hopetsit/utils/storage_keys.dart';
 import 'package:hopetsit/views/profile/widgets/phone_prefix_helper.dart';
+import 'package:hopetsit/utils/name_reserved676.dart';
 import 'package:hopetsit/utils/server_error_message.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/services/location_service.dart';
@@ -460,7 +461,7 @@ class EditOwnerProfileController extends GetxController {
       AppLogger.logError('Failed to update profile', error: error.message);
       CustomSnackbar.showError(
         title: 'common_error'.tr,
-        message: errorKeyFor(error, fallbackKey: 'profile_update_failed'),
+        message: nameReserved676(error) ?? errorKeyFor(error, fallbackKey: 'profile_update_failed'),
       );
       return false;
     } catch (error) {

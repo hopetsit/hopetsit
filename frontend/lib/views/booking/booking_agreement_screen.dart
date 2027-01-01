@@ -93,6 +93,8 @@ import 'package:hopetsit/views/payment/money_open0812.dart';
 // 661 (Daniel 11/12) — « Mon rendez-vous » : lieu + contacts, une action par
 // étape, code « dès 7 h », suivre en direct, fin du parcours.
 import 'package:hopetsit/views/booking/widgets/rdv661.dart';
+import 'package:hopetsit/views/pet_owner/booking/provider_sheet656.dart' show bookingProviderRole656;
+import 'package:hopetsit/views/service_provider/open_profile676.dart';
 
 class BookingAgreementScreen extends StatefulWidget {
   final BookingModel booking;
@@ -523,12 +525,12 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
     }
   }
 
-  /// v569 — CORRECTION du « 4 Sep 2026 » : plus aucune table de mois en dur.
-  String _formatBookingDate(String rawDate, {String day = ''}) {
+  /// Jour de la garde (« 2027-01-04 »), '' si la date ne se lit pas.
+  String _bookingDay676(String rawDate, {String day = ''}) {
     final value = rawDate.trim();
     // 650f — jour au lieu de la garde rendu par le serveur : il prime.
     final known = ServiceDay650.parse(day);
-    if (known != null) return DateFormat.yMMMd(_localeTag()).format(known);
+    if (known != null) return known.toIso8601String().substring(0, 10);
     if (value.isEmpty) return '';
     try {
       // 650c — jour « nu » (minuit UTC) lu tel quel, sinon heure locale ;
@@ -537,9 +539,9 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
       final date = _agreementDayOnly == null
           ? BookingDateFormat.dayOrLocal650(inst)
           : ServiceDay650.dayOf(inst, bare: _agreementDayOnly!)!;
-      return DateFormat.yMMMd(_localeTag()).format(date);
+      return date.toIso8601String().substring(0, 10);
     } catch (_) {
-      return rawDate;
+      return '';
     }
   }
 
@@ -1050,6 +1052,8 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
       out.add(SizedBox(height: 12.h));
       out.add(ReviewPromptTile0812(booking: b));
     }
+    // 676 — terminée : plus de bloc « Le rendez-vous », la même sortie en un appui.
+    if (!_showRdv661 && hub.situation == Hub0812Situation.done) out.addAll(<Widget>[SizedBox(height: 12.h), BackToBookings676(accent: accent)]);
     return out;
   }
 
@@ -1215,6 +1219,15 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
     );
   }
 
+  Widget _profileTap676(String key, Widget child) => ProfileTap676(
+        key: ValueKey<String>(key),
+        id: _isOwnerView ? _booking.sitter.id : _booking.owner.id,
+        role: _isOwnerView ? bookingProviderRole656(_booking) : 'owner',
+        name: _isOwnerView ? _booking.sitter.name : _booking.owner.name,
+        avatar: _isOwnerView ? _booking.sitter.avatar.url : _booking.owner.avatar.url,
+        child: child,
+      );
+
   // ── en-tête : avatar + nom de l'autre partie + pastille de statut ──
   Widget _buildHeaderCard(Color accent) {
     final other = _isOwnerView ? _booking.sitter.name : _booking.owner.name;
@@ -1236,7 +1249,8 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
             children: [
               // 661 (PAM, 2e passe) — avatar du kit : photo, sinon initiale
               // sur une teinte légère de l'accent.
-              Avatar662(
+              // 676 (point 8) — la photo et le nom ouvrent la fiche.
+              _profileTap676('agreement676_face', Avatar662(
                 initial: other.trim().isNotEmpty ? other.trim().characters.first.toUpperCase() : '·',
                 accent: accent,
                 size: 52,
@@ -1244,7 +1258,7 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
                     ? CachedNetworkImageProvider(avatarUrl, maxWidth: 200)
                     : null,
                 onImageError: netImageOnError620,
-              ),
+              )),
               SizedBox(width: 12.w),
               Expanded(
                 child: Column(
@@ -1252,7 +1266,7 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
                   children: [
                     OneLine657(child: Text(roleLabel, maxLines: 1, style: G662.caption(context))),
                     SizedBox(height: 2.h),
-                    Text(other.trim().isNotEmpty ? other : '—', style: T661.title(context, 18)),
+                    _profileTap676('agreement676_name', Text(other.trim().isNotEmpty ? other : '—', style: T661.title(context, 18))),
                   ],
                 ),
               ),
@@ -1319,8 +1333,12 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
 
   // ── bloc Dates ────────────────────────────────────────────────────
   Widget _buildDatesCard(Color accent) {
-    final start = _formatBookingDate(_agreementStartDate ?? '', day: _agreementStartDay);
-    final end = _formatBookingDate(_agreementEndDate ?? '', day: _agreementEndDay);
+    final startDay = _bookingDay676(_agreementStartDate ?? '', day: _agreementStartDay);
+    final endDay = _bookingDay676(_agreementEndDate ?? '', day: _agreementEndDay);
+    // 676 — la même écriture que le haut de la page (« 1 → 4 janv. ») ; date illisible : telle quelle, comme avant.
+    String short(String day, String? raw) => day.isEmpty ? (raw ?? '').trim() : dateRange651(serviceDay: day);
+    final start = short(startDay, _agreementStartDate);
+    final end = short(endDay, _agreementEndDate);
     // 655 (audit 13) — pas de créneau horaire sur une garde de plusieurs jours.
     // P3 (ZOE 06/12) — « Toute la journée » + « 1 h » : la durée seule.
     // 663 (G2 + D2 du contrôle de ZOE) — promenade à heure précise : UNE ligne, le créneau écrit comme partout
@@ -1334,6 +1352,8 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
     String? range;
     if (walk663.isNotEmpty) {
       range = walk663;
+    } else if (startDay.isNotEmpty && endDay.compareTo(startDay) > 0) {
+      range = dateRange651(serviceDay: startDay, endDay: endDay);
     } else if (start.isNotEmpty && end.isNotEmpty && start != end) {
       range = 'agr569_from_to'.trParams({'start': start, 'end': end});
     } else if (start.isNotEmpty) {

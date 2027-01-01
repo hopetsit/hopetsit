@@ -6,6 +6,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:hopetsit/controllers/auth_controller.dart';
 import 'package:hopetsit/models/owner_active_request.dart';
 import 'package:hopetsit/services/propose_services_service.dart';
@@ -50,6 +51,8 @@ Widget _screen({
     );
 
 void main() {
+  // 676 — la carte des demandes suit la règle commune des dates, qui lit les mois de la langue (prêts au démarrage de l'app).
+  setUpAll(() => initializeDateFormatting());
   tearDown(() async {
     await Get.deleteAll(force: true);
     Get.reset();

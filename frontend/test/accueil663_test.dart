@@ -45,6 +45,7 @@ import 'package:hopetsit/widgets/ui661.dart';
 
 import 'cand655_harness.dart';
 import 'lotd_harness.dart';
+import 'zoe676i_dates.dart';
 import 'raffine661_harness.dart';
 
 const List<Locale> kLocales = <Locale>[
@@ -74,9 +75,9 @@ Map<String, dynamic> _bookingJson(String id,
       'id': id,
       'status': status,
       'paymentStatus': pay,
-      'date': _iso(start ?? DateTime(2026, 12, 27, 10)),
-      'startDate': _iso(start ?? DateTime(2026, 12, 27, 10)),
-      'endDate': _iso((start ?? DateTime(2026, 12, 27, 10)).add(const Duration(hours: 1))),
+      'date': _iso(start ?? aVenir676i()),
+      'startDate': _iso(start ?? aVenir676i()),
+      'endDate': _iso((start ?? aVenir676i()).add(const Duration(hours: 1))),
       'timeSlot': '10:00',
       'petName': 'Rex',
       'serviceType': 'dog_walking',
@@ -95,8 +96,8 @@ Map<String, dynamic> _appJson(String id, String name,
       'postId': postId,
       'status': 'pending',
       'petName': 'Rex',
-      'startDate': '2026-12-25',
-      'endDate': '2026-12-28',
+      'startDate': jour676i(aVenir676i()),
+      'endDate': jour676i(aVenir676i(jours: 18)),
       'createdAt': _iso(DateTime.now().subtract(Duration(minutes: minutesAgo))),
       'description': '',
       'sitter': <String, dynamic>{'id': 's-$id', 'name': name, 'currency': 'EUR', 'rating': 0, 'reviewsCount': 0},
@@ -1277,7 +1278,9 @@ void main() {
       expect(find.text('Pas de demande en attente'), findsNothing);
       expect(find.text('Nouvelle promenade près de chez toi'), findsOneWidget);
       expect(find.descendant(of: alert, matching: _txtHas('Départ dans')), findsOneWidget);
-      expect(find.descendant(of: alert, matching: find.textContaining("Aujourd'hui")), findsOneWidget);
+      // 676 (lot I) — entre 23 h 30 et minuit, « dans 30 min » tombe le lendemain : l'app écrit « Demain », et c'est juste.
+      final String jour = jour676i(start) == jour676i(aVenir676i(jours: 0)) ? "Aujourd'hui" : 'Demain';
+      expect(find.descendant(of: alert, matching: find.textContaining(jour)), findsOneWidget);
       final String facts = tester
           .widget<Text>(find.descendant(
               of: find.byKey(const ValueKey<String>('acc663_new_facts')), matching: find.byType(Text)))

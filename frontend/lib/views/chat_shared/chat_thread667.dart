@@ -11,12 +11,16 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
+import 'package:hopetsit/views/chat_shared/chat_pair676.dart';
+import 'package:hopetsit/views/chat_shared/chat_role676.dart';
+import 'package:hopetsit/views/chat_shared/chat_open0812.dart' show openBookingDetail0812;
 import 'package:hopetsit/data/network/api_exception.dart';
 import 'package:hopetsit/models/booking_model.dart';
 import 'package:hopetsit/repositories/sitter_repository.dart';
 import 'package:hopetsit/services/live_map_service.dart';
 import 'package:hopetsit/services/service_tracking_helper.dart';
 import 'package:hopetsit/utils/map_ui_state.dart' show openPawMap;
+import 'package:hopetsit/views/chat_shared/pawfollow_state604.dart' show PawFollowConvState, PawFollowStateStore;
 import 'package:hopetsit/utils/slot663.dart' show clockText663, durationText663;
 import 'package:hopetsit/views/booking/handover/handover_kit667.dart' show hoPet667;
 import 'package:hopetsit/views/booking/handover/return_status667.dart' show bookingOf667;
@@ -25,7 +29,6 @@ import 'package:hopetsit/widgets/app_dialog_kit.dart';
 import 'package:hopetsit/models/application_model.dart';
 import 'package:hopetsit/repositories/post_repository.dart';
 import 'package:hopetsit/data/network/api_client.dart';
-import 'package:hopetsit/services/deep_link_service.dart';
 import 'package:hopetsit/services/pre_meet667.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:hopetsit/utils/design667.dart';
@@ -111,6 +114,10 @@ enum ChatAct667 {
     return (main: l(<ChatAct667?>[meet, ChatAct667.photo]), more: l(<ChatAct667?>[ChatAct667.photo, ChatAct667.report]));
   }
   if (ctx.isOwner) {
+    if (pending && ctx.offline676) {
+      // 676 (point 22) — demande masquée par la modération : le serveur refuserait le choix, on ne l'offre plus.
+      return (main: l(<ChatAct667?>[meet, ChatAct667.photo]), more: l(<ChatAct667?>[ChatAct667.photo, ChatAct667.why, ChatAct667.report]));
+    }
     if (pending) {
       return (
         main: l(<ChatAct667?>[ChatAct667.book, ctx.postId != null || canOffer ? ChatAct667.datesPrice : meet]),
@@ -181,7 +188,6 @@ class ChatThread667 {
   ChatThread667({
     required this.conversationId,
     required this.session,
-    required this.theme,
     required this.contactName,
     required this.contactImage,
     required this.setDraft,
@@ -189,7 +195,84 @@ class ChatThread667 {
 
   final String conversationId;
   final ChatSession session;
-  final ChatRoleTheme theme;
+
+  // ── 676 — une seule conversation entre deux personnes ──
+  /// Le profil connecté.
+  String get connected => session.myRole;
+
+  /// Le fil de la demande montrée ; null = vue par personne éteinte.
+  ChatThread676? get _shown676 {
+    ChatPairs676.tick.value;
+    return shownThread676(conversationId);
+  }
+
+  /// Le vrai fil où l'on agit (rencontre, suivi, aide, signalement) ; [conversationId] sans vue par personne.
+  String get actId => _shown676?.id ?? conversationId;
+
+  /// MON rôle dans la demande montrée, jamais simplement le profil connecté.
+  String get role {
+    final ChatThread676? t = _shown676;
+    if (t == null) return connected;
+    final ChatContext0812? c = ctx.value;
+    if (c != null) {
+      if (c.isOwner) return 'owner';
+      if (t.viewerSide == 'provider' && t.viewerRole.isNotEmpty) return t.viewerRole;
+      return c.providerRole == 'walker' ? 'walker' : 'sitter';
+    }
+    return t.isFriend || t.viewerRole.isEmpty ? connected : t.viewerRole;
+  }
+
+  /// Mon rôle ici, s'il n'est PAS le profil connecté ('' sinon).
+  String get otherRole676 => role == connected ? '' : role;
+
+  ChatRoleTheme get theme => ChatRoleTheme.forRole(role);
+
+  /// Le fil dont on montre le suivi en direct : un direct en cours d'abord (il doit toujours pouvoir s'arrêter), sinon
+  /// la demande montrée.
+  String get followId {
+    final ChatPair676? p = ChatPairs676.of(conversationId);
+    if (p == null) return conversationId;
+    final String act = actId;
+    for (final String id in <String>[act, ...p.ids]) {
+      final PawFollowConvState? s = PawFollowStateStore.states[id];
+      if (s != null && ((s.incoming.following && s.incoming.live) || (s.outgoing.following && s.outgoing.live))) return id;
+    }
+    return act;
+  }
+
+  /// Le fil d'un message, pour agir sur sa carte.
+  String idOf(ChatMessageBase m) => ChatPairs676.of(conversationId)?.thread(m.conversationId)?.id ?? conversationId;
+
+  MeetPeer667 peerOf676(String threadId) {
+    final ChatThread676? t = ChatPairs676.of(conversationId)?.thread(threadId);
+    return t == null || t.otherId.isEmpty ? peer : MeetPeer667(name: contactName, image: contactImage, id: t.otherId, role: t.otherRole);
+  }
+
+  Worker? _pair676;
+  final Set<String> _watched676 = <String>{};
+  final Set<String> _meets676 = <String>{};
+
+  /// Chaque fil de la conversation a son suivi en direct et sa rencontre : on lit ceux qui viennent d'apparaître.
+  void _follow676() {
+    final ChatPair676? p = ChatPairs676.of(conversationId);
+    if (p == null) return;
+    for (final String id in p.ids) {
+      if (id != conversationId && _watched676.add(id)) PawFollowStateStore.watch(id);
+    }
+    _loadMeets676(force: false);
+  }
+
+  void _loadMeets676({required bool force}) {
+    final Set<String> ids = <String>{actId, for (final ChatMessageBase m in session.messagesRx) if (m.isPreMeet667) idOf(m)};
+    for (final String id in ids) {
+      if (_meets676.add(id) || force) unawaited(PreMeetStore667.loadConversation(id));
+    }
+  }
+
+  /// Ce qui marche avec n'importe quel profil connecté ; le reste demande d'abord le bon profil.
+  static const Set<ChatAct667> _anyRole676 = <ChatAct667>{
+    ChatAct667.photo, ChatAct667.news, ChatAct667.why, ChatAct667.report, ChatAct667.map, ChatAct667.meet, ChatAct667.seeMeet, ChatAct667.booking, ChatAct667.gpsStop,
+  };
   final String contactName;
   final String contactImage;
 
@@ -200,6 +283,8 @@ class ChatThread667 {
   final Rxn<ChatContext0812> ctx = Rxn<ChatContext0812>();
   final RxBool inviteHidden = false.obs;
   Worker? _messages;
+  Worker? _shares;
+  bool _sharing = false;
   Timer? _debounce;
   String _lastSeen = '';
 
@@ -211,6 +296,8 @@ class ChatThread667 {
   Color get accent => theme.accent;
 
   MeetPeer667 get peer {
+    final ChatThread676? t = _shown676;
+    if (t != null && t.otherId.isNotEmpty) return MeetPeer667(name: contactName, image: contactImage, id: t.otherId, role: t.otherRole);
     for (final ChatConversationBase c in session.conversationsRx) {
       if (c.id == conversationId) {
         return MeetPeer667(name: contactName, image: contactImage, id: c.contactId, role: c.contactRole.trim().toLowerCase());
@@ -235,25 +322,39 @@ class ChatThread667 {
     try {
       inviteHidden.value = GetStorage().read(_hideKey) == true;
     } catch (_) {/* sans stockage : la carte se montre */}
-    unawaited(PreMeetStore667.loadConversation(conversationId));
-    if (!isOwner) unawaited(ProviderApps661.refresh(theme.role, minGap: const Duration(seconds: 20)));
-    unawaited(BookingActions0812.reload(theme.role)); // « Gérer la balade »
+    _loadMeets676(force: false);
+    if (connected != 'owner') unawaited(ProviderApps661.refresh(connected, minGap: const Duration(seconds: 20)));
+    unawaited(BookingActions0812.reload(connected)); // « Gérer la balade »
+    _follow676();
+    _pair676 = ever<int>(ChatPairs676.tick, (_) => _follow676());
     _messages = ever<List<ChatMessageBase>>(session.messagesRx, (List<ChatMessageBase> l) {
       final String last = l.isEmpty ? '' : l.last.id;
       if (last == _lastSeen) return;
       _lastSeen = last;
       _debounce?.cancel();
-      _debounce = Timer(const Duration(milliseconds: 900), () => unawaited(PreMeetStore667.loadConversation(conversationId)));
+      _debounce = Timer(const Duration(milliseconds: 900), () => _loadMeets676(force: true));
+    });
+    // 676 — le suivi de ce fil vient de se terminer : les réservations se relisent, le bouton part sans rouvrir l'écran.
+    _shares = ever<Map<String, PawFollowConvState>>(PawFollowStateStore.states, (Map<String, PawFollowConvState> all) {
+      final bool on = <String>{conversationId, ...?ChatPairs676.of(conversationId)?.ids}.any((String id) {
+        final PawFollowConvState? s = all[id];
+        return s != null && (s.incoming.following || s.outgoing.following);
+      });
+      if (_sharing && !on) unawaited(BookingActions0812.reload(connected));
+      _sharing = on;
     });
   }
 
   void dispose() {
     _messages?.dispose();
+    _shares?.dispose();
+    _pair676?.dispose();
+    _watched676.forEach(PawFollowStateStore.unwatch);
     _debounce?.cancel();
   }
 
   Future<void> reload() async {
-    await PreMeetStore667.loadConversation(conversationId);
+    await PreMeetStore667.loadConversation(actId);
     await session.loadChatMessages(conversationId, contactName: contactName, contactImage: contactImage);
   }
 
@@ -266,8 +367,11 @@ class ChatThread667 {
     if (!PreMeetStore667.enabled.value) return null;
     return Obx(() {
       final Map<String, dynamic> md = PreMeetStore667.cards[m.id] ?? m.metadata;
-      final MeetConv667? c = PreMeetStore667.convs[conversationId];
-      final PreMeet667? fromCard = PreMeet667.tryParse(<String, dynamic>{...md, 'conversationId': conversationId, 'side': c?.side ?? (isOwner ? 'owner' : 'provider')});
+      final String id = idOf(m); // 676 — la rencontre de SA réservation
+      final ChatThread676? t = ChatPairs676.of(conversationId)?.thread(id);
+      final MeetConv667? c = PreMeetStore667.convs[id];
+      final bool owner = t == null || t.isFriend ? isOwner : t.viewerSide == 'owner';
+      final PreMeet667? fromCard = PreMeet667.tryParse(<String, dynamic>{...md, 'conversationId': id, 'side': c?.side ?? (owner ? 'owner' : 'provider')});
       final PreMeet667? live = c?.meet;
       final PreMeet667? meet = (live != null && fromCard != null && live.id == fromCard.id) ? live : fromCard;
       if (meet == null) return const SizedBox.shrink();
@@ -276,8 +380,8 @@ class ChatThread667 {
         child: MeetCard667(
           meet: meet,
           conv: c,
-          peer: peer,
-          accent: accent,
+          peer: t == null ? peer : peerOf676(id),
+          accent: t == null || t.isFriend || t.viewerRole.isEmpty ? accent : ChatRoleTheme.forRole(t.viewerRole).accent,
           onChanged: () => unawaited(reload()),
           onDraft: setDraft,
         ),
@@ -287,7 +391,7 @@ class ChatThread667 {
 
   /// Au bout du fil : l'invitation, seulement s'il n'y a pas de rencontre.
   Widget footer({required bool keyboard}) => Obx(() {
-        final MeetConv667? c = PreMeetStore667.convs[conversationId];
+        final MeetConv667? c = PreMeetStore667.convs[actId];
         if (!PreMeetStore667.enabled.value || inviteHidden.value || !showMeetInvite667(c)) return const SizedBox.shrink();
         // 670 (ZOE) — prestataire qui n'a pas encore postulé : « Postuler » est déjà ouvert en haut. Sur un petit téléphone, la
         // rencontre reste dans la barre du bas et les messages gardent la place.
@@ -301,7 +405,7 @@ class ChatThread667 {
         return Padding(
           padding: const EdgeInsets.only(top: 10, bottom: 6),
           child: MeetInvite667(
-            conversationId: conversationId,
+            conversationId: actId,
             conv: c,
             peer: peer,
             accent: accent,
@@ -320,11 +424,11 @@ class ChatThread667 {
   // ───────────────────────────── la barre d'actions ─────────────────────────────
 
   bool get _hasMeet {
-    final PreMeet667? m = PreMeetStore667.convs[conversationId]?.meet;
+    final PreMeet667? m = PreMeetStore667.convs[actId]?.meet;
     return PreMeetStore667.enabled.value && m != null && (m.open || m.accepted);
   }
 
-  bool get _canMeet => PreMeetStore667.enabled.value && PreMeetStore667.convs[conversationId]?.canPropose == true;
+  bool get _canMeet => PreMeetStore667.enabled.value && PreMeetStore667.convs[actId]?.canPropose == true;
 
   ApplicationModel? get _app => applicationById667(ctx.value?.applicationId);
   MyApplication651? get _mine => isOwner ? null : myApplication667(theme.role, ctx.value?.applicationId);
@@ -360,6 +464,18 @@ class ChatThread667 {
   /// Boutons du fil montrés dans la carte ouverte, à la suite des siens. À lire dans un `Obx`.
   List<ChatCardAct671> cardActs671(BuildContext context) {
     final String s = ctx.value?.state ?? '';
+    // 676 — connecté sous un autre profil : un bouton le dit et y mène.
+    final String other = otherRole676;
+    if (other.isNotEmpty) {
+      return <ChatCardAct671>[
+        ChatCardAct671(
+          key: const ValueKey<String>('card676_role'),
+          label: goRole676(other),
+          icon: Icons.swap_horiz_rounded,
+          onTap: () => unawaited(askRole676(context, role: other, conversationId: actId, accent: accent)),
+        ),
+      ];
+    }
     if (isOwner || (s != 'request_open' && s != 'application_waiting_owner')) return const <ChatCardAct671>[];
     return <ChatCardAct671>[
       for (final ChatAct667 a in _acts().main)
@@ -437,6 +553,10 @@ class ChatThread667 {
 
   Future<void> run(BuildContext context, ChatAct667 a) async {
     final ChatContext0812? c = ctx.value;
+    if (otherRole676.isNotEmpty && !_anyRole676.contains(a)) {
+      await askRole676(context, role: otherRole676, conversationId: actId, accent: accent);
+      return;
+    }
     switch (a) {
       case ChatAct667.book:
       case ChatAct667.pay:
@@ -475,7 +595,7 @@ class ChatThread667 {
       case ChatAct667.seeMeet:
         await _seeMeet(context);
       case ChatAct667.booking:
-        if (c?.bookingId != null) await DeepLinkService.instance.openRoute('/bookings/${c!.bookingId}');
+        if (c?.bookingId != null) await openBookingDetail0812(c!.bookingId!, role: otherRole676);
       case ChatAct667.photo:
         await _photo(context);
       case ChatAct667.news:
@@ -505,7 +625,7 @@ class ChatThread667 {
         context: context,
         targetType: 'profile',
         targetId: peer.id,
-        conversationId: conversationId,
+        conversationId: actId,
         offPlatform: true,
         initialReason: 'off_platform',
       );
@@ -523,11 +643,11 @@ class ChatThread667 {
   }
 
   Future<void> _organize(BuildContext context) async {
-    final MeetConv667? c = PreMeetStore667.convs[conversationId] ?? await PreMeetStore667.loadConversation(conversationId);
+    final MeetConv667? c = PreMeetStore667.convs[actId] ?? await PreMeetStore667.loadConversation(actId);
     if (c == null || !context.mounted) return;
     final PreMeet667? m = await showMeetSheet667(
       context,
-      conversationId: conversationId,
+      conversationId: actId,
       conv: c,
       peerName: contactName,
       peerImage: contactImage,
@@ -543,7 +663,7 @@ class ChatThread667 {
         title: 'meet667_eyebrow'.tr,
         sheetKey: const ValueKey<String>('meet667_view_sheet'),
         body: (BuildContext sheet) => Obx(() {
-          final MeetConv667? c = PreMeetStore667.convs[conversationId];
+          final MeetConv667? c = PreMeetStore667.convs[actId];
           final PreMeet667? m = c?.meet;
           if (m == null) return const SizedBox.shrink();
           return MeetCard667(

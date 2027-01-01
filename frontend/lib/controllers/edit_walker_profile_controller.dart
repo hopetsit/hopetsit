@@ -24,6 +24,7 @@ import 'package:hopetsit/utils/profile_completion.dart'
     show splitPersonName, joinPersonName;
 import 'package:hopetsit/utils/storage_keys.dart';
 import 'package:hopetsit/views/profile/widgets/phone_prefix_helper.dart';
+import 'package:hopetsit/utils/name_reserved676.dart';
 import 'package:hopetsit/utils/server_error_message.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/widgets/city_location_picker.dart'
@@ -593,7 +594,7 @@ class EditWalkerProfileController extends GetxController {
       // v576 — et le message n'est plus le texte serveur anglais.
       CustomSnackbar.showError(
         title: 'common_error'.tr,
-        message: errorKeyFor(error, fallbackKey: 'profile_update_failed'),
+        message: nameReserved676(error) ?? errorKeyFor(error, fallbackKey: 'profile_update_failed'),
       );
       return false;
     } catch (error) {

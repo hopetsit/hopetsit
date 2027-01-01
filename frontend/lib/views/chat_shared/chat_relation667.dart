@@ -8,6 +8,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/views/chat_shared/chat_peer_map605.dart' show chatPeerFriend, openFriendOnMap676;
+import 'package:hopetsit/views/chat_shared/chat_pair676.dart';
 import 'package:hopetsit/controllers/friend_controller.dart';
 import 'package:hopetsit/models/friendship_model.dart';
 import 'package:hopetsit/utils/design667.dart';
@@ -26,7 +28,8 @@ ChatFriend667 chatFriendOf667(String peerId,
   final String id = peerId.trim().toLowerCase();
   if (id.isEmpty) return ChatFriend667.unknown;
   bool same(Friendship f) => (f.other?.id ?? '').trim().toLowerCase() == id;
-  if (friends.any((Friendship f) => f.status == 'accepted' && same(f))) return ChatFriend667.friend;
+  // 676 — reconnu aussi sous un autre de ses rôles, comme pour la carte.
+  if (chatPeerFriend(friends, peerId) != null) return ChatFriend667.friend;
   if (sent.any((Friendship f) => f.status == 'pending' && same(f))) return ChatFriend667.sent;
   if (received.any((Friendship f) => f.status == 'pending' && same(f))) return ChatFriend667.received; // 670
   return ChatFriend667.none;
@@ -75,7 +78,7 @@ class _ChatRelation667State extends State<ChatRelation667> {
     } catch (_) {/* sans amis lus : « ••• » seul */}
   }
 
-  ChatConversationBase? get _conv => widget.session.conversationsRx.firstWhereOrNull((ChatConversationBase c) => c.id == widget.conversationId);
+  ChatConversationBase? get _conv => widget.session.conversationsRx.firstWhereOrNull((ChatConversationBase c) => ChatPairs676.same(c.id, widget.conversationId));
 
   Future<void> _add() async {
     final ChatConversationBase? c = _conv;
@@ -166,7 +169,15 @@ class _ChatRelation667State extends State<ChatRelation667> {
             return switch (st) {
               ChatFriend667.unknown => const SizedBox.shrink(),
               ChatFriend667.friend =>
-                _pill(context, id: 'friends', label: 'c670_friends', icon: Icons.people_alt_rounded, text: label('c670_friends'), green: true),
+                // 676 — « Voir sur la carte » un ami : un appui, ici (avant : en touchant sa photo, qui ouvre maintenant sa fiche).
+                _pill(context,
+                    id: 'friends',
+                    label: 'c670_friends',
+                    icon: Icons.location_on_rounded,
+                    text: label('c670_friends'),
+                    green: true,
+                    hint: 'friends588_show_on_map',
+                    onTap: () => openFriendOnMap676(context, _friends!.friends, _conv?.contactId ?? '', image: widget.contactImage)),
               ChatFriend667.received => Row(mainAxisSize: MainAxisSize.min, children: <Widget>[
                   _pill(context, id: 'accept', label: 'c670_accept', icon: Icons.check_rounded, text: 0, green: true, onTap: () => unawaited(_answer(true))),
                   const SizedBox(width: 4),
@@ -193,7 +204,7 @@ class _ChatRelation667State extends State<ChatRelation667> {
 
   /// 670 (pack V3) — pastille pêche cerclée d'orange ; vert pâle quand c'est fait. Sans [onTap] : un état, pas un bouton.
   Widget _pill(BuildContext context,
-      {required String id, required String label, required IconData icon, required double text, bool green = false, VoidCallback? onTap}) {
+      {required String id, required String label, required IconData icon, required double text, bool green = false, VoidCallback? onTap, String hint = ''}) {
     final bool dark = D667.dark(context);
     final Color fg = green
         ? (dark ? const Color(0xFF8FE5AE) : const Color(0xFF08663D))
@@ -208,10 +219,10 @@ class _ChatRelation667State extends State<ChatRelation667> {
     final bool wide = text > 0;
     return Semantics(
       button: onTap != null,
-      label: label.tr,
+      label: hint.isEmpty ? label.tr : '${label.tr}, ${hint.tr}',
       excludeSemantics: true,
       child: Tooltip(
-        message: wide ? '' : label.tr,
+        message: hint.isNotEmpty ? hint.tr : (wide ? '' : label.tr),
         child: Material(
           color: bg,
           shape: StadiumBorder(side: BorderSide(color: line, width: 1.2)),

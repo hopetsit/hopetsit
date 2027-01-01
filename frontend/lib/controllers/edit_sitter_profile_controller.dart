@@ -20,6 +20,7 @@ import 'package:hopetsit/utils/storage_keys.dart';
 import 'package:hopetsit/views/profile/widgets/phone_prefix_helper.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:hopetsit/utils/conclure1011.dart';
+import 'package:hopetsit/utils/name_reserved676.dart';
 import 'package:hopetsit/utils/server_error_message.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/services/location_service.dart';
@@ -116,6 +117,8 @@ class EditSitterProfileController extends GetxController {
   final RxBool isUploadingImage = false.obs;
   final RxString currentAvatarUrl = ''.obs;
   final RxString selectedCountryCode = '+1'.obs;
+  /// 676 — la monnaie du compte, LUE sur le serveur (elle suit le pays) : plus
+  /// aucun menu ne la change.
   final RxString selectedCurrency = CurrencyHelper.eur.obs;
   final RxList<String> selectedLanguages = <String>[].obs;
 
@@ -127,27 +130,6 @@ class EditSitterProfileController extends GetxController {
   final RxString userCity = ''.obs;
 
   final ImagePicker _picker = ImagePicker();
-
-  List<String> get currencyOptions =>
-      CurrencyHelper.supportedCurrencies.map(CurrencyHelper.label).toList();
-
-  void updateCurrency(String? value) {
-    if (value == null || value.isEmpty) return;
-    // v540 — accepte le CODE ('EUR') ou le LIBELLÉ ('EUR (Euro)') : le
-    // dropdown de MyRatesScreen envoyait le code et la sélection était
-    // silencieusement ignorée.
-    final upper = value.toUpperCase();
-    if (CurrencyHelper.supportedCurrencies.contains(upper)) {
-      selectedCurrency.value = upper;
-      return;
-    }
-    for (final code in CurrencyHelper.supportedCurrencies) {
-      if (CurrencyHelper.label(code) == value) {
-        selectedCurrency.value = code;
-        return;
-      }
-    }
-  }
 
   @override
   void onInit() {
@@ -704,7 +686,7 @@ class EditSitterProfileController extends GetxController {
       // non-empty string. » ne doit JAMAIS atteindre l'écran).
       CustomSnackbar.showError(
         title: 'common_error'.tr,
-        message: errorKeyFor(error, fallbackKey: 'profile_update_failed'),
+        message: nameReserved676(error) ?? errorKeyFor(error, fallbackKey: 'profile_update_failed'),
       );
       return false;
     } catch (error) {

@@ -27,6 +27,7 @@ import 'package:hopetsit/utils/postal_code2310.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
+import 'package:hopetsit/widgets/currency_line676.dart';
 import 'package:hopetsit/utils/ios_store_rules606.dart';
 
 /// v409 refonte — inscription en wizard 5 étapes (maquette « S'INSCRIRE COMME …
@@ -706,21 +707,13 @@ class SignupWizardScreen extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _sectionTitle('signup_step_rates'.tr),
-        _label('signup_currency'.tr),
-        // 667 — la liste montre des LIBELLÉS : la valeur aussi. Avec le code
-        // seul (« USD »), le menu affichait « EUR (Euro) » à un compte en
-        // dollars. La clé suit la devise : elle peut changer avec le pays.
-        Obx(() {
-          final String label = CurrencyHelper.label(c.selectedCurrency.value);
-          return KeyedSubtree(
-            key: ValueKey<String>('signup667_currency_$label'),
-            child: _dropdown(
-              value: label,
-              items: c.currencyOptions,
-              onChanged: c.updateCurrency,
-            ),
-          );
-        }),
+        // 676 (décision de Daniel, 01/01/2027) — plus de menu de devise : la
+        // monnaie est celle du pays de la ville choisie à l'étape 2.
+        Obx(() => CurrencyLine676(
+              currency: c.selectedCurrency.value,
+              home: c.currencyIsHome676,
+              accent: _accent,
+            )),
         SizedBox(height: 8.h),
         if (_isWalker) ...[
           // v532 — les durées cochées à l'étape 2 pilotent enfin les champs

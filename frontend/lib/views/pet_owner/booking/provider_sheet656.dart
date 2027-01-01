@@ -210,7 +210,15 @@ class _ProviderSheet656State extends State<ProviderSheet656> {
         children: <Widget>[
           ResaSheetHandle667(accent: AppColors.activeRoleAccent()),
           SizedBox(height: 16.h),
-          Row(
+          // 676 (point 8) — la photo et le nom ouvrent la fiche, comme la ligne « Voir le profil ».
+          Semantics(
+            button: true,
+            hint: 'common_view_profile'.tr,
+            child: GestureDetector(
+            key: const ValueKey<String>('prov676_face_tap'),
+            behavior: HitTestBehavior.opaque,
+            onTap: _openProfile,
+            child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: <Widget>[
               _Avatar656(url: _b.sitter.avatar.url, accent: _accent),
@@ -240,7 +248,7 @@ class _ProviderSheet656State extends State<ProviderSheet656> {
                 ),
               ),
             ],
-          ),
+          ))),
           SizedBox(height: 16.h),
           _Action656(
             key: const ValueKey<String>('prov656_write'),
@@ -415,7 +423,7 @@ class _Action656 extends StatelessWidget {
                   height: 38.w,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: AppColors.softTint(accent, off ? 0.06 : 0.12),
+                    color: AppColors.softTint(accent, off ? 0.14 : 0.18), // 676 — teinte franche, jamais terne
                     borderRadius: BorderRadius.circular(11.r),
                   ),
                   child: Icon(icon, size: 20.sp, color: ic),

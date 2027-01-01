@@ -4,6 +4,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import 'package:hopetsit/views/chat_shared/chat_api.dart';
+import 'package:hopetsit/views/chat_shared/chat_pair676.dart';
 import 'package:hopetsit/data/network/api_client.dart';
 import 'package:hopetsit/data/network/api_exception.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
@@ -194,7 +196,8 @@ class _HelpSheet669State extends State<_HelpSheet669> {
     String done = '', error = '';
     try {
       final dynamic r = await Get.find<ApiClient>().post(
-        '/conversations/${widget.conversationId}/help669',
+        '/conversations/${ChatPairs676.writeOf(widget.conversationId)}/help669', // 676 — la demande montrée
+        queryParameters: ChatApi.par676,
         body: <String, dynamic>{'note': _note.text.trim(), 'topic': _topic},
         requiresAuth: true,
       );
@@ -514,4 +517,28 @@ class DayLine670 extends StatelessWidget {
       ]),
     );
   }
+}
+
+/// 676 — la réservation change ici : « Garde de Rex · tu es le gardien », à la couleur de MON rôle dans ce fil.
+class ThreadLine676 extends StatelessWidget {
+  const ThreadLine676({super.key, required this.label, required this.accent, this.walk = false});
+  final String label;
+  final Color accent;
+  final bool walk;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        child: Center(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            decoration: BoxDecoration(color: D667.tint(context, accent), borderRadius: BorderRadius.circular(18)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: <Widget>[
+              Icon(walk ? Icons.directions_walk_rounded : Icons.pets_rounded, size: 17, color: D667.onTint(context, accent)),
+              const SizedBox(width: 8),
+              Flexible(child: Text(label, textAlign: TextAlign.center, style: inter667(size: 13.5, weight: FontWeight.w700, color: D667.onTint(context, accent), height: 1.25))),
+            ]),
+          ),
+        ),
+      );
 }

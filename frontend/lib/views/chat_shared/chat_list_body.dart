@@ -4,6 +4,9 @@
 // états chargement / vide / erreur, tirer pour rafraîchir.
 import 'dart:async';
 
+import 'package:hopetsit/views/team_chat676/team_chat_store676.dart';
+import 'package:hopetsit/views/team_chat676/team_row676.dart';
+import 'package:hopetsit/views/service_provider/open_profile676.dart';
 import 'package:hopetsit/utils/name_dots655.dart' show masked655;
 import 'package:hopetsit/utils/nbsp655.dart';
 import 'package:flutter/material.dart';
@@ -96,6 +99,7 @@ class _ChatListBodyState extends State<ChatListBody> {
       if (mounted) _setExpanded(true);
     });
     unawaited(PreMeetStore667.loadMine()); // 667 — carte d'action
+    unawaited(TeamChat676.resume()); // 676 — fil « HoPetSit »
     if (widget.searching != null) {
       _searchWorker = ever<bool>(widget.searching!, (bool on) {
         if (!on && _query.text.isNotEmpty && mounted) setState(_query.clear);
@@ -168,8 +172,10 @@ class _ChatListBodyState extends State<ChatListBody> {
           onRetry: session.reloadConversations,
         );
       }
+      // 676 — fil « HoPetSit » : ligne épinglée, ou entrée discrète ; éteint, rien ne change.
+      final bool pinned676 = TeamChat676.pinned, invite676 = TeamChat676.invite;
       if (items.isEmpty) {
-        return ChatEmptyState(
+        final Widget empty = ChatEmptyState(
           theme: theme,
           icon: Icons.forum_rounded,
           title: 'cs_list_empty_title'.tr,
@@ -178,6 +184,12 @@ class _ChatListBodyState extends State<ChatListBody> {
           actionLabel:
               onNewConversation == null ? null : 'cs_start_conversation'.tr,
         );
+        if (!pinned676 && !invite676) return empty;
+        return Column(children: <Widget>[
+          if (pinned676) Padding(padding: const EdgeInsets.fromLTRB(D667.gutter, 14, D667.gutter, 0), child: TeamRow676(theme: theme)),
+          Expanded(child: empty),
+          if (invite676) Padding(padding: EdgeInsets.fromLTRB(D667.gutter, 8, D667.gutter, 24 + appBottomInsetInsideSafeArea(context)), child: TeamStart676(theme: theme)),
+        ]);
       }
       // 667 — filtres sur la vraie liste, recherche, UNE carte d'action.
       final bool searching = widget.searching?.value ?? false;
@@ -194,7 +206,7 @@ class _ChatListBodyState extends State<ChatListBody> {
             ChatFilters667(
               accent: theme.accent,
               selected: _filter,
-              unread: filterChats667(all, filter: ChatFilter667.unread).length,
+              unread: filterChats667(all, filter: ChatFilter667.unread).length + (pinned676 && TeamChat676.unread.value > 0 ? 1 : 0),
               friends: filterChats667(all, filter: ChatFilter667.friends, friendIds: friendIds).length,
               onSelected: (ChatFilter667 f) => setState(() => _filter = f),
             ),
@@ -206,11 +218,18 @@ class _ChatListBodyState extends State<ChatListBody> {
         ),
       );
       final bool focus = _filter == ChatFilter667.all && !searching;
+      // 676 — la ligne suit les filtres : « Non lus » si elle l'est, la recherche si son nom y répond, jamais « Amis ».
+      final bool team676 = pinned676 &&
+          switch (_filter) { ChatFilter667.all => true, ChatFilter667.unread => TeamChat676.unread.value > 0, ChatFilter667.friends => false } &&
+          (!searching || 'team676_name'.tr.toLowerCase().contains(_query.text.trim().toLowerCase()));
+      final int top676 = team676 ? 1 : 0;
+      final int rows676 = shown.isEmpty ? (team676 ? 0 : 1) : shown.length;
+      final bool end676 = invite676 && focus;
       return NotificationListener<ScrollNotification>(
         onNotification: _onScroll,
         child: RefreshIndicator(
         color: theme.accentOn(context),
-        onRefresh: session.reloadConversations,
+        onRefresh: () => Future.wait<void>(<Future<void>>[session.reloadConversations(), TeamChat676.resume()]),
         child: ListView.separated(
           physics: const AlwaysScrollableScrollPhysics(),
           // v569 — dégagement sous la pilule du menu : sur le Samsung de
@@ -220,13 +239,15 @@ class _ChatListBodyState extends State<ChatListBody> {
           padding: EdgeInsets.fromLTRB(
               D667.gutter, 10, D667.gutter, 140.h + appBottomInsetInsideSafeArea(context)),
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          itemCount: (shown.isEmpty ? 1 : shown.length) + 2,
+          itemCount: rows676 + 2 + top676 + (end676 ? 1 : 0),
           separatorBuilder: (_, int i) => SizedBox(height: i < 2 ? 0 : 12),
           itemBuilder: (context, position) {
             if (position == 0) return head;
             if (position == 1) {
               return focus ? ChatFocusAuto667(role: theme.role, accent: theme.accent) : const SizedBox.shrink();
             }
+            if (team676 && position == 2) return TeamRow676(theme: theme);
+            if (end676 && position == rows676 + 2 + top676) return Padding(padding: const EdgeInsets.only(bottom: 44), child: TeamStart676(theme: theme)); // au-dessus du bouton flottant
             if (shown.isEmpty) {
               return Padding(
                 padding: const EdgeInsets.only(top: 24),
@@ -251,7 +272,7 @@ class _ChatListBodyState extends State<ChatListBody> {
                 ),
               );
             }
-            final c = shown[position - 2];
+            final c = shown[position - 2 - top676];
             return Dismissible(
               key: ValueKey('conv_${c.id}'),
               direction: DismissDirection.endToStart,
@@ -315,11 +336,8 @@ class _ConversationTile extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onLongPress;
 
-  /// 610 (03/10) — Daniel : « quand la personne est en direct, le bouton
-  /// vert doit marcher ». La pastille de la photo passe au VERT quand le
-  /// correspondant partage sa position en direct (pas seulement « en ligne »),
-  /// et un appui sur la photo ouvre la PawMap qui le suit (même chemin que
-  /// l'en-tête de la discussion, réservé aux amis).
+  /// 610 (03/10) — la pastille passe au VERT quand la personne partage sa position en direct (pas seulement « en ligne »).
+  /// 676 (point 8) — la photo ouvre la fiche, en direct ou pas, ami ou pas ; le reste de la ligne ouvre la conversation.
   Widget _liveAwareAvatar(
       BuildContext context, ChatConversationBase c, Color roleAccent) {
     // 667 — portrait des maquettes : anneau plein de 3 à la couleur du rôle.
@@ -331,28 +349,21 @@ class _ConversationTile extends StatelessWidget {
           borderColor: roleAccent,
           borderWidth: 3,
         );
-    if (!Get.isRegistered<LiveMapService>() || c.contactId.isEmpty) {
-      return avatar(false);
-    }
-    final live = Get.find<LiveMapService>();
-    return Obx(() {
-      live.staleTick.value; // « en direct » expire tout seul (2 / 10 min)
-      final isLive = chatPeerIsLive(c.contactId, live.friendPositions);
-      if (!isLive) return avatar(false);
-      return GestureDetector(
-        key: ValueKey<String>('conv_live_${c.id}'),
-        behavior: HitTestBehavior.opaque,
-        onTap: () => onChatPeerTap(
-          context,
-          session: session,
-          conversationId: c.id,
-          contactName: c.contactName,
-          contactImage: c.contactImage,
-          theme: theme,
-        ),
-        child: avatar(true),
-      );
-    });
+    if (c.contactId.isEmpty) return avatar(false);
+    return ProfileTap676(
+      key: ValueKey<String>('conv_photo676_${c.id}'),
+      id: c.contactId,
+      role: c.contactRole,
+      name: c.contactName,
+      avatar: c.contactImage,
+      child: !Get.isRegistered<LiveMapService>()
+          ? avatar(false)
+          : Obx(() {
+              final LiveMapService live = Get.find<LiveMapService>();
+              live.staleTick.value; // « en direct » expire tout seul (2 / 10 min)
+              return avatar(chatPeerIsLive(c.contactId, live.friendPositions));
+            }),
+    );
   }
 
   @override

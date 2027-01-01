@@ -101,6 +101,29 @@ void main() {
     ['lost_pet_sighting', 'owner', {'reportId': r}, '/alert/$r'],
     ['good_samaritan_premium', 'owner', {'reportId': r}, '/alert/$r'], // 610
     ['app_update_0912', 'owner', <String, dynamic>{}, '/wallet'], // 661
+    // 676 (FLO) — types envoyés par le serveur depuis le 22-30/12. Dans la vraie vie, les quatre `rate_*` voyagent
+    // sous `application_service_changed` + `templateKey` (notificationSender).
+    // UNE LIGNE PAR CAS, jamais de boucle : `backend/tests/emailLink603.test.js` relit cette table.
+    ['app_update_675', 'owner', <String, dynamic>{}, '/update'],
+    ['app_update_675', 'sitter', <String, dynamic>{}, '/update'],
+    ['app_update_675', 'walker', <String, dynamic>{}, '/update'],
+    ['admin_private_2712', 'owner', <String, dynamic>{}, '/notifications?private=1'],
+    ['admin_private_2712', 'sitter', <String, dynamic>{}, '/notifications?private=1'],
+    ['admin_private_2712', 'walker', <String, dynamic>{}, '/notifications?private=1'],
+    ['application_service_changed', 'sitter', {'templateKey': 'rate_walk_offer_3012', 'applicationId': a, 'postId': p}, '/my-applications?id=$a&role=sitter'],
+    ['rate_walk_offer_3012', 'sitter', {'applicationId': a, 'postId': p}, '/my-applications?id=$a&role=sitter'],
+    ['rate_walk_offer_3012', 'sitter', <String, dynamic>{}, '/my-applications?role=sitter'],
+    ['application_service_changed', 'sitter', {'templateKey': 'rate_walk_dates_3012', 'applicationId': a, 'postId': p}, '/my-applications?id=$a&role=sitter'],
+    ['rate_walk_dates_3012', 'sitter', {'applicationId': a, 'postId': p}, '/my-applications?id=$a&role=sitter'],
+    ['rate_walk_dates_3012', 'sitter', <String, dynamic>{}, '/my-applications?role=sitter'],
+    ['application_service_changed', 'walker', {'templateKey': 'rate_walk_3012', 'applicationId': a, 'postId': p}, '/rates/walk'],
+    ['rate_walk_3012', 'walker', {'applicationId': a, 'postId': p}, '/rates/walk'],
+    ['application_service_changed', 'sitter', {'templateKey': 'rate_visit_3012', 'applicationId': a, 'postId': p}, '/rates/visit'],
+    ['rate_visit_3012', 'sitter', {'applicationId': a, 'postId': p}, '/rates/visit'],
+    // Garde, ou ancien serveur sans gabarit : « Mes tarifs », première rubrique vide, comme avant.
+    ['application_service_changed', 'sitter', {'templateKey': 'rate_to_confirm_2511', 'applicationId': a, 'postId': p}, '/rates'],
+    ['application_service_changed', 'sitter', {'applicationId': a, 'postId': p}, '/rates'],
+    ['application_service_changed', 'owner', {'templateKey': 'rate_walk_offer_3012', 'applicationId': a, 'postId': p}, '/post/$p'],
     // 663 (FINITIONS) — gabarits de la 663 s'ils arrivaient comme type : la fiche de la demande ; l'avis générique
     // (appareil déconnecté) : la liste des notifications, après connexion.
     ['new_request_nearby_663', 'walker', {'postId': p}, '/post/$p'],

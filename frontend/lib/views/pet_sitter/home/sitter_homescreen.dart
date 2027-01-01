@@ -2546,6 +2546,8 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
           await RateSheet646.showSent(
             context: context,
             role: _isWalkerViewer ? 'walker' : 'sitter',
+            service: serviceType, // 676 — le prix qui manque vraiment
+            applicationId: applicationId,
           );
         }
       } else {

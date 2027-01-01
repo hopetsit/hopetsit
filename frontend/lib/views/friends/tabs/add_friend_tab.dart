@@ -204,7 +204,7 @@ class _AddFriendTabState extends State<AddFriendTab>
               padding: EdgeInsets.fromLTRB(6.w, 0, 6.w, 4.h),
               child: InterText(
                 text: 'friends_add_search_help'.tr,
-                fontSize: 12.sp,
+                fontSize: 13,
                 color: AppColors.textSecondary(context),
                 maxLines: 3,
               ),
@@ -289,7 +289,7 @@ class _AddFriendTabState extends State<AddFriendTab>
                   children: [
                     PoppinsText(
                       text: 'friends566_invite_card_title'.tr,
-                      fontSize: 15.sp,
+                      fontSize: 17,
                       fontWeight: FontWeight.w700,
                       color: AppColors.textPrimary(context),
                       maxLines: 2,
@@ -297,9 +297,9 @@ class _AddFriendTabState extends State<AddFriendTab>
                     SizedBox(height: 2.h),
                     InterText(
                       text: 'friends566_invite_card_sub'.tr,
-                      fontSize: 12.sp,
+                      fontSize: 13.5,
                       color: AppColors.textSecondary(context),
-                      maxLines: 3,
+                      maxLines: 5,
                       height: 1.35,
                     ),
                   ],
@@ -385,7 +385,7 @@ class _AddFriendTabState extends State<AddFriendTab>
                 maxLines: 1,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 10.5.sp,
+                  fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: D667.onTint(context, accent),
                 ),

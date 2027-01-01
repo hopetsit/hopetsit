@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/views/chat_shared/chat_peer_map605.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -236,7 +237,12 @@ class ChatMessageBubble extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           if (!mine && showAvatar) ...[
-            ChatAvatar(imageUrl: m.senderImage, size: 30, accent: theme.accent),
+            // 676 (point 8) — même geste que la photo de l'en-tête : sa fiche.
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => onChatPeerTap(session: session, conversationId: conversationId, contactName: contactName, contactImage: m.senderImage),
+              child: ChatAvatar(imageUrl: m.senderImage, size: 30, accent: theme.accent),
+            ),
             const SizedBox(width: 8),
           ] else if (!mine)
             SizedBox(width: 30.w + 8),

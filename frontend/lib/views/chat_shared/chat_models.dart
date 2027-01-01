@@ -258,7 +258,11 @@ abstract class ChatMessageBase {
     this.isFailed = false,
     this.deliveredAt,
     this.readAt,
+    this.conversationId = '',
   });
+
+  /// 676 — le VRAI fil de ce message : répondre, effacer, agir sur sa carte partent avec lui. '' = pas dit.
+  final String conversationId;
 
   final String id;
   final String senderId;

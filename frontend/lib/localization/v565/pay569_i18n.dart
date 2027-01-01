@@ -13,7 +13,7 @@ const Map<String, Map<String, String>> pay569I18n = <String, Map<String, String>
     'pay569_saved_card_hint':
         'Saved card offered · only the security code is asked',
     'pay569_trust_encrypted': 'Encrypted payment',
-    'pay569_trust_escrow': 'Money held until the service ends',
+    'pay569_trust_escrow': 'HoPetSit keeps your payment until your pet is back',
     'pay569_connecting': 'Connecting to the secure payment page…',
     'pay569_dont_close': 'Keep the app open until the payment is finished.',
     'pay569_load_error_title': 'Payment page unavailable',
@@ -36,7 +36,7 @@ const Map<String, Map<String, String>> pay569I18n = <String, Map<String, String>
     'pay569_saved_card_hint':
         'Carte enregistrée proposée · seul le cryptogramme est demandé',
     'pay569_trust_encrypted': 'Paiement chiffré',
-    'pay569_trust_escrow': 'Argent bloqué jusqu\'à la fin du service',
+    'pay569_trust_escrow': 'HoPetSit garde ton paiement jusqu\'au retour de ton animal',
     'pay569_connecting': 'Connexion à la page de paiement sécurisée…',
     'pay569_dont_close':
         'Garde l\'application ouverte jusqu\'à la fin du paiement.',
@@ -45,7 +45,7 @@ const Map<String, Map<String, String>> pay569I18n = <String, Map<String, String>
         'La page sécurisée n\'a pas pu se charger. Vérifie ta connexion, puis réessaie.',
     'pay569_next_steps_title': 'Et maintenant ?',
     'pay569_step_provider': 'Le prestataire est prévenu du paiement.',
-    'pay569_step_chat': 'Ta conversation avec lui est ouverte.',
+    'pay569_step_chat': 'Ta conversation est ouverte.',
     'pay569_step_handover': 'Remise de l\'animal le @date.',
     'pay569_step_handover_generic': 'Remise de l\'animal à la date prévue.',
     'pay569_amount_paid': 'Montant payé',
@@ -60,7 +60,7 @@ const Map<String, Map<String, String>> pay569I18n = <String, Map<String, String>
     'pay569_saved_card_hint':
         'Tarjeta guardada propuesta · solo se pide el código de seguridad',
     'pay569_trust_encrypted': 'Pago cifrado',
-    'pay569_trust_escrow': 'Dinero retenido hasta el final del servicio',
+    'pay569_trust_escrow': 'HoPetSit guarda tu pago hasta que vuelva tu mascota',
     'pay569_connecting': 'Conectando con la página de pago segura…',
     'pay569_dont_close':
         'Mantén la aplicación abierta hasta que termine el pago.',
@@ -69,7 +69,7 @@ const Map<String, Map<String, String>> pay569I18n = <String, Map<String, String>
         'La página segura no se ha podido cargar. Revisa tu conexión y vuelve a intentarlo.',
     'pay569_next_steps_title': '¿Y ahora qué?',
     'pay569_step_provider': 'El profesional recibe aviso del pago.',
-    'pay569_step_chat': 'Tu conversación con él ya está abierta.',
+    'pay569_step_chat': 'Tu conversación ya está abierta.',
     'pay569_step_handover': 'Entrega de la mascota el @date.',
     'pay569_step_handover_generic':
         'Entrega de la mascota en la fecha prevista.',
@@ -85,7 +85,7 @@ const Map<String, Map<String, String>> pay569I18n = <String, Map<String, String>
     'pay569_saved_card_hint':
         'Gespeicherte Karte · es wird nur die Prüfnummer abgefragt',
     'pay569_trust_encrypted': 'Verschlüsselte Zahlung',
-    'pay569_trust_escrow': 'Geld bis zum Serviceende zurückgehalten',
+    'pay569_trust_escrow': 'HoPetSit behält deine Zahlung, bis dein Tier zurück ist',
     'pay569_connecting': 'Verbindung zur sicheren Zahlungsseite…',
     'pay569_dont_close': 'Lass die App bis zum Ende der Zahlung geöffnet.',
     'pay569_load_error_title': 'Zahlungsseite nicht verfügbar',
@@ -109,7 +109,7 @@ const Map<String, Map<String, String>> pay569I18n = <String, Map<String, String>
     'pay569_saved_card_hint':
         'Carta salvata proposta · viene chiesto solo il codice di sicurezza',
     'pay569_trust_encrypted': 'Pagamento cifrato',
-    'pay569_trust_escrow': 'Denaro bloccato fino alla fine del servizio',
+    'pay569_trust_escrow': 'HoPetSit tiene il tuo pagamento fino al ritorno del tuo animale',
     'pay569_connecting': 'Connessione alla pagina di pagamento sicura…',
     'pay569_dont_close': 'Tieni l\'app aperta fino alla fine del pagamento.',
     'pay569_load_error_title': 'Pagina di pagamento non disponibile',
@@ -134,7 +134,7 @@ const Map<String, Map<String, String>> pay569I18n = <String, Map<String, String>
     'pay569_saved_card_hint':
         'Cartão guardado proposto · só é pedido o código de segurança',
     'pay569_trust_encrypted': 'Pagamento encriptado',
-    'pay569_trust_escrow': 'Dinheiro retido até ao fim do serviço',
+    'pay569_trust_escrow': 'A HoPetSit guarda o teu pagamento até ao regresso do teu animal',
     'pay569_connecting': 'A ligar à página de pagamento segura…',
     'pay569_dont_close':
         'Mantém a aplicação aberta até ao fim do pagamento.',
@@ -157,7 +157,7 @@ const Map<String, Map<String, String>> pay569I18n = <String, Map<String, String>
     'pay569_details_hide': '상세 숨기기',
     'pay569_saved_card_hint': '저장된 카드 사용 · 보안 코드만 입력하면 됩니다',
     'pay569_trust_encrypted': '암호화 결제',
-    'pay569_trust_escrow': '서비스가 끝날 때까지 대금 보관',
+    'pay569_trust_escrow': 'HoPetSit이 반려동물이 돌아올 때까지 결제 금액을 보관해요',
     'pay569_connecting': '안전한 결제 페이지에 연결 중…',
     'pay569_dont_close': '결제가 끝날 때까지 앱을 열어 두세요.',
     'pay569_load_error_title': '결제 페이지를 열 수 없습니다',
@@ -178,7 +178,7 @@ const Map<String, Map<String, String>> pay569I18n = <String, Map<String, String>
     'pay569_details_hide': '明細を隠す',
     'pay569_saved_card_hint': '保存済みカードを利用 · セキュリティコードのみ入力します',
     'pay569_trust_encrypted': '暗号化された決済',
-    'pay569_trust_escrow': 'サービス終了までお金をお預かり',
+    'pay569_trust_escrow': 'ペットが帰るまで、お支払いはHoPetSitがお預かりします',
     'pay569_connecting': '安全な決済ページに接続しています…',
     'pay569_dont_close': 'お支払いが終わるまでアプリを開いたままにしてください。',
     'pay569_load_error_title': '決済ページを開けません',
@@ -199,7 +199,7 @@ const Map<String, Map<String, String>> pay569I18n = <String, Map<String, String>
     'pay569_details_hide': 'Ukryj szczegóły',
     'pay569_saved_card_hint': 'Zapisana karta · pytamy tylko o kod CVC',
     'pay569_trust_encrypted': 'Płatność szyfrowana',
-    'pay569_trust_escrow': 'Pieniądze zablokowane do końca usługi',
+    'pay569_trust_escrow': 'HoPetSit przechowuje Twoją płatność do powrotu zwierzaka',
     'pay569_connecting': 'Łączenie z bezpieczną stroną płatności…',
     'pay569_dont_close': 'Nie zamykaj aplikacji do końca płatności.',
     'pay569_load_error_title': 'Strona płatności niedostępna',

@@ -16,6 +16,7 @@ import 'package:hopetsit/views/friends/tabs/requests_tab.dart';
 import 'package:hopetsit/views/profile/widgets/profile_ui_kit.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
+import 'package:hopetsit/widgets/maquette676m.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/utils/de_nom667.dart';
 
@@ -82,7 +83,7 @@ class FamilyTab extends StatelessWidget {
             if (!hasPlan)
               _PlanRequiredCard(onTap: _openShop)
             else
-              _FamilyHeroCard(count: members.length),
+              _FamilyHeroCard(count: members.length, isHolder: isHolder),
             SizedBox(height: 16.h),
 
             // Invitations REÇUES — visibles même sans abonnement (on peut
@@ -115,7 +116,7 @@ class FamilyTab extends StatelessWidget {
               ] else if (members.length < _kFamilyMax) ...[
                 FriendsSectionHeader(title: 'family_invite_section_title'.tr),
                 FriendsCard(
-                  padding: EdgeInsets.symmetric(vertical: 4.h),
+                  padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Column(
                     children: [
                       ProfileRow(
@@ -127,10 +128,10 @@ class FamilyTab extends StatelessWidget {
                             context, controller,
                             focusSearch: false),
                       ),
-                      Divider(
-                          height: 1,
-                          indent: 60.w,
-                          color: AppColors.divider(context)),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 16),
+                        child: Line676m(accent: accent),
+                      ),
                       ProfileRow(
                         icon: Icons.person_search_rounded,
                         title: 'family_add_by_name'.tr,
@@ -140,10 +141,10 @@ class FamilyTab extends StatelessWidget {
                             context, controller,
                             focusSearch: true),
                       ),
-                      Divider(
-                          height: 1,
-                          indent: 60.w,
-                          color: AppColors.divider(context)),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 16),
+                        child: Line676m(accent: accent),
+                      ),
                       ProfileRow(
                         icon: Icons.mail_outline_rounded,
                         title: 'family_add_by_email'.tr,
@@ -316,86 +317,64 @@ class _PlanRequiredCard extends StatelessWidget {
 // ── Carte d'en-tête « Famille active » ───────────────────────────────────
 
 class _FamilyHeroCard extends StatelessWidget {
-  const _FamilyHeroCard({required this.count});
+  const _FamilyHeroCard({required this.count, required this.isHolder});
   final int count;
+  final bool isHolder;
 
   @override
   Widget build(BuildContext context) {
     final n = count.clamp(0, _kFamilyMax);
-    return FriendsCard(
-      tint: kFamilyViolet,
-      padding: EdgeInsets.all(16.w),
-      child: Column(
+    // 676 (maquette) — le bandeau « PAWFAMILY · Ton cercle proche » avec Rex ; dessous, tout ce que la carte
+    // disait déjà : formule active, places prises, jauge, explication. Rose = la couleur de la famille.
+    return Hero676m(
+      key: const ValueKey<String>('m676_family_hero'),
+      accent: kFamilyViolet,
+      eyebrow: 'PawFamily',
+      title: m676('m676_circle_title'),
+      // « Toi et jusqu'à 5 proches » : vrai pour le titulaire (5 places en plus de lui).
+      subtitle: isHolder ? m676('m676_circle_five') : '',
+      below: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 46.w,
-                height: 46.w,
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFFD42A5F), Color(0xFFB3134A)],
-                    begin: Alignment.centerLeft,
-                    end: Alignment.centerRight,
-                  ),
-                  borderRadius: BorderRadius.circular(15.r),
-                ),
-                child:
-                    Icon(Icons.shield_rounded, color: Colors.white, size: 24.sp),
-              ),
-              SizedBox(width: 12.w),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    PoppinsText(
-                      text: 'family_active_title'.tr,
-                      fontSize: 15.sp,
-                      fontWeight: FontWeight.w700,
-                      color: D667.onTint(context, kFamilyViolet),
-                      maxLines: 2,
-                    ),
-                    SizedBox(height: 2.h),
-                    InterText(
-                      text: '$n / $_kFamilyMax ${'family_members_added'.tr}',
-                      fontSize: 12.5.sp,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary(context),
-                      maxLines: 2,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 12.h),
-          // Jauge des 5 places.
           Row(
             children: [
               for (int i = 0; i < _kFamilyMax; i++) ...[
                 Expanded(
                   child: Container(
-                    height: 6.h,
+                    height: 8,
                     decoration: BoxDecoration(
-                      color: i < n
-                          ? kFamilyViolet
-                          : D667.tint(context, kFamilyViolet),
+                      color: i < n ? D667.of(kFamilyViolet).main : D667.card(context),
                       borderRadius: BorderRadius.circular(999),
                     ),
                   ),
                 ),
-                if (i < _kFamilyMax - 1) SizedBox(width: 4.w),
+                if (i < _kFamilyMax - 1) const SizedBox(width: 5),
               ],
             ],
           ),
-          SizedBox(height: 10.h),
+          const SizedBox(height: 10),
+          InterText(
+            text: '$n / $_kFamilyMax ${'family_members_added'.tr}',
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: D667.ink(context),
+            maxLines: 2,
+          ),
+          const SizedBox(height: 2),
+          InterText(
+            text: 'family_active_title'.tr,
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: D667.onTint(context, kFamilyViolet),
+            maxLines: 2,
+          ),
+          const SizedBox(height: 4),
           InterText(
             text: 'family_active_desc'.tr,
-            fontSize: 12.sp,
-            color: AppColors.textSecondary(context),
+            fontSize: 13,
+            color: D667.ink(context),
             height: 1.4,
-            maxLines: 6,
+            maxLines: 8,
           ),
         ],
       ),
@@ -655,9 +634,9 @@ class _FamilyMemberCardState extends State<FamilyMemberCard> {
                     Row(
                       children: [
                         Flexible(
-                          child: InterText(
+                          child: PoppinsText(
                             text: _displayName,
-                            fontSize: 15.sp,
+                            fontSize: 16,
                             fontWeight: FontWeight.w700,
                             color: AppColors.textPrimary(context),
                             maxLines: 2, // 667 — jamais coupé
@@ -733,9 +712,8 @@ class _FamilyMemberCardState extends State<FamilyMemberCard> {
                           ? 'friends566_family_cancel_invite'.tr
                           : 'friends566_remove_short'.tr,
                       icon: Icons.person_remove_rounded,
-                      color: isPending
-                          ? AppColors.textSecondary(context)
-                          : AppColors.errorColor,
+                      color: isPending ? kFamilyViolet : AppColors.errorColor,
+                      outline: isPending,
                       expand: true,
                       loading: _removeBusy,
                       onTap: _removeBusy ? null : () => _remove(isPending),

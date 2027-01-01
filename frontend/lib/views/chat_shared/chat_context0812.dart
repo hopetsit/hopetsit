@@ -14,6 +14,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:hopetsit/views/chat_shared/chat_pair676.dart';
+import 'package:hopetsit/views/chat_shared/chat_api.dart';
+import 'package:hopetsit/views/chat_shared/chat_role676.dart';
 import 'package:hopetsit/utils/slot663.dart';
 import 'package:hopetsit/utils/time_phrase656.dart';
 import 'package:hopetsit/utils/service_location587.dart';
@@ -99,7 +102,15 @@ class ChatContext0812 {
     this.serviceLocation = '',
     this.placeChosen = false,
     this.animalTypes = const <String>[],
+    this.offline676 = false,
+    this.providerRole = '',
   });
+
+  /// `sitter` | `walker` : le métier du prestataire de cette demande.
+  final String providerRole;
+
+  /// 676 (point 22) — demande plus en ligne (masquée) : on ne peut plus y choisir de candidat. Dit par le serveur.
+  final bool offline676;
 
   /// 667 — demande en ligne à laquelle je n'ai pas encore postulé.
   final String? postId;
@@ -152,7 +163,9 @@ class ChatContext0812 {
     if (json is! Map) return null;
     final raw = json.containsKey('context') ? json['context'] : json;
     if (raw is! Map) return null;
-    final state = _s(raw['state']);
+    String state = _s(raw['state']);
+    // 676 — payée et retour confirmé : la carte dit « Terminée ». Le serveur le dit à part, l'état ne change pas pour la 675.
+    if (state == 'booking_paid' && raw['serviceDone676'] == true) state = 'booking_done';
     if (state.isEmpty || state == 'none') return null;
     final slot = raw['slot'] is Map ? raw['slot'] as Map : const {};
     ChatPrice0812? price;
@@ -182,6 +195,10 @@ class ChatContext0812 {
         : <String>[];
     final awaiting = _s(raw['awaiting']);
     final next = _s(raw['nextAction']);
+    // Le serveur rend « aucune action » au propriétaire qui devait choisir = demande masquée (depuis le 29/12). Quand
+    // c'est au gardien de répondre, « aucune action » est normal : seul le mot du serveur compte.
+    final bool offline = raw['requestOffline676'] == true ||
+        (state == 'application_waiting_owner' && _s(raw['viewerSide']) == 'owner' && raw.containsKey('nextAction') && next.isEmpty);
     return ChatContext0812(
       state: state,
       viewerSide: _s(raw['viewerSide']) == 'owner' ? 'owner' : 'provider',
@@ -206,6 +223,8 @@ class ChatContext0812 {
       animalTypes: raw['animalTypes'] is List
           ? (raw['animalTypes'] as List).map((e) => _s(e)).toList()
           : const <String>[],
+      offline676: offline,
+      providerRole: _s(raw['providerRole']).toLowerCase(),
     );
   }
 }
@@ -223,7 +242,13 @@ String chatPetsLabel0812(List<String> names) {
 
 /// « 21 → 23 déc. · 18:00 » ; « Dates à prévoir ». Pure.
 String chatSlotLabel0812(ChatContext0812 c, {DateTime? now}) {
-  if (c.tbd || c.startDay.isEmpty) return 'c0812_dates_tbd'.tr;
+  final (String days, String hours) = chatSlotParts676(c, now: now);
+  return <String>[days, hours].where((String x) => x.isNotEmpty).join(' · ');
+}
+
+/// 676 — les jours et les heures à part : sur une ligne trop courte, les heures passent dessous ENTIÈRES. Pure.
+(String, String) chatSlotParts676(ChatContext0812 c, {DateTime? now}) {
+  if (c.tbd || c.startDay.isEmpty) return ('c0812_dates_tbd'.tr, '');
   // 663 (ZOE G2) — créneau d'heures qui passe minuit (23:00–00:00) sur deux jours qui se suivent : c'est UNE
   // promenade, on n'écrit que le jour de départ (plus « 12 → 13 déc. · 23:00–00:00 »).
   final bool overMidnight663 = c.timeFrom.isNotEmpty &&
@@ -237,10 +262,10 @@ String chatSlotLabel0812(ChatContext0812 c, {DateTime? now}) {
       endDay: (c.endDay.isEmpty || overMidnight663) ? null : c.endDay,
       now: now);
   final days = shortRange671(days671); // « 2 → 5 janv. 2027 », partout pareil
-  if (c.timeFrom.isEmpty) return days;
+  if (c.timeFrom.isEmpty) return (days, '');
   // 671 (ZOE, X23) — même écriture que partout : « 10 h–11 h », « 10:00 AM–11:00 AM ».
   final hours = hoursText671(c.timeFrom, c.timeTo, TimePhrase656.appLang());
-  return days.isEmpty ? hours : '$days · $hours';
+  return (days, hours);
 }
 
 /// 667 (ZOE, défaut relevé par PAM : « 26 → 29 de » coupé net en portugais,
@@ -280,6 +305,8 @@ String chatStatusLine0812(ChatContext0812 c, String peerFirst) {
   String f(String key) => key.tr.nom667('{name}', peerFirst);
   final o = c.offer;
   final price = c.price?.label ?? '';
+  // 676 — on dit pourquoi « Réserver » n'est plus là.
+  if (c.isOwner && c.offline676 && c.bookingId == null) return 'hide676_offline'.tr;
   switch (c.state) {
     case 'offer_waiting_provider':
       final amount = o?.amountLabel ?? '';
@@ -398,7 +425,11 @@ class ChatContextBar0812 extends StatefulWidget {
     this.role671 = 'owner',
     this.acts671,
     this.onOpen671,
+    this.otherRole676 = '',
   });
+
+  /// 676 — mon rôle dans cette demande quand ce n'est PAS le profil connecté ('' sinon) : répondre ou payer y passe d'abord.
+  final String otherRole676;
 
   /// 671 — métier de la personne connectée : couleur de la carte.
   final String role671;
@@ -501,8 +532,9 @@ class _ChatContextBar0812State extends State<ChatContextBar0812> with WidgetsBin
       final res = widget.fetcher != null
           ? await widget.fetcher!(id)
           : await Get.find<ApiClient>()
-              .get('/conversations/$id/context0812', requiresAuth: true);
+              .get('/conversations/$id/context0812', queryParameters: ChatApi.par676, requiresAuth: true);
       if (!mounted || seq != _seq) return;
+      ChatPairs676.applyContext(id, res); // où écrire, et de quoi parle chaque fil
       setState(() => _ctx = ChatContext0812.tryParse(res));
       widget.onContext?.call(_ctx);
       widget.onSafeNotice?.call(res is Map && res['safeNotice669'] == true);
@@ -573,6 +605,12 @@ class _ChatContextBar0812State extends State<ChatContextBar0812> with WidgetsBin
     }
   }
 
+  /// Fait [act] avec le bon profil connecté ; sinon propose d'y passer.
+  void _as676(VoidCallback act) {
+    if (widget.otherRole676.isEmpty) return act();
+    unawaited(askRole676(context, role: widget.otherRole676, conversationId: ChatPairs676.writeOf(widget.conversationId), accent: widget.accent));
+  }
+
   Widget _button(ChatContext0812 c, ChatCtxAction0812 a, bool primary) {
     // 667 — pilules des maquettes (même comportement qu'ActionPillButton :
     // mêmes clés, libellés, icônes et appels ; « en cours » gardé).
@@ -586,7 +624,7 @@ class _ChatContextBar0812State extends State<ChatContextBar0812> with WidgetsBin
           tone: tone,
           primary: primary,
           busy: _answering,
-          onTap: () => _apply667(c.postId!),
+          onTap: () => _as676(() => _apply667(c.postId!)),
         );
       case ChatCtxAction0812.acceptOffer:
         return ChatBtn671(
@@ -596,7 +634,7 @@ class _ChatContextBar0812State extends State<ChatContextBar0812> with WidgetsBin
           tone: tone,
           primary: primary,
           busy: _answering,
-          onTap: () => _answer(true),
+          onTap: () => _as676(() => _answer(true)),
         );
       case ChatCtxAction0812.keepPrice:
         return ChatBtn671(
@@ -605,7 +643,7 @@ class _ChatContextBar0812State extends State<ChatContextBar0812> with WidgetsBin
           tone: tone,
           primary: primary,
           busy: _answering,
-          onTap: () => _answer(false),
+          onTap: () => _as676(() => _answer(false)),
         );
       case ChatCtxAction0812.pay:
         return ChatBtn671(
@@ -616,8 +654,7 @@ class _ChatContextBar0812State extends State<ChatContextBar0812> with WidgetsBin
           icon: Icons.account_balance_wallet_rounded,
           tone: tone,
           primary: primary,
-          onTap: () =>
-              DeepLinkService.instance.openBookingPayment628(c.bookingId!),
+          onTap: () => _as676(() => DeepLinkService.instance.openBookingPayment628(c.bookingId!)),
         );
       case ChatCtxAction0812.answerBooking:
         return ChatBtn671(
@@ -626,7 +663,7 @@ class _ChatContextBar0812State extends State<ChatContextBar0812> with WidgetsBin
           icon: Icons.reply_rounded,
           tone: tone,
           primary: primary,
-          onTap: () => openBookingDetail0812(c.bookingId!),
+          onTap: () => openBookingDetail0812(c.bookingId!, role: widget.otherRole676),
         );
       case ChatCtxAction0812.seeBooking:
         return ChatBtn671(
@@ -635,7 +672,7 @@ class _ChatContextBar0812State extends State<ChatContextBar0812> with WidgetsBin
           icon: Icons.event_note_rounded,
           tone: tone,
           primary: primary,
-          onTap: () => openBookingDetail0812(c.bookingId!),
+          onTap: () => openBookingDetail0812(c.bookingId!, role: widget.otherRole676),
         );
     }
   }
@@ -667,7 +704,7 @@ class _ChatContextBar0812State extends State<ChatContextBar0812> with WidgetsBin
     final bool asks = c.state == 'request_open' && !c.isOwner; // pas encore postulé
     final String service = chatServiceTitle671(c, (widget.peerName.trim().isEmpty || widget.peerName == 'Unknown') ? '' : first);
     final String head = <String>[chatPetsLabel0812(c.petNames), service].where((String x) => x.trim().isNotEmpty).join(' · ');
-    final String slot = chatSlotLabel0812(c);
+    final (String days676, String hours676) = chatSlotParts676(c);
     final String status = paid
         ? 'c671_confirmed'.tr
         : asks
@@ -676,7 +713,12 @@ class _ChatContextBar0812State extends State<ChatContextBar0812> with WidgetsBin
     final String net = chatNetLine0812(c);
     // Le lieu déjà écrit dans le titre n'est pas répété.
     final String place = service == serviceLabel651(c.serviceType) ? chatPlaceLine667(c, first) : '';
-    final List<ChatCtxAction0812> actions = chatActions0812(c);
+    List<ChatCtxAction0812> actions = chatActions0812(c);
+    // 676 — petit téléphone, carte ouverte d'office : le 2e bouton était coupé par la bande d'aide. « Voir la réservation »
+    // reste à un geste (toucher le résumé, ou déplier la carte) ; l'action attendue garde toute la place.
+    if (_open667 == null && tall < 700 && actions.length > 1) {
+      actions = actions.where((ChatCtxAction0812 a) => a != ChatCtxAction0812.seeBooking).toList();
+    }
     final List<ChatCardAct671> acts = widget.acts671?.call() ?? const <ChatCardAct671>[];
     final bool mustAct = actions.any((a) => a != ChatCtxAction0812.seeBooking);
     final String extra = widget.extraLine?.call() ?? '';
@@ -697,8 +739,8 @@ class _ChatContextBar0812State extends State<ChatContextBar0812> with WidgetsBin
       children: <Widget>[
         Text(head.isEmpty ? 'c0812_ctx_label'.tr : head,
             key: const Key('chat0812_summary'), maxLines: 2, overflow: TextOverflow.ellipsis, style: pop667(size: narrow ? 15 : 17, color: ink, height: 1.22)),
-        if (slot.isNotEmpty)
-          ChatFact671(icon: Icons.calendar_today_rounded, text: slot, color: D667.dark(context) ? ink : const Color(0xFF5A2410), size: narrow ? 13 : 14, lines: 3, textKey: const Key('chat667_summary_slot')),
+        if (days676.isNotEmpty || hours676.isNotEmpty)
+          ChatSlot676(days: days676, hours: hours676, color: D667.dark(context) ? ink : const Color(0xFF5A2410), size: narrow ? 13 : 14, textKey: const Key('chat667_summary_slot')),
         if (status.isNotEmpty && !_typing)
           ChatFact671(
             icon: paid ? Icons.check_circle_rounded : null,
@@ -760,7 +802,7 @@ class _ChatContextBar0812State extends State<ChatContextBar0812> with WidgetsBin
                       key: const Key('chat671_summary_tap'),
                       borderRadius: BorderRadius.circular(16),
                       // Réservation connue : le résumé ouvre le dossier. Sinon il plie ou déplie la carte.
-                      onTap: c.bookingId != null ? () => openBookingDetail0812(c.bookingId!) : (hasMore ? () => _flip671(open) : null),
+                      onTap: c.bookingId != null ? () => openBookingDetail0812(c.bookingId!, role: widget.otherRole676) : (hasMore ? () => _flip671(open) : null),
                       child: Row(children: <Widget>[
                         ChatPet671(url: c.petPhoto, tone: tone, size: big ? 66 : 46),
                         SizedBox(width: big ? 13 : 11),
@@ -830,7 +872,7 @@ class _ChatContextBar0812State extends State<ChatContextBar0812> with WidgetsBin
     // 671 — carte très garnie (deux réservations) sur un petit écran : elle défile au lieu de dépasser ;
     // ouverte d'office, elle laisse le dernier message visible.
     return ConstrainedBox(
-      constraints: BoxConstraints(maxHeight: tall * (cramped ? 0.2 : tall < 700 ? (_open667 == true ? 0.46 : 0.38) : 0.5)),
+      constraints: BoxConstraints(maxHeight: tall * (cramped ? 0.2 : tall < 700 ? (_open667 == true ? 0.5 : actions.length > 1 ? 0.46 : 0.38) : 0.5)),
       child: SingleChildScrollView(child: card),
     );
   }

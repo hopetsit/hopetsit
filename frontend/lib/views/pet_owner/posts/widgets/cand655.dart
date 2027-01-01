@@ -19,6 +19,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:hopetsit/views/pet_owner/posts/widgets/post_candidates_sheet.dart' show openCandidateProfile628;
 import 'package:hopetsit/utils/note671.dart';
 import 'package:hopetsit/utils/units657.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -222,6 +223,12 @@ bool _overlap655(List<double> px, List<double> py, List<double> ws,
   return false;
 }
 
+/// 676 — largeur RÉELLE de la plus large bulle (« ₩180,000 », « ¥18,000 » débordaient des 78 pt supposés), 78 au moins.
+double candBubbleW676(Iterable<CandPin655> pins) => pins.fold<double>(
+    78,
+    (double w, CandPin655 p) =>
+        math.max(w, pawBubbleBodyW639(<PawPriceSeg639>[(role: p.role, amount: p.text, unit: '')]) + 4));
+
 List<CandPin655> declutterPins655(
   List<CandPin655> pins, {
   required double homeLat,
@@ -338,6 +345,35 @@ List<CandPin655> declutterPins655(
         final cell = free.removeAt(best);
         px[i] = px[0] + cell.$1 * cw;
         py[i] = py[0] + cell.$2 * ch;
+      }
+    }
+  }
+  // 676 — bulles larges (wons, yens) : les colonnes de la grille ne tiennent pas toutes dans la carte.
+  if (bubbleW > 78 && _overlap655(px, py, ws, hs)) {
+    // Chacune prend la place libre la plus proche, bords compris (maison et bulles posées sont prises). Déterministe.
+    final List<double> xs = <double>[loX, hiX, for (var c = -3; c <= 3; c++) px[0] + c * (bubbleW + 1)];
+    final List<double> ys = <double>[loY, hiY, for (var r = -4; r <= 4; r++) py[0] + r * (bubbleH + 1), py[0] + homeH];
+    for (var i = 1; i < n; i++) {
+      double? bx, by;
+      var bestD = double.infinity;
+      for (final double x in <double>[px[i], ...xs]) {
+        for (final double y in <double>[py[i], ...ys]) {
+          if (x < loX - 0.01 || x > hiX + 0.01 || y < loY - 0.01 || y > hiY + 0.01) continue;
+          final double d = (x - px[i]) * (x - px[i]) + (y - py[i]) * (y - py[i]);
+          if (d >= bestD - 1e-9) continue;
+          var free = true;
+          for (var j = 0; j < i && free; j++) {
+            free = !_boxesOverlap655(x - px[j], y - py[j], ws[j], hs[j], ws[i], hs[i]);
+          }
+          if (!free) continue;
+          bestD = d;
+          bx = x;
+          by = y;
+        }
+      }
+      if (bx != null && by != null) {
+        px[i] = bx;
+        py[i] = by;
       }
     }
   }
@@ -618,9 +654,10 @@ Future<_Icon655?> _homeIcon655({required bool walking}) async {
   }
 
   // (x, y, demi-largeur, au-dessus, au-dessous) — en points d'écran pour les trois derniers.
+  final double half = math.max(46, candBubbleW676(pins) / 2 + 3); // 676
   final List<(double, double, double, double, double)> b = <(double, double, double, double, double)>[
     (mx(homeLng), my(homeLat), 46, 66, 10),
-    for (final CandPin655 p in pins) (mx(p.lng), my(p.lat), 46, 44, 6),
+    for (final CandPin655 p in pins) (mx(p.lng), my(p.lat), half, 44, 6),
   ];
   double zoom = maxZoom;
   double cx = b.first.$1, cy = b.first.$2;
@@ -720,6 +757,7 @@ class _GoogleCandMap655State extends State<_GoogleCandMap655> {
         s.pins,
         homeLat: s.homeLat,
         homeLng: s.homeLng,
+        bubbleW: candBubbleW676(s.pins), // 676 — largeur réelle
         view: (
           cLat: (b.northeast.latitude + b.southwest.latitude) / 2,
           cLng: (b.northeast.longitude + b.southwest.longitude) / 2,
@@ -987,14 +1025,20 @@ class CandRow655 extends StatelessWidget {
                     role: isWalker ? 'walker' : 'sitter',
                     providerId: app.sitter.id,
                   ),
-                  child: Avatar661(
-                    initial: first.isNotEmpty ? first.characters.first.toUpperCase() : '?',
-                    accent: role,
-                    size: 44.r,
-                    image: avatarUrl.isNotEmpty
-                        ? CachedNetworkImageProvider(avatarUrl, maxWidth: 130)
-                        : null,
-                    onImageError: avatarUrl.isNotEmpty ? netImageOnError620 : null,
+                  // 676 (point 8) — la photo ouvre la fiche ; le reste de la ligne garde son geste.
+                  child: GestureDetector(
+                    key: Key('cand676_photo_${app.id}'),
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => openCandidateProfile628(app),
+                    child: Avatar661(
+                      initial: first.isNotEmpty ? first.characters.first.toUpperCase() : '?',
+                      accent: role,
+                      size: 44.r,
+                      image: avatarUrl.isNotEmpty
+                          ? CachedNetworkImageProvider(avatarUrl, maxWidth: 130)
+                          : null,
+                      onImageError: avatarUrl.isNotEmpty ? netImageOnError620 : null,
+                    ),
                   ),
                 ),
                 SizedBox(width: 12.w),

@@ -15,6 +15,7 @@
 //   v244       Messages retiré (doublon de l'onglet Chat) → 4 onglets
 //   v274       icône diagnostic retirée (controller.diagnose() reste dispo)
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/maquette676m.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/controllers/friend_controller.dart';
@@ -84,15 +85,20 @@ class _FriendsScreenState extends State<FriendsScreen>
       12 + 8 + MediaQuery.textScalerOf(context).scale(44).clamp(44, 60).toDouble();
 
   /// Un onglet : le libellé réduit (jamais coupé) sur les petits écrans.
-  Widget _tab(BuildContext context, int index, Color accent, Widget child) {
+  /// 676 — [badge] au coin de l'onglet : à côté du mot, il réduisait « Demandes » à la moitié des autres.
+  Widget _tab(BuildContext context, int index, Color accent, Widget child, {Widget? badge}) {
     final bool on = (_tabs.animation!.value - index).abs() < 0.5;
     return Tab(
       height: MediaQuery.textScalerOf(context).scale(44).clamp(44, 60).toDouble(),
-      child: AnimatedContainer(
+      child: Stack(
+        clipBehavior: Clip.none,
+        fit: StackFit.expand,
+        children: <Widget>[
+      AnimatedContainer(
         duration: const Duration(milliseconds: 160),
         alignment: Alignment.center,
         margin: const EdgeInsets.symmetric(horizontal: 2),
-        padding: const EdgeInsets.symmetric(horizontal: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 4),
         decoration: BoxDecoration(
           color: on ? AppColors.textFor(accent) : D667.card(context),
           borderRadius: BorderRadius.circular(16),
@@ -101,6 +107,9 @@ class _FriendsScreenState extends State<FriendsScreen>
           style: TextStyle(color: on ? Colors.white : D667.soft(context)),
           child: OneLine657(alignment: Alignment.center, child: child),
         ),
+      ),
+          if (badge != null) PositionedDirectional(top: -5, end: 0, child: badge),
+        ],
       ),
     );
   }
@@ -116,21 +125,28 @@ class _FriendsScreenState extends State<FriendsScreen>
       backgroundColor: D667.page(context),
       appBar: bar667(
         context,
-        'friends_screen_title'.tr,
+        m676('m676_friends_title'), // 676 (maquette) — avant « Mes amis »
+        leading: back676(context, accent),
         actions: [
           // v23.1.174 — accès à la liste des bloqués.
-          IconButton(
-            icon: Icon(Icons.block_rounded, color: ink, size: 22),
-            tooltip: 'friend_blocked_list'.tr,
-            onPressed: () => Get.to(() => const BlockedUsersScreen()),
+          Circle676(
+            accent: accent,
+            child: IconButton(
+              icon: Icon(Icons.block_rounded, color: ink, size: 20),
+              tooltip: 'friend_blocked_list'.tr,
+              onPressed: () => Get.to(() => const BlockedUsersScreen()),
+            ),
           ),
           // v23.1.170 — partage natif du lien d'invitation (id + rôle, v546).
-          IconButton(
-            icon: Icon(Icons.ios_share_rounded, color: D667.accent(context, accent), size: 22),
-            tooltip: 'friends_invite_link_tooltip'.tr,
-            onPressed: shareFriendsInvite,
+          Circle676(
+            accent: accent,
+            child: IconButton(
+              icon: Icon(Icons.ios_share_rounded, color: D667.accent(context, accent), size: 20),
+              tooltip: 'friends_invite_link_tooltip'.tr,
+              onPressed: shareFriendsInvite,
+            ),
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: 10),
         ],
         bottom: PreferredSize(
           preferredSize: Size.fromHeight(_tabsHeight(context)),
@@ -141,6 +157,7 @@ class _FriendsScreenState extends State<FriendsScreen>
               decoration: BoxDecoration(
                 color: D667.card(context),
                 borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: D667.line(context, accent)),
                 boxShadow: D667.cardShadow(context, accent),
               ),
               child: AnimatedBuilder(
@@ -168,24 +185,13 @@ class _FriendsScreenState extends State<FriendsScreen>
                     context,
                     1,
                     accent,
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text('friends_tab_requests'.tr, maxLines: 1),
-                        Obx(() {
+                    Text('friends_tab_requests'.tr, maxLines: 1),
+                    badge: Obx(() {
                           final n = controller.incomingRequests.length +
                               controller.incomingFamilyInvitations.length;
                           if (n == 0) return const SizedBox.shrink();
-                          return Padding(
-                            padding: const EdgeInsets.only(left: 5),
-                            child: FriendsCountDot(
-                              count: n,
-                              color: const Color(0xFFEB4217),
-                            ),
-                          );
+                          return FriendsCountDot(count: n, color: const Color(0xFFEB4217));
                         }),
-                      ],
-                    ),
                   ),
                   _tab(context, 2, accent, Text('friends_tab_add'.tr, maxLines: 1)),
                   _tab(context, 3, accent, Text('friends_tab_family'.tr, maxLines: 1)),
@@ -214,6 +220,7 @@ class _FriendsScreenState extends State<FriendsScreen>
                   controller: controller,
                   accent: accent,
                   onInvite: () => _goTo(FriendsScreen.tabAdd),
+                  keyboard: MediaQuery.viewInsetsOf(context).bottom > 0,
                 ),
                 RequestsTab(
                   controller: controller,

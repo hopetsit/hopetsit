@@ -7,6 +7,7 @@
 // « 12 gardiens prévenus » (champ `reach0512` de GET /posts/my, audit ZOE P1
 // n°5). Rien de faux quand le champ manque.
 
+import 'package:hopetsit/widgets/todo_card661.dart' show candStillUseful676;
 import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/utils/units657.dart';
 import 'package:flutter/material.dart';
@@ -78,7 +79,12 @@ class OwnerReach655 {
       walking: types.isNotEmpty && types.every((t) => t == 'dog_walking'),
       lat: loc is Map ? d(loc['lat']) : null,
       lng: loc is Map ? d(loc['lng']) : null,
-      open: (j['status'] ?? 'open').toString() != 'closed',
+      // 676 (ZOE) — garde ou promenade finie : plus « en ligne », même si le serveur la garde encore 48 h (même règle que ses
+      // candidats, [candStillUseful676]).
+      open: (j['status'] ?? 'open').toString() != 'closed' &&
+          candStillUseful676(ApplicationModel.fromJson(<String, dynamic>{
+            for (final String k in const <String>['startDate', 'endDate', 'endDay', 'serviceDate', 'serviceDay', 'dayOnly']) k: j[k],
+          })),
     );
   }
 }
@@ -89,6 +95,11 @@ final RxMap<String, OwnerReach655> ownerReach655 = <String, OwnerReach655>{}.obs
 
 /// Vrai une fois GET /posts/my lu au moins une fois (sinon : on ne sait pas).
 final RxBool ownerReachLoaded655 = false.obs;
+
+/// 676 (ZOE) — toutes mes demandes LUES sont-elles finies ou fermées ? Pas encore lues, ou aucune : faux (on ne cache jamais
+/// une carte sur une ignorance). Pure.
+bool allRequestsOver676(Map<String, OwnerReach655> reach, {required bool loaded}) =>
+    loaded && reach.isNotEmpty && !reach.values.any((OwnerReach655 r) => r.open);
 
 /// 655 (lot 8, BOB) — `reachSummary655` à la racine de GET /posts/my :
 /// demandes OUVERTES, personnes prévenues comptées une seule fois.

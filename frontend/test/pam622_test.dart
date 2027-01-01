@@ -350,7 +350,7 @@ void main() {
 
     test('rappel : seulement si l\'autorisation manque', () {
       expect(PushNotificationService.needsNudge622(AuthorizationStatus.authorized), isFalse);
-      expect(PushNotificationService.needsNudge622(AuthorizationStatus.provisional), isFalse);
+      expect(PushNotificationService.needsNudge622(AuthorizationStatus.provisional), isTrue); // 676 — discrètes : la vraie question reste à poser
       expect(PushNotificationService.needsNudge622(AuthorizationStatus.denied), isTrue);
       expect(PushNotificationService.needsNudge622(AuthorizationStatus.notDetermined), isTrue);
       expect(PushNotificationService.needsNudge622(null), isFalse);

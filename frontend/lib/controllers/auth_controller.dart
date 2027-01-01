@@ -12,6 +12,7 @@ import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:hopetsit/data/network/api_exception.dart';
+import 'package:hopetsit/utils/name_reserved676.dart';
 import 'package:hopetsit/utils/server_error_message.dart';
 import 'package:hopetsit/data/network/secure_token_store.dart';
 import 'package:hopetsit/widgets/app_dialog_kit.dart';
@@ -35,6 +36,7 @@ import 'package:hopetsit/utils/storage_keys.dart';
 import 'package:hopetsit/utils/profile_display_cache.dart';
 import 'package:hopetsit/utils/units657.dart';
 import 'package:hopetsit/utils/app_constants.dart';
+import 'package:hopetsit/routes/app_routes.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:hopetsit/controllers/home_controller.dart';
 import 'package:hopetsit/controllers/posts_controller.dart';
@@ -131,6 +133,7 @@ class AuthController extends GetxController with WidgetsBindingObserver {
   void onInit() {
     super.onInit();
     ApiClient.onAccountBlocked664 = _onAccountBlocked664; // 664
+    ApiClient.onSessionRevoked676 = _onSessionRevoked676; // 676
     // Load role from storage on initialization
     final storedRole = _storage.read<String>(StorageKeys.userRole);
     _initializeGoogleSignIn();
@@ -896,7 +899,7 @@ class AuthController extends GetxController with WidgetsBindingObserver {
             status: signInStatus657(e));
         CustomSnackbar.showError(
           title: 'auth_google_signin_title',
-          message: 'auth_google_signin_failed',
+          message: nameReserved676(e) ?? 'auth_google_signin_failed',
         );
       }
     } finally {
@@ -1350,7 +1353,7 @@ class AuthController extends GetxController with WidgetsBindingObserver {
       logSignIn657('apple', signInCause657(e), status: signInStatus657(e));
       CustomSnackbar.showError(
         title: 'auth_apple_signin_failed',
-        message: 'auth_apple_signin_failed_generic',
+        message: nameReserved676(e) ?? 'auth_apple_signin_failed_generic',
       );
     } catch (e) {
       // v448 — idem Google : si l'utilisateur ANNULE la feuille Apple
@@ -2112,6 +2115,95 @@ class AuthController extends GetxController with WidgetsBindingObserver {
     });
   }
 
+  // ── 676 (NEO, décision de Daniel du 29/12) — accès coupé ───────────────
+  static bool _revoking676 = false;
+
+  /// Délai maximal laissé à l'écran de démarrage pour s'effacer.
+  static const Duration _splashMax676 = Duration(seconds: 8);
+
+  /// Le serveur a annulé l'accès de ce téléphone : retour à la connexion, une
+  /// seule fois, avec une phrase qui dit pourquoi et quoi faire. Avant :
+  /// « Session expirée », puis des écrans vides jusqu'à une déconnexion à la
+  /// main. Même chemin pour les 3 profils.
+  void _onSessionRevoked676() {
+    if (_revoking676 || _blockedShown664) return;
+    if ((SecureTokenStore.currentToken() ?? '').isEmpty) return;
+    _revoking676 = true;
+    Future<void>(() async {
+      try {
+        // L'écran de démarrage a déjà lu le jeton et ouvrira l'accueil quoi
+        // qu'il arrive : on le laisse finir, sinon il repasserait PAR-DESSUS
+        // l'écran de connexion avec un accueil vide.
+        final DateTime start = DateTime.now();
+        while (Get.currentRoute == AppRoutes.splash &&
+            DateTime.now().difference(start) < _splashMax676) {
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+        }
+        await logout();
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+        final BuildContext? ctx = Get.overlayContext ?? Get.context;
+        if (ctx == null || !ctx.mounted) return;
+        await showAppConfirmDialog(
+          ctx,
+          title: 'secu676_revoked_title'.tr,
+          message: 'secu676_revoked_body'
+              .tr
+              .replaceAll('{forgot}', 'forgot_password'.tr),
+          confirmLabel: 'common_ok'.tr,
+          icon: Icons.lock_reset_rounded,
+        );
+      } catch (_) {/* l'écran de connexion reste affiché */} finally {
+        _revoking676 = false;
+      }
+    });
+  }
+
+  /// 676 — enregistre l'accès neuf rendu par le serveur quand CE téléphone
+  /// vient de changer le mot de passe (tous les accès d'avant sont coupés).
+  /// Le direct et la position partagée repartent avec lui. Ne lève jamais.
+  Future<void> adoptNewSession676(String token) async {
+    if (token.isEmpty) return;
+    await SecureTokenStore.instance.writeToken(token);
+    try {
+      await _storage.write(StorageKeys.authToken, token);
+    } catch (_) {/* le magasin sécurisé a le jeton */}
+    // Le serveur a fermé la connexion en direct en coupant les accès.
+    _resyncRealtime612(token);
+    unawaited(_renewBackgroundLive676(token));
+    unawaited(_renewPush676());
+  }
+
+  /// En coupant les accès, le serveur a aussi oublié les jetons de
+  /// notification de la personne (les autres téléphones se taisent). Celui-ci
+  /// renvoie le sien aussitôt, avec l'accès neuf ; en cas d'échec, le service
+  /// réessaie seul (10, 30, 60 s, puis au retour dans l'app).
+  Future<void> _renewPush676() async {
+    try {
+      if (!Get.isRegistered<PushNotificationService>()) return;
+      await Get.find<PushNotificationService>().reRegisterAfterLogin();
+    } catch (e) {
+      debugPrint('[676] notifications non ré-enregistrées : $e');
+    }
+  }
+
+  /// Le service de fond (Android) a sa propre copie du jeton, lue une seule
+  /// fois à son démarrage : position partagée en cours → on le relance, sinon
+  /// les amis ne verraient plus bouger la personne, app fermée.
+  Future<void> _renewBackgroundLive676(String token) async {
+    try {
+      if (_storage.read(kBgLiveActive) != true) return;
+      await _storage.write(kBgToken, token);
+      if (!Platform.isAndroid) return;
+      await stopLiveTrackingService();
+      await Future<void>.delayed(const Duration(seconds: 3));
+      // Arrêté par la personne entre-temps : on ne relance rien.
+      if (_storage.read(kBgLiveActive) != true) return;
+      await startLiveTrackingService();
+    } catch (e) {
+      debugPrint('[676] service de position non relancé : $e');
+    }
+  }
+
   Future<void> logout() async {
     // v23.1 part 121 — Daniel : "le bug de qd jme connecte les anciens
     // payment reaparaisse dans la barre de notification est revenue ds
@@ -2300,6 +2392,10 @@ class AuthController extends GetxController with WidgetsBindingObserver {
         final tok = SecureTokenStore.currentToken();
         if (tok == null || tok.isEmpty) return;
       } catch (_) {/* en cas de doute, comportement inchangé */}
+      // 676 — accès coupé : le retour à la connexion et son message suffisent.
+      // Mot de passe changé à l'instant ici : un refus de l'ancien jeton est
+      // normal, la session en main est bonne.
+      if (_revoking676 || ApiClient.swappingSession676) return;
       if (_sessionExpiredSnackShown) return;
       _sessionExpiredSnackShown = true;
       // Show a one-shot warning. Don't logout, don't redirect.
@@ -2344,6 +2440,10 @@ class AuthController extends GetxController with WidgetsBindingObserver {
       final response = await _authRepository.refresh();
       final token = _extractToken(response);
       if (token == null || token.isEmpty) return false;
+      // 676 — le jeton a changé pendant l'appel (mot de passe changé,
+      // déconnexion, autre profil) : cette réponse est périmée, on n'écrase
+      // pas le bon jeton avec elle.
+      if (SecureTokenStore.currentToken() != current) return false;
 
       // Persiste le token frais (Keychain/Keystore + miroir GetStorage).
       await SecureTokenStore.instance.writeToken(token);

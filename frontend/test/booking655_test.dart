@@ -10,8 +10,10 @@ import 'package:hopetsit/localization/v565/cand655_i18n.dart';
 import 'package:hopetsit/models/booking_model.dart';
 import 'package:hopetsit/views/booking/widgets/booking_ui_kit.dart';
 import 'package:hopetsit/views/booking/widgets/booking_when655.dart';
+import 'zoe676i_dates.dart';
 
-BookingModel _b({String date = '2026-12-25T10:00:00Z', String? end = '2026-12-28T10:00:00Z',
+/// 676 (lot I) — garde du 25 au 28 décembre de l'année EN COURS : « 25 → 28 déc. », sans année.
+BookingModel _b({bool oneDay = false,
         String status = 'agreed', String pay = 'pending', String slot = '15:00', int? days}) =>
     BookingModel.fromJson(<String, dynamic>{
       'id': 'b1',
@@ -19,8 +21,8 @@ BookingModel _b({String date = '2026-12-25T10:00:00Z', String? end = '2026-12-28
       'paymentStatus': pay,
       'serviceType': 'pet_sitting',
       'petName': 'Rex',
-      'date': date,
-      if (end != null) 'endDate': end,
+      'date': '${cetteAnnee676i('12-25')}T10:00:00Z',
+      if (!oneDay) 'endDate': '${cetteAnnee676i('12-28')}T10:00:00Z',
       'timeSlot': slot,
       if (days != null) 'pricing': <String, dynamic>{'totalDays': days, 'totalPrice': 84, 'currency': 'EUR'},
       'owner': <String, dynamic>{},
@@ -51,7 +53,7 @@ void main() {
   });
 
   test('un seul jour : date et créneau comme avant', () {
-    final b = _b(end: null);
+    final b = _b(oneDay: true);
     expect(bookingMultiDay655(b), isFalse);
     expect(bookingShowsSlot655(b), isTrue);
     expect(bookingWhen655(b), isNot(contains('→')));

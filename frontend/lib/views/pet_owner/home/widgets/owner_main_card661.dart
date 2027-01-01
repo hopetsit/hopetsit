@@ -147,7 +147,11 @@ class OwnerMainCard661 extends StatelessWidget {
     this.onPublishAnother,
     this.publishAnchorKey,
     this.now,
+    this.tight = false,
   });
+
+  /// 676 — petit téléphone et grands caractères (voir [TodoCard661.tight]).
+  final bool tight;
 
   final OwnerMain661 kind;
   final Todo661? todo;
@@ -208,7 +212,7 @@ class OwnerMainCard661 extends StatelessWidget {
       case OwnerMain661.todo:
         return KeyedSubtree(
           key: const ValueKey<String>('home661_card_todo'),
-          child: TodoCard661(todo: todo!, role: 'owner', now: now),
+          child: TodoCard661(todo: todo!, role: 'owner', now: now, tight: tight),
         );
       case OwnerMain661.setup:
         final step = setupStep!;

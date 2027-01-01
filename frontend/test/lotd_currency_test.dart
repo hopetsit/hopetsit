@@ -151,23 +151,20 @@ void main() {
     });
   }
 
-  group('Profil › Mes tarifs — changement immédiat', () {
+  group('Profil › Mes tarifs — plus de menu de devise (676, décision de Daniel du 01/01/2027)', () {
     setUp(() async {
       await lotdSetUp(role: 'sitter');
       lotdResponder = _ratesResponder('USD');
     });
 
-    testWidgets('gardien : USD → GBP change tous les suffixes tout de suite', (tester) async {
+    testWidgets('gardien en dollars : aucun menu, une ligne dit la monnaie', (tester) async {
       lotdPhone(tester);
       await tester.pumpWidget(lotdApp(const MyRatesScreen(role: 'sitter')));
       await lotdSettle(tester, frames: 8);
       expect(_symbolText('\$'), findsWidgets);
-      final dropdown = find.byWidgetPredicate((w) => w is DropdownButton<String>);
-      expect(dropdown, findsOneWidget);
-      tester.widget<DropdownButton<String>>(dropdown).onChanged!('GBP');
-      await lotdSettle(tester, frames: 2);
-      expect(_symbolText('£'), findsWidgets);
-      expect(_symbolText('\$'), findsNothing);
+      expect(find.byWidgetPredicate((w) => w is DropdownButton<String>), findsNothing);
+      expect(find.byKey(const Key('argent676_currency_line')), findsOneWidget);
+      expect(find.textContaining('en dollars américains'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

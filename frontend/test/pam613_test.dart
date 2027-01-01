@@ -12,6 +12,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:get_storage/get_storage.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:hopetsit/data/network/api_exception.dart';
@@ -50,9 +51,12 @@ Future<BuildContext> _app(WidgetTester t, {VoidCallback? onTapBehind, Locale loc
 }
 
 void main() {
-  setUpAll(() {
+  setUpAll(() async {
     GoogleFonts.config.allowRuntimeFetching = false;
     PawCatchCelebration.silentForTests = true;
+    // 676 (lot I) — GetStorage ouvert ICI, dans le vrai temps. Sinon le premier test qui le touche le crée dans le
+    // temps factice de `testWidgets` : son ouverture (une minuterie de 0 s) reste en attente, « A Timer is still pending ».
+    await GetStorage.init();
   });
 
   group('A · la fête de la peluche', () {

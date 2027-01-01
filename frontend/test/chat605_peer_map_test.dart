@@ -1,18 +1,10 @@
-// v605 (ZOE, 30/09/2026) — Daniel (vocal) : « quand je suis dans le chat, si
-// je clique sur ton nom, si je suis ton ami, que je puisse voir ta position en
-// direct sur la carte ».
-//
-// Les VRAIS écrans de discussion (propriétaire `IndividualChatScreen`,
-// gardien / promeneur `SitterIndividualChatScreen`) sont montés ; on touche le
-// NOM puis la PHOTO de l'en-tête et on lit la demande confiée à la PawMap
-// (`pawMapPendingFriend`, onglet `requestedTab`) :
-//   · ami EN DIRECT (partage actif, y compris sous un autre de ses rôles)
-//     → onglet PawMap + cible `live: true` à sa position directe (la carte le
-//     suit) ;
-//   · ami PAS en direct → cible `live: false` à sa position de PROFIL floutée ;
-//   · ami « Masqué » → pastille « pas visible sur la carte », rien d'envoyé ;
-//   · PAS ami → fiche v569 « Ajouter en ami / Bloquer », rien d'envoyé.
-// Plus : la liste d'amis pas encore chargée est lue avant de décider.
+// 676 (point 8 de Daniel : « la photo ouvre le profil, partout, dans les 3 rôles ») — dans les messages, la PHOTO ou le NOM
+// ouvre la FICHE de la personne, selon SON rôle, ami ou pas. Ce que faisait la 605 pour un ami (voir sa position sur la
+// carte) garde son bouton, à un appui dans l'en-tête, avec les mêmes règles :
+//   · ami EN DIRECT (même sous un autre de ses rôles) → onglet PawMap, la carte le suit ;
+//   · ami PAS en direct → sa position de PROFIL floutée ;
+//   · ami « Masqué » → « pas visible sur la carte », rien d'envoyé.
+// Les VRAIS écrans de discussion (propriétaire, gardien, promeneur), la feuille « ••• » et la liste sont montés.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -20,7 +12,6 @@ import 'package:get_storage/get_storage.dart';
 import 'package:http/http.dart' as http;
 
 import 'package:hopetsit/controllers/chat_controller.dart';
-import 'package:hopetsit/controllers/friend_controller.dart';
 import 'package:hopetsit/controllers/sitter_chat_controller.dart';
 import 'package:hopetsit/models/friendship_model.dart';
 import 'package:hopetsit/repositories/chat_repository.dart';
@@ -28,7 +19,13 @@ import 'package:hopetsit/services/live_map_service.dart';
 import 'package:hopetsit/utils/map_ui_state.dart';
 import 'package:hopetsit/views/chat_shared/chat_peer_map605.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_signal.dart';
+import 'package:hopetsit/views/pet_owner/chat/chat_screen.dart';
 import 'package:hopetsit/views/pet_owner/chat/individual_chat_screen.dart';
+import 'package:hopetsit/views/pet_sitter/chat/sitter_chat_screen.dart';
+import 'package:hopetsit/views/service_provider/owner_profile_view_screen.dart';
+import 'package:hopetsit/views/service_provider/service_provider_detail_screen.dart';
+import 'package:hopetsit/views/service_provider/walker_detail_screen.dart';
+import 'package:hopetsit/widgets/hps_banner670.dart';
 import 'package:hopetsit/views/pet_sitter/chat/sitter_individual_chat_screen.dart';
 
 import 'lotd_harness.dart';
@@ -89,12 +86,12 @@ void _serve(List<Map<String, dynamic>> friends) {
   };
 }
 
-enum _Screen { owner, provider }
+enum _Screen { owner, sitter, walker }
 
 Future<void> _pumpChat(WidgetTester tester, _Screen s,
     {required String peerId, required String peerRole}) async {
   lotdPhone(tester);
-  if (s == _Screen.provider && !Get.isRegistered<SitterChatController>()) {
+  if (s != _Screen.owner && !Get.isRegistered<SitterChatController>()) {
     // Posé par le menu du gardien / promeneur dans l'app (sitter_nav_wrapper).
     Get.put(SitterChatController(Get.find<ChatRepository>(),
         storage: Get.find<GetStorage>()));
@@ -147,8 +144,21 @@ Finder _headerAvatar() => find.descendant(
     of: find.byType(AppBar), matching: find.byWidgetPredicate(
         (w) => w.runtimeType.toString() == 'ChatAvatar'));
 
-/// « Ajouter en ami » de la FICHE (670 : la pastille de l'en-tête porte le même libellé).
-final Finder _sheetAdd = find.byWidgetPredicate((Widget w) => w is Text && w.data == 'Ajouter en ami' && w.maxLines != 2);
+final Finder _mapBtn = find.byKey(const ValueKey<String>('chat670_friend_friends'));
+
+/// « Voir sur la carte » : dans l'en-tête. Chez un gardien ou un promeneur ami sans demande, « Partager ma position » y prend
+/// déjà la place : le bouton est alors dans la feuille « ••• ».
+Future<void> _seeOnMap(WidgetTester tester, _Screen s) async {
+  if (s == _Screen.owner) return tester.tap(_mapBtn);
+  expect(_mapBtn, findsNothing);
+  await tester.tap(find.byKey(const ValueKey<String>('chat667_menu')));
+  await lotdSettle(tester, frames: 4);
+  await tester.ensureVisible(find.byKey(const ValueKey<String>('chat676_map')));
+  await tester.tap(find.byKey(const ValueKey<String>('chat676_map')));
+}
+
+/// La fiche ouverte, selon le rôle de la personne.
+Type _pageOf(String role) => switch (role) { 'walker' => WalkerDetailScreen, 'sitter' => ServiceProviderDetailScreen, _ => OwnerProfileViewScreen };
 
 void main() {
   test('règle pure : ami accepté reconnu sous n\'importe lequel de ses rôles', () {
@@ -166,8 +176,8 @@ void main() {
   });
 
   for (final s in _Screen.values) {
-    final String role = s == _Screen.owner ? 'owner' : 'sitter';
-    group('écran de discussion ${s.name} ($role) : appui sur le nom / la photo', () {
+    final String role = s.name;
+    group('discussion ($role)', () {
       setUp(() async {
         await lotdSetUp(role: role);
         _resetMapState();
@@ -175,7 +185,7 @@ void main() {
       });
       tearDown(_resetMapState);
 
-      testWidgets('ami EN DIRECT → onglet PawMap, la carte le suit à sa position directe',
+      testWidgets('bouton de l\'ami EN DIRECT → onglet PawMap, la carte le suit à sa position directe',
           (tester) async {
         navWrapperMounted.value = true;
         _serve(<Map<String, dynamic>>[
@@ -183,7 +193,7 @@ void main() {
         ]);
         await _pumpChat(tester, s, peerId: 'w-ana', peerRole: 'walker');
         Get.find<LiveMapService>().friendPositions['w-ana'] = _live('w-ana');
-        await tester.tap(_headerName());
+        await _seeOnMap(tester, s);
         await lotdSettle(tester, frames: 2);
         expect(requestedTab.value, kPawMapTabIndex);
         final f = pawMapPendingFriend.value;
@@ -192,7 +202,6 @@ void main() {
         expect(f.live, isTrue, reason: 'en direct → la carte le suit');
         expect(f.lat, 48.8606);
         expect(f.lng, 2.3376);
-        expect(_sheetAdd, findsNothing);
       });
 
       testWidgets('ami en direct sous un AUTRE de ses rôles → toujours suivi',
@@ -206,7 +215,7 @@ void main() {
         // tant que promeneuse.
         await _pumpChat(tester, s, peerId: 'o-ana', peerRole: 'owner');
         Get.find<LiveMapService>().friendPositions['w-ana'] = _live('w-ana');
-        await tester.tap(_headerAvatar());
+        await _seeOnMap(tester, s);
         await lotdSettle(tester, frames: 2);
         expect(requestedTab.value, kPawMapTabIndex);
         expect(pawMapPendingFriend.value?.live, isTrue);
@@ -220,7 +229,7 @@ void main() {
           _friendJson('w-ana', 'Ana', at: <double>[2.40, 48.84]),
         ]);
         await _pumpChat(tester, s, peerId: 'w-ana', peerRole: 'walker');
-        await tester.tap(_headerAvatar());
+        await _seeOnMap(tester, s);
         await lotdSettle(tester, frames: 2);
         expect(requestedTab.value, kPawMapTabIndex);
         final f = pawMapPendingFriend.value!;
@@ -237,7 +246,7 @@ void main() {
           _friendJson('w-ana', 'Ana', at: <double>[2.40, 48.84], vis: 'hidden'),
         ]);
         await _pumpChat(tester, s, peerId: 'w-ana', peerRole: 'walker');
-        await tester.tap(_headerName());
+        await _seeOnMap(tester, s);
         await tester.pump(const Duration(milliseconds: 400));
         expect(find.text(_notOnMapFr), findsOneWidget);
         expect(requestedTab.value, -1);
@@ -246,41 +255,70 @@ void main() {
         await tester.pumpAndSettle();
       });
 
-      testWidgets('PAS ami → fiche v569 « Ajouter en ami / Bloquer », pas de carte',
-          (tester) async {
-        navWrapperMounted.value = true;
-        _serve(<Map<String, dynamic>>[
-          _friendJson('w-zoe', 'Zoé', at: <double>[2.30, 48.80]),
-        ]);
-        await _pumpChat(tester, s, peerId: 's-bob', peerRole: 'sitter');
-        await tester.tap(_headerName());
-        await lotdSettle(tester, frames: 3);
-        expect(requestedTab.value, -1);
-        expect(pawMapPendingFriend.value, isNull);
-        expect(pawMapPendingIntent.value, isNull);
-        expect(_sheetAdd, findsOneWidget);
-        expect(find.text('Bloquer'), findsWidgets);
-      });
+      for (final String peer in <String>['owner', 'sitter', 'walker']) {
+        for (final bool friend in <bool>[true, false]) {
+          testWidgets('$peer, ${friend ? 'ami' : 'pas ami'} : la photo, le nom, et la feuille ouvrent SA fiche', (tester) async {
+            navWrapperMounted.value = true;
+            _serve(<Map<String, dynamic>>[if (friend) _friendJson('p-ana', 'Ana', at: <double>[2.40, 48.84])]);
+            await _pumpChat(tester, s, peerId: 'p-ana', peerRole: peer);
+            if (friend) Get.find<LiveMapService>().friendPositions['p-ana'] = _live('p-ana');
+            for (final Finder what in <Finder>[_headerAvatar(), _headerName()]) {
+              await tester.tap(what);
+              await lotdSettle(tester, frames: 4);
+              expect(find.byType(_pageOf(peer)), findsOneWidget);
+              Get.back<void>();
+              HpsBanner670.clear(); // le faux serveur ne connaît pas cette fiche : son message passe sur l'en-tête
+              await lotdSettle(tester, frames: 4);
+            }
+            expect(requestedTab.value, -1, reason: 'même un ami en direct : pas la carte');
+            expect(pawMapPendingFriend.value, isNull);
+            // « ••• » : la feuille garde tout, et sa photo suit la même règle.
+            for (final Key k in const <Key>[ValueKey<String>('chat676_sheet_person'), ValueKey<String>('chat671_profile')]) {
+              await tester.tap(find.byKey(const ValueKey<String>('chat667_menu')));
+              await lotdSettle(tester, frames: 4);
+              expect(find.text('Bloquer'), findsWidgets);
+              expect(find.byKey(const ValueKey<String>('chat676_map')), friend ? findsOneWidget : findsNothing);
+              await tester.ensureVisible(find.byKey(k));
+              await tester.tap(find.byKey(k));
+              await lotdSettle(tester, frames: 4);
+              expect(find.byType(_pageOf(peer)), findsOneWidget, reason: '$k');
+              expect(find.byKey(const ValueKey<String>('chat676_sheet_person')), findsNothing, reason: 'la feuille est fermée');
+              Get.back<void>();
+              HpsBanner670.clear(); // le faux serveur ne connaît pas cette fiche : son message passe sur l'en-tête
+              await lotdSettle(tester, frames: 4);
+            }
+            expect(_mapBtn, friend && s == _Screen.owner ? findsOneWidget : findsNothing);
+            await tester.pumpWidget(const SizedBox.shrink());
+            await tester.pump(const Duration(seconds: 5));
+          });
+        }
+      }
+    });
+  }
 
-      testWidgets('liste d\'amis vide au moment du tap → relue avant de décider',
-          (tester) async {
-        navWrapperMounted.value = true;
-        _serve(const <Map<String, dynamic>>[]);
-        await _pumpChat(tester, s, peerId: 'w-ana', peerRole: 'walker');
-        final fc = Get.isRegistered<FriendController>()
-            ? Get.find<FriendController>()
-            : Get.put(FriendController());
-        await lotdSettle(tester, frames: 2);
-        fc.friends.clear();
-        // Le serveur connaît l'amitié : la relecture la trouve.
-        _serve(<Map<String, dynamic>>[
-          _friendJson('w-ana', 'Ana', at: <double>[2.40, 48.84]),
-        ]);
-        await tester.tap(_headerName());
-        await lotdSettle(tester, frames: 3);
-        expect(pawMapPendingFriend.value?.userId, 'w-ana');
-        expect(_sheetAdd, findsNothing);
-      });
+  for (final String role in <String>['owner', 'sitter', 'walker']) {
+    testWidgets('liste des messages ($role) : la photo ouvre la fiche, le reste de la ligne la conversation', (tester) async {
+      await tester.runAsync(() => lotdSetUp(role: role));
+      _resetMapState();
+      await tester.runAsync(() async => Get.put<LiveMapService>(LiveMapService()));
+      lotdPhone(tester);
+      lotdResponder = (http.Request req) => req.url.path.endsWith('/conversations/list')
+          ? <String, dynamic>{'conversations': <dynamic>[<String, dynamic>{'id': _conv, 'lastMessage': 'Coucou', 'otherParty': <String, dynamic>{'id': 'o-ana', 'name': 'Ana Lopez', 'role': 'owner'}}]}
+          : const <String, dynamic>{};
+      if (role != 'owner') Get.put<SitterChatController>(SitterChatController(Get.find<ChatRepository>(), storage: Get.find<GetStorage>()));
+      await tester.pumpWidget(lotdApp(role == 'owner' ? const ChatScreen() : const SitterChatScreen()));
+      await lotdSettle(tester, frames: 6);
+      await tester.tap(find.byKey(const ValueKey<String>('conv_photo676_$_conv')));
+      await lotdSettle(tester, frames: 4);
+      expect(find.byType(OwnerProfileViewScreen), findsOneWidget);
+      Get.back<void>();
+      HpsBanner670.clear();
+      await lotdSettle(tester, frames: 4);
+      await tester.tap(find.text('Ana Lopez').first);
+      await lotdSettle(tester, frames: 4);
+      expect(find.byType(role == 'owner' ? IndividualChatScreen : SitterIndividualChatScreen), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(seconds: 20));
     });
   }
 }

@@ -247,7 +247,7 @@ void main() {
 
   group('b · tutoiement en français', () {
     // Pluriel adressé à deux personnes, ou le nom « rendez-vous » : permis.
-    final allowed = RegExp(r"(vous deux|entre vous|l'un de vous|Vous êtes (maintenant|déjà) amis|vous êtes amis|"
+    final allowed = RegExp(r"(vous deux|[Ee]ntre vous|l'un de vous|Vous êtes (maintenant|déjà) amis|vous êtes amis|"
         r"Vous vous retrouvez|[Rr]endez-vous|partagez le suivi en famille)");
     // Messages prêts que le PROPRIÉTAIRE envoie à un gardien inconnu : repris
     // mot pour mot du site (cand3110.ts, test app644), ce n'est pas l'app qui

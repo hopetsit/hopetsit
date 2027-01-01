@@ -9,13 +9,16 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:get_storage/get_storage.dart';
 import 'package:hopetsit/controllers/notifications_controller.dart';
 import 'package:hopetsit/data/network/api_exception.dart';
 import 'package:hopetsit/services/socket_service.dart';
 import 'package:hopetsit/utils/logger.dart';
+import 'package:hopetsit/utils/storage_keys.dart';
 import 'package:hopetsit/views/chat_shared/chat_api.dart';
 import 'package:hopetsit/views/chat_shared/chat_models.dart';
 import 'package:hopetsit/views/chat_shared/chat_open0812.dart';
+import 'package:hopetsit/views/chat_shared/chat_pair676.dart';
 import 'package:hopetsit/views/chat_shared/chat_refusal668.dart';
 import 'package:hopetsit/views/chat_shared/photo_spam668.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
@@ -82,6 +85,25 @@ abstract class ChatSession {
       {bool markRead = false});
 }
 
+/// 676 — entre dans une conversation du direct (ou en sort) : UN seul appel, le serveur ouvre ou ferme les salles de tous
+/// ses fils (`par`). Un serveur plus ancien ignore `par` et fait comme avant.
+void room676(SocketService s, String conversationId, {required bool join}) {
+  final io = s.socket;
+  if (io == null || !s.isConnected) {
+    join ? s.joinConversation(conversationId) : s.leaveConversation(conversationId);
+    return;
+  }
+  final Map<String, dynamic> body = <String, dynamic>{'conversationId': conversationId, ...ChatApi.par676};
+  if (join) {
+    final GetStorage box = GetStorage();
+    final String? role = box.read<String>(StorageKeys.userRole);
+    final String? me = box.read<Map<String, dynamic>>(StorageKeys.userProfile)?['id']?.toString();
+    if (role != null) body['role'] = role;
+    if (me != null) body['userId'] = me;
+  }
+  io.emit(join ? 'conversation:join' : 'conversation:leave', body);
+}
+
 /// Logique commune (build 565). Le contrôleur fournit les fabriques de ses
 /// propres types (M / C) ; le mixin fait le reste.
 mixin ChatSessionMixin<M extends ChatMessageBase,
@@ -99,7 +121,11 @@ mixin ChatSessionMixin<M extends ChatMessageBase,
     ChatReplyRef? replyTo,
     bool isPending,
     bool isFailed,
+    String conversationId,
   });
+
+  /// 676 — copie d'une ligne avec son compteur.
+  C withUnread676(C c, int unread);
 
   /// Mappe la réponse serveur (déjà déballée) vers le type du contrôleur.
   M mapServerMessage(Map<String, dynamic> raw);
@@ -154,6 +180,39 @@ mixin ChatSessionMixin<M extends ChatMessageBase,
 
   /// Fichiers en attente / échoués, pour « réessayer ».
   final Map<String, _PendingUpload> _pendingUploads = {};
+
+  // ── 676 — une seule conversation entre deux personnes ────────────────────
+  /// Les fils de la conversation ouverte ; null = vue par personne éteinte : tout se passe comme avant.
+  ChatPair676? get pair676 => ChatPairs676.of(currentChatId.value);
+
+  /// Ce fil appartient-il à la conversation ouverte ?
+  bool inOpen676(String conversationId) => ChatPairs676.same(conversationId, currentChatId.value);
+
+  /// Le VRAI fil où part une action : celui du message [m] (réponse, effacement), sinon celui de la demande montrée.
+  String threadFor676([ChatMessageBase? m]) {
+    final ChatPair676? p = pair676;
+    if (p == null) return currentChatId.value;
+    final String own = m?.conversationId ?? '';
+    return p.holds(own) ? p.canonical(own) : p.writeId;
+  }
+
+  /// Ce message est-il de moi ? Le serveur le dit ; sinon l'un de mes profils ([userId] = celui qui est connecté).
+  bool isMine676(Map<String, dynamic> raw, Map<String, dynamic> outer, String conversationId, String userId) {
+    final String sender = (raw['senderId'] ?? outer['senderId'] ?? '').toString();
+    final ChatPair676? p = ChatPairs676.of(conversationId);
+    if (p == null) return sender.isNotEmpty && sender == userId;
+    final dynamic flag = raw['mine'] ?? outer['mine'];
+    return flag is bool ? flag : (sender.isNotEmpty && (sender == userId || p.myIds.contains(sender)));
+  }
+
+  /// Un message est arrivé dans un fil inconnu (première réservation dans l'autre sens) et la liste vient d'être relue :
+  /// si c'est la personne dont la conversation est ouverte, son nouveau fil rejoint l'écran.
+  Future<void> adopt676(String conversationId) async {
+    final String open = currentChatId.value;
+    if (open.isEmpty || conversationId == open || _visibleChatId.isEmpty) return;
+    if (ChatPairs676.of(open) == null || !inOpen676(conversationId)) return;
+    await loadChatMessages(open);
+  }
 
   // ── drapeaux admin ───────────────────────────────────────────────────────
   @override
@@ -241,7 +300,7 @@ mixin ChatSessionMixin<M extends ChatMessageBase,
   String? _spamOwner668(String chatId) {
     if (myRole != 'sitter' && myRole != 'walker') return null;
     for (final c in conversations) {
-      if (c.id != chatId) continue;
+      if (!ChatPairs676.same(c.id, chatId)) continue;
       final role = c.contactRole.trim().toLowerCase();
       if (role.isNotEmpty && role != 'owner') return null;
       if (c.contactId.isNotEmpty) return c.contactId;
@@ -257,7 +316,7 @@ mixin ChatSessionMixin<M extends ChatMessageBase,
   bool _spamSettled668(String owner) =>
       PhotoSpam668.paidWith(owner) ||
       conversations.any((c) =>
-          (c.contactId == owner || c.id == owner) && !c.lastMessageMine);
+          (c.contactId == owner || c.id == owner || (ChatPairs676.of(c.id)?.threads.any((t) => t.otherId == owner) ?? false)) && !c.lastMessageMine);
 
   Future<bool> _maySendPhotos668(String chatId, int photos) async {
     final owner = _spamOwner668(chatId);
@@ -291,6 +350,7 @@ mixin ChatSessionMixin<M extends ChatMessageBase,
     final photos = files.where((f) => _mediaType(f) == 'image').length;
     if (!await _maySendPhotos668(chatId, photos)) return;
     if (currentChatId.value != chatId) return; // fil changé entre-temps
+    final String thread = threadFor676(replyTarget.value);
     final reply = snapshotReply();
     replyTarget.value = null;
     // Un message par fichier : requêtes courtes (Render + Cloudinary), bulle
@@ -323,9 +383,12 @@ mixin ChatSessionMixin<M extends ChatMessageBase,
         replyTo: reply,
         isPending: true,
         isFailed: false,
+        conversationId: thread,
       );
       currentChatMessages.add(local);
       _pendingUploads[tempId] = _PendingUpload(
+        threadId: thread,
+        openId: chatId,
         file: file,
         kind: 'media',
         replyToId: reply?.messageId,
@@ -349,6 +412,7 @@ mixin ChatSessionMixin<M extends ChatMessageBase,
       );
       return;
     }
+    final String thread = threadFor676(replyTarget.value);
     final reply = snapshotReply();
     replyTarget.value = null;
     final tempId = 'tmp_${DateTime.now().microsecondsSinceEpoch}';
@@ -368,9 +432,12 @@ mixin ChatSessionMixin<M extends ChatMessageBase,
       replyTo: reply,
       isPending: true,
       isFailed: false,
+      conversationId: thread,
     );
     currentChatMessages.add(local);
     _pendingUploads[tempId] = _PendingUpload(
+      threadId: thread,
+      openId: currentChatId.value,
       file: file,
       kind: 'voice',
       duration: durationSeconds,
@@ -420,10 +487,11 @@ mixin ChatSessionMixin<M extends ChatMessageBase,
   Future<ChatRefusal668?> _upload(String tempId) async {
     final p = _pendingUploads[tempId];
     if (p == null) return null;
-    final chatId = currentChatId.value;
+    final chatId = p.openId;
     try {
+      // 676 — le fil choisi AU MOMENT de l'envoi : ni la personne ni la réservation ne changent en route (réessai compris).
       final raw = await ChatApi.sendAttachment(
-        conversationId: currentChatId.value,
+        conversationId: p.threadId,
         file: p.file,
         senderRole: myRole,
         senderId: currentUserId,
@@ -498,11 +566,11 @@ mixin ChatSessionMixin<M extends ChatMessageBase,
         );
         return null;
       }
-      final msg = e is ApiException
+      final msg = ChatApi.profileRefusal676(e) ?? (e is ApiException
           ? '[${e.statusCode ?? '?'}] ${e.message}'
           : (e is NetworkUnreachableException
               ? 'cs_send_failed_body'.tr
-              : e.toString());
+              : e.toString()));
       CustomSnackbar.showError(
         title: 'cs_send_failed_title'.tr,
         message: msg.length > 200 ? msg.substring(0, 200) : msg,
@@ -533,6 +601,7 @@ mixin ChatSessionMixin<M extends ChatMessageBase,
       if (visible) {
         _visibleChatId = conversationId;
         SocketService.visibleConversationId = conversationId;
+        ChatPairs676.openId = conversationId;
         // 612 — de retour à l'écran (ou au premier plan) : on rentre dans la
         // salle du fil, quittée en le masquant.
         _room612(conversationId, join: true);
@@ -549,6 +618,7 @@ mixin ChatSessionMixin<M extends ChatMessageBase,
           if (SocketService.visibleConversationId == conversationId) {
             SocketService.visibleConversationId = '';
           }
+          if (ChatPairs676.openId == conversationId) ChatPairs676.openId = '';
           _readDebounce?.cancel();
         }
         // 612 (ZOE, 05/10) — MESURÉ : l'app ne quittait JAMAIS la salle du fil
@@ -557,7 +627,7 @@ mixin ChatSessionMixin<M extends ChatMessageBase,
         // pour ses messages. Écran masqué (retour, autre onglet, app en
         // arrière-plan) = on quitte la salle ; les messages continuent
         // d'arriver par la salle de la personne (pastille, liste).
-        if (_visibleChatId != conversationId) {
+        if (!ChatPairs676.same(_visibleChatId, conversationId)) {
           _room612(conversationId, join: false);
         }
       }
@@ -572,11 +642,7 @@ mixin ChatSessionMixin<M extends ChatMessageBase,
     try {
       if (!Get.isRegistered<SocketService>()) return;
       final s = Get.find<SocketService>();
-      if (join) {
-        s.joinConversation(conversationId);
-      } else {
-        s.leaveConversation(conversationId);
-      }
+      room676(s, conversationId, join: join);
     } catch (e) {
       AppLogger.logError('chat room 612 failed', error: e);
     }
@@ -584,8 +650,8 @@ mixin ChatSessionMixin<M extends ChatMessageBase,
 
   /// Un message de l'autre partie arrive dans la conversation ouverte.
   void onIncomingMessageWhileOpen(String conversationId) {
-    if (conversationId.isEmpty || _visibleChatId != conversationId) return;
-    _scheduleRead(conversationId);
+    if (conversationId.isEmpty || !ChatPairs676.same(_visibleChatId, conversationId)) return;
+    _scheduleRead(_visibleChatId);
   }
 
   void _scheduleRead(String conversationId) {
@@ -636,13 +702,16 @@ mixin ChatSessionMixin<M extends ChatMessageBase,
       }
 
       // 1) Bulles de la conversation ouverte.
-      if (conversationId == currentChatId.value) {
+      if (inOpen676(conversationId)) {
+        // 676 — « lu » vaut pour SON fil : lire la réservation d'aujourd'hui ne dit rien des messages de l'autre.
+        final ChatPair676? pair = pair676;
+        bool sameThread(M m) => pair == null || m.conversationId.isEmpty || pair.canonical(m.conversationId) == pair.canonical(conversationId);
         final known = <String>{};
         var touched = false;
         for (var i = 0; i < currentChatMessages.length; i++) {
           final m = currentChatMessages[i];
           known.add(m.id);
-          if (!m.isFromCurrentUser || m.isSystem) continue;
+          if (!m.isFromCurrentUser || m.isSystem || !sameThread(m)) continue;
           if (isRead) {
             // « Lu » = pointeur : tout ce que j'ai envoyé avant `readAt`.
             final hit = ids.contains(m.id) ||
@@ -672,7 +741,9 @@ mixin ChatSessionMixin<M extends ChatMessageBase,
       // 2) Coches de la liste des conversations.
       for (var i = 0; i < conversations.length; i++) {
         final c = conversations[i];
-        if (c.id != conversationId || !c.lastMessageMine) continue;
+        if (!ChatPairs676.same(c.id, conversationId) || !c.lastMessageMine) continue;
+        final ChatPair676? rowPair = ChatPairs676.of(c.id);
+        if (rowPair != null && rowPair.canonical(rowPair.lastId) != rowPair.canonical(conversationId)) break;
         final current = c.lastMessageStatus;
         if (current == ChatReceiptStatus.read) break;
         if (!isRead && current == ChatReceiptStatus.delivered) break;
@@ -706,19 +777,33 @@ mixin ChatSessionMixin<M extends ChatMessageBase,
     try {
       final id = (data['conversationId'] ?? data['id'] ?? '').toString();
       if (id.isEmpty) return;
-      final idx = conversations.indexWhere((c) => c.id == id);
+      // 676 — un événement PAR fil. Tant qu'il en reste un, la conversation reste, sans les messages de celui-ci.
+      final ChatPair676? pair = ChatPairs676.of(id);
+      final bool open = inOpen676(id);
+      if (pair != null && pair.many) {
+        final ChatThread676 gone = pair.thread(id)!;
+        final int row = conversations.indexWhere((c) => ChatPairs676.same(c.id, id));
+        if (open) currentChatMessages.removeWhere((m) => gone.holds(m.conversationId));
+        ChatPairs676.drop(id);
+        if (row >= 0) conversations[row] = withUnread676(conversations[row], ChatPairs676.of(id)?.unread ?? 0);
+        decreaseChatBadge(gone.unread);
+        unawaited(reloadConversations());
+        return;
+      }
+      final idx = conversations.indexWhere((c) => ChatPairs676.same(c.id, id));
       if (idx >= 0) {
         final removed = conversations.removeAt(idx);
         decreaseChatBadge(removed.unreadCount);
       }
-      if (currentChatId.value == id) {
+      if (open) {
         currentChatMessages.clear();
         translations.clear();
         translating.clear();
         replyTarget.value = null;
       }
       // Ferme l'écran de discussion s'il est ouvert sur cette conversation.
-      deletedConversationId.value = id;
+      ChatPairs676.forget(id);
+      deletedConversationId.value = open ? currentChatId.value : id;
     } catch (e) {
       AppLogger.logError('conversation:deleted handling failed', error: e);
     }
@@ -755,7 +840,7 @@ mixin ChatSessionMixin<M extends ChatMessageBase,
       var touched = false;
       for (var i = 0; i < conversations.length; i++) {
         final c = conversations[i];
-        if (c.contactId == userId && c.isOnline != online) {
+        if (_isPeer676(c, userId) && c.isOnline != online) {
           conversations[i] = withPresence(
             c,
             isOnline: online,
@@ -766,7 +851,7 @@ mixin ChatSessionMixin<M extends ChatMessageBase,
       }
       if (touched) conversations.refresh();
       final open = _openConversation();
-      if (open != null && open.contactId == userId) {
+      if (open != null && _isPeer676(open, userId)) {
         peerOnline.value = online;
         if (!online) peerLastSeen.value = at ?? DateTime.now();
       }
@@ -775,11 +860,15 @@ mixin ChatSessionMixin<M extends ChatMessageBase,
     }
   }
 
+  /// La personne de cette ligne, sous n'importe lequel de ses profils.
+  bool _isPeer676(C c, String userId) =>
+      c.contactId == userId || (ChatPairs676.of(c.id)?.threads.any((t) => t.otherId == userId) ?? false);
+
   C? _openConversation() {
     final id = currentChatId.value;
     if (id.isEmpty) return null;
     for (final c in conversations) {
-      if (c.id == id) return c;
+      if (ChatPairs676.same(c.id, id)) return c;
     }
     return null;
   }
@@ -787,7 +876,7 @@ mixin ChatSessionMixin<M extends ChatMessageBase,
   @override
   void syncPeerPresence(String chatId) {
     for (final c in conversations) {
-      if (c.id == chatId) {
+      if (ChatPairs676.same(c.id, chatId)) {
         peerOnline.value = c.isOnline;
         peerLastSeen.value = c.lastSeenAt;
         return;
@@ -826,6 +915,8 @@ class _CachedReceipt {
 
 class _PendingUpload {
   _PendingUpload({
+    required this.threadId,
+    required this.openId,
     required this.file,
     required this.kind,
     this.duration,
@@ -836,6 +927,9 @@ class _PendingUpload {
 
   /// 668 — la ligne de la liste avant l'envoi, remise si la photo est refusée.
   final ChatConversationBase? listRowBefore;
+  /// 676 — le vrai fil où part ce fichier, et la conversation à l'écran quand il est parti.
+  final String threadId;
+  final String openId;
   final File file;
   final String kind;
   final int? duration;

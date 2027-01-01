@@ -18,6 +18,7 @@ import 'package:get/get.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:hopetsit/data/network/api_client.dart';
 import 'package:hopetsit/models/map_poi_model.dart';
+import 'package:hopetsit/models/post_model.dart';
 import 'package:hopetsit/repositories/post_repository.dart';
 import 'package:hopetsit/services/location_service.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
@@ -131,8 +132,49 @@ IconData meetPlaceIcon667(String category) => switch (category) {
       _ => Icons.place_rounded,
     };
 
+/// 676 (point 17) — vrai seulement si l'on SAIT qu'aucun animal n'est un chien. Espèce inconnue : faux, rien ne change.
+/// Les « parcs » et « plages » de la PawMap sont des lieux POUR CHIENS (OpenStreetMap `dog_park`) : Max (un chat) s'est
+/// vu proposer « Parc à chiens » deux fois le 22/12. Pure.
+bool noDog676(Iterable<String> species) {
+  final List<String> known = <String>[
+    for (final String s in species)
+      if (meetFold667(s).isNotEmpty) meetFold667(s),
+  ];
+  return known.isNotEmpty && !known.any((String s) => RegExp(r'dog|chien|perro|hund|\bcane\b|\bcao\b|\bpies\b|개|강아지|犬').hasMatch(s));
+}
+
+/// 676 — les lieux proposés d'office (les 3 pastilles, le 1er étant retenu) : sans chien, ni parc ni plage à chiens. Pure.
+List<MeetPlace667> meetNear676(List<MeetPlace667> pool, {required bool noDog}) => <MeetPlace667>[
+      for (final MeetPlace667 p in pool)
+        if (!noDog || (p.category != PoiCategories.park && p.category != PoiCategories.beach)) p,
+    ].take(3).toList();
+
 class MeetPlaces667 {
   MeetPlaces667._();
+
+  /// Test : remplace la lecture de la demande.
+  @visibleForTesting
+  static Future<PostModel?> Function(String? postId)? postOverride676;
+
+  /// 676 — la demande, lue UNE fois pour le point de départ et l'espèce des animaux.
+  static Future<PostModel?> post676(String? postId) async {
+    if (postOverride676 != null) return postOverride676!(postId);
+    if (postId == null || postId.isEmpty || !Get.isRegistered<PostRepository>()) return null;
+    try {
+      return await Get.find<PostRepository>().getPostById(postId);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Espèces de la demande : les fiches des animaux, sinon les types écrits dans la demande. Pure.
+  static List<String> speciesOf676(PostModel? p) {
+    if (p == null) return const <String>[];
+    final List<String> l = <String>[for (final PostPet x in p.pets) x.category];
+    // Une fiche sans espèce : on ne sait pas.
+    if (l.isNotEmpty && l.every((String s) => s.trim().isNotEmpty)) return l;
+    return l.isEmpty ? p.animalTypes : const <String>[];
+  }
 
   /// Test : remplace la lecture des lieux.
   @visibleForTesting
@@ -144,16 +186,11 @@ class MeetPlaces667 {
 
   /// D'où chercher : le lieu de la demande, sinon la dernière position connue
   /// du téléphone (aucune autorisation n'est demandée ici).
-  static Future<MeetOrigin667?> origin(String? postId) async {
+  static Future<MeetOrigin667?> origin(String? postId, {PostModel? post}) async {
     if (originOverride != null) return originOverride!(postId);
-    if (postId != null && postId.isNotEmpty && Get.isRegistered<PostRepository>()) {
-      try {
-        final p = await Get.find<PostRepository>().getPostById(postId);
-        final double? la = p?.location?.lat;
-        final double? lo = p?.location?.lng;
-        if (la != null && lo != null && !(la == 0 && lo == 0)) return (lat: la, lng: lo);
-      } catch (_) {/* position du téléphone */}
-    }
+    final double? la = post?.location?.lat;
+    final double? lo = post?.location?.lng;
+    if (la != null && lo != null && !(la == 0 && lo == 0)) return (lat: la, lng: lo);
     try {
       final LocationPermission perm = await Geolocator.checkPermission();
       if (perm == LocationPermission.always || perm == LocationPermission.whileInUse) {
@@ -165,11 +202,11 @@ class MeetPlaces667 {
   }
 
   /// Lieux publics proches, le plus proche d'abord.
-  static Future<List<MeetPlace667>> nearby(MeetOrigin667 o, {int limit = 12}) async {
+  static Future<List<MeetPlace667>> nearby(MeetOrigin667 o, {int limit = 12, List<String> categories = kMeetCategories667}) async {
     if (nearbyOverride != null) return nearbyOverride!(o);
     if (!Get.isRegistered<ApiClient>()) return const <MeetPlace667>[];
     final Map<String, MeetPlace667> out = <String, MeetPlace667>{};
-    for (final String cat in kMeetCategories667) {
+    for (final String cat in categories) {
       try {
         final dynamic res = await Get.find<ApiClient>().get(
           '/map-pois/nearby',

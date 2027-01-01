@@ -10,6 +10,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 import 'package:hopetsit/controllers/edit_pet_controller.dart';
 import 'package:hopetsit/controllers/publish_reservation_request_controller.dart';
@@ -77,6 +78,8 @@ OwnerActiveRequest _req(bool? food) => OwnerActiveRequest(
 double _top(WidgetTester t, Finder f) => t.getTopLeft(f.first).dy;
 
 void main() {
+  // 676 — la carte des demandes suit la règle commune des dates, qui lit les mois de la langue (prêts au démarrage de l'app).
+  setUpAll(() => initializeDateFormatting());
   // 661 (B) — ces tests visent d'autres règles que le prix obligatoire et le
   // repli des précisions (prouvés par test/dem661_test.dart) : prix
   // facultatif et précisions dépliées ici.

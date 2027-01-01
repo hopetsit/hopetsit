@@ -11,6 +11,7 @@ import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:hopetsit/views/payment/money0812.dart';
 import 'package:hopetsit/widgets/ui661.dart';
+import 'package:hopetsit/widgets/maquette676l.dart';
 
 /// Texte de l'écart budget → prix convenu (même devise seulement), ou '' .
 String budgetGapText0812(PriceRecap0812 r, String providerFirstName) {
@@ -35,7 +36,16 @@ class PriceRecapCard0812 extends StatelessWidget {
     this.showNote = true,
     this.fixedPrice661 = false,
     this.agreedWith661 = '',
+    this.maquette676 = false,
+    this.flat676 = false,
   });
+
+  /// 676 (maquette « Paiement ») — un filet entre les lignes, montants gras,
+  /// total en grand à la couleur du profil. Mêmes lignes, mêmes montants.
+  final bool maquette676;
+
+  /// 676 — sans carte autour (déjà posé dans une carte).
+  final bool flat676;
 
   /// 661 (ZOE, simulateur) — demande au PRIX FIXÉ par le propriétaire : pas de
   /// « Budget indiqué », ni d'écart au budget, ni « budget indicatif » (faux et
@@ -54,6 +64,41 @@ class PriceRecapCard0812 extends StatelessWidget {
   final String? totalLabel;
   final bool showNote;
 
+  Widget _row({Key? key, required String label, required String value, bool total = false}) {
+    if (!maquette676) return AmountRow661(key: key, label: label, value: value, total: total);
+    if (!total) {
+      return Column(
+        key: key,
+        mainAxisSize: MainAxisSize.min,
+        children: [FactRow676(label: label, value: value, money: true), const Line676()],
+      );
+    }
+    return Builder(
+      builder: (BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 12, bottom: 4),
+        child: SizedBox(
+          width: double.infinity,
+          // Grand texte ou gros montant : le total passe sous son libellé, entier.
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            children: [
+              Text(label, style: T661.title(context, 17)),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  value,
+                  style: T661.title(context, 27, color: D667.accent(context, accent), weight: FontWeight.w800),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     // 661 (PAM, finition) — carte blanche à filet fin, montants en chiffres
@@ -61,20 +106,17 @@ class PriceRecapCard0812 extends StatelessWidget {
     final r = recap;
     final bool fixed = fixedPrice661;
     final gapText = fixed ? '' : budgetGapText0812(r, providerFirstName);
-    return Card661u(
-      key: const Key('m0812_price_recap'),
-      padding: const EdgeInsets.fromLTRB(U661.s2, 10, U661.s2, 12),
-      child: Column(
+    final Widget rows = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
           if (r.budget != null && !fixed)
-            AmountRow661(
+            _row(
               key: const Key('m0812_budget_row'),
               label: 'm0812_budget'.tr,
               value: CurrencyHelper.format(r.budgetCurrency.isEmpty ? r.currency : r.budgetCurrency, r.budget!),
             ),
-          AmountRow661(
+          _row(
             key: const Key('m0812_agreed_row'),
             label: fixed
                 ? (agreedWith661.trim().isNotEmpty
@@ -84,17 +126,17 @@ class PriceRecapCard0812 extends StatelessWidget {
             value: CurrencyHelper.format(r.currency, r.service),
           ),
           if (r.extraPets != null)
-            AmountRow661(
+            _row(
               key: const Key('xpet667_row'),
               label: r.extraPets!.label,
               value: r.extraPets!.value(r.currency),
             ),
-          AmountRow661(
+          _row(
             label: r.pct != null ? 'm0812_fee'.tr.replaceAll('{pct}', '${r.pct}') : 'm0812_fee_plain'.tr,
             value: CurrencyHelper.format(r.currency, r.fee),
           ),
-          const Divider661(vertical: 6),
-          AmountRow661(
+          if (!maquette676) const Divider661(vertical: 6),
+          _row(
             label: totalLabel ?? (fixed ? 'pay661_total'.tr : 'm0812_total'.tr),
             value: CurrencyHelper.format(r.currency, r.total),
             total: true,
@@ -108,7 +150,12 @@ class PriceRecapCard0812 extends StatelessWidget {
             Text('m0812_budget_note'.tr, style: T661.caption(context)),
           ],
         ],
-      ),
+    );
+    if (flat676) return KeyedSubtree(key: const Key('m0812_price_recap'), child: rows);
+    return Card661u(
+      key: const Key('m0812_price_recap'),
+      padding: const EdgeInsets.fromLTRB(U661.s2, 10, U661.s2, 12),
+      child: rows,
     );
   }
 }

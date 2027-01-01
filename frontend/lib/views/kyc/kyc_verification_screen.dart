@@ -78,6 +78,7 @@ class _KycVerificationScreenState extends State<KycVerificationScreen> {
   }
 
   Future<void> _refresh() async {
+    if (!mounted) return; // 676 — écran quitté pendant l'attente du paiement
     setState(() {
       _loading = true;
       _loadError = '';
@@ -113,6 +114,7 @@ class _KycVerificationScreenState extends State<KycVerificationScreen> {
   Future<void> _onPay([String? method667]) async {
     if (_busy) return;
     setState(() => _busy = true);
+    bool startNow676 = false;
     try {
       final initResp = await _repo.initiatePayment();
       final pi = initResp['paymentIntent'] as Map?;
@@ -162,6 +164,7 @@ class _KycVerificationScreenState extends State<KycVerificationScreen> {
         bool reachedPending = false;
         for (int i = 0; i < 6; i++) {
           await Future.delayed(const Duration(milliseconds: 1500));
+          if (!mounted) return; // 676 — la personne est partie : elle retrouvera « Lancer la vérification »
           await _refresh();
           if (_status['kycStatus'] == 'pending_verification') {
             reachedPending = true;
@@ -169,7 +172,7 @@ class _KycVerificationScreenState extends State<KycVerificationScreen> {
           }
         }
         if (reachedPending) {
-          _onStartVerification();
+          startNow676 = true;
         } else {
           CustomSnackbar.showWarning(
             // v23.1 part 243 — i18n.
@@ -195,6 +198,11 @@ class _KycVerificationScreenState extends State<KycVerificationScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+    // 676 — payé : la vérification s'ouvre TOUTE SEULE. Avant, elle était
+    // appelée ici plus haut, pendant que `_busy` était encore vrai, et
+    // `_onStartVerification` s'arrêtait à sa première ligne : il fallait
+    // appuyer sur « Lancer la vérification ».
+    if (startNow676 && mounted) await _onStartVerification();
   }
 
   Future<void> _onStartVerification() async {
@@ -663,6 +671,33 @@ bool kyc607CanLaunch(Map<String, dynamic> status) {
   return paid && s != 'verified' && s != 'rejected';
 }
 
+/// 676 (FLO) — cette adresse veut-elle dire « la vérification est finie » ?
+/// Avant : toute adresse CONTENANT « complete », « cancelled » ou « failed »
+/// fermait la page, même au milieu du parcours (« /incomplete », un paramètre,
+/// un identifiant de session). Désormais :
+///   · l'adresse de retour du serveur (`hopetsit.com/kyc-complete`) — mais pas
+///     les autres pages du site (conditions, confidentialité) ;
+///   · un lien d'application (`persona-callback://complete`, `hopetsit://…`) ;
+///   · ailleurs, un DERNIER mot du chemin qui dit exactement la fin.
+/// Pure, testée.
+bool kyc676IsEnd(String url) {
+  final Uri? u = Uri.tryParse(url.trim());
+  if (u == null || !u.hasScheme) return false;
+  const Set<String> ends = <String>{
+    'complete', 'completed', 'kyc-complete', 'cancel', 'cancelled', 'canceled', 'kyc-cancelled', 'failed', 'kyc-failed', //
+  };
+  final String scheme = u.scheme.toLowerCase();
+  final List<String> segs = u.pathSegments.where((String s) => s.isNotEmpty).toList();
+  final String last = segs.isEmpty ? '' : segs.last.toLowerCase();
+  if (scheme == 'http' || scheme == 'https') {
+    final String host = u.host.toLowerCase();
+    final bool ours = host == 'hopetsit.com' || host.endsWith('.hopetsit.com');
+    return ends.contains(last) || (ours && last.startsWith('kyc'));
+  }
+  if (const <String>{'about', 'data', 'blob', 'javascript', 'file'}.contains(scheme)) return false;
+  return scheme == 'hopetsit' || ends.contains(u.host.toLowerCase()) || ends.contains(last);
+}
+
 class _PersonaWebViewScreen extends StatefulWidget {
   final String url;
   const _PersonaWebViewScreen({required this.url});
@@ -748,6 +783,16 @@ class _PersonaWebViewScreenState extends State<_PersonaWebViewScreen> {
   late final WebViewController _controller;
   bool _loading = true;
 
+  /// 676 — la page ne se ferme qu'UNE fois : deux adresses de fin à la suite
+  /// (redirection) fermaient aussi l'écran « Vérifier mon identité » dessous.
+  bool _closed676 = false;
+
+  void _close676() {
+    if (_closed676 || !mounted) return;
+    _closed676 = true;
+    Navigator.of(context).pop();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -791,11 +836,10 @@ class _PersonaWebViewScreenState extends State<_PersonaWebViewScreen> {
           } catch (_) {/* defensive */}
         },
         onNavigationRequest: (request) {
-          // Persona uses 'persona-callback://complete' or similar to signal done.
-          if (request.url.contains('complete') ||
-              request.url.contains('cancelled') ||
-              request.url.contains('failed')) {
-            Navigator.of(context).pop();
+          // Une image, un cadre intégré ou un traceur ne dit rien de la fin :
+          // seule la page elle-même compte.
+          if (request.isMainFrame && kyc676IsEnd(request.url)) {
+            _close676();
             return NavigationDecision.prevent;
           }
           return NavigationDecision.navigate;
@@ -849,7 +893,7 @@ class _PersonaWebViewScreenState extends State<_PersonaWebViewScreen> {
           tooltip: 'common_close'.tr,
           icon: Icon(Icons.close_rounded,
               size: 22.sp, color: AppColors.textPrimary(context)),
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: _close676,
         ),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),

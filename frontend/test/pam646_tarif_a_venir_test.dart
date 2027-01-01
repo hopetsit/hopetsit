@@ -529,7 +529,8 @@ void main() {
 
       // La carte : « Tarif à venir » au lieu d'un gain, bouton devenu « Annuler la demande ».
       expect(find.descendant(of: _k('rate646_price_hint'), matching: find.text('Tarif à venir')), findsOneWidget);
-      expect(find.text('Ta candidature est partie. Ajoute ton prix par jour : le propriétaire verra ton tarif.'), findsOneWidget);
+      // 676 — phrase neutre : la même carte sert aux visites et aux promenades.
+      expect(find.text('Ta candidature est partie. Ajoute ton prix : le propriétaire verra ton tarif.'), findsOneWidget);
       expect(find.text('Retirer ma candidature'), findsOneWidget); // 655
       expect(tester.takeException(), isNull);
     });

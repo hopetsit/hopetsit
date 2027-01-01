@@ -18,6 +18,7 @@ import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 
 import 'package:hopetsit/controllers/quick_request649.dart';
+import 'package:hopetsit/localization/app_translations.dart';
 import 'package:hopetsit/localization/v565/lot657_i18n.dart';
 import 'package:hopetsit/localization/v565/need652_i18n.dart';
 import 'package:hopetsit/services/push_notification_service.dart';
@@ -182,9 +183,8 @@ void main() {
 
   group('« Demande publiée » selon le nombre de prévenus', () {
     setUp(() {
-      Get.addTranslations(<String, Map<String, String>>{
-        'fr_FR': {...need652I18n['fr']!},
-      });
+      // 676 — les traductions de la vraie app, tous paquets chargés.
+      Get.addTranslations(AppTranslations().keys);
       Get.locale = const Locale('fr', 'FR');
     });
 
@@ -198,8 +198,17 @@ void main() {
           '5 gardiens prévenus près de chez toi. Les réponses peuvent prendre un peu de temps.');
       expect(notifiedLine649(9, 'garde'), startsWith('9 gardiens prévenus près de chez toi.'));
       expect(notifiedLine649(10, 'garde'),
-          '10 gardiens prévenus. Les premières réponses arrivent souvent en quelques heures.');
-      expect(notifiedLine649(76, 'promenade'), startsWith('76 promeneurs prévenus.'));
+          '10 gardiens prévenus près de chez toi.'); // 676 — le délai est dit par le bloc des réponses
+      expect(notifiedLine649(76, 'promenade'), '76 promeneurs prévenus près de chez toi.');
+      // Jamais une clé brute, dans aucun des cas ni aucune langue.
+      for (final String l in AppTranslations().keys.keys) {
+        Get.locale = Locale(l.split('_').first, l.split('_').last);
+        for (final int? n in <int?>[null, 0, 1, 5, 10, 76]) {
+          for (final String s in <String>['garde', 'promenade']) {
+            expect(notifiedLine649(n, s), isNot(matches(RegExp(r'need6|pub676|\{n\}'))), reason: '$l $n $s');
+          }
+        }
+      }
     });
 
     test('1re étape : jamais « souvent dans l\'heure » quand on sait combien sont prévenus', () {

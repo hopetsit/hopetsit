@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'package:hopetsit/views/chat_shared/chat_api.dart';
+import 'package:hopetsit/views/chat_shared/chat_pair676.dart';
 import 'package:hopetsit/services/live_share_starter.dart';
 import 'package:hopetsit/widgets/paw_pattern_background.dart';
 import 'package:flutter/material.dart';
@@ -7,7 +9,6 @@ import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:hopetsit/controllers/sitter_chat_controller.dart';
-import 'package:hopetsit/repositories/chat_repository.dart';
 import 'package:hopetsit/repositories/sitter_repository.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/design667.dart';
@@ -71,6 +72,8 @@ class _SitterIndividualChatScreenState
 
   /// 667 — carte de Rex, barre d'actions et gestes de la conversation.
   late final ChatThread667 _thread667;
+  Worker? _roleWatch676;
+  String _shownRole676 = '';
 
   /// Un message prêt va dans le champ : la personne le relit et l'envoie.
   void _setDraft667(String text) {
@@ -85,7 +88,7 @@ class _SitterIndividualChatScreenState
 
   /// « Rencontre : demain à 18 h » dans le bandeau, tant qu'elle est devant.
   String _meetLine667() {
-    final PreMeet667? m = PreMeetStore667.convs[widget.conversationId]?.meet;
+    final PreMeet667? m = PreMeetStore667.convs[_thread667.actId]?.meet;
     if (!PreMeetStore667.enabled.value || m == null || m.after || !(m.open || m.accepted)) return '';
     return 'meet667_line'.tr.replaceAll('{when}', meetWhen667(m.startAt, m.tz));
   }
@@ -125,11 +128,16 @@ class _SitterIndividualChatScreenState
     _thread667 = ChatThread667(
       conversationId: widget.conversationId,
       session: chatController,
-      theme: _theme,
       contactName: widget.contactName,
       contactImage: widget.contactImage,
       setDraft: _setDraft667,
     )..start();
+    // 676 — les couleurs suivent MON rôle dans la demande montrée, et changent avec elle.
+    _shownRole676 = _thread667.role;
+    _roleWatch676 = everAll(<RxInterface<dynamic>>[ChatPairs676.tick, _thread667.ctx], (_) {
+      if (!mounted || _thread667.role == _shownRole676) return;
+      setState(() => _shownRole676 = _thread667.role);
+    });
     // Set contact information in controller
     chatController.setContactInfo(widget.contactName, widget.contactImage);
     // Load messages after the build is complete to avoid setState during build
@@ -193,6 +201,7 @@ class _SitterIndividualChatScreenState
   @override
   void dispose() {
     _unsentWorker670?.dispose();
+    _roleWatch676?.dispose();
     _thread667.dispose();
     _localMessageController.dispose();
     _inputFocusNode.dispose();
@@ -294,7 +303,7 @@ class _SitterIndividualChatScreenState
       lng = pos.longitude;
     } catch (_) {/* on continue sans coords */}
     await repo.requestLiveTrackingByConversation(
-      conversationId: widget.conversationId,
+      conversationId: _thread667.actId,
       lat: lat,
       lng: lng,
     );
@@ -337,7 +346,7 @@ class _SitterIndividualChatScreenState
       } catch (_) {/* on continue sans coords */}
 
       await repo.requestLiveTrackingByConversation(
-        conversationId: widget.conversationId,
+        conversationId: _thread667.actId,
         lat: lat,
         lng: lng,
       );
@@ -380,8 +389,7 @@ class _SitterIndividualChatScreenState
   /// fait le wiring (cf chat_repository.dart).
   Future<void> _onShareAddressTap() async {
     try {
-      final repo = Get.find<ChatRepository>();
-      await repo.shareAddress(conversationId: widget.conversationId);
+      await ChatApi.share676(widget.conversationId, 'share-address');
       if (!mounted) return;
       CustomSnackbar.showSuccess(
         title: 'address_share_sent_title'.tr,
@@ -395,7 +403,7 @@ class _SitterIndividualChatScreenState
       if (!mounted) return;
       // v565 — point 14 : verrou contacts (402 CONTACTS_LOCKED) → feuille.
       if (maybeShowContactsLocked(context, e, theme: _theme)) return;
-      final raw = e.toString().replaceAll('ApiException:', '').trim();
+      final raw = ChatApi.refusalText676(e);
       final isMissingAddress = raw.toLowerCase().contains('no address');
       CustomSnackbar.showError(
         title: isMissingAddress
@@ -463,8 +471,7 @@ class _SitterIndividualChatScreenState
     );
     if (confirmed != true) return;
     try {
-      final repo = Get.find<ChatRepository>();
-      await repo.sharePhone(conversationId: widget.conversationId);
+      await ChatApi.share676(widget.conversationId, 'share-phone');
       if (!mounted) return;
       CustomSnackbar.showSuccess(
         title: 'phone_share_sent_title'.tr,
@@ -475,7 +482,7 @@ class _SitterIndividualChatScreenState
       if (!mounted) return;
       // v565 — point 14 : verrou contacts (402 CONTACTS_LOCKED) → feuille.
       if (maybeShowContactsLocked(context, e, theme: _theme)) return;
-      final raw = e.toString().replaceAll('ApiException:', '').trim();
+      final raw = ChatApi.refusalText676(e);
       final isMissing = raw.toLowerCase().contains('no phone');
       CustomSnackbar.showError(
         title: isMissing
@@ -491,7 +498,7 @@ class _SitterIndividualChatScreenState
   // (photo, caméra, vidéo, vocal, numéro, adresse, PawFollow, traduction),
   // réponse à un message, états vide / chargement / erreur. Les actions
   // propres au rôle restent dans cet écran (sitter).
-  ChatRoleTheme get _theme => ChatRoleTheme.forRole(chatController.myRole);
+  ChatRoleTheme get _theme => _thread667.theme; // 676 — mon rôle dans la demande montrée
 
   Widget? _specialCard(ChatMessageBase m) {
     if (m is SitterChatMessage && m.isPawfollowRequest) {
@@ -504,14 +511,14 @@ class _SitterIndividualChatScreenState
         isMine: m.isFromCurrentUser,
       );
       return pawFollowWithLiveState(m,
-        contactId: pawFollowContactId(chatController.conversations, widget.conversationId),
-        conversationId: widget.conversationId,
+        contactId: pawFollowContactId(chatController.conversations, _thread667.idOf(m)),
+        conversationId: _thread667.idOf(m), // 676 — le fil DU MESSAGE
         build: (liveNow, peerLiveNow) => PawfollowRequestCard(
           peerFirst671: ChatOpen0812.firstNameOf(widget.contactName),
       peerLiveNow: peerLiveNow,
         // v604 (ZOE) — arrêter CE sens (suiveur) ou mon direct (partageur).
         onStop: () => openLiveSheetFromChat(context,
-            conversationId: widget.conversationId,
+            conversationId: _thread667.idOf(m),
             messageId: m.id,
             iShare: iShare),
         iShare: iShare,
@@ -559,18 +566,19 @@ class _SitterIndividualChatScreenState
           ? Get.find<SitterBookingsController>().bookings.toList()
           : const <BookingModel>[]);
 
-  bool _shareAllowed655() {
+  /// 676 — du début de la prestation au rendu. [card] : pour la carte du haut (sinon menu « + »).
+  bool _shareAllowed655({bool card = false}) {
+    if (!card && _thread667.otherRole676.isNotEmpty) return false; // 676 — autre profil connecté
     final String peerId =
-        pawFollowContactId(chatController.conversations, widget.conversationId);
+        pawFollowContactId(chatController.conversations, _thread667.followId);
     final List<BookingModel> bookings = _myBookings671;
     final bool paid = hasLivePaidBookingAsProvider655(bookings,
         ownerId: peerId, ownerName: widget.contactName);
-    final bool friend = Get.isRegistered<FriendController>() &&
-        chatPeerFriend(Get.find<FriendController>().friends, peerId) != null;
+    final bool friend = chatIsFriend676(peerId);
     final h = pawFollowHeaderFor(chatController.currentChatMessages,
-        conversationId: widget.conversationId, contactId: peerId);
+        conversationId: _thread667.followId, contactId: peerId);
     return providerShareChipVisible655(
-        existingShare: h.kind != PawFollowHeaderKind.none,
+        existingShare: shareStays676(h.kind, service: paid, friend: friend, linked: card),
         paid: paid,
         // 671 (ZOE) — l'amitié ne suffit pas quand le fil porte une demande pas encore payée : le serveur refusait, avec une
         // raison fausse (« la prestation est terminée »). Entre amis, sans demande : inchangé.
@@ -655,9 +663,9 @@ class _SitterIndividualChatScreenState
     final msgs = chatController.currentChatMessages;
     final h = pawFollowHeaderFor(
       msgs,
-      conversationId: widget.conversationId,
+      conversationId: _thread667.followId,
       contactId: pawFollowContactId(
-          chatController.conversations, widget.conversationId),
+          chatController.conversations, _thread667.followId),
     );
     final ChatMessageBase? m = h.message;
     void openMap() => openPawMap(
@@ -666,7 +674,9 @@ class _SitterIndividualChatScreenState
         );
     // P3 (ZOE 06/12) — pas de « Partager ma position » avant une
     // réservation payée avec ce propriétaire (amis : inchangé).
-    if (h.kind == PawFollowHeaderKind.none && !_shareAllowed655()) {
+    // 676 — sous un autre profil que celui de cette réservation : un direct en cours se voit et s'arrête, rien de plus.
+    if (_thread667.otherRole676.isNotEmpty && !h.live) return null;
+    if (!_shareAllowed655(card: card)) {
       return null;
     }
     // 667 — pendant la garde ou la balade, « Gérer » porte le partage
@@ -713,17 +723,13 @@ class _SitterIndividualChatScreenState
       appBar: ChatHeaderBar(
         session: chatController,
         theme: t,
-        // v569 — tap sur la photo / le nom : ajouter en ami ou bloquer.
-        // v605 (ZOE) — Daniel : si c'est un AMI, sa position sur la PawMap
-        // (onglet du menu ; suivie s'il est en direct) ; sinon la fiche v569.
-        onTitleTap: () => unawaited(onChatPeerTap(
-          context,
+        // 676 (point 8) — la photo et le nom ouvrent la fiche, ami ou pas ; la feuille est sur « ••• ».
+        onTitleTap: () => onChatPeerTap(
           session: chatController,
           conversationId: widget.conversationId,
           contactName: widget.contactName,
           contactImage: widget.contactImage,
-          theme: t,
-        )),
+        ),
         contactName: widget.contactName,
         contactImage: widget.contactImage,
         contactRole: () => _thread667.peerRoleShown,
@@ -766,6 +772,8 @@ class _SitterIndividualChatScreenState
               // 667 — la ligne « Rencontre » suit l'état en direct.
               final String line667 = _meetLine667();
               final Widget? live = _live670(card: true);
+              // ignore: unused_local_variable
+              final String shown676 = _thread667.role; // observable : la carte suit la demande montrée
               final List<ChatCardAct671> acts671 = _thread667.cardActs671(context);
               return ChatContextBar0812(
               key: const ValueKey<String>('chat667_ctx'),
@@ -779,11 +787,12 @@ class _SitterIndividualChatScreenState
               trailing670: () => live,
               liveFor671: () => livePaidLabel671(
                 _myBookings671,
-                contactId: pawFollowContactId(chatController.conversations, widget.conversationId),
+                contactId: pawFollowContactId(chatController.conversations, _thread667.actId),
                 contactName: widget.contactName,
                 asProvider: true,
               ),
               role671: t.role,
+              otherRole676: _thread667.otherRole676,
               acts671: () => acts671,
               onOpen671: (bool open) => _thread667.cardOpen671.value = open,
             );

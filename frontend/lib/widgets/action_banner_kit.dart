@@ -34,6 +34,7 @@ import 'package:hopetsit/widgets/net_image620.dart';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:get/get.dart' show Trans;
 import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter/services.dart';
@@ -760,6 +761,9 @@ class ActionSheetHeader extends StatelessWidget {
   final Color tone;
   final Widget? trailing;
 
+  /// 676 (point 8 de Daniel) — toucher la PHOTO ou le NOM ouvre la fiche. null = en-tête inerte (personne inconnue).
+  final VoidCallback? onTap;
+
   const ActionSheetHeader({
     super.key,
     required this.name,
@@ -769,10 +773,26 @@ class ActionSheetHeader extends StatelessWidget {
     this.avatarUrl = '',
     this.roleLabel,
     this.trailing,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final Widget row = _row(context);
+    if (onTap == null) return row;
+    return Semantics(
+      button: true,
+      hint: 'common_view_profile'.tr,
+      child: GestureDetector(
+        key: const ValueKey<String>('sheet676_profile'),
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: row,
+      ),
+    );
+  }
+
+  Widget _row(BuildContext context) {
     final dark = _isDark(context);
     return Row(
       children: [

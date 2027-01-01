@@ -404,7 +404,7 @@ const Map<String, Map<String, String>> coreI18n = <String, Map<String, String>>{
     'promo_popup_years': '@n년',
     'promo_popup_days': '@n일',
     'promo_popup_gift_title': '너를 위한 선물',
-    'promo_popup_code_body': '코드 @code 이(가) 준비됐어요: 적용을 누르세요.',
+    'promo_popup_code_body': '준비된 코드: @code. 적용을 누르세요.',
     'promo_popup_apply': '적용',
     'pet_edit_animal_sub': '사진, 품종, 습관, 건강',
     'chat_new_conversation_sub': '대화할 친구를 선택하세요',

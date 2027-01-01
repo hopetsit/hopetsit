@@ -147,7 +147,12 @@ void main() {
           // (push + cloche), l'e-mail en plus : ces 4 textes diffèrent du site.
           if (_appOnly644.contains(e.key)) continue;
           final siteKey = e.key.substring('cand644_'.length);
-          expect(ts, contains('$siteKey: ${jsonEncode(e.value)}'), reason: '$l $siteKey');
+          // 676 (ZOE) — coréen : « {name}이(가) » (particule au choix laissée à lire) est devenu « {name}님이 » dans l'app.
+          // Le site garde l'ancienne forme jusqu'à sa correction : les deux sont admises pour ces 2 textes.
+          final bool josa676 = l == 'ko' && (siteKey == 'offer_accepted' || siteKey == 'offer_declined');
+          final String old676 = e.value.replaceFirst('{name}님이', '{name}이(가)');
+          expect(ts, anyOf(contains('$siteKey: ${jsonEncode(e.value)}'), josa676 ? contains('$siteKey: ${jsonEncode(old676)}') : contains('$siteKey: ${jsonEncode(e.value)}')),
+              reason: '$l $siteKey');
           checked++;
         }
       }

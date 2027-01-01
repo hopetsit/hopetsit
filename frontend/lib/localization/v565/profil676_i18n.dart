@@ -1,0 +1,66 @@
+// 676 (lot H, PAM) — fiche du propriétaire et « toucher la photo ouvre la fiche ».
+const Map<String, Map<String, String>> profil676I18n = <String, Map<String, String>>{
+  'fr': <String, String>{
+    'profil676_pets_one': "1 animal",
+    'profil676_pets_few': "{count} animaux",
+    'profil676_pets_many': "{count} animaux",
+    'profil676_since': "Membre depuis {date}",
+    'profil676_more': "Écrire, garder ou noter",
+  },
+  'en': <String, String>{
+    'profil676_pets_one': "1 pet",
+    'profil676_pets_few': "{count} pets",
+    'profil676_pets_many': "{count} pets",
+    'profil676_since': "Member since {date}",
+    'profil676_more': "Message, save or review",
+  },
+  'es': <String, String>{
+    'profil676_pets_one': "1 mascota",
+    'profil676_pets_few': "{count} mascotas",
+    'profil676_pets_many': "{count} mascotas",
+    'profil676_since': "En HoPetSit desde {date}",
+    'profil676_more': "Escribir, guardar o valorar",
+  },
+  'de': <String, String>{
+    'profil676_pets_one': "1 Tier",
+    'profil676_pets_few': "{count} Tiere",
+    'profil676_pets_many': "{count} Tiere",
+    'profil676_since': "Dabei seit {date}",
+    'profil676_more': "Schreiben, merken oder bewerten",
+  },
+  'it': <String, String>{
+    'profil676_pets_one': "1 animale",
+    'profil676_pets_few': "{count} animali",
+    'profil676_pets_many': "{count} animali",
+    'profil676_since': "Su HoPetSit da {date}",
+    'profil676_more': "Scrivi, salva o valuta",
+  },
+  'pt': <String, String>{
+    'profil676_pets_one': "1 animal",
+    'profil676_pets_few': "{count} animais",
+    'profil676_pets_many': "{count} animais",
+    'profil676_since': "Na HoPetSit desde {date}",
+    'profil676_more': "Escrever, guardar ou avaliar",
+  },
+  'ko': <String, String>{
+    'profil676_pets_one': "반려동물 1마리",
+    'profil676_pets_few': "반려동물 {count}마리",
+    'profil676_pets_many': "반려동물 {count}마리",
+    'profil676_since': "{date}부터 이용 중",
+    'profil676_more': "메시지, 저장, 후기",
+  },
+  'ja': <String, String>{
+    'profil676_pets_one': "ペット1匹",
+    'profil676_pets_few': "ペット{count}匹",
+    'profil676_pets_many': "ペット{count}匹",
+    'profil676_since': "{date}から利用中",
+    'profil676_more': "メッセージ・保存・評価",
+  },
+  'pl': <String, String>{
+    'profil676_pets_one': "1 zwierzę",
+    'profil676_pets_few': "{count} zwierzęta",
+    'profil676_pets_many': "{count} zwierząt",
+    'profil676_since': "W HoPetSit od {date}",
+    'profil676_more': "Napisz, zapisz lub oceń",
+  },
+};

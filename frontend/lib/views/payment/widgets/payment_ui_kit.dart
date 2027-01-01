@@ -19,8 +19,10 @@ import 'package:hopetsit/widgets/net_image620.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/ui661.dart';
+import 'package:hopetsit/widgets/maquette676l.dart';
 import 'package:hopetsit/utils/server_error_message.dart' show displayError667;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -55,6 +57,9 @@ class PaySecureAppBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Size get preferredSize => Size.fromHeight(56.h);
 
+  /// 676 (maquette) — la flèche dans un rond clair (écrans soignés seulement).
+  Widget _round676(Widget button) => refined661 ? BackCircle676(child: button) : button;
+
   @override
   Widget build(BuildContext context) {
     final Color backColor = refined661 ? U661.ink(context) : accent;
@@ -67,10 +72,12 @@ class PaySecureAppBar extends StatelessWidget implements PreferredSizeWidget {
       iconTheme: IconThemeData(color: backColor),
       leading: onBack == null
           ? null
-          : IconButton(
-              icon: Icon(backIcon, size: 20.sp, color: backColor),
-              tooltip: backTooltip,
-              onPressed: onBack,
+          : _round676(
+              IconButton(
+                icon: Icon(backIcon, size: refined661 ? 18 : 20.sp, color: backColor),
+                tooltip: backTooltip,
+                onPressed: onBack,
+              ),
             ),
       title: Column(
         mainAxisSize: MainAxisSize.min,
@@ -533,9 +540,10 @@ class PayLoadingCard extends StatelessWidget {
     return Container(
       padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
-        color: AppColors.card(context),
-        borderRadius: BorderRadius.circular(20.r),
-        boxShadow: AppColors.cardShadow(context),
+        color: D667.card(context), // 676 (maquette) — carte à filet fin
+        borderRadius: BorderRadius.circular(D667.rCard),
+        border: Border.all(color: D667.line(context, AppColors.ownerAccent)),
+        boxShadow: D667.cardShadow(context, AppColors.ownerAccent),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -981,9 +989,10 @@ class PayNextSteps extends StatelessWidget {
       width: double.infinity,
       padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
-        color: AppColors.card(context),
-        borderRadius: BorderRadius.circular(22.r),
-        boxShadow: AppColors.cardShadow(context),
+        color: D667.card(context), // 676 (maquette) — carte à filet fin
+        borderRadius: BorderRadius.circular(D667.rCard),
+        border: Border.all(color: D667.line(context, AppColors.ownerAccent)),
+        boxShadow: D667.cardShadow(context, AppColors.ownerAccent),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

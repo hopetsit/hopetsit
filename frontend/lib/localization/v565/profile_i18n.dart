@@ -278,8 +278,8 @@ const Map<String, Map<String, String>> profileI18n = <String, Map<String, String
     'cal_prev_month': 'Previous month',
     'cal_next_month': 'Next month',
     'cal_autosave_note': 'Changes are saved automatically.',
-    'wallet_iban_missing_title': 'IBAN missing',
-    'wallet_iban_missing_body': 'Add your IBAN to receive withdrawals by bank transfer.',
+    'wallet_iban_missing_title': 'Bank account missing',
+    'wallet_iban_missing_body': 'Add your bank account to receive your withdrawals.',
   },
   'fr': <String, String>{
     // v566 — informations de facturation (écran, rangée du Profil, factures + PDF).
@@ -1727,7 +1727,7 @@ const Map<String, Map<String, String>> profileI18n = <String, Map<String, String
     'change_email_button': '변경',
     'change_email_code_invalid': '코드가 잘못되었거나 만료되었습니다.',
     'change_email_code_label': '6자리 코드',
-    'change_email_code_sent': '@email(으)로 코드를 보냈습니다',
+    'change_email_code_sent': '코드를 보냈어요: @email',
     'change_email_confirm': '새 이메일 확인',
     'change_email_current': '현재 이메일: @email',
     'change_email_done_body': '이제 모든 프로필의 이메일이 @email입니다.',
@@ -1934,8 +1934,8 @@ const Map<String, Map<String, String>> profileI18n = <String, Map<String, String
     'cal_prev_month': '이전 달',
     'cal_next_month': '다음 달',
     'cal_autosave_note': '변경 사항은 자동으로 저장됩니다.',
-    'wallet_iban_missing_title': 'IBAN 없음',
-    'wallet_iban_missing_body': '계좌 이체로 출금하려면 IBAN을 추가하세요.',
+    'wallet_iban_missing_title': '은행 계좌 없음',
+    'wallet_iban_missing_body': '출금하려면 은행 계좌를 추가하세요.',
   },
   'ja': <String, String>{
     // v566 — informations de facturation (écran, rangée du Profil, factures + PDF).
@@ -2210,8 +2210,8 @@ const Map<String, Map<String, String>> profileI18n = <String, Map<String, String
     'cal_prev_month': '前の月',
     'cal_next_month': '次の月',
     'cal_autosave_note': '変更は自動的に保存されます。',
-    'wallet_iban_missing_title': 'IBAN未設定',
-    'wallet_iban_missing_body': '銀行振込で出金するにはIBANを追加してください。',
+    'wallet_iban_missing_title': '銀行口座が未登録',
+    'wallet_iban_missing_body': '出金するには銀行口座を追加してください。',
   },
   'pl': <String, String>{
     // v566 — informations de facturation (écran, rangée du Profil, factures + PDF).

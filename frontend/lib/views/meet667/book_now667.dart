@@ -59,6 +59,7 @@ BookPath667 bookPath667(ChatContext0812? c, ApplicationModel? app, {String peerR
   final bool provider = peerRole == 'sitter' || peerRole == 'walker';
   if (c == null) return provider ? BookPath667.profile : BookPath667.none;
   if (!c.isOwner) return BookPath667.none;
+  if (c.offline676) return BookPath667.none; // 676 — demande close ou masquée : le serveur refuserait le choix
   switch (c.state) {
     case 'booking_waiting_payment':
       return c.bookingId != null ? BookPath667.pay : BookPath667.none;

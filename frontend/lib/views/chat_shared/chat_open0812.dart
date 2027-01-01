@@ -15,6 +15,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/views/chat_shared/chat_pair676.dart';
 import 'package:hopetsit/controllers/chat_controller.dart';
 import 'package:hopetsit/controllers/sitter_chat_controller.dart';
 import 'package:hopetsit/utils/design667.dart';
@@ -38,10 +39,12 @@ import 'package:hopetsit/utils/de_nom667.dart';
 /// Ouvre la fiche d'une réservation pour le rôle connecté (propriétaire :
 /// détail + paiement ; gardien / promeneur : fiche prestataire). Passe par le
 /// routeur unique de l'app : le lot qui refait l'écran n'a rien à changer ici.
-Future<void> openBookingDetail0812(String bookingId) {
+///
+/// 676 — [role] : mon rôle dans CETTE réservation, quand ce n'est pas le profil connecté (l'app y passe d'abord).
+Future<void> openBookingDetail0812(String bookingId, {String role = ''}) {
   final id = bookingId.trim();
   if (id.isEmpty) return Future<void>.value();
-  return DeepLinkService.instance.openRoute('/bookings/$id');
+  return DeepLinkService.instance.openRoute('/bookings/$id', recipientRole: role.isEmpty ? null : role);
 }
 
 /// Qui peut écrire à qui depuis un profil / une annonce.
@@ -180,17 +183,20 @@ class ChatOpen0812 {
 
   /// Ce fil est-il déjà affiché quelque part dans la pile ?
   static bool isOpen(String conversationId) {
-    final list = _open[conversationId.trim()];
-    if (list == null) return false;
-    list.removeWhere((r) => !r.isActive);
-    return list.isNotEmpty;
+    return _routes676(conversationId.trim()).isNotEmpty;
   }
+
+  /// 676 — la même conversation peut être ouverte sous l'identifiant d'un autre de ses fils.
+  static List<Route<dynamic>> _routes676(String id) => <Route<dynamic>>[
+        for (final MapEntry<String, List<Route<dynamic>>> e in _open.entries)
+          if (ChatPairs676.same(e.key, id)) ...e.value.where((Route<dynamic> r) => r.isActive),
+      ];
 
   /// Revient au fil déjà ouvert (ferme ce qui est empilé au-dessus).
   /// Renvoie faux si le fil n'est pas dans la pile.
   static bool bringToFront(String conversationId) {
     if (!isOpen(conversationId)) return false;
-    final route = _open[conversationId.trim()]!.last;
+    final route = _routes676(conversationId.trim()).last;
     final nav = route.navigator;
     if (nav == null) return false;
     if (!route.isCurrent) nav.popUntil((r) => identical(r, route));

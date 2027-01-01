@@ -774,7 +774,7 @@ const Map<String, Map<String, String>> cand655I18n = <String, Map<String, String
     'ux655_see_request': "요청 보기",
     'ux655_write_to': "{name}님에게 메시지",
     'ux655_request_gone': "이 요청은 더 이상 게시되어 있지 않아요.",
-    'ux655_offer_title_net': "{name}님이 {amount}을(를) 제안했어요",
+    'ux655_offer_title_net': "{name}님의 제안: {amount}",
     'ux655_offer_instead': "기존 {current} 대신.",
     'bk655_to_pay': "결제 필요",
     'bk655_awaiting_pay': "결제 대기 중",

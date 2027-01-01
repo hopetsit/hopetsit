@@ -31,7 +31,11 @@ Widget sitterBottomSheet(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
+            // 676 (point 8) — la photo et le nom ouvrent la fiche.
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onViewProfile,
+              child: Row(
               children: [
                 CircleAvatar(onBackgroundImageError: (sitter.avatar.url.isNotEmpty) ? netImageOnError620 : null, 
                   radius: 30.r,
@@ -99,6 +103,7 @@ Widget sitterBottomSheet(
                   ),
                 ),
               ],
+            ),
             ),
             SizedBox(height: 12.h),
             Row(

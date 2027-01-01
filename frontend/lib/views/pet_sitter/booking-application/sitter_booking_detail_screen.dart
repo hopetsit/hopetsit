@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:hopetsit/views/service_provider/open_profile676.dart';
 import 'package:hopetsit/views/booking/widgets/rdv661.dart' show hubAllDayText664;
 import 'package:hopetsit/utils/nbsp655.dart';
 import 'package:hopetsit/views/booking/handover/return_status667.dart';
@@ -377,7 +378,13 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      CircleAvatar(
+                      ProfileTap676(
+                        key: const ValueKey<String>('detail676_owner_face'), // 676 (point 8)
+                        id: owner.id,
+                        role: 'owner',
+                        name: owner.name,
+                        avatar: owner.avatar.url,
+                        child: CircleAvatar(
                         onBackgroundImageError: (owner.avatar.url.isNotEmpty)
                             ? netImageOnError620
                             : null,
@@ -393,17 +400,24 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
                                 color: _providerAccent,
                               )
                             : null,
-                      ),
+                      )),
                       SizedBox(width: 14.w),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            InterText(
-                              text: owner.name,
-                              fontSize: 16.sp,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.textPrimary(context),
+                            ProfileTap676(
+                              key: const ValueKey<String>('detail676_owner_name'),
+                              id: owner.id,
+                              role: 'owner',
+                              name: owner.name,
+                              avatar: owner.avatar.url,
+                              child: InterText(
+                                text: owner.name,
+                                fontSize: 16.sp,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textPrimary(context),
+                              ),
                             ),
                             if (location.isNotEmpty) ...[
                               SizedBox(height: 4.h),

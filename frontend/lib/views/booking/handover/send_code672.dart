@@ -21,6 +21,8 @@ import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/views/booking/handover/handover_kit667.dart' show CodeBoxes667, hoName667, hoPet667;
 import 'package:hopetsit/views/booking/widgets/booking_actions0812.dart';
+import 'package:hopetsit/views/booking/widgets/booking_hub0812.dart' show hubServiceDay664;
+import 'package:hopetsit/views/booking/widgets/hub_labels664.dart' show hubWhenLines664;
 import 'package:hopetsit/views/chat_shared/chat667_kit.dart' show inter667, pop667;
 import 'package:hopetsit/views/chat_shared/chat_models.dart';
 import 'package:hopetsit/widgets/app_dialog_kit.dart' show showAppConfirmDialog;
@@ -44,6 +46,14 @@ Future<Map<String, dynamic>> Function(String bookingId)? sendCodeForTest672;
 @visibleForTesting
 Future<bool> Function()? confirmForTest672;
 
+/// 676 (liste du ZIP du 21/12 : « nom + animal + dates ») — « Rex · Demain · 14 – 17 déc. · 4 jours » : la réservation
+/// dont le code part. Mêmes mots que la carte de Réservations ; '' si aucune date n'est connue.
+String sendCodeWhen676(BookingModel b, {DateTime? now}) {
+  if (hubServiceDay664(b) == null) return '';
+  final w = hubWhenLines664(b, now: now);
+  return <String>[hoPet667(b), w.day, w.time].where((x) => x.trim().isNotEmpty).join(' · ');
+}
+
 /// « Envoyer mon code à Paul » : confirmation courte, envoi, bannière. Vrai si la carte est partie.
 Future<bool> sendMyCode672(BuildContext context, BookingModel b, {Color accent = AppColors.ownerAccent}) async {
   final String name = hoName667(b, isOwner: true);
@@ -57,7 +67,8 @@ Future<bool> sendMyCode672(BuildContext context, BookingModel b, {Color accent =
     ok = (await showAppConfirmDialog(
           context,
           title: f('send672_confirm_title'),
-          message: f('send672_confirm_body'),
+          // 676 — d'abord la réservation concernée, puis quand l'envoyer.
+          message: <String>[sendCodeWhen676(b), f('send672_confirm_body')].where((x) => x.isNotEmpty).join('\n\n'),
           confirmLabel: 'send672_confirm_yes'.tr,
           icon: Icons.key_rounded,
           accent: accent,

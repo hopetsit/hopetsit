@@ -56,6 +56,10 @@ class PreMeet667 {
     this.placeLabel = '',
     this.lat,
     this.lng,
+    this.atHome676 = false,
+    this.homeAddress676 = '',
+    this.homeLat676,
+    this.homeLng676,
     this.note = '',
     this.history = const <MeetStep667>[],
     this.outcome = '',
@@ -92,6 +96,16 @@ class PreMeet667 {
   final String placeLabel;
   final double? lat;
   final double? lng;
+
+  /// 676 — chez le propriétaire (`placeKind: 'home'`).
+  final bool atHome676;
+
+  /// 676 — son adresse : le serveur ne la donne au prestataire qu'APRÈS l'accord des deux ('' avant).
+  final String homeAddress676;
+
+  /// 676 — la position de cette adresse, aux mêmes conditions ; absente si elle n'a pas été trouvée.
+  final double? homeLat676;
+  final double? homeLng676;
   final String note;
   final List<MeetStep667> history;
 
@@ -149,6 +163,10 @@ class PreMeet667 {
       placeLabel: placeName668(_s(raw['placeLabel'])),
       lat: _n(raw['lat']),
       lng: _n(raw['lng']),
+      atHome676: _s(raw['placeKind']) == 'home',
+      homeAddress676: _s(raw['placeKind']) == 'home' ? _s(raw['homeAddress']) : '',
+      homeLat676: _n(raw['homeLat676']),
+      homeLng676: _n(raw['homeLng676']),
       note: _s(raw['note']),
       history: <MeetStep667>[
         for (final dynamic x in h)
@@ -216,6 +234,7 @@ String meetErrorText667(Object error) {
     'MEET_DATE_PAST': 'meet667_err_past',
     'MEET_DATE_FAR': 'meet667_err_far',
     'MEET_PLACE_REQUIRED': 'meet667_err_place',
+    'MEET_ADDRESS_REQUIRED': 'meet676_err_address',
     'MEET_BLOCKED': 'meet667_err_blocked',
     'MEET_ALREADY_BOOKED': 'meet667_err_booked',
     'MEET_ALREADY_ACTIVE': 'meet667_err_active',
@@ -377,15 +396,23 @@ class PreMeetStore667 {
     double? lat,
     double? lng,
     String note = '',
+
+    /// 676 — « Chez moi » : cette adresse part, sans lieu public ni position.
+    String? homeAddress676,
   }) =>
       _once('propose:$conversationId', () async {
         final dynamic r = await _post('/conversation/$conversationId', <String, dynamic>{
           'day': day,
           'time': time,
           'durationMin': durationMin,
-          'placeLabel': placeLabel.trim(),
-          if (lat != null && lng != null) 'lat': lat,
-          if (lat != null && lng != null) 'lng': lng,
+          if (homeAddress676 != null) ...<String, dynamic>{
+            'placeKind': 'home',
+            'homeAddress': homeAddress676.trim(),
+          } else ...<String, dynamic>{
+            'placeLabel': placeLabel.trim(),
+            if (lat != null && lng != null) 'lat': lat,
+            if (lat != null && lng != null) 'lng': lng,
+          },
           if (note.trim().isNotEmpty) 'note': note.trim(),
         });
         return _done(r, conversationId);

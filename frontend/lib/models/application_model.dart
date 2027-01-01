@@ -59,6 +59,10 @@ class ApplicationModel {
   /// 644 — « Réserver, payer plus tard » (`payLater2211View`) ; null = rien.
   final PayLater2211View? payLater;
 
+  /// 676 — dernier message écrit par ce candidat au propriétaire ; null = pas
+  /// de message (ou serveur plus ancien) : la carte ne change pas.
+  final ProviderMessage676? providerMessage;
+
   ApplicationModel({
     required this.id,
     required this.postBody,
@@ -86,6 +90,7 @@ class ApplicationModel {
     this.serviceType = '',
     this.priceOffer,
     this.payLater,
+    this.providerMessage,
   });
 
   /// 644 — copie avec un autre état « prix proposé » / « payer plus tard »
@@ -118,6 +123,7 @@ class ApplicationModel {
         serviceType: serviceType,
         priceOffer: priceOffer ?? this.priceOffer,
         payLater: payLater ?? this.payLater,
+        providerMessage: providerMessage,
       );
 
   factory ApplicationModel.fromJson(Map<String, dynamic> json) {
@@ -170,6 +176,43 @@ class ApplicationModel {
       serviceType: (json['serviceType'] ?? '').toString(),
       priceOffer: PriceOffer2211View.tryParse(json['priceOffer2211View']),
       payLater: PayLater2211View.tryParse(json['payLater2211View']),
+      providerMessage: ProviderMessage676.tryParse(json['providerMessage']),
+    );
+  }
+}
+
+/// 676 (point 13) — `providerMessage` du serveur (services/candMsg2712.js) :
+/// le dernier message texte du candidat, tel que le chat le montre.
+class ProviderMessage676 {
+  const ProviderMessage676({
+    required this.text,
+    required this.conversationId,
+    this.at,
+    this.unread = false,
+    this.more = false,
+  });
+  final String text;
+  final String conversationId;
+  final DateTime? at;
+
+  /// Le propriétaire n'a ni ouvert le fil depuis, ni répondu après.
+  final bool unread;
+
+  /// Le serveur a coupé un très long message.
+  final bool more;
+
+  /// Tolérant : tout ce qui n'est pas un message complet donne null.
+  static ProviderMessage676? tryParse(dynamic v) {
+    if (v is! Map) return null;
+    final String text = v['text'] is String ? (v['text'] as String).trim() : '';
+    final String conv = v['conversationId']?.toString().trim() ?? '';
+    if (text.isEmpty || conv.isEmpty) return null;
+    return ProviderMessage676(
+      text: text,
+      conversationId: conv,
+      at: DateTime.tryParse(v['at']?.toString() ?? ''),
+      unread: v['unread'] == true,
+      more: v['more'] == true,
     );
   }
 }

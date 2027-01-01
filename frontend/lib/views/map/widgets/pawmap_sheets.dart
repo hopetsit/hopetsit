@@ -440,6 +440,7 @@ class PawMapMemberSheet extends StatelessWidget {
             priceLabel: priceLabel,
             video: member.isProvider ? video : null,
             onPlayVideo: onPlayVideo,
+            onProfile: onProfile,
           ),
           if (member.rank != null ||
               member.pins != null ||
@@ -615,15 +616,30 @@ int _photoDecodeWidth(BuildContext context, double logical) {
 /// v589 (26/09) — en-tête HD de la fiche membre : carte teintée à la couleur
 /// du rôle (rose pour un ami), grande photo nette, nom, pastilles (rôle,
 /// Premium), état (distance · en ligne, ou position approximative), étoiles
-/// et prix. Aucun rappel ici : l'en-tête ne fait qu'afficher.
+/// et prix. Seuls rappels : la vidéo et la fiche (676).
 class _MemberHeader extends StatelessWidget {
   const _MemberHeader({
     required this.member,
     required this.roleLabel,
     required this.priceLabel,
+    required this.onProfile,
     this.video,
     this.onPlayVideo,
   });
+
+  /// 676 (point 8) — la photo et le nom ouvrent la fiche ; le bouton lecture posé sur la photo garde la vidéo.
+  final VoidCallback onProfile;
+
+  Widget _open676(String key, Widget child) => Semantics(
+        button: true,
+        hint: 'pawmap_member_view_profile'.tr,
+        child: GestureDetector(
+          key: ValueKey<String>(key),
+          behavior: HitTestBehavior.opaque,
+          onTap: onProfile,
+          child: child,
+        ),
+      );
 
   final PresentationVideo655? video;
   final VoidCallback? onPlayVideo;
@@ -688,7 +704,7 @@ class _MemberHeader extends StatelessWidget {
             color: roleColor,
             size: 22,
             onPlay: onPlayVideo ?? () {},
-            child: _Avatar(
+            child: _open676('member676_face', _Avatar(
               url: member.avatar,
               ring: tone,
               icon: PawMapLegend.roleIcon(member.role),
@@ -697,7 +713,7 @@ class _MemberHeader extends StatelessWidget {
               offlineDot: !member.approx, // 616
               verified: member.verified,
               size: 84,
-            ),
+            )),
           ),
           SizedBox(width: 14.w),
           Expanded(
@@ -705,7 +721,7 @@ class _MemberHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
+                _open676('member676_name', Text(
                   name,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -715,7 +731,7 @@ class _MemberHeader extends StatelessWidget {
                     weight: FontWeight.w800,
                     height: 1.15,
                   ),
-                ),
+                )),
                 SizedBox(height: 6.h),
                 Wrap(
                   spacing: 6.w,

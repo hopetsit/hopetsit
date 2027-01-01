@@ -20,6 +20,7 @@ import 'package:hopetsit/services/meta_events_service.dart';
 import 'package:hopetsit/services/push_notification_service.dart';
 import 'package:hopetsit/views/guest/near668.dart' show NearProviders668;
 import 'package:hopetsit/views/guest/near668_data.dart' show Near668;
+import 'package:hopetsit/views/pet_owner/posts/widgets/replies676.dart';
 import 'package:hopetsit/views/guest/need649_screen.dart' show countryName650;
 import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/views/auth/widgets/entry667.dart';
@@ -34,8 +35,8 @@ import 'package:hopetsit/views/chat_shared/chat667_kit.dart';
 ///   · 0 → « Pas encore de gardien près de chez toi… » ;
 ///   · 1 à 9 → « N gardiens prévenus près de chez toi. Les réponses peuvent
 ///     prendre un peu de temps. » ;
-///   · 10 et plus → « N gardiens prévenus. Les premières réponses arrivent
-///     souvent en quelques heures. »
+///   · 10 et plus → « N gardiens prévenus près de chez toi. » (676 : le délai
+///     est dit par le bloc des réponses, mesuré à 70 secondes en médiane).
 const int kManyNotified652 = 10;
 String notifiedLine649(int? notified, String service) {
   final walk = service == 'promenade' || service == 'dog_walking';
@@ -43,7 +44,7 @@ String notifiedLine649(int? notified, String service) {
   if (notified == null) return 'need649_done_zero'.tr;
   if (notified <= 0) return 'need652_done_zero$w'.tr;
   if (notified == 1) return 'need652_done_few_one$w'.tr;
-  final key = notified < kManyNotified652 ? 'need652_done_few$w' : 'need652_done_many$w';
+  final key = notified < kManyNotified652 ? 'need652_done_few$w' : 'pub676_many$w';
   return key.tr.replaceAll('{n}', notified.toString());
 }
 
@@ -74,12 +75,19 @@ String placeLine650(Published649 done) {
       .replaceAll('{country}', countryName650(done.country));
 }
 
+/// 676 (point 11) — « souvent en quelques minutes » : seulement quand la demande vient
+/// de partir et que le serveur dit avoir prévenu assez de gardiens proches
+/// ([kManyNotified652]). Sinon, aucun délai n'est promis. Pure.
+bool fastReplies676(Published649 done) =>
+    !done.alreadyOnline && (done.notified ?? 0) >= kManyNotified652;
+
 class Published649Screen extends StatefulWidget {
   const Published649Screen({
     super.key,
     required this.done,
     this.statusReader,
     this.permissionRequester,
+    this.quietRequester676,
   });
   final Published649 done;
 
@@ -89,25 +97,48 @@ class Published649Screen extends StatefulWidget {
   /// Tests : pose la fenêtre système, renvoie vrai si c'est accordé.
   final Future<bool> Function()? permissionRequester;
 
+  /// Tests : notifications discrètes (iPhone) quand la personne part sans répondre.
+  final Future<bool> Function()? quietRequester676;
+
   @override
   State<Published649Screen> createState() => _Published649ScreenState();
 }
 
-class _Published649ScreenState extends State<Published649Screen> {
+class _Published649ScreenState extends State<Published649Screen> with WidgetsBindingObserver {
   /// null = lecture en cours ; vrai = il faut encore demander.
   bool? _mustAsk;
   bool _granted = false;
   bool _asking = false;
 
+  /// 676 (point 12) — la personne part (écran quitté, ou app mise de côté)
+  /// sans avoir répondu : notifications discrètes sur iPhone. « Plus tard »
+  /// compte comme « pas répondu ». Le service vérifie qu'aucune réponse n'a
+  /// été donnée ; Android : rien.
+  void _quietOnLeave676() {
+    if (_asking || _mustAsk == false) return;
+    try {
+      // ignore: discarded_futures
+      (widget.quietRequester676 ?? _push?.quietIfUndecided676)?.call();
+    } catch (_) {/* jamais bloquant */}
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) _quietOnLeave676();
+  }
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     FirebaseAnalyticsService.instance.logFunnel('need649_done_shown');
     _readStatus();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _quietOnLeave676();
     // La question générale de l'entrée peut reprendre aux prochains passages.
     PushNotificationService.deferEntryAsk649 = false;
     LocationService.deferPrompt649 = false;
@@ -133,11 +164,10 @@ class _Published649ScreenState extends State<Published649Screen> {
     }
     if (!mounted) return;
     setState(() {
-      _granted = st == AuthorizationStatus.authorized ||
-          st == AuthorizationStatus.provisional;
+      _granted = st == AuthorizationStatus.authorized;
       // Seulement si la personne n'a jamais répondu : un refus déjà donné
       // n'est pas redemandé ici (le rappel de l'accueil s'en charge).
-      _mustAsk = st != null && PushNotificationService.isUndecided(st);
+      _mustAsk = st != null && PushNotificationService.canStillAsk676(st); // 676 — discrètes : la vraie question reste
     });
   }
 
@@ -238,6 +268,12 @@ class _Published649ScreenState extends State<Published649Screen> {
               ),
             ]),
           ),
+        // 676 — les réponses qui arrivent, avant tout le reste.
+        LiveReplies676(
+          postId: widget.done.postId,
+          waiting: !widget.done.alreadyOnline && (widget.done.notified ?? 0) > 0,
+          fast: fastReplies676(widget.done),
+        ),
         if (near) ...<Widget>[...notif, NearProviders668(request: widget.done.near!)],
         Container(
           padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),

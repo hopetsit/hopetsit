@@ -25,6 +25,7 @@
 
 import 'dart:async';
 
+import 'package:hopetsit/views/service_provider/open_profile676.dart';
 import 'package:hopetsit/utils/note671.dart';
 import 'package:flutter/material.dart';
 import 'package:hopetsit/services/service_tracking_helper.dart';
@@ -1737,6 +1738,7 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
                 name: cpName,
                 avatarUrl: cpAvatar,
                 roleLabel: cpRole,
+                onTap: _bookingTap676(ctx, b),
                 tone: tone,
                 statusLabel: a.title,
                 statusIcon: a.icon,
@@ -2038,6 +2040,27 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
     return '';
   }
 
+  /// 676 (point 8) — geste de la photo et du nom : fermer la feuille, ouvrir la fiche. null si on ne sait pas qui c'est.
+  VoidCallback? _profileTap676(BuildContext sheet,
+      {required String id, required String role, required String name, required String avatar}) {
+    if (id.trim().isEmpty) return null;
+    return () {
+      Navigator.pop(sheet);
+      openProfile676(id: id, role: role, name: name, avatar: avatar);
+    };
+  }
+
+  /// L'autre personne de la réservation : mon gardien / promeneur, ou le propriétaire.
+  VoidCallback? _bookingTap676(BuildContext sheet, BookingModel b) {
+    if (widget.role != 'owner') {
+      return _profileTap676(sheet, id: b.owner.id, role: 'owner', name: b.owner.name, avatar: b.owner.avatar.url);
+    }
+    final String r = (b.providerRole ?? '').toLowerCase().trim();
+    final bool walker = r.isNotEmpty ? r == 'walker' : (b.serviceType ?? '').toLowerCase().contains('walking');
+    return _profileTap676(sheet,
+        id: b.sitter.id, role: walker ? 'walker' : 'sitter', name: b.sitter.name, avatar: b.sitter.avatar.url);
+  }
+
   void _openChatListFallback(bool isOwnerView) {
     if (isOwnerView) {
       openMainTabOr(1, () => const ChatScreen());
@@ -2115,6 +2138,7 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
                 name: cpName,
                 avatarUrl: cpAvatar,
                 roleLabel: cpRoleKey.tr,
+                onTap: _bookingTap676(ctx, b),
                 tone: tone,
                 statusLabel: CurrencyHelper.format(currency, amount),
                 statusIcon: Icons.payments_rounded,
@@ -2228,6 +2252,7 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
               ActionSheetHeader(
                 name: ownerName,
                 avatarUrl: ownerAvatar,
+                onTap: _bookingTap676(ctx, b),
                 roleLabel: 'role_pet_owner'.tr,
                 tone: tone,
                 statusLabel: a.title,
@@ -2382,6 +2407,8 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
               ActionSheetHeader(
                 name: providerName,
                 avatarUrl: providerAvatar,
+                onTap: _profileTap676(ctx,
+                    id: localApp.sitter.id, role: isWalker ? 'walker' : 'sitter', name: providerName, avatar: providerAvatar),
                 roleLabel: isWalker ? 'role_walker'.tr : 'role_sitter'.tr,
                 tone: tone,
                 statusLabel: 'notif_title_new_application'.tr,
@@ -2529,6 +2556,7 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
               ActionSheetHeader(
                 name: name,
                 avatarUrl: avatar,
+                onTap: _profileTap676(ctx, id: otherId, role: role, name: name, avatar: avatar),
                 roleLabel: roleLabel,
                 tone: accent,
                 statusLabel: 'friend_request_banner_title'.tr,
@@ -2645,6 +2673,7 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
               ActionSheetHeader(
                 name: name,
                 avatarUrl: avatar,
+                onTap: _profileTap676(ctx, id: ownerId, role: role, name: name, avatar: avatar),
                 roleLabel: roleLabel,
                 tone: accent,
                 statusLabel: 'family_invitation_received_title'.tr,

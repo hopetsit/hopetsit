@@ -1,19 +1,13 @@
-// v573 — FICHE PROPRIÉTAIRE vue par un gardien / promeneur depuis une annonce.
-//
-// Harmonisée avec les fiches gardien et promeneur via `public_profile_kit.dart`
-// (même en-tête héro, mêmes tuiles, mêmes cartes de section, même fond à
-// petites pattes). Aucune logique touchée : mêmes données portées par l'annonce,
-// même chemin de chargement d'une fiche animal au tap.
-//
-// ⚠️ L'avatar n'utilise PLUS `AppImages.placeholderImage` en repli (l'image de
-// catalogue grise) : sans photo on affiche l'initiale du prénom sur un aplat à
-// la couleur du rôle.
+// 676 (Daniel, 23/12) — FICHE PROPRIÉTAIRE vue par quelqu'un d'autre, avec le
+// MÊME habillage que les fiches gardien et promeneur (`profile_kit670.dart`) :
+// photo en couverture, portrait rond, pastilles, cartes. Affichage seulement :
+// mêmes demandes, même candidature, même « Écrire à … », même fiche d'animal.
+// Vrai nom et TOUS les animaux : lus sur le profil public quand l'écran qui
+// ouvre la fiche ne les connaît pas (lien d'ami) ou n'en connaît qu'une partie
+// (ouverte depuis une demande).
 import 'package:hopetsit/utils/units657.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:hopetsit/views/shared/my_price665.dart';
-import 'package:hopetsit/widgets/net_image620.dart';
 import 'package:flutter/material.dart';
-import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:hopetsit/widgets/paw_icons.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -23,11 +17,14 @@ import 'package:hopetsit/repositories/pet_repository.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/logger.dart';
 import 'package:hopetsit/views/pet_sitter/widgets/pet_detail_screen.dart';
-import 'package:hopetsit/views/pet_sitter/widgets/post_card_kit.dart';
-import 'package:hopetsit/views/service_provider/widgets/public_profile_kit.dart';
+import 'package:hopetsit/views/shared/pet_sheet655.dart' show petAge655;
+import 'package:hopetsit/utils/bottom_inset.dart';
+import 'package:hopetsit/views/service_provider/widgets/owner_profile676.dart';
+import 'package:hopetsit/views/service_provider/widgets/profile_kit670.dart';
+import 'package:hopetsit/views/service_provider/widgets/public_profile_kit.dart' show PublicProfileActionBar;
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
-import 'package:hopetsit/widgets/paw_pattern_background.dart';
+import 'package:hopetsit/views/map/pawmap_rates.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:hopetsit/data/network/secure_token_store.dart';
 import 'package:hopetsit/models/owner_active_request.dart';
@@ -96,8 +93,6 @@ class OwnerProfileViewScreen extends StatefulWidget {
 }
 
 class _OwnerProfileViewScreenState extends State<OwnerProfileViewScreen> {
-  static const PublicProfilePalette _palette = kOwnerProfilePalette;
-
   // v586 (point 9) — demandes en cours + candidature en un appui.
   List<OwnerActiveRequest> _requests = const <OwnerActiveRequest>[];
   final Map<String, OwnerRequestApplyState> _states =
@@ -111,6 +106,18 @@ class _OwnerProfileViewScreenState extends State<OwnerProfileViewScreen> {
   String? _city;
   String? _avatar;
   List<PostPet> _pets = const <PostPet>[];
+
+  // 676 — vrai nom, date d'inscription, identité : du profil public.
+  String _serverName = '';
+  String? _createdAt;
+  bool _verified = false;
+
+  /// Le profil public n'a pas encore répondu : aucun nom inventé entre-temps.
+  bool _loading = true;
+
+  /// Le nom à montrer : celui reçu, sinon celui du serveur.
+  String get _name => ownerName676(widget.ownerName, _serverName, generic: 'common_user'.tr);
+  String get _avatarUrl => (widget.ownerAvatar ?? '').trim().isNotEmpty ? widget.ownerAvatar!.trim() : (_avatar ?? '').trim();
 
   /// Rôle du spectateur : seul un gardien / promeneur connecté, qui ne regarde
   /// pas sa propre fiche, voit les demandes, la candidature et « Message ».
@@ -133,6 +140,11 @@ class _OwnerProfileViewScreenState extends State<OwnerProfileViewScreen> {
   }
 
   Future<void> _loadPublicProfile() async {
+    await _readPublicProfile();
+    if (mounted) setState(() => _loading = false);
+  }
+
+  Future<void> _readPublicProfile() async {
     final String id = widget.ownerId.trim();
     if (id.isEmpty) return;
     try {
@@ -156,6 +168,9 @@ class _OwnerProfileViewScreenState extends State<OwnerProfileViewScreen> {
         _city = (m['city'] ?? '').toString();
         _avatar = (m['avatar'] ?? '').toString();
         _pets = pets;
+        _serverName = (m['name'] ?? '').toString();
+        _createdAt = m['createdAt']?.toString();
+        _verified = m['identityVerified'] == true; // absent du serveur aujourd'hui : pas de pastille
       });
     } catch (e) {
       // La page reste lisible avec ce que l'appelant a fourni.
@@ -163,8 +178,8 @@ class _OwnerProfileViewScreenState extends State<OwnerProfileViewScreen> {
     }
   }
 
-  List<PostPet> get _shownPets =>
-      widget.pets.isNotEmpty ? widget.pets : _pets;
+  /// 676 — ceux de la demande d'abord, puis tous les autres.
+  List<PostPet> get _shownPets => ownerPets676(widget.pets, _pets);
 
   Future<void> _loadRequests() async {
     try {
@@ -227,7 +242,7 @@ class _OwnerProfileViewScreenState extends State<OwnerProfileViewScreen> {
       accent: _viewerRole == 'walker' ? AppColors.walkerAccent : AppColors.sitterAccent,
       currency: r.currency,
       currentNet: r.budget > 0 ? r.budget : null,
-      ownerFirst: widget.ownerName.trim().split(RegExp(r'\s+')).first,
+      ownerFirst: _name.split(RegExp(r'\s+')).first,
       sendLabel: 'price665_send'.tr,
     );
     if (v == null || !mounted) return;
@@ -252,8 +267,8 @@ class _OwnerProfileViewScreenState extends State<OwnerProfileViewScreen> {
         context: context,
         peerId: widget.ownerId,
         peerRole: 'owner',
-        peerName: widget.ownerName,
-        peerAvatar: widget.ownerAvatar ?? '',
+        peerName: _name,
+        peerAvatar: _avatarUrl,
         viewerRole: _viewerRole == 'walker' ? 'walker' : 'sitter',
         onApply: _requests.isEmpty
             ? null
@@ -283,7 +298,7 @@ class _OwnerProfileViewScreenState extends State<OwnerProfileViewScreen> {
             ? PawButtonKind.primary
             : PawButtonKind.secondary,
         // 08/12 (ZOE, lot C, §3) — « Écrire à [prénom] ».
-        label: ChatOpen0812.writeLabel(widget.ownerName),
+        label: ChatOpen0812.writeLabel(_name),
         icon: Icons.chat_bubble_rounded,
         color: color,
         loading: _startingChat,
@@ -294,248 +309,78 @@ class _OwnerProfileViewScreenState extends State<OwnerProfileViewScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final String bio = ((widget.ownerBio ?? '').trim().isNotEmpty
-            ? widget.ownerBio!
-            : (_bio ?? ''))
-        .trim();
-    final String city = ((widget.ownerCity ?? '').trim().isNotEmpty
-            ? widget.ownerCity!
-            : (_city ?? ''))
-        .trim();
+    final String bio = ((widget.ownerBio ?? '').trim().isNotEmpty ? widget.ownerBio! : (_bio ?? '')).trim();
+    final String city = ((widget.ownerCity ?? '').trim().isNotEmpty ? widget.ownerCity! : (_city ?? '')).trim();
     final List<PostPet> pets = _shownPets;
-    final String? avatar = (widget.ownerAvatar ?? '').trim().isNotEmpty
-        ? widget.ownerAvatar
-        : ((_avatar ?? '').isNotEmpty ? _avatar : null);
-    final String memberSince = (widget.memberSince ?? '').trim();
-    final String name = widget.ownerName.trim().isNotEmpty
-        ? widget.ownerName.trim()
-        : 'common_user'.tr;
+    final String given = (widget.memberSince ?? '').trim();
+    final String since = given.isNotEmpty ? given : memberSince676(_createdAt);
 
     return Scaffold(
       backgroundColor: AppColors.scaffold(context),
-      appBar: publicProfileAppBar(
-        palette: _palette,
-        title: OneLine657(child: PoppinsText(
-          text: 'owner_profile_title'.tr,
-          fontSize: 17,
-          fontWeight: FontWeight.w700,
-          color: Colors.white,
-          maxLines: 1,
-        )),
-      ),
-      body: PawPatternBackground(
-        color: AppColors.activeRoleAccent(),
-        child: SafeArea(
-          bottom: false,
-          child: Column(
-            children: <Widget>[
-              Expanded(
-                child: PublicProfileBackground(
-                  accent: _palette.accent,
-                  child: SingleChildScrollView(
-                    padding: EdgeInsets.only(
-                      bottom: publicProfileBottomPadding(
-                        context,
-                        hasActionBar: _providerViewer,
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        PublicProfileHero(
-                          palette: _palette,
-                          role: 'owner',
-                          name: name,
-                          imageUrl: avatar,
-                          location: city,
-                          subtitle: memberSince,
-                        ),
-                        SizedBox(height: 18.h),
-                        Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 16.w),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              // v586 (point 9) — demandes en cours du propriétaire,
-                              // candidature en un appui (gardien / promeneur).
-                              if (_providerViewer &&
-                                  _requests.isNotEmpty) ...<Widget>[
-                                OwnerRequestsCard(
-                                  key: _requestsKey0812, // 08/12 lot C
-                                  requests: _requests,
-                                  viewerRole: _viewerRole,
-                                  states: _states,
-                                  onPropose: _propose,
-                                  onProposePrice665: _proposeAtMyPrice665,
-                                ),
-                                SizedBox(height: 14.h),
-                              ],
-                              if (pets.isNotEmpty) ...<Widget>[
-                                PublicProfileStatsRow(
-                                  accent: _palette.accent,
-                                  stats: <PublicProfileStat>[
-                                    PublicProfileStat(
-                                      icon: Icons.pets_rounded,
-                                      value: '${pets.length}',
-                                      label: 'profiles573_stat_pets'.tr,
-                                    ),
-                                  ],
-                                ),
-                                SizedBox(height: 14.h),
-                              ],
-                              if (bio.isNotEmpty) ...<Widget>[
-                                _buildAboutCard(context, bio),
-                                SizedBox(height: 14.h),
-                              ],
-                              if (pets.isNotEmpty)
-                                PublicProfileSection(
-                                  accent: _palette.accent,
-                                  icon: Icons.pets_rounded,
-                                  title: 'owner_profile_pets'.tr,
-                                  trailing: InterText(
-                                    text: '${pets.length}',
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.textSecondary(context),
-                                  ),
-                                  child: Column(
-                                    children: <Widget>[
-                                      for (
-                                        int i = 0;
-                                        i < pets.length;
-                                        i++
-                                      ) ...<Widget>[
-                                        if (i > 0) SizedBox(height: 10.h),
-                                        _buildPetCard(context, pets[i]),
-                                      ],
-                                    ],
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+      body: Profile670(
+        role: 'owner',
+        // Ni nom reçu ni nom du serveur (profil introuvable) : le mot général, jamais avant d'avoir la réponse.
+        name: _name.isNotEmpty || _loading ? _name : 'common_user'.tr,
+        photo: _avatarUrl,
+        title: const SizedBox.shrink(),
+        location: city,
+        verified: _verified,
+        facts676: <(IconData, String)>[
+          if (pets.isNotEmpty) (Icons.pets_rounded, petsText676(pets.length)),
+          if (since.isNotEmpty) (Icons.event_available_rounded, since),
+        ],
+        rates: const PawProviderRates(currency: 'EUR', role: 'owner'), // un propriétaire n'a pas de tarif : carte absente
+        // v586 (point 9) — ses demandes en cours d'abord, candidature en un
+        // appui (gardien / promeneur).
+        booking: _providerViewer && _requests.isNotEmpty
+            ? KeyedSubtree(
+                key: _requestsKey0812, // 08/12 lot C
+                child: OwnerRequestsCard(
+                  requests: _requests,
+                  viewerRole: _viewerRole,
+                  states: _states,
+                  onPropose: _propose,
+                  onProposePrice665: _proposeAtMyPrice665,
                 ),
-              ),
-              if (_providerViewer) _actionBar(),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// v569 — BUG mode sombre : le fond était `AppColors.scaffoldOwnerLight`
-  /// (orange TRÈS pâle, en dur) alors que le texte suit le thème → bio
-  /// quasi invisible en sombre. v573 : carte de section du kit, et le
-  /// « voir plus / voir moins » de `PostExpandableText` est conservé.
-  Widget _buildAboutCard(BuildContext context, String bio) {
-    return PublicProfileSection(
-      accent: _palette.accent,
-      icon: Icons.person_rounded,
-      title: 'owner_profile_about'.tr,
-      child: PostExpandableText(
-        text: bio,
-        moreLabel: 'post569_see_more'.tr,
-        lessLabel: 'post569_see_less'.tr,
-        accent: _palette.accent,
-        maxLines: 6,
-      ),
-    );
-  }
-
-  Widget _buildPetCard(BuildContext context, PostPet pet) {
-    final avatar = pet.avatar.trim();
-    final metaParts = <String>[
-      if (pet.breed.trim().isNotEmpty) pet.breed.trim(),
-      if (pet.age != null) _ageLabel(pet.age!),
-    ];
-    return InkWell(
-      onTap: pet.id.isNotEmpty ? () => _openPetDetails(pet.id) : null,
-      borderRadius: BorderRadius.circular(PostCardKit.blockRadius.r),
-      child: Container(
-        constraints: BoxConstraints(minHeight: PostCardKit.tapTarget.w),
-        padding: EdgeInsets.all(12.w),
-        decoration: BoxDecoration(
-          color: AppColors.scaffold(context),
-          borderRadius: BorderRadius.circular(PostCardKit.blockRadius.r),
-          border: Border.all(color: AppColors.divider(context)),
-        ),
-        child: Row(
-          children: [
-            CircleAvatar(onBackgroundImageError: (avatar.isNotEmpty) ? netImageOnError620 : null, 
-              radius: 26.r,
-              backgroundColor: AppColors.softTint(_palette.accent, 0.12),
-              backgroundImage: avatar.isNotEmpty
-                  ? CachedNetworkImageProvider(avatar, maxWidth: 200)
-                        as ImageProvider
-                  : null,
-              child: avatar.isEmpty
-                  ? PawIconWidget(
-                      petSpeciesPawIcon(pet.category),
-                      size: 24.sp,
-                      color: AppColors.primaryColor,
-                    )
-                  : null,
-            ),
-            SizedBox(width: 12.w),
-            Expanded(
+              )
+            : null,
+        bio: bio,
+        sections: <Widget>[
+          if (pets.isNotEmpty)
+            ProfileCard670(
+              key: const ValueKey<String>('owner676_pets'),
+              role: 'owner',
+              icon: Icons.pets_rounded,
+              title: 'owner_profile_pets'.tr,
+              count676: pets.length,
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      PawIconWidget(
-                        petSpeciesPawIcon(pet.category),
-                        size: 15.sp,
-                        color: AppColors.primaryColor,
-                      ),
-                      SizedBox(width: 5.w),
-                      Flexible(
-                        child: OneLine657(child: InterText(
-                          // v569 — le repli affichait le titre de section
-                          // (« Ses animaux ») comme NOM d'animal.
-                          text: pet.petName.trim().isNotEmpty
-                              ? pet.petName.trim()
-                              : 'lists569_pet_fallback'.tr,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.textPrimary(context),
-                          maxLines: 1,
-                        )),
-                      ),
-                    ],
-                  ),
-                  if (metaParts.isNotEmpty) ...[
-                    SizedBox(height: 4.h),
-                    OneLine657(child: InterText(
-                      text: metaParts.join(' • '),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.textSecondary(context),
-                      maxLines: 1,
-                    )),
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  for (int i = 0; i < pets.length; i++) ...<Widget>[
+                    if (i > 0) const SizedBox(height: 10),
+                    _petRow(pets[i]),
                   ],
                 ],
               ),
             ),
-            SizedBox(width: 8.w),
-            Icon(
-              Icons.chevron_right_rounded,
-              size: 22.sp,
-              color: AppColors.textTertiary(context),
-            ),
-          ],
-        ),
+        ],
+        bottomBar: _providerViewer ? _actionBar() : SizedBox(height: appBottomInset(context)),
       ),
     );
   }
 
-  String _ageLabel(int years) => years <= 1
-      ? '$years ${'pet_year_unit'.tr}'
-      : '$years ${'pet_years_unit'.tr}';
+  Widget _petRow(PostPet pet) => ProfilePet676(
+        key: ValueKey<String>('owner676_pet_${pet.id}'),
+        role: 'owner',
+        name: pet.petName.trim().isNotEmpty ? pet.petName.trim() : 'lists569_pet_fallback'.tr,
+        meta: <String>[
+          if (pet.breed.trim().isNotEmpty) pet.breed.trim(),
+          if (petAge655(pet.age).isNotEmpty) petAge655(pet.age).replaceAll(' ', '\u00A0'), // « 3 ans » ne se coupe pas
+        ].join(' · '),
+        photo: pet.avatar,
+        species: petSpeciesPawIcon(pet.category),
+        onTap: pet.id.isNotEmpty ? () => _openPetDetails(pet.id) : null,
+      );
 
   /// Ouvre la fiche animal — MÊME chemin que sitter_homescreen._handleCardTap :
   /// PetRepository.getPetById → mapping → PetDetailScreen.

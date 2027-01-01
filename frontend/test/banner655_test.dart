@@ -23,6 +23,7 @@ import 'package:hopetsit/widgets/home_quick_action_bar.dart';
 
 import 'cand655_harness.dart';
 import 'lotd_harness.dart';
+import 'zoe676i_dates.dart';
 
 const _langs = <String>['fr', 'en', 'es', 'de', 'it', 'pt', 'ko', 'ja', 'pl'];
 const double _pLat = 48.8566, _pLng = 2.3522;
@@ -34,8 +35,8 @@ Map<String, dynamic> _app(String id, String name,
       'postId': postId,
       'status': 'pending',
       'petName': 'Rex',
-      'startDate': '2026-12-25',
-      'endDate': '2026-12-28',
+      'startDate': cetteAnnee676i('12-25'),
+      'endDate': cetteAnnee676i('12-28'),
       'createdAt': DateTime.utc(2026, 12, 5, 12).subtract(Duration(minutes: minutesAgo)).toIso8601String(),
       'description': '',
       role: <String, dynamic>{
@@ -128,13 +129,13 @@ void main() {
     test('bandeau « Tu as choisi » : Rex · 25 → 28 déc. (toute la garde, plus un seul jour)', () {
       final b = BookingModel.fromJson(<String, dynamic>{
         'id': 'b1', 'status': 'agreed', 'paymentStatus': 'cancelled', 'petName': 'Rex',
-        'date': '2026-12-25T16:33:49.437Z', 'startDate': '2026-12-25T16:33:49.437Z',
-        'endDate': '2026-12-28T16:33:49.437Z', 'sitter': <String, dynamic>{'id': 's', 'name': 'Nora Lambert'},
+        'date': '${cetteAnnee676i('12-25')}T16:33:49.437Z', 'startDate': '${cetteAnnee676i('12-25')}T16:33:49.437Z',
+        'endDate': '${cetteAnnee676i('12-28')}T16:33:49.437Z', 'sitter': <String, dynamic>{'id': 's', 'name': 'Nora Lambert'},
       });
       final sub = ownerPaySubtitle655(b);
       expect(sub, startsWith('Rex · 25'));
       expect(sub, contains('28'));
-      expect(sub, isNot(contains('2026')));
+      expect(sub, isNot(contains('${DateTime.now().year}')));
       expect(ownerPaySubtitle655(b, held: 'Nora'), startsWith('Nora · Rex · 25'));
     });
 
@@ -143,8 +144,8 @@ void main() {
       Map<String, dynamic> pet(String n) => <String, dynamic>{'_id': n, 'petName': n};
       BookingModel bk(List<String> names) => BookingModel.fromJson(<String, dynamic>{
             'id': 'b2', 'status': 'agreed', 'paymentStatus': 'pending',
-            'date': '2026-12-31T10:00:00.000Z', 'startDate': '2026-12-31T10:00:00.000Z',
-            'endDate': '2027-01-03T10:00:00.000Z', 'sitter': <String, dynamic>{'id': 's', 'name': 'Nora Lambert'},
+            'date': '${cetteAnnee676i('12-31')}T10:00:00.000Z', 'startDate': '${cetteAnnee676i('12-31')}T10:00:00.000Z',
+            'endDate': '${DateTime.now().year + 1}-01-03T10:00:00.000Z', 'sitter': <String, dynamic>{'id': 's', 'name': 'Nora Lambert'},
             'pets': names.map(pet).toList(),
           });
       expect(ownerPaySubtitle655(bk(<String>['Mia', 'Lou'])), startsWith('Mia et Lou · 31'));

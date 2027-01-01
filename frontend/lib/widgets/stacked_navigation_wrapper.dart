@@ -656,7 +656,11 @@ class _StackedNavigationWrapperState extends State<StackedNavigationWrapper>
                 left: 0,
                 right: 0,
                 bottom: 0,
-                height: pawTabBarTotalHeight(bottomInset) * 0.72,
+                // 676 (Daniel : « une ligne coupée se voit sous le menu ») — PLEIN
+                // dès 24 dp au-dessus du bas de la barre (coins compris) ; le
+                // dégradé, 24 dp, reste caché derrière elle. Avant : 70 % au ras
+                // du bas de la barre, la ligne se lisait dessous.
+                height: bottomInset + kPawTabBarBottomMargin + 48,
                 child: IgnorePointer(
                   child: DecoratedBox(
                     key: const ValueKey<String>('nav666_fade'),
@@ -664,12 +668,12 @@ class _StackedNavigationWrapperState extends State<StackedNavigationWrapper>
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        stops: const <double>[0, 0.62, 1],
+                        stops: <double>[0, 24 / (bottomInset + kPawTabBarBottomMargin + 48), 1],
                         // 667 — l'accueil a un fond crème (les 3 profils) : le
                         // fondu sous le menu prend la couleur de CETTE page.
                         colors: <Color>[
                           _fadeColor667(context).withValues(alpha: 0),
-                          _fadeColor667(context).withValues(alpha: 0.92),
+                          _fadeColor667(context),
                           _fadeColor667(context),
                         ],
                       ),

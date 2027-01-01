@@ -21,6 +21,7 @@ import 'package:hopetsit/widgets/cand_banner655.dart';
 import 'cand655_harness.dart';
 import 'home640_harness.dart';
 import 'lotd_harness.dart';
+import 'zoe676i_dates.dart'; // 676 — une garde finie n'est plus annoncée
 
 String get _shots => Platform.environment['HOME661_SHOT'] ?? '';
 String get _name => Platform.environment['HOME661_NAME'] ?? 'accueil';
@@ -30,8 +31,8 @@ Map<String, dynamic> _app(String id, String name, {int minutesAgo = 0}) => <Stri
       'postId': 'p2',
       'status': 'pending',
       'petName': 'Rex',
-      'startDate': '2026-12-25',
-      'endDate': '2026-12-28',
+      'startDate': jour676i(aVenir676i(jours: 5)),
+      'endDate': jour676i(aVenir676i(jours: 8)),
       'createdAt': DateTime.now().toUtc().subtract(Duration(minutes: minutesAgo)).toIso8601String(),
       'description': '',
       'sitter': <String, dynamic>{'id': 's-$id', 'name': name, 'currency': 'EUR', 'rating': 0, 'reviewsCount': 0},

@@ -24,8 +24,10 @@ import 'package:hopetsit/views/booking/booking_agreement_screen.dart';
 import 'package:hopetsit/views/booking/handover/handover_kit667.dart';
 import 'package:hopetsit/views/booking/widgets/booking667_kit.dart' show ResaDetailBar667;
 import 'package:hopetsit/views/booking/widgets/booking_actions0812.dart';
+import 'package:hopetsit/views/booking/widgets/rdv661.dart' show BackToBookings676;
 import 'package:hopetsit/views/chat_shared/chat667_kit.dart' show inter667, pop667;
 import 'package:hopetsit/views/payment/money_open0812.dart';
+import 'package:hopetsit/views/shared/widgets/home667_kit.dart' show HomeBackdrop667;
 import 'package:hopetsit/widgets/report_dialog.dart';
 import 'package:hopetsit/widgets/rex667.dart';
 import 'package:hopetsit/widgets/ui661.dart';
@@ -133,7 +135,8 @@ class _ReturnStatus667ScreenState extends State<ReturnStatus667Screen> {
       key: ValueKey<String>(done ? 'ho667_done' : 'ho667_wait'),
       backgroundColor: D667.page(context),
       appBar: ResaDetailBar667(title: (done ? 'ho667_done_title' : 'ho667_wait_title').tr, accent: _accent),
-      body: Column(
+      // Fond à pattes, comme la fiche du rendez-vous (PAM, 22/12).
+      body: HomeBackdrop667(accent: _accent, child: Column(
         children: <Widget>[
           Expanded(
             child: RefreshIndicator(
@@ -229,6 +232,9 @@ class _ReturnStatus667ScreenState extends State<ReturnStatus667Screen> {
                     twoLines: true,
                     onTap: () => unawaited(BookingActions0812.openChat(context, b, role: widget.role)),
                   ),
+                const SizedBox(height: 8),
+                // 676 — la sortie en UN appui, menu du bas retrouvé.
+                BackToBookings676(accent: _accent),
                 Center(
                   child: done
                       ? Link661(
@@ -253,7 +259,7 @@ class _ReturnStatus667ScreenState extends State<ReturnStatus667Screen> {
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 }

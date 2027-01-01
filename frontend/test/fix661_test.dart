@@ -33,6 +33,7 @@ import 'package:hopetsit/views/pet_owner/reservation_request/publish_reservation
 import 'package:intl/date_symbol_data_local.dart';
 
 import 'lotd_harness.dart';
+import 'zoe676i_dates.dart';
 
 const List<String> _langs = <String>['fr', 'en', 'es', 'de', 'it', 'pt', 'ko', 'ja', 'pl'];
 
@@ -118,11 +119,12 @@ Map<String, dynamic> _appJson({
   bool walker = true,
   String timeSlot = 'allday',
   bool dayOnly = true,
-  String start = '2026-12-17T00:00:00.000Z',
   double? hours = 1,
   Map<String, dynamic>? offer,
-}) =>
-    <String, dynamic>{
+}) {
+  // 676 (lot I) — le 17 décembre de l'année EN COURS : écrit sans année.
+  final String start = '${cetteAnnee676i('12-17')}T00:00:00.000Z';
+  return <String, dynamic>{
       'id': id,
       'postId': 'p1',
       'status': 'pending',
@@ -142,6 +144,7 @@ Map<String, dynamic> _appJson({
       },
       if (offer != null) 'priceOffer2211View': offer,
     };
+}
 
 void main() {
   setUpAll(() async {

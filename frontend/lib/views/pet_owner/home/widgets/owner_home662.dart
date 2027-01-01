@@ -50,8 +50,12 @@ class OwnerNeeds662 extends StatelessWidget {
     required this.onWalking,
     this.anchorKey,
     this.fit = NeedFit667.full,
+    this.another = false,
   });
 
+  /// 676 (maquette du 21/12) — quelque chose est déjà en cours : « Une autre
+  /// demande ? », tuiles plus basses (dessin et titre), la carte du haut prime.
+  final bool another;
   final NeedFit667 fit;
   final VoidCallback onSitting;
   final VoidCallback onWalking;
@@ -69,7 +73,7 @@ class OwnerNeeds662 extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Text(
-            'home662_need_title'.tr,
+            (another ? 'acc676_another' : 'home662_need_title').tr,
             key: const ValueKey<String>('home662_need_title'),
             style: T661.title(context, 23),
           ),
@@ -124,6 +128,7 @@ class OwnerNeeds662 extends StatelessWidget {
                         art: Art667.garder,
                         titleSize: size,
                         fit: fit,
+                        plain: another,
                         accent: _kSitter662,
                         onTap: onSitting,
                       ),
@@ -135,6 +140,7 @@ class OwnerNeeds662 extends StatelessWidget {
                         art: Art667.promener,
                         titleSize: size,
                         fit: fit,
+                        plain: another,
                         accent: _kWalker662,
                         onTap: onWalking,
                       ),
@@ -165,8 +171,11 @@ class NeedTile662 extends StatefulWidget {
     required this.onTap,
     this.titleSize = 19,
     this.fit = NeedFit667.full,
+    this.plain = false,
   });
 
+  /// 676 — dessin et titre seuls (la phrase reste lue par les lecteurs d'écran).
+  final bool plain;
   final NeedFit667 fit;
 
   /// Taille commune des deux titres (une ligne chacun).
@@ -188,6 +197,7 @@ class _NeedTile662State extends State<NeedTile662> {
   Widget build(BuildContext context) {
     final bool mini = widget.fit == NeedFit667.mini;
     final bool small = widget.fit == NeedFit667.small;
+    final bool plain = widget.plain && !mini;
     // Petite tuile : la flèche ne touche jamais le dessin.
     final double arrow = mini ? 26 : (small ? 22 : 32);
     return Semantics(
@@ -211,7 +221,7 @@ class _NeedTile662State extends State<NeedTile662> {
             ),
             child: Stack(
               children: <Widget>[
-                PositionedDirectional(
+                if (!plain) PositionedDirectional(
                   top: mini ? 0 : (small ? 8 : 12),
                   bottom: mini ? 0 : null,
                   end: mini || small ? 8 : 12,
@@ -230,7 +240,7 @@ class _NeedTile662State extends State<NeedTile662> {
                   padding: mini
                       ? const EdgeInsetsDirectional.fromSTEB(12, 15, 40, 15)
                       : EdgeInsetsDirectional.fromSTEB(
-                          10, small ? 14 : 42, 10, small ? 12 : 18),
+                          10, small || plain ? 14 : 42, 10, small ? 12 : (plain ? 16 : 18)),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
@@ -250,10 +260,11 @@ class _NeedTile662State extends State<NeedTile662> {
                           widget.title,
                           maxLines: 1,
                           softWrap: false,
-                          style: _tileTitle(context, widget.titleSize),
+                          // 676 — titre de la couleur du service.
+                          style: _tileTitle(context, widget.titleSize).copyWith(color: D667.onTint(context, widget.accent)),
                         ),
                       ),
-                      if (!mini) ...<Widget>[
+                      if (!mini && !plain) ...<Widget>[
                         const SizedBox(height: 3),
                         Text(
                           widget.subtitle,

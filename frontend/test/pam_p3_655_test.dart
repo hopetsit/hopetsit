@@ -38,6 +38,7 @@ Map<String, dynamic> _booking({
   'id': 'b1',
   'status': status,
   'paymentStatus': pay,
+  'confirmationStatus': 'in_progress', // 676 — du début de la prestation au rendu
   'serviceType': 'dog_walking',
   'petName': 'Rex',
   'date': date,

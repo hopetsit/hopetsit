@@ -19,6 +19,7 @@ import 'package:hopetsit/controllers/notifications_controller.dart';
 import 'package:hopetsit/views/chat_shared/chat_api.dart';
 import 'package:hopetsit/views/chat_shared/chat_models.dart';
 import 'package:hopetsit/views/chat_shared/chat_open0812.dart';
+import 'package:hopetsit/views/chat_shared/chat_pair676.dart';
 import 'package:hopetsit/views/chat_shared/chat_session.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:hopetsit/services/app_log655.dart';
@@ -46,6 +47,7 @@ class SitterChatMessage extends ChatMessageBase {
     super.isFailed,
     super.deliveredAt,
     super.readAt,
+    super.conversationId,
   });
 
   SitterChatMessage copyWith({
@@ -57,6 +59,7 @@ class SitterChatMessage extends ChatMessageBase {
     bool? isDeleted,
     DateTime? deliveredAt,
     DateTime? readAt,
+    String? conversationId,
   }) {
     return SitterChatMessage(
       id: id ?? this.id,
@@ -78,6 +81,7 @@ class SitterChatMessage extends ChatMessageBase {
       // v566 — les accusés ne reculent jamais (null = on garde l'existant).
       deliveredAt: deliveredAt ?? this.deliveredAt,
       readAt: readAt ?? this.readAt,
+      conversationId: conversationId ?? this.conversationId,
     );
   }
 }
@@ -129,13 +133,12 @@ class SitterChatConversation extends ChatConversationBase {
 class SitterChatController extends GetxController
     with ChatSessionMixin<SitterChatMessage, SitterChatConversation> {
   SitterChatController(
-    this._chatRepository, {
+    ChatRepository chatRepository, {
     GetStorage? storage,
     SocketService? socketService,
   }) : _storage = storage ?? GetStorage(),
        _socketService = socketService ?? Get.find<SocketService>();
 
-  final ChatRepository _chatRepository;
   final GetStorage _storage;
   final SocketService _socketService;
   @override
@@ -214,6 +217,7 @@ class SitterChatController extends GetxController
     ChatReplyRef? replyTo,
     bool isPending = false,
     bool isFailed = false,
+    String conversationId = '',
   }) {
     final p = _storage.read<Map<String, dynamic>>(StorageKeys.userProfile);
     String img = '';
@@ -237,8 +241,12 @@ class SitterChatController extends GetxController
       replyTo: replyTo,
       isPending: isPending,
       isFailed: isFailed,
+      conversationId: conversationId,
     );
   }
+
+  @override
+  SitterChatConversation withUnread676(SitterChatConversation c, int unread) => c.copyWith(unreadCount: unread);
 
   @override
   SitterChatMessage mapServerMessage(Map<String, dynamic> raw) =>
@@ -320,7 +328,7 @@ class SitterChatController extends GetxController
         // serveur cessait de faire sonner le téléphone pour ce fil.
         if (currentChatId.value.isNotEmpty &&
             SocketService.visibleConversationId == currentChatId.value) {
-          _socketService.joinConversation(currentChatId.value);
+          room676(_socketService, currentChatId.value, join: true);
         }
         // v401 — réf stable via le multiplexeur (cf. chat_controller) : ne
         // clobbere plus le listener badge du NotificationsController.
@@ -359,7 +367,7 @@ class SitterChatController extends GetxController
 
   void _cleanupSocket() {
     if (currentChatId.value.isNotEmpty) {
-      _socketService.leaveConversation(currentChatId.value);
+      room676(_socketService, currentChatId.value, join: false);
     }
     // v401 — retire UNIQUEMENT notre abonnement message:new (cf.
     // chat_controller) ; le listener badge reste vivant.
@@ -378,7 +386,7 @@ class SitterChatController extends GetxController
       final conversationId = payload['conversationId']?.toString() ?? '';
       final messageId = payload['messageId']?.toString() ?? '';
       if (conversationId.isEmpty || messageId.isEmpty) return;
-      if (conversationId != currentChatId.value) return;
+      if (!inOpen676(conversationId)) return;
       final idx = currentChatMessages.indexWhere((m) => m.id == messageId);
       if (idx < 0) return;
       final original = currentChatMessages[idx];
@@ -394,6 +402,7 @@ class SitterChatController extends GetxController
         attachments: const [],
         isDeleted: true,
         senderRole: original.senderRole,
+        conversationId: original.conversationId,
       );
       currentChatMessages.refresh();
     } catch (e) {
@@ -409,14 +418,15 @@ class SitterChatController extends GetxController
           messageData['conversationId']?.toString() ??
           messageData['conversation']?['id']?.toString() ??
           '';
-      if (conversationId != currentChatId.value) return;
+      if (!inOpen676(conversationId)) return;
       final raw = messageData['message'] is Map
           ? Map<String, dynamic>.from(messageData['message'] as Map)
           : messageData;
       final userProfile =
           _storage.read<Map<String, dynamic>>(StorageKeys.userProfile);
       final userId = userProfile?['id']?.toString() ?? '';
-      final updated = _mapToSitterChatMessage(raw, userId, 'sitter');
+      final mapped = _mapToSitterChatMessage(raw, userId, 'sitter');
+      final updated = mapped.conversationId.isEmpty ? mapped.copyWith(conversationId: conversationId) : mapped;
       final idx = currentChatMessages.indexWhere((m) => m.id == updated.id);
       if (idx < 0) return; // pas encore affiché → message:new s'en charge
       // v602 — ma proposition « Partager ma position » vient d'être
@@ -452,7 +462,7 @@ class SitterChatController extends GetxController
           messageData['conversation']?['id']?.toString() ??
           '';
 
-      if (conversationId == currentChatId.value) {
+      if (inOpen676(conversationId)) {
         // v23.1.170 — Voir chat_controller.dart pour l'explication détaillée.
         // Le webhook paiement émet un payload nested `{conversationId,
         // message: {...}}` au lieu du payload flat. Sans unpack, on affichait
@@ -463,11 +473,12 @@ class SitterChatController extends GetxController
             : messageData['sentMessage'] is Map
                 ? Map<String, dynamic>.from(messageData['sentMessage'] as Map)
                 : messageData;
-        final newMessage = _mapToSitterChatMessage(
+        final mapped676 = _mapToSitterChatMessage(
           raw,
           userId,
           'sitter',
         );
+        final newMessage = mapped676.conversationId.isEmpty ? mapped676.copyWith(conversationId: conversationId) : mapped676;
         // v23.1.270 — Daniel : "quand j'écris ça s'écrit en double". On
         // n'ajoute JAMAIS l'écho socket de mon propre message (déjà affiché en
         // optimiste + finalisé par la réponse REST) — sinon course tempId/_id
@@ -479,7 +490,7 @@ class SitterChatController extends GetxController
         final mineFlag = raw['mine'] ?? messageData['mine'];
         final isMine = mineFlag is bool
             ? mineFlag
-            : (senderId.isNotEmpty && senderId == userId);
+            : (isMine676(raw, messageData, conversationId, userId) || (senderId.isNotEmpty && senderId == userId));
         // Check if message already exists to avoid duplicates
         final exists = currentChatMessages.any(
           (msg) => msg.id == newMessage.id,
@@ -533,14 +544,22 @@ class SitterChatController extends GetxController
             raw['senderId']?.toString() ??
             (raw['sender'] is Map ? (raw['sender'] as Map)['_id']?.toString() : null) ??
             '';
-        final isFromOther = senderIdForList.isNotEmpty && senderIdForList != userId;
-        final idx = conversations.indexWhere((c) => c.id == msgConvId);
+        // 676 — vue par personne : un message de mon autre profil est à moi, et chaque fil garde son compteur.
+        final ChatPair676? pair = ChatPairs676.of(msgConvId);
+        final isFromOther = pair == null
+            ? senderIdForList.isNotEmpty && senderIdForList != userId
+            : senderIdForList.isNotEmpty && !isMine676(raw, messageData, msgConvId, userId);
+        final idx = conversations.indexWhere((c) => ChatPairs676.same(c.id, msgConvId));
         if (idx >= 0) {
+          if (pair != null) {
+            pair.lastId = pair.canonical(msgConvId);
+            if (isFromOther && !inOpen676(msgConvId)) pair.thread(msgConvId)!.unread++;
+          }
           final existing = conversations[idx];
           final updated = existing.copyWith(
             lastMessage: body.isNotEmpty ? body : existing.lastMessage,
             lastMessageTime: DateTime.now(),
-            unreadCount: isFromOther && msgConvId != currentChatId.value
+            unreadCount: isFromOther && !inOpen676(msgConvId)
                 ? existing.unreadCount + 1
                 : existing.unreadCount,
             // v566 — coches devant l'aperçu quand le dernier message est le mien.
@@ -551,7 +570,7 @@ class SitterChatController extends GetxController
           conversations.insert(0, updated);
         } else {
           // Nouvelle conv pas encore en cache → reload.
-          _loadConversations();
+          _loadConversations().then((_) => adopt676(msgConvId)); // 676 — ou un nouveau fil de la personne ouverte
         }
       } catch (_) {/* defensive */}
     } catch (e) {
@@ -565,10 +584,13 @@ class SitterChatController extends GetxController
   /// recharger (le serveur est la source de vérité ; resync du badge ensuite).
   void markConversationReadLocally(String id) {
     if (id.isEmpty) return;
-    final idx = conversations.indexWhere((c) => c.id == id);
+    final idx = conversations.indexWhere((c) => ChatPairs676.same(c.id, id));
+    // 676 — un événement par fil : seul SON compteur tombe, la ligne montre la somme de ceux qui restent.
+    final ChatPair676? pair = ChatPairs676.of(id);
+    pair?.thread(id)?.unread = 0;
     if (idx < 0) return;
     if (conversations[idx].unreadCount == 0) return;
-    conversations[idx] = conversations[idx].copyWith(unreadCount: 0);
+    conversations[idx] = conversations[idx].copyWith(unreadCount: pair?.unread ?? 0);
     conversations.refresh();
   }
 
@@ -625,10 +647,12 @@ class SitterChatController extends GetxController
     errorMessage.value = '';
 
     try {
-      final response = await _chatRepository.getChatList();
+      final list676 = await ChatApi.list676();
+      final response = list676.rows;
       // v23.1.267 — dédup par contact (otherParty.id) : ne montrer qu'UNE
       // conversation par personne (évite le doublon réservation + amis).
-      final deduped = _dedupByOtherParty(response);
+      // 676 — vue par personne : le serveur a déjà regroupé, aucune ligne n'est cachée ici.
+      final deduped = list676.grouped ? response : _dedupByOtherParty(response);
       conversations.value = deduped.map((item) {
         return _mapToSitterChatConversation(item);
       }).toList();
@@ -834,8 +858,8 @@ class SitterChatController extends GetxController
     String? contactImage,
   }) async {
     // Leave previous conversation if any
-    if (currentChatId.value.isNotEmpty && currentChatId.value != chatId) {
-      _socketService.leaveConversation(currentChatId.value);
+    if (currentChatId.value.isNotEmpty && !ChatPairs676.same(currentChatId.value, chatId)) {
+      room676(_socketService, currentChatId.value, join: false);
     }
 
     currentChatId.value = chatId;
@@ -870,7 +894,7 @@ class SitterChatController extends GetxController
       }
 
       // Join conversation room for real-time updates
-      _socketService.joinConversation(chatId);
+      room676(_socketService, chatId, join: true);
       // v565 — point vert / vu il y a X + drapeaux admin du chat.
       replyTarget.value = _unsentReply671.remove(chatId);
       syncPeerPresence(chatId);
@@ -881,14 +905,12 @@ class SitterChatController extends GetxController
       // (socket = temps réel, HTTP = persiste unread=0 en DB → /conversations
       // /list ne ressort plus le badge au reload/reconnexion).
       _socketService.markConversationRead(chatId);
-      _chatRepository.markConversationRead(conversationId: chatId);
+      unawaited(ChatApi.markRead(chatId));
 
       // Fetch messages from API
-      final response = await _chatRepository.getConversationMessages(
-        conversationId: chatId,
-        role: role,
-        userId: userId,
-      );
+      final response = await ChatApi.messages676(chatId, role: role, userId: userId);
+      // 676 — la personne a déjà ouvert une autre conversation : cette réponse n'est plus pour l'écran.
+      if (currentChatId.value != chatId) return;
 
       // Map API response to SitterChatMessage objects
       // v23.1.276 — filtre les artefacts vides (voir _isRenderableMessage).
@@ -905,6 +927,7 @@ class SitterChatController extends GetxController
     } catch (e) {
       final errorMessageStr = e.toString();
       AppLogger.logError('Error loading chat messages', error: e);
+      if (currentChatId.value != chatId && !AuthController.isLoginRequiredError(errorMessageStr)) return; // 676
 
       // Check if this is a login required error
       if (AuthController.isLoginRequiredError(errorMessageStr)) {
@@ -933,7 +956,7 @@ class SitterChatController extends GetxController
       // Fallback to empty list on error
       currentChatMessages.value = [];
     } finally {
-      isMessagesLoading.value = false;
+      if (currentChatId.value == chatId) isMessagesLoading.value = false;
     }
   }
 
@@ -955,6 +978,7 @@ class SitterChatController extends GetxController
     // Le payload message:new (socket) et la réponse REST POST nichent le vrai
     // message sous `message` (booking) ou `sentMessage` (ami/famille). On
     // DÉBALLE l'enveloppe d'abord, sinon body=null → faux "Message supprimé".
+    final String outer676 = (data['conversationId'] ?? '').toString(); // 676 — perdu en déballant
     if (data['message'] is Map) {
       data = Map<String, dynamic>.from(data['message'] as Map);
     } else if (data['sentMessage'] is Map) {
@@ -1231,6 +1255,7 @@ class SitterChatController extends GetxController
       // v566 — accusés (✓✓ remis / ✓✓ bleu lu).
       deliveredAt: parseChatReceiptDate(data['deliveredAt']),
       readAt: parseChatReceiptDate(data['readAt']),
+      conversationId: (data['conversationId'] ?? outer676).toString(),
     );
   }
 
@@ -1253,15 +1278,13 @@ class SitterChatController extends GetxController
   /// appareils (`conversation:deleted`, cf. handleConversationDeleted).
   @override
   Future<bool> deleteConversation(String conversationId) async {
-    final idx = conversations.indexWhere((c) => c.id == conversationId);
+    final idx = conversations.indexWhere((c) => ChatPairs676.same(c.id, conversationId));
     if (idx < 0) return false;
     final removed = conversations[idx];
     conversations.removeAt(idx);
     decreaseChatBadge(removed.unreadCount);
     try {
-      final ok = await _chatRepository.deleteConversation(
-        conversationId: conversationId,
-      );
+      final ok = await ChatApi.deleteConversation676(conversationId);
       if (!ok) {
         _restoreConversation(idx, removed);
         CustomSnackbar.showError(
@@ -1270,13 +1293,15 @@ class SitterChatController extends GetxController
         );
         return false;
       }
-      if (currentChatId.value == conversationId) {
+      final bool open676 = inOpen676(conversationId);
+      if (open676) {
         currentChatMessages.clear();
         translations.clear();
         translating.clear();
         replyTarget.value = null;
       }
-      deletedConversationId.value = conversationId;
+      ChatPairs676.forget(conversationId);
+      deletedConversationId.value = open676 ? currentChatId.value : conversationId;
       return true;
     } catch (e) {
       AppLogger.logError('deleteConversation failed', error: e);
@@ -1292,7 +1317,7 @@ class SitterChatController extends GetxController
   /// Remet la conversation à sa place après un échec (la liste a pu bouger
   /// entre-temps : on borne l'index et on ne duplique jamais).
   void _restoreConversation(int idx, SitterChatConversation removed) {
-    if (conversations.any((c) => c.id == removed.id)) return;
+    if (conversations.any((c) => ChatPairs676.same(c.id, removed.id))) return;
     final at = idx.clamp(0, conversations.length);
     conversations.insert(at, removed);
     decreaseChatBadge(0); // recale le badge sur la vérité serveur
@@ -1316,14 +1341,12 @@ class SitterChatController extends GetxController
       isFromCurrentUser: original.isFromCurrentUser,
       attachments: const [],
       isDeleted: true,
+      conversationId: original.conversationId,
     );
     currentChatMessages.refresh();
 
     try {
-      final ok = await _chatRepository.deleteMessage(
-        conversationId: currentChatId.value,
-        messageId: messageId,
-      );
+      final ok = await ChatApi.deleteMessage676(threadFor676(original), messageId); // 676 — le fil DU MESSAGE
       if (!ok) {
         currentChatMessages[idx] = original;
         currentChatMessages.refresh();
@@ -1346,7 +1369,7 @@ class SitterChatController extends GetxController
       return;
     }
     try {
-      await _chatRepository.sharePhone(conversationId: currentChatId.value);
+      await ChatApi.share676(currentChatId.value, 'share-phone');
       await loadChatMessages(currentChatId.value);
     } catch (e) {
       AppLog655.error('LOAD_FAILED', screen: 'chat', error: e);
@@ -1374,25 +1397,27 @@ class SitterChatController extends GetxController
     final target670 = replyTarget.value;
     // v565 — réponse à un message : instantané local + `replyTo.messageId`.
     final replyRef = snapshotReply();
+    final String thread676 = threadFor676(target670); // 676 — le fil du message cité, sinon celui de la demande montrée
     final optimisticMessage = buildLocalMessage(
       id: tempId,
       body: messageText,
       type: 'text',
       replyTo: replyRef,
       isPending: true,
+      conversationId: thread676,
     );
 
     // Add optimistic message immediately
     currentChatMessages.add(optimisticMessage);
     messageController.clear();
     replyTarget.value = null;
-    final before670 = conversations.firstWhereOrNull((c) => c.id == chatId670);
+    final before670 = conversations.firstWhereOrNull((c) => ChatPairs676.same(c.id, chatId670));
     _updateLastMessage(messageText);
-    final mine670 = conversations.firstWhereOrNull((c) => c.id == chatId670);
+    final mine670 = conversations.firstWhereOrNull((c) => ChatPairs676.same(c.id, chatId670));
 
     try {
       final response = await ChatApi.sendText(
-        conversationId: currentChatId.value,
+        conversationId: thread676,
         body: messageText,
         senderRole: myRole,
         senderId: currentUserId,
@@ -1434,6 +1459,7 @@ class SitterChatController extends GetxController
           replyTo: a.replyTo ?? replyRef,
           deliveredAt: a.deliveredAt,
           readAt: a.readAt,
+          conversationId: a.conversationId.isNotEmpty ? a.conversationId : thread676,
         );
         // v566 — un accusé arrivé AVANT la réponse du POST est rejoué ici.
         final withAck = applyCachedReceipts(finalMessage);
@@ -1495,11 +1521,11 @@ class SitterChatController extends GetxController
       }
       errorMessage.value = 'cs_send_failed_body'.tr;
       // v500 — afficher la VRAIE raison renvoyée par le serveur.
-      final apiMsg = e is ApiException
+      final apiMsg = ChatApi.profileRefusal676(e) ?? (e is ApiException
           ? '[${e.statusCode ?? '?'}] ${e.message}'
           : (e is NetworkUnreachableException
               ? 'cs_send_failed_body'.tr
-              : e.toString());
+              : e.toString()));
       CustomSnackbar.showError(
         title: 'cs_send_failed_title'.tr,
         message: apiMsg.length > 220 ? apiMsg.substring(0, 220) : apiMsg,
@@ -1552,7 +1578,7 @@ class SitterChatController extends GetxController
 
   void _updateLastMessage(String message) {
     final conversationIndex = conversations.indexWhere(
-      (conv) => conv.id == currentChatId.value,
+      (conv) => inOpen676(conv.id),
     );
     if (conversationIndex != -1) {
       conversations[conversationIndex] =

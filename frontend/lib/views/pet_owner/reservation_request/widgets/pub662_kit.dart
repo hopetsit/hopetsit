@@ -389,8 +389,10 @@ class Chip662 extends StatelessWidget {
   }
 }
 
-/// Carte d'une question : pastille numérotée (ou coche une fois remplie),
-/// titre fort, aide d'une ligne, contenu. Filet rouge si oubliée.
+/// Une question : pastille numérotée (ou coche une fois remplie), titre fort
+/// et aide d'une ligne AU-DESSUS de la carte (676, maquette « Publier une
+/// demande »), puis la carte à filet fin. Contour orange = la prochaine chose
+/// à remplir ([next]) ; contour rouge = oubliée.
 class Step662 extends StatelessWidget {
   const Step662({
     super.key,
@@ -400,6 +402,7 @@ class Step662 extends StatelessWidget {
     this.help,
     this.done = false,
     this.error = false,
+    this.next = false,
     this.optionalLabel,
     this.trailing,
   });
@@ -409,26 +412,22 @@ class Step662 extends StatelessWidget {
   final Widget child;
   final bool done;
   final bool error;
+
+  /// 676 — la première question qui reste à remplir.
+  final bool next;
   final String? optionalLabel;
   final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
     final Color badgeBg = done ? P662.owner : P662.chipBg(context);
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 250),
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(16, 15, 16, 17),
-      decoration: BoxDecoration(
-        color: P662.surface(context),
-        borderRadius: BorderRadius.circular(D667.rCard),
-        border: error ? Border.all(color: P662.error, width: 1.6) : null,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: <Widget>[
               AnimatedContainer(
@@ -439,7 +438,9 @@ class Step662 extends StatelessWidget {
                 decoration: BoxDecoration(color: badgeBg, shape: BoxShape.circle),
                 child: done
                     ? const Icon(Icons.check_rounded, size: 18, color: Colors.white)
-                    : Text('$number', style: P662.strong(context, color: P662.chipFg(context), size: 14)),
+                    : number == 0
+                        ? Icon(Icons.location_on_rounded, size: 17, color: P662.chipFg(context))
+                        : Text('$number', style: P662.strong(context, color: P662.chipFg(context), size: 14)),
               ),
               const SizedBox(width: 12),
               Expanded(child: Text(title, style: P662.question(context))),
@@ -451,19 +452,103 @@ class Step662 extends StatelessWidget {
               if (trailing != null) ...<Widget>[const SizedBox(width: 8), trailing!],
             ],
           ),
-          if (help != null && help!.isNotEmpty) ...<Widget>[
-            const SizedBox(height: 4),
-            Padding(
-              padding: const EdgeInsetsDirectional.only(start: 42),
-              child: Text(help!, style: P662.help(context)),
-            ),
-          ],
-          const SizedBox(height: 14),
-          child,
+        ),
+        if (help != null && help!.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 2),
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 46, end: 4),
+            child: Text(help!, style: P662.help(context)),
+          ),
         ],
-      ),
+        const SizedBox(height: 10),
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 250),
+          width: double.infinity,
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: next ? P662.field(context) : P662.surface(context),
+            borderRadius: BorderRadius.circular(D667.rCard),
+            border: error
+                ? Border.all(color: P662.error, width: 1.6)
+                : next
+                    ? Border.all(color: P662.accentText(context), width: 1.6)
+                    : Border.all(color: P662.line(context)),
+            boxShadow: D667.cardShadow(context, P662.owner),
+          ),
+          child: child,
+        ),
+      ],
     );
   }
+}
+
+/// 676 — un animal à choisir (maquette : photo en carré arrondi, nom, race) :
+/// une ligne entière, cochée une fois choisie. ≥ 60 dp.
+class PetRow676 extends StatelessWidget {
+  const PetRow676({
+    super.key,
+    required this.name,
+    required this.detail,
+    required this.photo,
+    required this.selected,
+    required this.onTap,
+  });
+  final String name;
+  final String detail;
+  final Widget photo;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        selected: selected,
+        label: detail.isEmpty ? name : '$name, $detail',
+        excludeSemantics: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            HapticFeedback.selectionClick();
+            onTap();
+          },
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOutCubic,
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: selected ? P662.pale(context, P662.owner) : P662.field(context),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(
+                color: selected ? P662.accentText(context) : P662.line(context),
+                width: 1.5,
+              ),
+            ),
+            child: Row(
+              children: <Widget>[
+                photo,
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Text(name, style: P662.question(context).copyWith(fontSize: 17)),
+                      if (detail.isNotEmpty) Text(detail, style: P662.help(context)),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Icon(
+                  selected ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                  size: 24,
+                  color: P662.accentText(context),
+                ),
+                const SizedBox(width: 6),
+              ],
+            ),
+          ),
+        ),
+      );
 }
 
 /// Avancement discret : 4 segments à la couleur du profil.

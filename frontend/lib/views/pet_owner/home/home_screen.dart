@@ -35,6 +35,8 @@ import 'package:hopetsit/views/pet_sitter/widgets/pet_post_card.dart';
 import 'package:hopetsit/views/pet_owner/home/widgets/owner_home_kit.dart';
 import 'package:hopetsit/views/pet_owner/home/widgets/owner_home3110.dart';
 import 'package:hopetsit/views/shared/widgets/home_hero3110.dart';
+import 'package:hopetsit/views/pet_owner/home/widgets/owner_hero676.dart';
+import 'package:hopetsit/views/pet_owner/home/widgets/site_live676.dart';
 import 'package:hopetsit/views/boost/coin_shop_screen.dart';
 import 'package:hopetsit/utils/publish_draft600.dart' show profileCity600;
 import 'package:hopetsit/services/supply_city600.dart' show fetchSupplyTotal600;
@@ -76,7 +78,7 @@ import 'package:hopetsit/views/pet_owner/home/widgets/owner_main_card661.dart';
 import 'package:hopetsit/views/pet_owner/home/widgets/owner_home662.dart';
 import 'package:hopetsit/views/pet_owner/posts/my_posts_screen.dart';
 import 'package:hopetsit/views/profile/widgets/contact_info_gate.dart' show showContactInfoSheet;
-import 'package:hopetsit/widgets/todo_card661.dart' show Todo661, openTodoDetail661, refreshTodo661;
+import 'package:hopetsit/widgets/todo_card661.dart' show Todo661, openTodoDetail661, refreshTodo661, usefulApplications676;
 import 'package:hopetsit/views/shared/widgets/home0812_kit.dart' show showProfilesSheet0812;
 // 663 (lot ACCUEIL) — carte « N gardiens t'ont écrit », UNE action principale + lignes compactes, mise à jour en direct.
 import 'package:hopetsit/services/home_alerts663.dart';
@@ -201,6 +203,8 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     HomePosition663.rev.removeListener(_onPlace663); // 663
+    _siteLive676?.dispose(); // 676
+    SiteLiveStore676.stop();
     HomeAlerts663.detach(); // 663 — alertes de l'accueil
     _scroll650.dispose(); // 650f
     super.dispose();
@@ -257,6 +261,7 @@ class _HomeScreenState extends State<HomeScreen> {
     HomeAlerts663.attach('owner');
     // 655 (audit ZOE P1 n°5) — portée de mes demandes (`reach0512`).
     WidgetsBinding.instance.addPostFrameCallback((_) => loadOwnerReach655());
+    _siteLive676 = ever(ownerReach655, (_) => SiteLiveStore676.check());
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       try {
         await _postsController.refreshPosts();
@@ -267,6 +272,10 @@ class _HomeScreenState extends State<HomeScreen> {
       }
     });
   }
+
+  /// 676 (point 14) — à chaque relecture de mes demandes (ouverture, retour dans l'app, tirer) : une demande du
+  /// site vient-elle de passer en ligne ?
+  Worker? _siteLive676;
 
   // PAM-B 3110 — hero propriétaire (maquette « Accueil Owner v3 »).
   int? _supplyTotal3110;
@@ -298,9 +307,12 @@ class _HomeScreenState extends State<HomeScreen> {
     final String name = _profileController.userName.value.isNotEmpty
         ? _profileController.userName.value
         : 'home_default_user_name'.tr;
-    return HomeHero3110(
-      role: 'owner',
+    // 661 (point 4 d) — ni champ « Écris ta demande » ni ligne « N prévenus » :
+    // la carte principale, juste dessous, le dit déjà.
+    // 676 (maquette du 21/12) — « Bonjour Camille ! », rôle et ville, le chiot.
+    return OwnerHero676(
       name: name,
+      city: _city3110.isNotEmpty ? _city3110 : (_profileController.profile.value?.city ?? ''),
       avatarUrl: _profileController.profileImageUrl.value,
       unreadCount: _notificationsController.unreadCount.value,
       onRocket: () => Get.to(() => const CoinShopScreen()),
@@ -309,18 +321,8 @@ class _HomeScreenState extends State<HomeScreen> {
           _notificationsController.refreshUnreadCount();
         });
       },
-      // 661 (point 4 d) — le champ « Écris ta demande » et la ligne « N
-      // prévenus · N candidats » faisaient doublon avec la carte principale
-      // juste dessous (même destination, même chiffre) : l'en-tête ne garde
-      // que nom, rôle, fusée et cloche.
-      // 667 — la zone d'appui de 44 de la pastille du rôle descend déjà sous
-      // elle : 8 suffisent pour que l'en-tête garde l'air des maquettes.
-      bottomPadding: 8,
-      // 661 (§1 du prompt) — le changement de profil reste sur l'accueil :
-      // « Propriétaire ⌄ » ouvre « Mes profils » (même feuille, même
-      // `AuthController.switchRole` que l'ancien bouton « Changer » 0812).
+      // 661 (§1 du prompt) — « Propriétaire ⌄ » ouvre « Mes profils ».
       onRoleTap: () => showProfilesSheet0812(context),
-      child: const SizedBox.shrink(),
     );
   }
 
@@ -429,12 +431,13 @@ class _HomeScreenState extends State<HomeScreen> {
   /// 667 — mêmes blocs, mêmes conditions ; ils sont rendus SÉPARÉMENT pour
   /// suivre l'ordre des maquettes : ce qui attend, « De quoi as-tu besoin ? »,
   /// « Près de chez toi », puis « Ta demande » (demande en ligne et suivi).
-  ({Widget? top, Widget needs, List<Widget> requests}) _buildMain661(BuildContext context) {
+  ({Widget? top, Widget? live, Widget needs, List<Widget> requests}) _buildMain661(BuildContext context) {
     final List<BookingModel> bookings = Get.isRegistered<BookingsController>()
         ? Get.find<BookingsController>().bookings.toList()
         : const <BookingModel>[];
     final List<ApplicationModel> apps = Get.isRegistered<ApplicationsController>()
-        ? Get.find<ApplicationsController>().applications.toList()
+        // 676 (ZOE) — jamais « N candidats t'attendent » pour une garde déjà finie.
+        ? usefulApplications676(Get.find<ApplicationsController>().applications.toList())
         : const <ApplicationModel>[];
     final bool petsLoading = _petsController.isLoading.value;
     final bool petsFailed = _petsController.errorMessage.value.isNotEmpty;
@@ -476,7 +479,8 @@ class _HomeScreenState extends State<HomeScreen> {
         if (w.booking != null) w.booking!.id,
     });
     // 661 (ZOE, phase 4) — le résumé du serveur fait foi pour « en ligne ».
-    final bool openRequest = ownerHasOpenRequest661(
+    // 676 (ZOE) — toutes mes demandes lues sont finies ou fermées : plus « en ligne », même si le compteur du serveur retarde.
+    final bool openRequest = !allRequestsOver676(reach, loaded: reachLoaded) && ownerHasOpenRequest661(
       summaryRequests: summary?.requests,
       anyReachOpen: reach.values.any((r) => r.open),
       myPostsCount: _myPostsCount(),
@@ -493,12 +497,21 @@ class _HomeScreenState extends State<HomeScreen> {
     // 663 — la demande dont les candidats attendent est déjà dite (carte ou ligne compacte).
     final bool todoIsCandidates = waits663.any((OwnerWaitItem663 w) => w.isCandidates);
 
+    final MediaQueryData mq676 = MediaQuery.of(context);
+    final bool tight676 = ownerTight676(size: mq676.size, textScale: mq676.textScaler.scale(100) / 100);
+    // 676 (point 14) — la demande du site vient de passer en ligne : dit une fois,
+    // jamais quand une réservation attend (payer, code, confirmer…).
+    final SiteLive676? live676 = SiteLiveStore676.live.value;
+    final bool showLive676 =
+        live676 != null && step == null && !waits663.any((OwnerWaitItem663 w) => w.isBooking);
+
     OwnerMainCard661 card(OwnerMain661 k) => OwnerMainCard661(
           key: ValueKey<String>('home661_main_${k.name}'),
           kind: k,
           todo: todo,
           setupStep: step,
           follow: follow,
+          tight: tight676,
           reachLine: reachLine,
           requestLine: k == OwnerMain661.openRequest
               ? _requestLine662(summary?.latestPostId)
@@ -541,6 +554,17 @@ class _HomeScreenState extends State<HomeScreen> {
         : (step != null ? card(OwnerMain661.setup) : null);
     return (
       top: top,
+      live: !showLive676
+          ? null
+          : SiteLiveCard676(
+              key: ValueKey<String>('site_live676_${live676.postId}'),
+              live: live676,
+              onOpen: () {
+                SiteLiveStore676.close();
+                _openMyRequest661();
+              },
+              onClose: SiteLiveStore676.close,
+            ),
       // 2. toujours : « De quoi as-tu besoin ? ».
       needs: KeyedSubtree(
         key: ValueKey<String>(
@@ -548,6 +572,8 @@ class _HomeScreenState extends State<HomeScreen> {
         child: OwnerNeeds662(
           anchorKey: kind == OwnerMain661.publish ? _firstCtaAnchor642 : null,
           fit: kind == OwnerMain661.publish ? _needFit667 : NeedFit667.full,
+          // 676 — une demande, un candidat ou une réservation en cours.
+          another: openRequest || follow != null || waits663.any((OwnerWaitItem663 w) => w.isBooking || w.isCandidates),
           onSitting: () => _openPublishRequest(serviceType: kServiceSitting),
           onWalking: () => _openPublishRequest(serviceType: kServiceWalking),
         ),
@@ -555,7 +581,7 @@ class _HomeScreenState extends State<HomeScreen> {
       requests: <Widget>[
         // 3. la demande en ligne (sauf si la carte « À faire » parle déjà de
         //    ses candidats).
-        if (openRequest && !todoIsCandidates) card(OwnerMain661.openRequest),
+        if (openRequest && !todoIsCandidates && !showLive676) card(OwnerMain661.openRequest),
         // 4. la réservation à venir ou en cours.
         if (follow != null) card(OwnerMain661.follow),
       ],
@@ -2269,9 +2295,16 @@ class _HomeScreenState extends State<HomeScreen> {
                     // colonne (1er enfant = en bas) : la bande sociale, même
                     // vide, reste dans une tranche visible de l'écran.
                     Padding(
-                      padding: side.copyWith(top: main667.top == null ? 22 : D667.beforeTitle),
+                      padding: side.copyWith(
+                          top: main667.top == null && main667.live == null ? 22 : D667.beforeTitle),
                       child: main667.needs,
                     ),
+                    // 676 (point 14) — « Ta demande est en ligne » (commencée sur le site).
+                    if (main667.live != null)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(D667.gutter, 14, D667.gutter, 0),
+                        child: main667.live,
+                      ),
                     const HomeQuickActionBar(
                       role: 'owner',
                       hideNeutral: true,

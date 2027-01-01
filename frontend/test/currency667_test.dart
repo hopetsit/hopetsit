@@ -74,11 +74,10 @@ void main() {
     });
   }
 
-  test('l\'assistant passe bien un LIBELLÉ à la liste (régression)', () {
+  test('676 — l\'assistant n\'a plus de menu de devise : une ligne dit la monnaie', () {
     final String s = File('lib/views/auth/signup_wizard_screen.dart').readAsStringSync();
-    expect(s, isNot(contains('value: c.selectedCurrency.value,')));
-    expect(s, contains('CurrencyHelper.label(c.selectedCurrency.value)'));
-    expect(s, contains("'signup667_currency_"));
+    expect(s, isNot(contains('currencyOptions')));
+    expect(s, contains('CurrencyLine676('));
   });
 
   testWidgets('connexion et « Découvrir HoPetSit » : plus de « sans compte »', (t) async {

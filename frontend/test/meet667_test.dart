@@ -331,7 +331,7 @@ void main() {
       on2 = on;
       on();
       await bPump(t, sChat(false), kClair, frames: 14);
-      expect(find.text('Invitation de Camille'), findsOneWidget);
+      expect(find.text('Camille te propose cette rencontre. À toi de répondre.'), findsOneWidget);
       final String title = slotPlain663(t.widget<Text>(k('meet667_title')).data!);
       expect(title, slotPlain663(meetWhenFull667(_at(1, 18), 'Europe/Paris', lang: 'fr')));
       if (!otherZone667(_at(1, 18), 'Europe/Paris')) expect(title, 'Demain à 18 h');

@@ -12,6 +12,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:hopetsit/views/chat_shared/chat_pair676.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -342,7 +343,7 @@ Future<void> openLiveSheetFromChat(
   ];
   for (final l in lists) {
     for (final c in l) {
-      if (c.id == conversationId) return (c.contactId, c.contactName, c.contactImage);
+      if (ChatPairs676.same(c.id, conversationId)) return (ChatPairs676.of(conversationId)?.thread(conversationId)?.otherId ?? c.contactId, c.contactName, c.contactImage);
     }
   }
   return ('', '', '');
@@ -424,7 +425,7 @@ PawFollowHeader pawFollowHeaderFor(
 String pawFollowContactId(
     Iterable<ChatConversationBase> conversations, String conversationId) {
   for (final c in conversations) {
-    if (c.id == conversationId) return c.contactId;
+    if (ChatPairs676.same(c.id, conversationId)) return ChatPairs676.of(conversationId)?.thread(conversationId)?.otherId ?? c.contactId; // 676 — son profil dans CE fil
   }
   return '';
 }

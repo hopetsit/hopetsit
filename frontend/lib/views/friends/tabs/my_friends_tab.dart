@@ -13,6 +13,8 @@ import 'package:hopetsit/views/friends/tabs/friends_ui.dart';
 import 'package:hopetsit/widgets/app_switch.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
+import 'package:hopetsit/widgets/maquette676m.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 
 class MyFriendsTab extends StatefulWidget {
@@ -21,6 +23,7 @@ class MyFriendsTab extends StatefulWidget {
     required this.controller,
     required this.accent,
     required this.onInvite,
+    this.keyboard = false,
   });
 
   final FriendController controller;
@@ -28,6 +31,9 @@ class MyFriendsTab extends StatefulWidget {
 
   /// « Inviter un ami » (état vide) → bascule sur l'onglet Ajouter.
   final VoidCallback onInvite;
+
+  /// 676 — clavier ouvert : le bouton du bas laisse la place à la recherche.
+  final bool keyboard;
 
   @override
   State<MyFriendsTab> createState() => _MyFriendsTabState();
@@ -108,13 +114,24 @@ class _MyFriendsTabState extends State<MyFriendsTab>
           });
         final onlineCount = all.where(isOn).length;
 
-        return ListView(
+        return Column(children: [
+          Expanded(child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           // v465 — marge basse = inset système + 24 (barre Samsung).
-          padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w,
-              24.h + appBottomInset(context)),
+          // 676 — le panneau du bas porte maintenant la barre du téléphone.
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
           children: [
+            // Téléphone très court : la place va aux amis, pas au bandeau.
+            if (MediaQuery.sizeOf(context).height >= 640) ...[
+              Hero676m(
+                key: const ValueKey<String>('m676_friends_hero'),
+                accent: accent,
+                title: m676('m676_circle_title'),
+                subtitle: m676('m676_circle_share'),
+              ),
+              const SizedBox(height: 14),
+            ],
             FriendsSearchField(
               controller: _searchCtrl,
               hint: 'friends566_search_hint'.tr,
@@ -168,7 +185,21 @@ class _MyFriendsTabState extends State<MyFriendsTab>
                   ),
                 ),
           ],
-        );
+          )),
+          // 676 (maquette) — « Ajouter un ami » toujours sous le pouce : le même geste que l'onglet « Ajouter ».
+          if (!widget.keyboard)
+            BottomPanel676(
+              accent: accent,
+              inset: appBottomInset(context),
+              child: Primary661(
+                key: const ValueKey<String>('m676_add_friend'),
+                label: 'friends_add_friend_title'.tr,
+                icon: Icons.favorite_border_rounded,
+                accent: accent,
+                onTap: widget.onInvite,
+              ),
+            ),
+        ]);
       }),
     );
   }
@@ -349,9 +380,9 @@ class _FriendCardState extends State<FriendCard> {
                     Row(
                       children: [
                         Flexible(
-                          child: InterText(
+                          child: PoppinsText( // 676 — Poppins, comme la maquette
                             text: displayName,
-                            fontSize: 15.sp,
+                            fontSize: 16,
                             fontWeight: FontWeight.w700,
                             color: AppColors.textPrimary(context),
                             maxLines: 2, // 667 — jamais coupé
@@ -387,7 +418,7 @@ class _FriendCardState extends State<FriendCard> {
                       text: other.city.isEmpty
                           ? statusText
                           : '$statusText · ${other.city}',
-                      fontSize: 11.5.sp,
+                      fontSize: 13,
                       fontWeight:
                           widget.online ? FontWeight.w600 : FontWeight.w400,
                       color: widget.online
@@ -503,27 +534,28 @@ class _FriendCardState extends State<FriendCard> {
                 ),
               ],
             ),
-            SizedBox(height: 8.h),
-            Divider(height: 1, color: AppColors.divider(context)),
-            SizedBox(height: 4.h),
+            const SizedBox(height: 14),
+            Line676m(accent: widget.accent),
+            const SizedBox(height: 6),
             // v23.1 part 244 — l'interrupteur reste TOUJOURS manuel (plus de
             // badge « Auto »), il reflète la valeur enregistrée côté serveur.
             Row(
               children: [
-                Icon(Icons.my_location_rounded,
-                    size: 15.sp, color: AppColors.textSecondary(context)),
-                SizedBox(width: 6.w),
+                Icon(Icons.my_location_rounded, size: 17, color: D667.onTint(context, widget.accent)),
+                const SizedBox(width: 8),
                 Expanded(
                   child: InterText(
                     text: 'friends566_share_my_position'.tr,
-                    fontSize: 12.sp,
-                    color: AppColors.textSecondary(context),
+                    fontSize: 13,
+                    color: D667.ink(context),
+                    maxLines: 3,
                   ),
                 ),
+                const SizedBox(width: 8),
                 Opacity(
                   opacity: _shareBusy ? 0.5 : 1,
                   child: Transform.scale(
-                    scale: 0.78,
+                    scale: 0.86,
                     alignment: Alignment.centerRight,
                     child: AppSwitch(
                       value: f.mySharePosition,

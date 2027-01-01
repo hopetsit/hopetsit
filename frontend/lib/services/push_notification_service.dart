@@ -1,3 +1,4 @@
+import 'package:hopetsit/views/chat_shared/chat_pair676.dart' show ChatPairs676;
 import 'package:hopetsit/widgets/status0912.dart';
 import 'package:hopetsit/services/perf657.dart';
 import 'package:hopetsit/services/home_alerts663.dart'; // 663 — alertes de l'accueil
@@ -277,7 +278,9 @@ class PushNotificationService extends GetxService {
       // iOS et la fenêtre système s'ouvrait dès l'écran visiteur sur Samsung
       // (vu sur l'émulateur). `isUndecided` combine le statut et un drapeau
       // « déjà demandé » mémorisé sur l'appareil.
-      final undecided = isUndecided(current.authorizationStatus);
+      // 676 (ZOE) — iPhone en notifications discrètes : compte aussi comme
+      // « jamais répondu » (aucune fenêtre sur l'écran visiteur).
+      final undecided = canStillAsk676(current.authorizationStatus);
       // 622 (PAM, mesuré au simulateur le 25/10) — le jeton n'était demandé
       // QU'APRÈS la réponse à la fenêtre système : un compte connecté qui
       // laissait la question ouverte (ou fermait l'app dessus) n'enregistrait
@@ -289,7 +292,9 @@ class PushNotificationService extends GetxService {
         _systemBannersAuthorized = false;
       } else {
         // iOS: request permission. Android 13+ also needs POST_NOTIFICATIONS.
-        if (undecided) {
+        // 676 — notifications discrètes : la vraie question reste à poser,
+        // comme pour une personne qui n'a jamais répondu.
+        if (canStillAsk676(current.authorizationStatus)) {
           systemPromptRequestedThisSession = true; // v583 — fenêtre posée
           _markPromptAsked();
         }
@@ -304,6 +309,7 @@ class PushNotificationService extends GetxService {
           _systemBannersAuthorized =
               settings.authorizationStatus == AuthorizationStatus.authorized ||
                   settings.authorizationStatus == AuthorizationStatus.provisional;
+          _answered676();
         } finally {
           _notificationFlowsInFlight--;
         }
@@ -464,6 +470,57 @@ class PushNotificationService extends GetxService {
     return !(askedBefore ?? _promptAskedBefore());
   }
 
+  /// 676 (ZOE) — change à chaque réponse à la fenêtre du téléphone. Sur
+  /// iOS 27 cette fenêtre ne met plus l'app en retrait : les cartes « Active
+  /// les notifications » relisent l'état ici, sans attendre un retour.
+  static final ValueNotifier<int> permissionAnswered676 = ValueNotifier<int>(0);
+  static void _answered676() => permissionAnswered676.value++;
+
+  /// 676 (point 12) — la VRAIE question du téléphone peut-elle encore être
+  /// posée ? Jamais répondu, ou iPhone passé en notifications discrètes
+  /// (« provisoire ») sans avoir répondu. Règle pure, testée.
+  static bool canStillAsk676(AuthorizationStatus status,
+      {bool? isAndroid, bool? askedBefore}) {
+    final android = isAndroid ?? (!kIsWeb && Platform.isAndroid);
+    if (!android && status == AuthorizationStatus.provisional) return true;
+    return isUndecided(status, isAndroid: android, askedBefore: askedBefore);
+  }
+
+  /// Coupe-circuit de compilation : `--dart-define=QUIET_NOTIF_676=false`.
+  static const bool kQuiet676 = bool.fromEnvironment('QUIET_NOTIF_676', defaultValue: true);
+
+  Future<bool>? _quiet676;
+
+  /// 676 (point 12) — iPhone SEULEMENT : la personne quitte « Demande
+  /// publiée » sans avoir répondu à la question des notifications → iOS
+  /// accepte de livrer des notifications DISCRÈTES (centre de notifications,
+  /// ni son ni bannière) sans rien demander. La vraie question reste possible
+  /// ensuite ([canStillAsk676]). Une réponse déjà donnée (oui ou non) n'est
+  /// jamais touchée ; Android : ne fait rien. Ne lève jamais. Renvoie vrai si
+  /// les notifications discrètes viennent d'être accordées.
+  Future<bool> quietIfUndecided676({bool? isIOS}) {
+    final bool ios = isIOS ?? (!kIsWeb && Platform.isIOS);
+    if (!kQuiet676 || !ios || skipInitForIntegrationTests) return Future<bool>.value(false);
+    return _quiet676 ??= _quietIfUndecided676().whenComplete(() => _quiet676 = null);
+  }
+
+  Future<bool> _quietIfUndecided676() async {
+    try {
+      final st = await _messaging.getNotificationSettings();
+      if (st.authorizationStatus != AuthorizationStatus.notDetermined) return false;
+      final settings = await _messaging.requestPermission(
+          alert: true, badge: true, sound: true, provisional: true);
+      if (settings.authorizationStatus != AuthorizationStatus.provisional) return false;
+      _systemBannersAuthorized = true;
+      _registeredOk654 = false; // le serveur apprend « provisional »
+      unawaited(_fetchAndRegisterToken());
+      return true;
+    } catch (e) {
+      debugPrint('quietIfUndecided676 failed: ${e.runtimeType}');
+      return false;
+    }
+  }
+
   bool _hasSession() {
     try {
       if (!Get.isRegistered<ApiClient>()) return false;
@@ -515,7 +572,7 @@ class PushNotificationService extends GetxService {
       // Laisse l'accueil s'afficher (Get.offAll) avant la fenêtre.
       await Future.delayed(const Duration(milliseconds: 1800));
       final current = await _messaging.getNotificationSettings();
-      if (!isUndecided(current.authorizationStatus)) return;
+      if (!canStillAsk676(current.authorizationStatus)) return; // 676 — discrètes : la question reste à poser
       final r = (role ?? '').toLowerCase();
       final bodyKey = r.contains('walker')
           ? 'neo583_notif_walker'
@@ -550,6 +607,7 @@ class PushNotificationService extends GetxService {
       _systemBannersAuthorized =
           settings.authorizationStatus == AuthorizationStatus.authorized ||
               settings.authorizationStatus == AuthorizationStatus.provisional;
+      _answered676();
       if (_systemBannersAuthorized) {
         unawaited(_fetchAndRegisterToken());
       }
@@ -841,7 +899,7 @@ class PushNotificationService extends GetxService {
         ? (message.data['conversationId'] ?? '').toString()
         : '';
     if (chatConversationId.isNotEmpty &&
-        chatConversationId == SocketService.visibleConversationId) {
+        (chatConversationId == SocketService.visibleConversationId || ChatPairs676.isOpen(chatConversationId))) {
       debugPrint('FCM foreground: conversation ouverte → pas de notification');
       return;
     }
@@ -1283,10 +1341,10 @@ class PushNotificationService extends GetxService {
 
   /// 622 — vrai quand l'utilisateur doit encore activer les notifications
   /// (jamais répondu, refusé). Règle pure, testée.
+  /// 676 — « provisoire » = jamais répondu non plus (ni son ni bannière) : le
+  /// rappel reste, et « Activer » pose la vraie question.
   static bool needsNudge622(AuthorizationStatus? status) =>
-      status != null &&
-      status != AuthorizationStatus.authorized &&
-      status != AuthorizationStatus.provisional;
+      status != null && status != AuthorizationStatus.authorized;
 
   /// 622 — bouton « Activer » du rappel : fenêtre système si l'utilisateur
   /// n'a jamais répondu, sinon (refus) les Réglages de l'app. Le jeton est
@@ -1294,7 +1352,7 @@ class PushNotificationService extends GetxService {
   Future<bool> requestFromNudge622() async {
     try {
       final st = await _messaging.getNotificationSettings();
-      if (isUndecided(st.authorizationStatus)) {
+      if (canStillAsk676(st.authorizationStatus)) {
         systemPromptRequestedThisSession = true;
         _markPromptAsked();
         final settings = await _messaging.requestPermission(
@@ -1306,7 +1364,13 @@ class PushNotificationService extends GetxService {
           _registeredOk654 = false; // 654 — renvoie le jeton avec « authorized »
           unawaited(_fetchAndRegisterToken());
         }
+        _answered676();
         return _systemBannersAuthorized;
+      }
+      // 676 (ZOE) — déjà autorisé (réponse donnée ailleurs) : rien à régler.
+      if (st.authorizationStatus == AuthorizationStatus.authorized) {
+        unawaited(syncOnResume());
+        return true;
       }
       return false; // refusé : l'appelant ouvre les Réglages
     } catch (_) {

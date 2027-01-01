@@ -386,7 +386,30 @@ class _MeetCard667State extends State<MeetCard667> {
   // 667 (essai iPhone du 18/12) — l'itinéraire d'une rencontre est GRATUIT et s'ouvre DANS l'app, sur la PawMap
   // (règle de Daniel du 25/09 : aucun bouton n'envoie vers Google Maps). Le serveur l'offre vers le lieu de sa
   // propre rencontre (`backend/src/utils/meetRoute667.js`) : plus de boutique PawFollow sur ce chemin.
-  void _route() => unawaited(openAddressInPawMap(lat: m.lat, lng: m.lng, address: m.placeLabel));
+  void _route() => m.atHome676
+      ? unawaited(_routeHome676())
+      : unawaited(openAddressInPawMap(lat: m.lat, lng: m.lng, address: m.placeLabel));
+
+  /// 676 — vers le VRAI domicile : la position donnée par le serveur (la même qu'il vérifie pour que le chemin soit
+  /// gratuit), jamais un libellé « Chez Max » cherché sur la carte. Introuvable : on le dit, pas de boutique.
+  Future<void> _routeHome676() async {
+    if (_busy.isNotEmpty) return;
+    PreMeet667? h = m;
+    if (h.homeLat676 == null || h.homeLng676 == null) {
+      setState(() => _busy = 'route');
+      try {
+        h = (await PreMeetStore667.loadConversation(m.conversationId))?.meet;
+      } finally {
+        if (mounted) setState(() => _busy = '');
+      }
+      if (!mounted) return;
+    }
+    if (h == null || h.id != m.id || !h.accepted || h.homeLat676 == null || h.homeLng676 == null) {
+      CustomSnackbar.showError(title: 'meet667_eyebrow'.tr, message: 'meet676_route_none'.tr);
+      return;
+    }
+    await openAddressInPawMap(lat: h.homeLat676, lng: h.homeLng676, address: h.homeAddress676);
+  }
 
   bool get _canBook =>
       m.isOwner &&
@@ -416,6 +439,13 @@ class _MeetCard667State extends State<MeetCard667> {
         RexLine667(when, icon: Icons.schedule_rounded, textKey: const ValueKey<String>('meet667_when')),
       if (m.placeLabel.isNotEmpty)
         RexLine667(m.placeLabel, icon: Icons.place_outlined, textKey: const ValueKey<String>('meet667_where')),
+      // 676 — mêmes mots que le site : qui verra l'adresse, et quand.
+      if (m.atHome676 && m.open)
+        RexLine667(
+          m.isOwner ? 'meet676_home_safe'.tr.nom667('{name}', first) : 'meet676_home_wait'.tr,
+          icon: Icons.lock_outline_rounded,
+          textKey: const ValueKey<String>('meet676_hidden'),
+        ),
     ];
     final RexPanel667 panel = RexPanel667(
       accent: widget.accent,
@@ -527,12 +557,13 @@ class _MeetCard667State extends State<MeetCard667> {
         )
       // 667 (essai iPhone) — lieu écrit à la main, sans position : pas de bouton d'itinéraire (le chemin serait
       // faux ou mènerait à la boutique). Le nom du lieu reste écrit sur la carte.
-      else if (m.accepted && m.lat != null && m.lng != null)
+      else if (m.accepted && (m.hasGeo || (m.atHome676 && m.homeAddress676.isNotEmpty)))
         Primary661(
           key: const ValueKey<String>('meet667_route'),
           label: 'meet667_route'.tr,
           icon: Icons.near_me_rounded,
           accent: widget.accent,
+          loading: _busy == 'route',
           onTap: _route,
         ),
       if (links.isNotEmpty) RexLinks667(accent: widget.accent, links: links),

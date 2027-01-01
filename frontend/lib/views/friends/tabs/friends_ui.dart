@@ -30,6 +30,7 @@ import 'package:hopetsit/views/service_provider/owner_profile_view_screen.dart';
 import 'package:hopetsit/views/service_provider/service_provider_detail_screen.dart';
 import 'package:hopetsit/views/service_provider/walker_detail_screen.dart';
 import 'package:hopetsit/widgets/app_text.dart';
+import 'package:hopetsit/widgets/maquette676m.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -96,15 +97,14 @@ class FriendsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(20.r);
+    // 676 (maquette du 21/12) — coins 24 et filet fin : couleur du rôle, ou [tint] (famille).
+    final radius = BorderRadius.circular(24);
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.card(context),
+        color: D667.card(context),
         borderRadius: radius,
-        boxShadow: AppColors.cardShadow(context),
-        border: tint == null
-            ? null
-            : Border.all(color: D667.line(context, tint!), width: 1.2),
+        boxShadow: D667.cardShadow(context, tint ?? currentRoleAccent()),
+        border: Border.all(color: D667.line(context, tint ?? currentRoleAccent()), width: 1.2),
       ),
       child: Material(
         color: Colors.transparent,
@@ -113,7 +113,7 @@ class FriendsCard extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: padding ?? EdgeInsets.all(14.w),
+            padding: padding ?? const EdgeInsets.all(16),
             child: child,
           ),
         ),
@@ -170,7 +170,8 @@ class FriendsBadge extends StatelessWidget {
     // 667 — teinte opaque et texte lisible (4,5), clair comme sombre.
     final Color fg = D667.onTint(context, color);
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
+      // 676 — tailles fixes : à 320 pt, « .sp » descendait à 8 pt, illisible.
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: D667.tint(context, color),
         borderRadius: BorderRadius.circular(999),
@@ -179,13 +180,13 @@ class FriendsBadge extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 10.sp, color: fg),
-            SizedBox(width: 3.w),
+            Icon(icon, size: 12, color: fg),
+            const SizedBox(width: 4),
           ],
           Flexible(
             child: OneLine657(child: InterText(
               text: label,
-              fontSize: 10.sp,
+              fontSize: 11.5,
               fontWeight: FontWeight.w700,
               color: fg,
               maxLines: 1,
@@ -213,8 +214,8 @@ class FriendsCountDot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 1.5.h),
-      constraints: BoxConstraints(minWidth: 18.w),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      constraints: const BoxConstraints(minWidth: 20),
       decoration: BoxDecoration(
         color: solidFill667(color),
         borderRadius: BorderRadius.circular(999),
@@ -224,7 +225,7 @@ class FriendsCountDot extends StatelessWidget {
         textAlign: TextAlign.center,
         style: TextStyle(
           color: Colors.white,
-          fontSize: 10.sp,
+          fontSize: 11,
           fontWeight: FontWeight.w800,
           height: 1.2,
         ),
@@ -251,21 +252,28 @@ class FriendsSectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(6.w, 6.h, 6.w, 10.h),
+      padding: const EdgeInsets.fromLTRB(4, 8, 4, 12),
       child: Row(
         children: [
-          Flexible(
-            // 667 — titre de section Poppins, sans capitales.
-            child: Text(title, maxLines: 2, style: pop667(size: 16, color: D667.ink(context))),
-          ),
-          if (count != null && count! > 0) ...[
-            SizedBox(width: 8.w),
-            FriendsCountDot(
-              count: count!,
-              color: color ?? AppColors.textSecondary(context),
+          Expanded(
+            child: Row(
+              children: [
+                Flexible(
+                  // 667 — titre de section Poppins, sans capitales. 676 — 19 comme la maquette.
+                  child: Semantics(
+                    header: true,
+                    child: Text(title, style: pop667(size: 19, color: D667.ink(context))),
+                  ),
+                ),
+                if (count != null && count! > 0) ...[
+                  const SizedBox(width: 8),
+                  FriendsCountDot(count: count!, color: color ?? currentRoleAccent()),
+                ],
+              ],
             ),
-          ],
-          if (trailing != null) ...[const Spacer(), trailing!],
+          ),
+          // 676 — collée au bord droit (elle flottait au milieu de la ligne).
+          if (trailing != null) ...[const SizedBox(width: 8), trailing!],
         ],
       ),
     );
@@ -295,11 +303,12 @@ class FriendsSearchField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 46.h,
+      constraints: const BoxConstraints(minHeight: 50),
       decoration: BoxDecoration(
-        color: AppColors.card(context),
-        borderRadius: BorderRadius.circular(16.r),
-        boxShadow: AppColors.cardShadow(context),
+        color: D667.card(context),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: D667.line(context, accent)),
+        boxShadow: D667.cardShadow(context, accent),
       ),
       alignment: Alignment.center,
       child: TextField(
@@ -307,16 +316,18 @@ class FriendsSearchField extends StatelessWidget {
         onChanged: onChanged,
         keyboardType: keyboardType,
         textInputAction: TextInputAction.search,
+        textAlignVertical: TextAlignVertical.center, // 676 — même ligne que la loupe
         cursorColor: accent,
         style: TextStyle(
-          fontSize: 14.sp,
+          fontSize: 15,
           color: AppColors.textPrimary(context),
         ),
         decoration: InputDecoration(
-          isDense: true,
+          isCollapsed: true,
           border: InputBorder.none,
           hintText: hint,
-          hintStyle: TextStyle(fontSize: 13.5.sp, color: AppColors.textSecondary(context)),
+          hintMaxLines: 2, // 676 — texte agrandi : deux lignes, jamais « Rechercher un… »
+          hintStyle: TextStyle(fontSize: 15, color: AppColors.textSecondary(context)),
           prefixIcon: Icon(Icons.search_rounded, color: D667.accent(context, accent), size: 20.sp),
           suffixIcon: loading
               ? Padding(
@@ -343,7 +354,7 @@ class FriendsSearchField extends StatelessWidget {
                           },
                         ),
                 ),
-          contentPadding: EdgeInsets.symmetric(vertical: 12.h),
+          contentPadding: const EdgeInsets.symmetric(vertical: 12),
         ),
       ),
     );
@@ -364,6 +375,8 @@ class FriendsPillButton extends StatelessWidget {
     this.filled = false,
     this.loading = false,
     this.expand = false,
+    this.outline = false,
+    this.tall = false,
   });
 
   final String label;
@@ -376,6 +389,12 @@ class FriendsPillButton extends StatelessWidget {
   /// true = occupe toute la largeur offerte (dans un `Expanded`).
   final bool expand;
 
+  /// 676 (maquette) — contour de la couleur, fond de la carte (« Refuser »).
+  final bool outline;
+
+  /// 676 (maquette) — bouton d'une décision : 48 de haut, libellé plus grand.
+  final bool tall;
+
   @override
   Widget build(BuildContext context) {
     final enabled = onTap != null && !loading;
@@ -385,19 +404,30 @@ class FriendsPillButton extends StatelessWidget {
     // 667 (lot A) — teinte pâle opaque et son texte (4,5 et plus), plein du
     // rôle assez foncé pour un texte blanc. Plus d'alpha (gris sur crème).
     final fg = filled ? Colors.white : D667.onTint(context, color);
-    final bg = filled ? solidFill667(color) : D667.tint(context, color);
+    final bg = filled
+        ? solidFill667(color)
+        : outline
+            ? D667.card(context)
+            : D667.tint(context, color);
+    final BorderSide side = outline
+        ? BorderSide(color: D667.accent(context, D667.of(color).main), width: 1.4)
+        : BorderSide.none;
     return Opacity(
       opacity: enabled || loading ? 1 : 0.55,
       child: Material(
         color: bg,
-        borderRadius: BorderRadius.circular(999),
+        shape: StadiumBorder(side: side),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: enabled ? onTap : null,
-          child: Container(
-            height: 36.h,
+          child: Ink(
+            // Plein : dégradé foncé du rôle (le blanc y reste lisible).
+            decoration: filled ? BoxDecoration(gradient: deepGradient676(color)) : null,
+            child: Container(
+            // 676 — jamais moins de 44 : à 320 × 568 il tombait à 24.
+            constraints: BoxConstraints(minHeight: tall ? 48 : 44),
             width: expand ? double.infinity : null,
-            padding: EdgeInsets.symmetric(horizontal: 12.w),
+            padding: EdgeInsets.symmetric(horizontal: expand ? 8 : 16, vertical: 4),
             alignment: Alignment.center,
             child: loading
                 ? SizedBox(
@@ -413,13 +443,13 @@ class FriendsPillButton extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       if (icon != null) ...[
-                        Icon(icon, size: 15.sp, color: fg),
-                        SizedBox(width: 5.w),
+                        Icon(icon, size: tall ? 17 : 15, color: fg),
+                        const SizedBox(width: 5),
                       ],
                       Flexible(
                         child: OneLine657(child: InterText(
                           text: label,
-                          fontSize: 12.sp,
+                          fontSize: tall ? 14.5 : 13,
                           fontWeight: FontWeight.w700,
                           color: fg,
                           maxLines: 1,
@@ -427,6 +457,7 @@ class FriendsPillButton extends StatelessWidget {
                       ),
                     ],
                   ),
+            ),
           ),
         ),
       ),

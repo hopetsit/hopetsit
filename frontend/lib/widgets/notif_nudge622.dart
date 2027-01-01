@@ -58,13 +58,21 @@ class _NotifNudge622State extends State<NotifNudge622> with WidgetsBindingObserv
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    PushNotificationService.permissionAnswered676.addListener(_onAnswered676);
     unawaited(_refresh());
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    PushNotificationService.permissionAnswered676.removeListener(_onAnswered676);
     super.dispose();
+  }
+
+  /// 676 — réponse donnée par un autre chemin (question de l'entrée…). Le
+  /// bouton de cette carte, lui, finit son propre geste.
+  void _onAnswered676() {
+    if (mounted && !_busy) unawaited(_refresh());
   }
 
   @override

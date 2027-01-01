@@ -36,6 +36,9 @@ import 'package:get_storage/get_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/date_symbol_data_local.dart';
 
+import 'package:hopetsit/localization/v565/equipe676_i18n.dart';
+import 'package:hopetsit/views/team_chat676/team_chat_screen676.dart';
+import 'package:hopetsit/views/team_chat676/team_chat_store676.dart';
 import 'package:hopetsit/controllers/chat_controller.dart';
 import 'package:hopetsit/controllers/profile_controller.dart';
 import 'package:hopetsit/controllers/sitter_chat_controller.dart';
@@ -192,6 +195,7 @@ class Fmt {
         'fr' => const Locale('fr', 'FR'),
         'en' => const Locale('en', 'US'),
         'de' => const Locale('de', 'DE'),
+        'ko' => const Locale('ko', 'KR'),
         'pl' => const Locale('pl', 'PL'),
         _ => Locale(lang),
       };
@@ -200,6 +204,7 @@ class Fmt {
 const Fmt kClair = Fmt('clair');
 const Fmt kSombre = Fmt('sombre', dark: true);
 const Fmt kDe320 = Fmt('de_320', lang: 'de', w: 320, h: 640);
+const Fmt kKo320 = Fmt('ko_320', lang: 'ko', w: 320, h: 640);
 const Fmt kPl320Texte = Fmt('pl_320_texte130', lang: 'pl', w: 320, h: 640, text: 1.3);
 
 final GlobalKey _shotKey = GlobalKey();
@@ -522,9 +527,29 @@ Map<String, dynamic> _empty = <String, dynamic>{
   'count': 0,
 };
 
+/// 676 — deux réservations croisées avec la même personne : je garde Rex, elle promène Mia.
+bool _pair676 = false;
+Map<String, dynamic>? _pairAnswer676(String p) {
+  Map<String, dynamic> th(String id, bool care) => <String, dynamic>{
+        'conversationId': id, 'kind': 'booking', 'viewerSide': care ? 'provider' : 'owner', 'viewerRole': care ? 'sitter' : 'owner', 'otherRole': care ? 'owner' : 'walker', 'otherId': care ? 'p-o' : 'p-w', 'unreadCount': 0, 'aliases': <dynamic>[],
+        'subject': <String, dynamic>{'serviceType': care ? 'pet_sitting' : 'dog_walking', 'petNames': <String>[care ? 'Rex' : 'Mia']},
+      };
+  final List<dynamic> threads = <dynamic>[th('c1', true), th('c2', false)];
+  Map<String, dynamic> m(String id, String t, String body, bool mine, int min) => <String, dynamic>{'id': id, 'conversationId': t, 'body': body, 'type': 'text', 'mine': mine, 'senderId': mine ? 'u-test' : 'peer', 'senderRole': 'owner', 'createdAt': _iso(_now.subtract(Duration(minutes: min)))};
+  if (p.endsWith('/context0812')) return <String, dynamic>{..._context('sitter'), 'par': 'personne', 'writeThreadId': 'c1', 'threads': threads};
+  if (p.contains('/messages')) {
+    return <String, dynamic>{'par': 'personne', 'mainThreadId': 'c1', 'myIds': <String>['u-test'], 'threads': threads, 'messages': <dynamic>[
+      m('q1', 'c2', 'Mia est prête pour sa promenade', true, 50), m('q2', 'c2', 'J’arrive dans 10 minutes', false, 45),
+      m('q3', 'c1', 'Et pour Rex, tu es libre vendredi ?', false, 20), m('q4', 'c1', 'Oui, je le garde avec plaisir', true, 15)]};
+  }
+  return null;
+}
+
 void _serveChat(String role, {List<Map<String, dynamic>>? convs, bool error = false}) {
   lotdResponder = (req) {
     final String p = req.url.path;
+    final Map<String, dynamic>? pair = _pair676 ? _pairAnswer676(p) : null;
+    if (pair != null) return pair;
     if (p.endsWith('/conversations/list')) {
       if (error) return <String, dynamic>{'__status': 500, 'message': 'Request failed (500)'};
       return <String, dynamic>{'conversations': convs ?? _convs(role)};
@@ -532,7 +557,7 @@ void _serveChat(String role, {List<Map<String, dynamic>>? convs, bool error = fa
     if (p.endsWith('/context0812')) return _context(role);
     if ((_v3 || _other671) && p.contains('/bookings')) {
       return <String, dynamic>{'bookings': <dynamic>[
-          _rawResa(_bookingHex, day: _rel(0), service: 'dog_walking', role: role, provider: 'Léa Bernard')
+          _rawResa(_bookingHex, day: _rel(0), service: 'dog_walking', role: role, provider: 'Léa Bernard', conf: 'in_progress') // 676 — promenade commencée : le direct ne se propose que là
             ..['sitter'] = <String, dynamic>{'id': role == 'owner' ? 'peer-c1' : 'u-test', 'name': 'Léa Bernard'}
             ..['owner'] = <String, dynamic>{'id': role == 'owner' ? 'u-test' : 'peer-c1', 'name': 'Camille Durand'}
             ..addAll(_other671 ? <String, dynamic>{'petName': 'Mia', 'pets': <dynamic>[<String, dynamic>{'petName': 'Mia'}]} : <String, dynamic>{}),
@@ -926,13 +951,19 @@ void main() {
 
   group('chat — discussion', () {
     for (final String role in kRole.keys) {
-      final List<Fmt> fmts = role == 'owner' ? <Fmt>[kClair, kSombre, kDe320, kPl320Texte] : <Fmt>[kClair, kSombre];
+      final List<Fmt> fmts = role == 'owner' ? <Fmt>[kClair, kSombre, kDe320, kKo320, kPl320Texte] : <Fmt>[kClair, kSombre];
       for (final Fmt f in fmts) {
         testWidgets('${kRole[role]} ${f.name}', (t) async {
           await t.runAsync(() => _setUp(role));
           _serveChat(role);
           await _pump(t, _discussion(role), f, frames: 14);
           await _shot(t, 'chat_discussion_${kRole[role]}_${f.name}', f: f);
+          // 676 — à 320 px, le 2e bouton de la carte était coupé par la bande d'aide : ce qui se montre est entier.
+          final double help = t.getTopLeft(find.byKey(const ValueKey<String>('help669_button'))).dy;
+          for (final Key k in const <Key>[Key('chat0812_pay'), Key('chat0812_see_booking')]) {
+            if (find.byKey(k).evaluate().isNotEmpty) expect(t.getBottomLeft(find.byKey(k)).dy, lessThanOrEqualTo(help), reason: '$k ${f.name}');
+          }
+          if (f.name == kDe320.name || f.name == kKo320.name) expect(find.byKey(const Key('chat0812_pay')), findsOneWidget);
         });
       }
     }
@@ -947,6 +978,12 @@ void main() {
           expect(find.byKey(const ValueKey<String>('safe669_notice')), findsOneWidget);
           await _shot(t, 'v3_${kRole[role]}_${f.name}', f: f);
           // 671 — très petit écran : la carte est repliée, le partage est un rond rose.
+          // 676 — chez le prestataire, pendant la promenade, le partage est dans « Gérer la balade » : pas de doublon dans la carte.
+          if (role == 'walker') {
+            expect(find.byType(PawFollowPill), findsNothing);
+            expect(find.byKey(const ValueKey<String>('chat671_pink_round')), findsNothing);
+            return;
+          }
           expect(f.name == kPl320Texte.name ? find.byKey(const ValueKey<String>('chat671_pink_round')) : find.byType(PawFollowPill), findsOneWidget);
           if (role != 'owner' || f.name != kClair.name) return;
           await t.tap(find.byKey(const ValueKey<String>('help669_button')));
@@ -978,6 +1015,60 @@ void main() {
           });
         }
       }
+    }
+    for (final String role in kRole.keys) {
+      for (final Fmt f in <Fmt>[kClair, kSombre, kDe320, kPl320Texte]) {
+        testWidgets('676 HoPetSit ${kRole[role]} ${f.name}', (t) async {
+          TeamChat676.reset();
+          addTearDown(TeamChat676.reset);
+          final Map<String, String> w = equipe676I18n[f.lang]!;
+          Widget texts(Widget child) => Builder(builder: (_) {
+                Get.appendTranslations(<String, Map<String, String>>{f.locale.toString(): w}); // BOB branche le paquet à l'assemblage
+                return child;
+              });
+          bool any = true;
+          Map<String, dynamic> m(String id, String from, String text, int min) => <String, dynamic>{'id': id, 'from': from, 'text': text, 'createdAt': _iso(_now.subtract(Duration(minutes: min)))};
+          Future<void> serve() async {
+            await t.runAsync(() => _setUp(role));
+            _serveChat(role);
+            final old = lotdResponder!;
+            lotdResponder = (req) => !req.url.path.contains('/team-chat')
+                ? old(req)
+                : <String, dynamic>{
+                    'enabled': true, 'canWrite': true, 'hasMessages': any, 'unread': any ? 1 : 0, 'lastFrom': any ? 'team' : null, 'lastText': any ? w['team676_sub'] : null, 'lastAt': any ? _iso(_now.subtract(const Duration(minutes: 20))) : null,
+                    'messages': <dynamic>[if (any) m('a', 'team', 'Bonjour Camille, ton virement est parti ce matin.', 24 * 60), if (any) m('b', 'user', 'Merci ! Il arrive quand sur mon compte ?', 20)],
+                  };
+          }
+
+          await serve();
+          await _pump(t, texts(role == 'owner' ? const ChatScreen() : const SitterChatScreen()), f, frames: 14);
+          expect(find.byKey(const ValueKey<String>('team676_row')), findsOneWidget);
+          await _shot(t, 'n676_equipe_liste_${kRole[role]}_${f.name}', f: f);
+          await t.runAsync(TeamChat676.load);
+          await _pump(t, texts(const TeamChatScreen676()), f, frames: 10);
+          await _shot(t, 'n676_equipe_fil_${kRole[role]}_${f.name}', f: f);
+          await t.pumpWidget(const SizedBox.shrink());
+          TeamChat676.reset();
+          any = false;
+          await serve();
+          await _pump(t, texts(role == 'owner' ? const ChatScreen() : const SitterChatScreen()), f, frames: 14);
+          await t.drag(find.byType(ListView).last, const Offset(0, -1500));
+          await _settle(t, frames: 6);
+          expect(find.byKey(const ValueKey<String>('team676_start')), findsOneWidget);
+          await _shot(t, 'n676_equipe_ecrire_${kRole[role]}_${f.name}', f: f);
+        });
+      }
+    }
+    for (final Fmt f in <Fmt>[kClair, kSombre, kDe320]) {
+      testWidgets('676 une seule conversation, deux réservations croisées ${f.name}', (t) async {
+        _pair676 = true;
+        addTearDown(() => _pair676 = false);
+        await t.runAsync(() => _setUp('owner'));
+        _serveChat('owner');
+        await _pump(t, _discussion('owner'), f, frames: 16);
+        expect(find.byKey(const ValueKey<String>('chat676_line_q3')), findsOneWidget);
+        await _shot(t, 'n676_croisees_${f.name}', f: f);
+      });
     }
     for (final Fmt f in <Fmt>[kClair, kSombre, kDe320]) {
       testWidgets('671 carte Rex à payer, Mia déjà payée ${f.name}', (t) async {

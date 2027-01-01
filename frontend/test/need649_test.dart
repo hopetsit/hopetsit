@@ -646,7 +646,7 @@ void main() {
           '1 gardien prévenu près de chez toi. Les réponses peuvent prendre un peu de temps.');
       expect(notifiedLine649(1, 'promenade'), startsWith('1 promeneur prévenu près de chez toi.'));
       expect(notifiedLine649(12, 'dog_walking'),
-          '12 promeneurs prévenus. Les premières réponses arrivent souvent en quelques heures.');
+          '12 promeneurs prévenus près de chez toi.');
     });
   });
 

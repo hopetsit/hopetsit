@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:hopetsit/utils/pet_age_format.dart';
 import 'package:hopetsit/widgets/status0912.dart';
 import 'package:hopetsit/utils/nbsp655.dart';
 import 'package:hopetsit/widgets/net_image620.dart';
@@ -1281,7 +1282,7 @@ class PetPostCard extends StatelessWidget {
 
   /// v442 — libellé d'âge localisé (« 4 ans » / « 1 an »).
   String _ageLabel(int years) =>
-      years <= 1 ? '$years ${'pet_year_unit'.tr}' : '$years ${'pet_years_unit'.tr}';
+      petYears676(years, years <= 1 ? '$years ${'pet_year_unit'.tr}' : '$years ${'pet_years_unit'.tr}');
 
   /// v442 — libellé de sexe localisé (Mâle / Femelle). '' si inconnu.
   String _sexLabel(String sex) {

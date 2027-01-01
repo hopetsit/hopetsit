@@ -111,6 +111,17 @@ String apiErrorCode654(ApiException error) {
   return apiErrorCode644(error);
 }
 
+/// 676 (point 22) — 409 `REQUEST_OFFLINE` : la demande n'est plus en ligne
+/// (masquée par la modération, retirée, supprimée). Renvoie la phrase claire à
+/// montrer — celle du serveur, sinon la nôtre —, `null` pour tout autre refus.
+String? requestOfflineMessage676(ApiException e) {
+  if (apiErrorCode654(e) != 'REQUEST_OFFLINE') return null;
+  final String? key = choiceErrorKey654(e);
+  if (key != null) return key.tr;
+  final d = e.details;
+  return (d is Map ? (d['error'] ?? d['message'] ?? '') : '').toString().trim();
+}
+
 /// 654 — ce qu'on montre quand le CHOIX d'un candidat est refusé et que le
 /// refus n'est pas déjà traité (dates, tarif à venir, déjà payé). Renvoie la
 /// CLÉ de traduction à afficher, ou `null` quand la phrase du serveur fait
@@ -129,10 +140,13 @@ String? choiceErrorKey654(ApiException error) {
       return 'pay654_later_used';
     case 'CURRENCY_MISMATCH':
     case 'PRICE_TO_CONFIRM':
+    // 676 (point 22) — demande masquée, retirée ou supprimée : la phrase du
+    // serveur, déjà dans la langue du compte, fait foi.
+    case 'REQUEST_OFFLINE':
       final d = error.details;
       final String server = (d is Map ? (d['error'] ?? d['message'] ?? '') : '').toString().trim();
       if (server.isNotEmpty && !server.startsWith('Request failed')) return null;
-      return 'pay654_choice_error';
+      return code == 'REQUEST_OFFLINE' ? 'hide676_offline' : 'pay654_choice_error';
     // 667 — double appui, paiement déjà en cours ou déjà accepté.
     case 'ACTION_BUSY':
       return 'pay667_busy';
@@ -387,7 +401,8 @@ class ApplicationsController extends GetxController {
       }
       final String? known = ratePendingMessage627(error) ??
           alreadyPaidMessage1011(error) ??
-          (code == 'DATES_REQUIRED' ? 'dates620_dates_required_error'.tr : null);
+          (code == 'DATES_REQUIRED' ? 'dates620_dates_required_error'.tr : null) ??
+          requestOfflineMessage676(error);
       return Result644.fail(code, message: known);
     } catch (error) {
       AppLogger.logError('reserveLater644', error: error);

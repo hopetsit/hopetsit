@@ -3,8 +3,6 @@ import 'package:hopetsit/utils/time_phrase656.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/owner_price661.dart';
 import 'package:hopetsit/utils/duration_label656.dart';
-import 'package:cached_network_image/cached_network_image.dart';
-import 'package:hopetsit/widgets/net_image620.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/ui661.dart';
@@ -35,6 +33,8 @@ import 'package:hopetsit/utils/publish_draft600.dart';
 import 'package:hopetsit/utils/service_location587.dart';
 import 'package:hopetsit/widgets/app_dialog_kit.dart';
 import 'package:hopetsit/widgets/time_sheet667.dart' show ceilToStep667;
+import 'package:hopetsit/widgets/maquette676l.dart';
+import 'package:hopetsit/widgets/rex667.dart';
 
 class PublishReservationRequestScreen extends StatefulWidget {
   const PublishReservationRequestScreen({
@@ -204,7 +204,11 @@ class _PublishReservationRequestScreenState
         surfaceTintColor: Colors.transparent,
         iconTheme: IconThemeData(color: _ink),
         centerTitle: true,
-        toolbarHeight: 52,
+        toolbarHeight: 56,
+        // 676 (maquette) — la même flèche, dans un rond clair.
+        leading: ModalRoute.of(context)?.impliesAppBarDismissal ?? false
+            ? const BackCircle676(child: BackButton())
+            : null,
         title: FittedBox( // 671 (ZOE, X32) — titre entier, jamais « … »
           fit: BoxFit.scaleDown,
           child: Text(
@@ -239,6 +243,9 @@ class _PublishReservationRequestScreenState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // 676 (maquette) — bandeau du haut : le service, l'animal, Rex.
+                Obx(() => _hero676()),
+                const SizedBox(height: 18),
                 // 620 — prestataire visé depuis la PawMap.
                 if (widget.targetProvider != null) ...[
                   TargetProviderBanner620(provider: widget.targetProvider!),
@@ -248,6 +255,7 @@ class _PublishReservationRequestScreenState
                 KeyedSubtree(key: _stepKeys[0], child: Obx(() => _card661(
                       key: const Key('dem661_animal'),
                       number: 1,
+                      next: _isNext676(0),
                       title: 'dem661_t_animal'.tr,
                       help: 'pub662_help_animal'.tr,
                       done: controller.stepPetsDone,
@@ -255,11 +263,12 @@ class _PublishReservationRequestScreenState
                       trailing: controller.usesSpeciesPills ? _countStepper661() : null,
                       child: _buildPets661(),
                     ))),
-                const SizedBox(height: 14),
+                const SizedBox(height: 22),
                 // ── 2 · Quel service ? (durée et lieu par défaut) ────────
                 KeyedSubtree(key: _stepKeys[1], child: Obx(() => _card661(
                       key: const Key('dem661_service'),
                       number: 2,
+                      next: _isNext676(1),
                       title: 'dem661_t_service'.tr,
                       help: 'pub662_help_service'.tr,
                       done: controller.stepServiceDone,
@@ -268,11 +277,12 @@ class _PublishReservationRequestScreenState
                       ]),
                       child: _buildService661(),
                     ))),
-                const SizedBox(height: 14),
+                const SizedBox(height: 22),
                 // ── 3 · Quand ? (la date ; l'heure est facultative) ──────
                 KeyedSubtree(key: _stepKeys[2], child: Obx(() => _card661(
                       key: const Key('dem661_when'),
                       number: 3,
+                      next: _isNext676(2),
                       title: 'dem661_t_when'.tr,
                       // 663 — promenade : jour, heure de départ et durée (l'heure n'est plus facultative).
                       help: controller.isWalkSlot663 ? 'form663_help_walk'.tr : 'pub662_help_when'.tr,
@@ -282,11 +292,12 @@ class _PublishReservationRequestScreenState
                       error: _err661(const <String>['startDate', 'walkDate', 'endDate', 'dateMode', 'walkTime', 'walkPast']),
                       child: _buildWhen661(),
                     ))),
-                const SizedBox(height: 14),
+                const SizedBox(height: 22),
                 // ── 4 · Ton prix (Prix / Frais / Total) ──────────────────
                 KeyedSubtree(key: _stepKeys[3], child: Obx(() => _card661(
                       key: const Key('budget587_section'),
                       number: 4,
+                      next: _isNext676(3),
                       title: 'dem661_t_price'.tr,
                       help: 'dem661_price_sub'.tr,
                       done: controller.budgetAmount != null,
@@ -294,7 +305,7 @@ class _PublishReservationRequestScreenState
                       optional: !controller.priceIsRequired661,
                       child: _buildBudgetSection(),
                     ))),
-                const SizedBox(height: 12),
+                const SizedBox(height: 18),
                 // ── Ville (préremplie depuis le profil : une ligne) ──────
                 KeyedSubtree(key: _stepKeys[4], child: Obx(() => _buildCity661())),
                 const SizedBox(height: 6),
@@ -307,6 +318,31 @@ class _PublishReservationRequestScreenState
       )),
       bottomNavigationBar: _buildStickyBar(),
     );
+  }
+
+  /// 676 (maquette) — « PROMENADE · Quand sortir Rex ? » : ne fait que redire
+  /// ce qui est déjà choisi dessous.
+  Widget _hero676() {
+    final String? st = controller.selectedServiceType.value;
+    final bool walk = st == 'dog_walking';
+    final String names = controller.selectedPetNames.trim();
+    return Hero676(
+      key: const Key('l676_pub_hero'),
+      eyebrow: controller.selectedServiceLabel,
+      title: st == null
+          ? l676('l676_hero_start')
+          : l676(walk ? 'l676_hero_walk' : 'l676_hero_care')
+              .replaceAll('{pet}', names.isEmpty ? l676('l676_your_pet') : names),
+      subtitle: st == null ? l676('l676_hero_sub') : '',
+      pose: st == null ? RexPose667.heart : (walk ? RexPose667.leash : RexPose667.house),
+    );
+  }
+
+  /// 676 (maquette) — l'étape [step] est la prochaine à remplir : contour
+  /// orange. Même règle que la ligne « Il manque : … » du bas.
+  bool _isNext676(int step) {
+    final String? f = controller.firstMissingField;
+    return f != null && _stepForMissing(f) == step;
   }
 
   /// 661 — le bloc a un oubli marqué (après un appui sur « Publier »).
@@ -326,6 +362,7 @@ class _PublishReservationRequestScreenState
     String? help,
     bool done = false,
     bool error = false,
+    bool next = false,
     bool optional = false,
     Widget? trailing,
   }) {
@@ -336,6 +373,7 @@ class _PublishReservationRequestScreenState
       help: help,
       done: done,
       error: error,
+      next: next,
       optionalLabel: optional && !done ? 'v565_pub_optional'.tr : null,
       trailing: trailing,
       child: child,
@@ -448,23 +486,19 @@ class _PublishReservationRequestScreenState
           ),
       ];
     } else {
+      // 676 (maquette) — une ligne par animal : photo en carré arrondi, nom, race.
       pills = <Widget>[
         for (final p in controller.myPets)
-          _chip661(
+          PetRow676(
             key: Key('dem661_pet_${p.id}'),
-            label: p.petName.trim().isEmpty ? animalSpeciesI18nKey600(p.category).tr : p.petName,
+            name: p.petName.trim().isEmpty ? animalSpeciesI18nKey600(p.category).tr : p.petName,
+            detail: p.breed.trim(),
             selected: controller.selectedPetIds.contains(p.id),
             onTap: () => controller.selectPet(p.id),
-            leading: CircleAvatar(
-              radius: 16,
-              backgroundColor: controller.selectedPetIds.contains(p.id) ? Colors.white : P662.paleLine(context, _accent),
-              backgroundImage: p.avatar.url.isNotEmpty
-                  ? CachedNetworkImageProvider(p.avatar.url, maxWidth: 120) as ImageProvider
-                  : null,
-              onBackgroundImageError: p.avatar.url.isNotEmpty ? netImageOnError620 : null,
-              child: p.avatar.url.isEmpty
-                  ? PawIconWidget(petSpeciesPawIcon(p.category), size: 16, color: P662.accentText(context))
-                  : null,
+            photo: PhotoSquare676(
+              size: 48,
+              url: p.avatar.url,
+              fallback: PawIconWidget(petSpeciesPawIcon(p.category), size: 26, color: P662.accentText(context)),
             ),
           ),
       ];
@@ -1058,6 +1092,7 @@ class _PublishReservationRequestScreenState
     }
     return _card661(
       key: const Key('dem661_city'),
+      next: _isNext676(4),
       title: 'publish_request_city_label'.tr,
       done: cityOk,
       error: err,
@@ -1485,26 +1520,6 @@ class _PublishReservationRequestScreenState
                   ),
                 ),
               ),
-            // 661 (B) — le rappel rassurant, au plus près du bouton.
-            if (!controller.isEditMode)
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Row(
-                  children: [
-                    Icon(Icons.lock_rounded, size: 15, color: P662.muted(context)),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: OneLine657(child: InterText(
-                        key: const Key('dem661_pay_later'),
-                        text: 'price661_note'.tr,
-                        fontSize: 13,
-                        color: _muted,
-                        maxLines: 1,
-                      )),
-                    ),
-                  ],
-                ),
-              ),
             const SizedBox(height: 10),
             // Bouton principal : plein, couleur du profil ; désactivé = orange
             // pâle (jamais gris). « Publication… » garde le libellé.
@@ -1545,6 +1560,18 @@ class _PublishReservationRequestScreenState
                       });
                     },
             ),
+            // 661 (B) — le rappel rassurant ; 676 (maquette) : centré sous le bouton.
+            if (!controller.isEditMode)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: OneLine657(alignment: Alignment.center, child: InterText(
+                  key: const Key('dem661_pay_later'),
+                  text: 'price661_note'.tr,
+                  fontSize: 13,
+                  color: _muted,
+                  maxLines: 1,
+                )),
+              ),
             if (okBar)
               Align(
                 alignment: Alignment.centerRight,

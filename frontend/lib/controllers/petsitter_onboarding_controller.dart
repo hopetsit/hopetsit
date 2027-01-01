@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:get_storage/get_storage.dart';
 import 'package:hopetsit/data/network/api_exception.dart';
 import 'package:hopetsit/repositories/sitter_repository.dart';
 import 'package:hopetsit/utils/logger.dart';
 import 'package:hopetsit/utils/server_error_message.dart';
+import 'package:hopetsit/utils/storage_keys.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
 
@@ -24,18 +26,37 @@ class PetsitterOnboardingController extends GetxController {
   final RxList<String> selectedServices = <String>[].obs;
   final RxString selectedCurrency = CurrencyHelper.eur.obs;
 
-  List<String> get currencyOptions =>
-      CurrencyHelper.supportedCurrencies.map(CurrencyHelper.label).toList();
+  /// 676 — pays et indicatif du compte (pour la phrase de la monnaie).
+  final RxString accountCountry = ''.obs;
+  final RxString accountDial = ''.obs;
 
-  void updateCurrency(String? label) {
-    if (label == null || label.isEmpty) return;
-    for (final code in CurrencyHelper.supportedCurrencies) {
-      if (CurrencyHelper.label(code) == label) {
-        selectedCurrency.value = code;
-        return;
+  /// 676 (décision de Daniel, 01/01/2027) — plus de menu : la monnaie est celle
+  /// du COMPTE, que le serveur range d'après le pays. Avant : « EUR » d'office,
+  /// puis un choix. Le profil gardé sur le téléphone d'abord, puis le serveur.
+  Future<void> loadCurrency676() async {
+    void read(Object? raw) {
+      final Object? p = raw is Map ? (raw['sitter'] ?? raw['profile'] ?? raw) : null;
+      if (p is! Map) return;
+      final String c = (p['currency'] ?? '').toString().trim().toUpperCase();
+      if (CurrencyHelper.supportedCurrencies.contains(c)) {
+        selectedCurrency.value = c;
+        _currencyKnown676 = true;
       }
+      accountCountry.value = (p['country'] ?? '').toString();
+      accountDial.value = (p['countryCode'] ?? '').toString();
+    }
+
+    try {
+      read(GetStorage().read(StorageKeys.userProfile));
+      read(await Get.find<SitterRepository>().getMySitterProfile());
+    } catch (e) {
+      AppLogger.logError('Onboarding: currency not loaded', error: e);
     }
   }
+
+  /// Monnaie lue sur le compte ? Sinon on n'en envoie aucune (le serveur garde
+  /// la sienne) : jamais « EUR » inventé.
+  bool _currencyKnown676 = false;
 
   final List<String> serviceTypes = [
     'Dog Walking',
@@ -61,6 +82,7 @@ class PetsitterOnboardingController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    loadCurrency676();
     // Initialize availability map
     for (var day in availabilityDays) {
       availability[day] = false;
@@ -137,7 +159,7 @@ class PetsitterOnboardingController extends GetxController {
           bio: bioController.text.trim(),
           skills: skillsController.text.trim(),
           hourlyRate: rate,
-          currency: selectedCurrency.value,
+          currency: _currencyKnown676 ? selectedCurrency.value : null,
         );
       } catch (e) {
         AppLogger.logError('Onboarding: profile save failed', error: e);

@@ -165,7 +165,7 @@ const Map<String, Map<String, String>> need653I18n = <String, Map<String, String
     'need653_change_country': "나라 바꾸기",
     'need653_retype': "우편번호 다시 입력",
     'need653_city_pick': "어느 곳인가요?",
-    'need653_need_code': "{city}은(는) 넓어요 🙂 가까운 펫시터를 찾도록 우편번호를 입력해 주세요.",
+    'need653_need_code': "{city}, 꽤 넓은 곳이에요 🙂 가까운 펫시터를 찾도록 우편번호를 입력해 주세요.",
     'need653_miss_place': "가까운 펫시터를 찾을 수 있게 우편번호나 도시를 알려 주세요 📍",
     'need653_what_place': "우편번호 또는 도시",
     'need653_looking': "찾는 중…",

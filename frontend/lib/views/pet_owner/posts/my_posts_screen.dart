@@ -25,6 +25,7 @@ import 'package:hopetsit/views/pet_owner/reservation_request/publish_reservation
 // v23.1 — B3+B5 : multi-candidatures banner above each owner's post card.
 import 'package:hopetsit/controllers/applications_controller.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/post_candidates_banner.dart';
+import 'package:hopetsit/views/pet_owner/posts/widgets/post_state676.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/active_benefits_row.dart';
 import 'package:hopetsit/widgets/custom_confirmation_dialog.dart';
@@ -58,6 +59,15 @@ class MyPostsScreen extends StatefulWidget {
 
 class _MyPostsScreenState extends State<MyPostsScreen> {
   MyPostsSortOrder _sortOrder = MyPostsSortOrder.newestFirst;
+
+  /// 676 — retirées par « Non, j'ai trouvé » pendant cette visite : elles
+  /// quittent la liste tout de suite, même si la relecture échoue.
+  final Set<String> _gone676 = <String>{};
+
+  Future<void> _onState676(String postId, bool gone, PostsController c) async {
+    if (gone && mounted) setState(() => _gone676.add(postId));
+    await c.refreshPosts();
+  }
 
   Future<void> _confirmAndDeletePost(
     BuildContext context,
@@ -110,7 +120,9 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
   /// v441 — « Modifier » visible uniquement tant que la réservation n'est PAS
   /// payée. isPaidLocked vient de l'annotation backend (listPosts /
   /// getMediaPosts) : true dès que le booking lié est payé / terminé.
-  bool _canEditPost(PostModel post) => !post.isPaidLocked;
+  /// 676 — une demande terminée ne se modifie plus.
+  bool _canEditPost(PostModel post) =>
+      !post.isPaidLocked && postState676(post) != PostState676.ended;
 
   String _serviceTypesDisplay(List<String> types) {
     if (types.isEmpty) return '';
@@ -145,12 +157,15 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
     final seen = <String>{};
     final merged = <PostModel>[];
 
+    bool away(PostModel p) => leavesMyPosts676(p) || _gone676.contains(p.id); // 676
     for (final p in withoutMedia) {
+      if (away(p)) continue;
       if (p.owner.id == userId && seen.add(p.id)) {
         merged.add(p);
       }
     }
     for (final p in media) {
+      if (away(p)) continue;
       if (p.owner.id == userId && seen.add(p.id)) {
         merged.add(p);
       }
@@ -320,6 +335,10 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            PostStateNotice676(
+                key: ValueKey<String>('state676_${post.id}'),
+                post: post,
+                onChanged: (gone) => _onState676(post.id, gone, postsController)),
             PostCandidatesBanner(postId: post.id),
             // 662 (PAM) — carte « propriétaire » zéro gris : animal, service
             // à sa couleur, quand / où, « Prix fixé : 10 € » (plus de
@@ -365,6 +384,16 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          PostStateNotice676(
+              key: ValueKey<String>('state676_${post.id}'),
+              post: post,
+              onChanged: (gone) => _onState676(post.id, gone, postsController)),
+          if (statePill676(postState676(post)) case final pill?)
+            Padding(
+              key: ValueKey<String>('state676_pill_${post.id}'),
+              padding: const EdgeInsets.only(bottom: 8),
+              child: _pill662(context, pill.label, P662.owner, icon: pill.icon),
+            ),
           PostCandidatesBanner(postId: post.id),
           PetPostCard(
         onPetTap: openOwnPetGallery655, // 655 (audit P3-28)
@@ -581,6 +610,29 @@ isOwnerBoosted: post.isOwnerBoosted ||
   }
 }
 
+/// Pastille d'état de « Mes annonces » (carte du propriétaire et carte photo).
+Widget _pill662(BuildContext context, String label, Color color, {IconData? icon, bool solid = false}) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: solid ? color : P662.pale(context, color),
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              Icon(icon, size: 14, color: solid ? Colors.white : P662.on(context, color)),
+              const SizedBox(width: 5),
+            ],
+            Flexible(
+              child: Text(label,
+                  maxLines: 2,
+                  style: P662.strong(context, color: solid ? Colors.white : P662.on(context, color), size: 12.5)),
+            ),
+          ],
+        ),
+      );
+
 /// 662 (PAM, retour de Daniel du 11/12 — ZOE : « Fiche de Rex · Animal »,
 /// « L'essentiel », « Budget prévu 10 € » alors que le prix est FIXÉ,
 /// encadrés roses) — carte d'une demande vue par SON propriétaire, zéro gris :
@@ -635,27 +687,8 @@ class _OwnerPostCard662 extends StatelessWidget {
         ),
       );
 
-  Widget _pill(BuildContext context, String label, Color color, {IconData? icon, bool solid = false}) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
-          color: solid ? color : P662.pale(context, color),
-          borderRadius: BorderRadius.circular(999),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (icon != null) ...[
-              Icon(icon, size: 14, color: solid ? Colors.white : P662.on(context, color)),
-              const SizedBox(width: 5),
-            ],
-            Flexible(
-              child: Text(label,
-                  maxLines: 2,
-                  style: P662.strong(context, color: solid ? Colors.white : P662.on(context, color), size: 12.5)),
-            ),
-          ],
-        ),
-      );
+  Widget _pill(BuildContext context, String label, Color color, {IconData? icon, bool solid = false}) =>
+      _pill662(context, label, color, icon: icon, solid: solid);
 
   Widget _iconAction(BuildContext context,
           {required Key key, required IconData icon, required String tip, required VoidCallback onTap, Color? color, String? badge}) =>
@@ -704,7 +737,9 @@ class _OwnerPostCard662 extends StatelessWidget {
       if ((dateLabel ?? '').trim().isNotEmpty) dateLabel!.trim(),
       if ((timeLabel ?? '').trim().isNotEmpty) timeLabel!.trim(),
     ].join(' · ');
-    final bool reserved = post.reservedBy != null;
+    final PostState676 state = postState676(post);
+    final bool reserved = state == PostState676.reserved;
+    final special676 = statePill676(state); // masquée, en pause, terminée
     final String avatar = pet?.avatar ?? '';
 
     return Container(
@@ -758,9 +793,15 @@ class _OwnerPostCard662 extends StatelessWidget {
                         if (serviceLabel.isNotEmpty)
                           _pill(context, serviceLabel, svc,
                               icon: first == 'dog_walking' ? Icons.directions_walk_rounded : Icons.home_rounded, solid: true),
-                        _pill(context, reserved ? 'reserved_badge'.tr : 'pub662_online'.tr,
-                            reserved ? P662.walker : P662.owner,
-                            icon: reserved ? Icons.verified_rounded : Icons.wifi_tethering_rounded),
+                        if (special676 != null)
+                          KeyedSubtree(
+                            key: ValueKey<String>('state676_pill_${post.id}'),
+                            child: _pill(context, special676.label, P662.owner, icon: special676.icon),
+                          )
+                        else
+                          _pill(context, reserved ? 'reserved_badge'.tr : 'pub662_online'.tr,
+                              reserved ? P662.walker : P662.owner,
+                              icon: reserved ? Icons.verified_rounded : Icons.wifi_tethering_rounded),
                         if (boosted) _pill(context, 'post_urgent_gold'.tr, P662.owner, icon: Icons.bolt_rounded, solid: true),
                       ],
                     ),
@@ -873,9 +914,13 @@ class _OwnerPostCard662 extends StatelessWidget {
                               const Icon(Icons.edit_rounded, size: 18, color: Colors.white),
                               const SizedBox(width: 8),
                               Flexible(
-                                child: Text('pub662_edit'.tr,
-                                    textAlign: TextAlign.center,
-                                    style: P662.strong(context, color: Colors.white, size: 15)),
+                                // 676 — « Ändern » se cassait en deux à 320 px.
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text('pub662_edit'.tr,
+                                      maxLines: 1,
+                                      style: P662.strong(context, color: Colors.white, size: 15)),
+                                ),
                               ),
                             ],
                           ),
@@ -893,12 +938,15 @@ class _OwnerPostCard662 extends StatelessWidget {
                   tip: 'post_action_comment'.tr,
                   badge: post.commentsCount > 0 ? '${post.commentsCount}' : null,
                   onTap: onComment),
-              const SizedBox(width: 8),
-              _iconAction(context,
-                  key: ValueKey<String>('pub662_share_${post.id}'),
-                  icon: Icons.ios_share_rounded,
-                  tip: 'post_action_share'.tr,
-                  onTap: onShare),
+              // 676 — terminée ou masquée : le lien ne mène plus à une demande ouverte.
+              if (state != PostState676.ended && state != PostState676.hidden) ...[
+                const SizedBox(width: 8),
+                _iconAction(context,
+                    key: ValueKey<String>('pub662_share_${post.id}'),
+                    icon: Icons.ios_share_rounded,
+                    tip: 'post_action_share'.tr,
+                    onTap: onShare),
+              ],
               const SizedBox(width: 8),
               _iconAction(context,
                   key: ValueKey<String>('pub662_delete_${post.id}'),

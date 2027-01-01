@@ -9,6 +9,8 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:get_storage/get_storage.dart';
+import 'package:hopetsit/views/team_chat676/team_chat_store676.dart';
+import 'package:hopetsit/views/chat_shared/chat_pair676.dart' show ChatPairs676;
 import 'package:hopetsit/services/deep_link_service.dart';
 import 'package:hopetsit/services/notif_sound664.dart';
 import 'package:hopetsit/services/socket_service.dart';
@@ -134,7 +136,8 @@ class ForegroundAlert664 {
     if (title.trim().isEmpty || isBellOnly(type)) return AlertOutcome664.muted;
     // Conversation déjà sous les yeux : ni bannière, ni son.
     final conv = _s(d['conversationId']);
-    if (isChat(type) && conv.isNotEmpty && conv == SocketService.visibleConversationId) return AlertOutcome664.muted;
+    if (isChat(type) && conv.isNotEmpty && (conv == SocketService.visibleConversationId || ChatPairs676.isOpen(conv))) return AlertOutcome664.muted;
+    if (TeamChat676.mutesAlert(type, d)) return AlertOutcome664.muted; // 676 — le fil HoPetSit est sous les yeux : ni bannière ni son, et c'est lu
     if (!onScreen(WidgetsBinding.instance.lifecycleState)) return AlertOutcome664.hidden;
     if (!_firstTime(keyOf(payload))) return AlertOutcome664.duplicate;
 

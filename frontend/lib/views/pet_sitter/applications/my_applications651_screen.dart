@@ -9,6 +9,7 @@
 // l'e-mail. Ouvert depuis l'accueil (carte « Mes candidatures ») et depuis la
 // notification `price_offer_2211` (route `/my-applications`).
 import 'dart:async';
+import 'package:hopetsit/views/service_provider/open_profile676.dart';
 import 'package:hopetsit/views/shared/my_price665.dart';
 import 'package:hopetsit/utils/km655.dart' show approxKm655;
 import 'package:hopetsit/utils/slot_display663.dart'; // 663 — créneau unique d'une promenade
@@ -389,13 +390,21 @@ class _MyApplications651ScreenState extends State<MyApplications651Screen> {
         children: <Widget>[
           Row(
             children: <Widget>[
-              Avatar662(
-                initial: (name.isNotEmpty ? name[0] : '?').toUpperCase(),
-                accent: _ownerRed651,
-                size: 42,
-                image: a.ownerAvatarUrl.startsWith('http')
-                    ? NetworkImage(a.ownerAvatarUrl)
-                    : null,
+              // 676 (point 8) — la photo et le nom ouvrent la fiche du propriétaire.
+              ProfileTap676(
+                key: ValueKey<String>('app676_face_${a.id}'),
+                id: a.ownerId,
+                role: 'owner',
+                name: a.ownerFirstName,
+                avatar: a.ownerAvatarUrl,
+                child: Avatar662(
+                  initial: (name.isNotEmpty ? name[0] : '?').toUpperCase(),
+                  accent: _ownerRed651,
+                  size: 42,
+                  image: a.ownerAvatarUrl.startsWith('http')
+                      ? NetworkImage(a.ownerAvatarUrl)
+                      : null,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -404,10 +413,17 @@ class _MyApplications651ScreenState extends State<MyApplications651Screen> {
                   children: <Widget>[
                     // 657 — « Sarah · Garde à domi… » : le titre passe à la
                     // ligne au lieu d'être coupé (fr, es, de, it, pt).
-                    KeyedSubtree(
-                      key: ValueKey<String>('ux651_app_title_${a.id}'),
-                      child: Text(svc.isEmpty ? name : '$name · $svc',
-                          style: T661.cardTitle(context).copyWith(fontSize: 16)),
+                    ProfileTap676(
+                      key: ValueKey<String>('app676_name_${a.id}'),
+                      id: a.ownerId,
+                      role: 'owner',
+                      name: a.ownerFirstName,
+                      avatar: a.ownerAvatarUrl,
+                      child: KeyedSubtree(
+                        key: ValueKey<String>('ux651_app_title_${a.id}'),
+                        child: Text(svc.isEmpty ? name : '$name · $svc',
+                            style: T661.cardTitle(context).copyWith(fontSize: 16)),
+                      ),
                     ),
                     const SizedBox(height: 2),
                     KeyedSubtree(

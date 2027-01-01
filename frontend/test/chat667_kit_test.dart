@@ -14,6 +14,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:get_storage/get_storage.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:hopetsit/localization/app_translations.dart';
@@ -119,7 +120,12 @@ void _size(WidgetTester t, double w, {double h = 800, double bottom = 0}) {
 }
 
 void main() {
-  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
+  setUpAll(() async {
+    GoogleFonts.config.allowRuntimeFetching = false;
+    // 676 (lot I) — GetStorage ouvert ICI, dans le vrai temps. Sinon le premier test qui le touche le crée dans le
+    // temps factice de `testWidgets` : son ouverture (une minuterie de 0 s) reste en attente, « A Timer is still pending ».
+    await GetStorage.init();
+  });
   tearDown(Get.reset);
 
   group('1. en-tête des pages d\'onglet', () {
