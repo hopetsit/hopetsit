@@ -135,7 +135,7 @@ describe('changer le lieu et ouvrir le paiement AU MÊME INSTANT', () => {
     expect({ prix: f.debite, lui: f.lui, elle: f.elle, demande: f.demande }).toEqual({ prix: PRIX[f.reservation], lui: want(f.reservation).lui, elle: want(f.reservation).elle, demande: f.reservation });
   });
 });
-test.failing('CONSTAT, après le 677 : le candidat DÉJÀ CHOISI n\'est prévenu ni du nouveau lieu ni de son nouveau prix (60 € → 40 €)', async () => {
+test('le candidat DÉJÀ CHOISI n\'est prévenu ni du nouveau lieu ni de son nouveau prix (60 € → 40 €)', async () => {
   const w = await start(); await choose(w); await bank.wait(300); const n = () => B.M.Notification.countDocuments({ recipientId: w.p._id }); const before = await n(); await change(w.o, w.postId, CHEZ_LUI); await bank.wait(600);
   expect((await A(w.a)).pricing.netPayout).toBe(40); expect(await n()).toBeGreaterThan(before);
 });

@@ -319,7 +319,10 @@ const UNIT_LABEL = {
   walk: { fr: 'par balade', en: 'per walk', es: 'por paseo', de: 'pro Spaziergang', it: 'a passeggiata', pt: 'por passeio', ko: '산책당', ja: '散歩ごと', pl: 'za spacer' },
 };
 
-/** Libellé du service dans la langue du lecteur (catalogue 620), repli sur la clé. */
+/**
+ * Libellé du service dans la langue du lecteur : catalogue 620, sinon le nom des alertes (utils/requestAlertText612), sinon
+ * « Garde ». 01/01/2027 (BOB) — JAMAIS la clé : un candidat lisait « La demande est passée en pet_sitting ».
+ */
 function serviceLabel(serviceType, lang) {
   const key = engine.serviceKey(serviceType);
   const l = String(lang || 'fr').slice(0, 2);
@@ -327,9 +330,13 @@ function serviceLabel(serviceType, lang) {
     const cat = require('./serviceCatalogService').getServices620();
     const list = Array.isArray(cat) ? cat : (cat && Array.isArray(cat.all) ? cat.all : []);
     const entry = list.find((x) => x && x.key === key);
-    if (entry && entry.label) return entry.label[l] || entry.label.en || entry.label.fr || key;
-  } catch (_) { /* catalogue indisponible : clé brute */ }
-  return key;
+    if (entry && entry.label) { const word = entry.label[l] || entry.label.en || entry.label.fr; if (word) return word; }
+  } catch (_) { /* catalogue indisponible : noms des alertes */ }
+  const names = require('../utils/requestAlertText612');
+  const known = names.serviceKey(key);
+  if (!known) logger.warn(`[service] clé de service inconnue, « Garde » écrit à la place : « ${String(key).slice(0, 60)} »`);
+  const n = names.SERVICE_NAMES[known || 'pet_sitting'];
+  return n[l] || n.en;
 }
 const unitLabel = (unit, lang) => (UNIT_LABEL[unit] || UNIT_LABEL.day)[String(lang || 'fr').slice(0, 2)] || UNIT_LABEL[unit].fr;
 
@@ -435,9 +442,52 @@ const fmtMoney = (n, currency, lang) => {
 };
 
 /**
+ * 01/01/2027 (décision de BOB) — le candidat CHOISI a perdu sa réservation parce que le service a changé : ajouté à la fin de
+ * l'avis du service, pour lui seul. « Le propriétaire » = le mot du contrat (build_677/contrat_mots.md, `svc677_at_owner`).
+ */
+const CHOOSE_AGAIN = {
+  fr: 'Le propriétaire devra te choisir de nouveau.', en: 'The owner will need to choose you again.', es: 'El dueño tendrá que elegirte de nuevo.',
+  de: 'Der Tierhalter muss dich erneut auswählen.', it: 'Il proprietario dovrà sceglierti di nuovo.', pt: 'O dono terá de te escolher de novo.',
+  pl: 'Właściciel będzie musiał wybrać Cię ponownie.', ko: '반려인이 회원님을 다시 선택해야 해요.', ja: '飼い主さんにもう一度選んでもらう必要があります。',
+};
+/** Le texte de l'avis du service, tel qu'il est dans locales/<langue>/notifications.json, suivi de la phrase du choix rendu. */
+function releasedText(template, lang, data) {
+  const two = String(lang || '').slice(0, 2).toLowerCase();
+  const l = Object.prototype.hasOwnProperty.call(CHOOSE_AGAIN, two) ? two : 'en';
+  const t = require(`../locales/${l}/notifications.json`)[template];
+  const fill = (x) => String(x || '').replace(/\{\{(\w+)\}\}/g, (_, k) => (data[k] == null ? '' : String(data[k])));
+  return { reminderTitle: fill(t.title), reminderBody: `${fill(t.body).replace(/[.。]$/, '')}${l === 'ja' ? '。' : '. '}${CHOOSE_AGAIN[l]}` };
+}
+
+/**
+ * « La demande est passée en … » à UN candidat : recalculé (son net), ou « ajoute ton tarif ». Sert aussi au candidat choisi
+ * (services/datesChanged667). 29/12/2026 (contrôle de ZOE, C2) — demande MASQUÉE : le candidat sans réservation qui tient n'est
+ * pas prévenu (utils/hiddenLink2912). c = { app, providerId, providerRole, lang, kind, pricing?, unit?, released? } ;
+ * released : choix rendu par ce changement de service, la phrase CHOOSE_AGAIN est ajoutée.
+ * @returns {Promise<boolean>} envoyé
+ */
+async function tellServiceChanged(post, c, send, extra = {}) {
+  if (await require('../utils/hiddenLink2912').maskedForCandidate2912({ app: c.app, post })) return false;
+  const key = engine.mainService(post);
+  const data = { postId: String(post._id), applicationId: String(c.app._id), service: [serviceLabel(key, c.lang), placeForProvider677(post, c.lang)].filter(Boolean).join(' · '), serviceKey: key, serviceChanged: '1' }; // 677 — avec le lieu, s'il est sûr
+  if (c.kind === 'repriced') {
+    const p = c.pricing;
+    const total = p.indicative ? `${fmtMoney(p.appliedRate, p.currency, c.lang)} ${unitLabel(p.unit, c.lang)}` : fmtMoney(p.netPayout, p.currency, c.lang); // 667 — son net, pas le total du propriétaire
+    const d = { ...data, total, candidates: '1', pricing620: '1' };
+    const again = c.released ? releasedText(TEMPLATE_SERVICE_REPRICED, c.lang, d) : null;
+    await send({ userId: c.providerId, role: c.providerRole, type: TYPE_PRICING_UPDATED, templateType: again ? 'application_reminder_615' : TEMPLATE_SERVICE_REPRICED, ...extra, data: { ...d, ...again } });
+  } else {
+    const d = { ...data, unitLabel: unitLabel(c.unit, c.lang) };
+    const again = c.released ? releasedText(TYPE_SERVICE_CHANGED, c.lang, d) : null;
+    await send({ userId: c.providerId, role: c.providerRole, type: TYPE_SERVICE_CHANGED, ...(again ? { templateType: 'application_reminder_615' } : {}), ...extra, data: { ...d, ...again } });
+  }
+  return true;
+}
+
+/**
  * Recalcule / marque les candidatures en attente après un changement de service de la demande.
  * @param {object} post   document Post (après enregistrement)
- * @param {{notify?:boolean, send?:Function, force?:boolean, dryRun?:boolean}} [opts]
+ * @param {{notify?:boolean, send?:Function, force?:boolean, dryRun?:boolean, quiet?:Function}} [opts]
  * @returns {Promise<{repriced:string[], stale:string[], skipped:string[], aligned:string[], notified:{owner:boolean, providers:number}}>}
  */
 async function repriceAfterServiceChange(post, opts = {}) {
@@ -517,25 +567,15 @@ async function repriceAfterServiceChange(post, opts = {}) {
       logger.warn(`[reprice620b] candidature ${app._id} : ${e && e.message ? e.message : e}`);
     }
   }
+  // 01/01/2027 — `quiet(id)` : ce candidat RECALCULÉ lit l'avis du lieu à la place (services/datesChanged667) ; un « tarif à
+  // venir » garde toujours l'avis qui lui demande son tarif.
+  const told = (c) => c.kind !== 'repriced' || !(typeof opts.quiet === 'function' && opts.quiet(String(c.app._id)));
+  out.told = changed.filter(told).map((c) => String(c.app._id));
   if (opts.dryRun || !send || !changed.length) return out;
-  // 29/12/2026 (contrôle de ZOE, C2) — demande MASQUÉE : le candidat sans réservation qui tient n'est plus prévenu du
-  // nouveau service ni de son prix (utils/hiddenLink2912). Le prix est recalculé comme avant ; le propriétaire est prévenu.
-  const { maskedForCandidate2912 } = require('../utils/hiddenLink2912');
   for (const c of changed) {
     try {
       // eslint-disable-next-line no-await-in-loop
-      if (await maskedForCandidate2912({ app: c.app, post })) continue;
-      const data = { postId: String(post._id), applicationId: String(c.app._id), service: [serviceLabel(key, c.lang), placeForProvider677(post, c.lang)].filter(Boolean).join(' · '), serviceKey: key, serviceChanged: '1' }; // 677 — avec le lieu, s'il est sûr
-      if (c.kind === 'repriced') {
-        const p = c.pricing;
-        const total = p.indicative ? `${fmtMoney(p.appliedRate, p.currency, c.lang)} ${unitLabel(p.unit, c.lang)}` : fmtMoney(p.netPayout, p.currency, c.lang); // 667 — son net, pas le total du propriétaire
-        // eslint-disable-next-line no-await-in-loop
-        await send({ userId: c.providerId, role: c.providerRole, type: TYPE_PRICING_UPDATED, templateType: TEMPLATE_SERVICE_REPRICED, data: { ...data, total, candidates: '1', pricing620: '1' } });
-      } else {
-        // eslint-disable-next-line no-await-in-loop
-        await send({ userId: c.providerId, role: c.providerRole, type: TYPE_SERVICE_CHANGED, data: { ...data, unitLabel: unitLabel(c.unit, c.lang) } });
-      }
-      out.notified.providers += 1;
+      if (told(c) && await tellServiceChanged(post, c, send)) out.notified.providers += 1;
     } catch (e) {
       logger.warn(`[reprice620b] notification prestataire ${c.providerId} : ${e && e.message ? e.message : e}`);
     }
@@ -805,5 +845,8 @@ module.exports = {
   repriceApplicationsForPost,
   copyPlaceToPending677,
   placeForProvider677,
+  tellServiceChanged,
+  releasedText,
+  CHOOSE_AGAIN,
   tierForUnit,
 };

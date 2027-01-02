@@ -212,15 +212,61 @@ const animalsSentence = (lang, name, after, before) => {
   const w = String(name || '').trim() || ANIMALS[l].who;
   return ANIMALS[l].s(w, Number(after), Number(before));
 };
+/**
+ * 01/01/2027 (après le 677, constat de ZOE) — LE LIEU A CHANGÉ : le candidat choisi et ceux en attente le
+ * lisent avec leur nouveau gain. Garde : les mots du contrat (applicationRepricing620.placeForProvider677). Balade : les mots
+ * de l'app, relus par ZOE. L'ADRESSE du point de rendez-vous n'est
+ * jamais écrite : elle reste cachée jusqu'au paiement (utils/meetingPoint655).
+ */
+const PLACE = {
+  fr: { s: (w) => `${w} a modifié la demande.`, to: (p) => `Nouveau lieu : ${p}`, check: 'Vérifie ton prix.', pickup: 'prise en charge chez le propriétaire', meeting: 'point de rendez-vous', moved: "Le point de rendez-vous a changé.", deal: "Le prix convenu valait pour l'ancien lieu." },
+  en: { s: (w) => `${w} changed the request.`, to: (p) => `New location: ${p}`, check: 'Check your price.', pickup: "pick-up at the owner's home", meeting: 'meeting point', moved: "The meeting point has changed.", deal: "The agreed price was for the previous location." },
+  es: { s: (w) => `${w} ha cambiado su solicitud.`, to: (p) => `Nuevo lugar: ${p}`, check: 'Revisa tu precio.', pickup: 'recogida en casa del dueño', meeting: 'punto de encuentro', moved: "El punto de encuentro ha cambiado.", deal: "El precio acordado era para el lugar anterior." },
+  de: { s: (w) => `${w} hat die Anfrage geändert.`, to: (p) => `Neuer Ort: ${p}`, check: 'Prüfe deinen Preis.', pickup: 'Abholung beim Tierhalter', meeting: 'Treffpunkt', moved: "Der Treffpunkt hat sich geändert.", deal: "Der vereinbarte Preis galt für den alten Ort." },
+  it: { s: (w) => `${w} ha modificato la richiesta.`, to: (p) => `Nuovo luogo: ${p}`, check: 'Controlla il tuo prezzo.', pickup: 'ritiro a casa del proprietario', meeting: "punto d'incontro", moved: "Il punto d'incontro è cambiato.", deal: "Il prezzo concordato valeva per il luogo precedente." },
+  pt: { s: (w) => `${w} alterou o pedido.`, to: (p) => `Novo local: ${p}`, check: 'Verifica o teu preço.', pickup: 'recolha em casa do dono', meeting: 'ponto de encontro', moved: "O ponto de encontro mudou.", deal: "O preço combinado era para o local anterior." },
+  pl: { s: (w) => `${w} – zmiana w zapytaniu.`, to: (p) => `Nowe miejsce: ${p}`, check: 'Sprawdź swoją cenę.', pickup: 'odbiór z domu właściciela', meeting: 'miejsce spotkania', moved: "Miejsce spotkania się zmieniło.", deal: "Uzgodniona cena dotyczyła poprzedniego miejsca." },
+  ko: { s: (w) => `${w}님이 요청을 변경했어요.`, to: (p) => `새 장소: ${p}`, check: '가격을 확인해 주세요.', pickup: '반려인 집에서 픽업', meeting: '만남 장소', moved: "만남 장소가 변경되었어요.", deal: "합의한 가격은 이전 장소 기준이었어요." },
+  ja: { s: (w) => `${w}さんがリクエストを変更しました。`, to: (p) => `新しい場所：${p}`, check: '料金を確認してください。', pickup: '飼い主の自宅でお迎え', meeting: '待ち合わせ場所', moved: "待ち合わせ場所が変わりました。", deal: "合意した料金は以前の場所のものでした。" },
+};
+/** Le lieu lu par le prestataire, '' s'il n'est pas sûr (« chez l'un ou l'autre », visite) : rien n'est alors affirmé. */
+const placeWords = (post, l) => {
+  if (require('../utils/serviceLocation587').serviceFamily(post.serviceTypes) !== 'walk') return require('./applicationRepricing620').placeForProvider677(post, l);
+  return post.serviceLocation === 'pickup' ? PLACE[l].pickup : (post.serviceLocation === 'meeting_point' ? PLACE[l].meeting : '');
+};
+/**
+ * Le lieu RÉEL d'une demande, pour savoir s'il a changé. Un lieu jamais précisé vaut celui par défaut (chez le propriétaire) :
+ * le formulaire qui le renvoie écrit en toutes lettres ne change rien, personne n'est prévenu. Pure.
+ */
+const realPlace = (p) => {
+  const svc = require('../utils/serviceLocation587');
+  const r = svc.resolveServiceLocation(p);
+  return [r.serviceLocation || (svc.serviceFamily(p.serviceTypes) === 'walk' ? 'pickup' : 'at_owner'), r.meetingPoint || ''].join('|');
+};
 const firstNameOf = (o) => (o && (String(o.firstName || '').trim() || String(o.name || '').trim().split(/\s+/)[0])) || '';
 
 const lang2 = (v) => (T[String(v || '').slice(0, 2).toLowerCase()] ? String(v).slice(0, 2).toLowerCase() : 'en');
 const ruleSentence = (lang, n) => RULE[lang2(lang)](n);
 const ownerLang = (o) => (o && (o.appLocale || o.language)) || 'en';
 
-const textFor = ({ lang, post, net, currency, dropped, newDays, animals = null, datesChanged = true, ownerName = '' }) => {
+/**
+ * place : null, ou ce qu'il faut dire du lieu : { point : un point de rendez-vous existait déjà, seul l'endroit change ;
+ * netMoved : ce qu'il touche a changé ; deal : un prix convenu est tombé avec l'ancien lieu }.
+ */
+const textFor = ({ lang, post, net, currency, dropped, newDays, animals = null, datesChanged = true, ownerName = '', place = null }) => {
   const l = T[String(lang || '').slice(0, 2).toLowerCase()] ? String(lang).slice(0, 2).toLowerCase() : 'en';
   const pets = animals ? animalsSentence(l, ownerName, animals.after, animals.before) : '';
+  const where = place && !place.point ? placeWords(post, l) : '';
+  const sep = l === 'ja' ? '' : ' ';
+  if (place && !datesChanged) {
+    const gain = place.netMoved && Number(net) > 0 ? require('../utils/priceOfferText2211').money(net, currency, l) : '';
+    const w = String(ownerName || '').trim() || ANIMALS[l].who;
+    const alone = gain ? T[l].body('', gain).replace(/^ · (.)/, (_, c) => c.toUpperCase()) : '';
+    const main = where ? [T[l].body(PLACE[l].to(where), gain)] : [place.point ? PLACE[l].moved : '', alone];
+    main.push(place.deal ? PLACE[l].deal : '');
+    // Le nombre d'animaux a changé aussi : sa phrase dit déjà « a changé sa demande » et « vérifie ton prix ».
+    return { title: ANIMALS[l].title, body: (pets ? [...main, pets] : [PLACE[l].s(w), ...main, place.netMoved ? PLACE[l].check : '']).filter(Boolean).join(sep) };
+  }
   // 667 — seul le nombre d'animaux a changé : une phrase, le prix du candidat ne bouge pas.
   if (pets && !datesChanged) return { title: ANIMALS[l].title, body: pets };
   const d = require('../utils/serviceDay650').postDisplayDates(post);
@@ -228,23 +274,106 @@ const textFor = ({ lang, post, net, currency, dropped, newDays, animals = null, 
   const { money } = require('../utils/priceOfferText2211');
   const rule = newDays ? `${l === 'ja' ? '' : ' '}${RULE[l](newDays)}` : '';
   const petsTail = pets ? `${l === 'ja' ? '' : ' '}${pets}` : '';
-  return { title: T[l].title, body: `${T[l].body(dates, Number(net) > 0 ? money(net, currency, l) : '')}${dropped ? T[l].deal : ''}${rule}${petsTail}`.trim() };
+  const placeSaid = where ? T[l].body(PLACE[l].to(where), '') : (place && place.point ? PLACE[l].moved : '');
+  const placeTail = placeSaid ? `${sep}${placeSaid}` : '';
+  return { title: place ? ANIMALS[l].title : T[l].title, body: `${T[l].body(dates, Number(net) > 0 ? money(net, currency, l) : '')}${placeTail}${dropped ? T[l].deal : ''}${rule}${petsTail}`.trim() };
 };
+
+/**
+ * Les candidats ouverts AVANT la modification : ce que chacun touche, s'il a un prix convenu, et lesquels sont choisis. UNE
+ * lecture, lancée en même temps que l'enregistrement de la demande : elle ne retarde aucune écriture (ZOE, 01/01/2027 : un
+ * retard de quelques millisecondes ici changeait l'issue de deux modifications envoyées ensemble). Sans ce relevé (erreur de
+ * lecture), personne n'est prévenu du lieu. Jamais d'exception.
+ */
+async function openBefore(postId, placeBefore) {
+  try {
+    const apps = await require('../models/Application').find({ postId, status: { $in: ['pending', 'accepted'] }, archivedAt: null }).select('status bookingId pricing.netPayout pricing.negotiated2211').lean();
+    return {
+      chosenIds: apps.filter((a) => a.status === 'accepted' && a.bookingId).map((a) => String(a._id)),
+      place: placeBefore,
+      apps: new Map(apps.map((a) => [String(a._id), { net: Number(a.pricing && a.pricing.netPayout) || 0, deal: !!(a.pricing && a.pricing.negotiated2211 === true) }])),
+    };
+  } catch (e) {
+    logger.warn(`[dates667] candidats de la demande ${postId} avant la modification : ${e && e.message ? e.message : e}`);
+    return null;
+  }
+}
+
+/**
+ * Après les écritures : qui lit quoi ? Tout est relu en base, une écriture refusée ne donne jamais d'avis.
+ *   · candidat choisi dont la réservation tient, service inchangé, lieu changé → l'avis du LIEU ;
+ *   · candidat choisi dont le service a changé, ou dont le choix est rendu → l'avis du SERVICE qui existait déjà ;
+ *   · candidats en attente, service inchangé → l'avis du lieu, sauf `told` (déjà prévenus par l'avis du service).
+ * @returns {Promise<{place:string[], service:{app:object, released:boolean}[]}>}  released : choix rendu PARCE QUE le service a changé
+ */
+async function audience(post, { before, placeChanged, sameService, told = [] }) {
+  const out = { place: [], service: [] };
+  if (!before) return out;
+  try {
+    const Application = require('../models/Application');
+    const place = placeOf677(post);
+    const wereChosen = before.chosenIds.length ? await Application.find({ _id: { $in: before.chosenIds }, archivedAt: null }).lean() : [];
+    for (const chosen of wereChosen) {
+      // eslint-disable-next-line no-await-in-loop
+      const b = chosen.bookingId ? await require('../models/Booking').findById(chosen.bookingId).select('status serviceLocation meetingPoint').lean() : null;
+      const released = chosen.status === 'pending' && !b;
+      const holds = chosen.status === 'accepted' && !!b && b.status === 'agreed';
+      const key = engine.mainService(post);
+      // Garde « chez le gardien » → visite sans renvoyer le lieu : la demande garde l'ancien lieu, défaut ancien noté par BOB, rien ici.
+      const oldPlaceKept = require('../utils/serviceLocation587').serviceFamily(post.serviceTypes) === 'visit' && post.serviceLocation !== 'at_owner';
+      if (released || (holds && !sameService && engine.serviceKey(chosen.serviceType) === key && !oldPlaceKept)) out.service.push({ app: chosen, released: released && !sameService });
+      else if (holds && sameService && placeChanged && place.serviceLocation && b.serviceLocation === place.serviceLocation && (b.meetingPoint || '') === place.meetingPoint) out.place.push(String(chosen._id));
+    }
+    if (sameService && placeChanged && place.serviceLocation) {
+      const pending = await Application.find({ postId: post._id, status: 'pending', archivedAt: null, ...place }).select('_id').lean();
+      out.place.push(...pending.map((a) => String(a._id)).filter((x) => !before.chosenIds.includes(x) && !told.includes(x)));
+    }
+  } catch (e) {
+    logger.warn(`[dates667] qui prévenir, demande ${post._id} : ${e && e.message ? e.message : e}`);
+  }
+  return out;
+}
+
+/** Candidat choisi dont le service a changé ou dont le choix est rendu : l'avis du service, cloche + téléphone, jamais d'e-mail. */
+async function tellChosenService(post, list, { send } = {}) {
+  if (off('DATES_NOTIFY_667')) return 0;
+  let n = 0;
+  for (const { app, released } of list) {
+    const who = providerOf(app);
+    try {
+      // eslint-disable-next-line no-await-in-loop
+      if (await require('../utils/closedAccount3012').isClosed(who.role, who.id)) continue;
+      // eslint-disable-next-line no-await-in-loop
+      const p = await loadProvider(who);
+      const pr = app.pricing || {};
+      const priced = pr.stale !== true && Number(pr.netPayout) > 0;
+      // eslint-disable-next-line no-await-in-loop
+      if (await require('./applicationRepricing620').tellServiceChanged(post, {
+        app, providerId: who.id, providerRole: who.role, lang: (p && (p.appLocale || p.language)) || 'en',
+        kind: priced ? 'repriced' : 'stale', pricing: pr, unit: engine.quantityFor(post, engine.mainService(post)).unit, released,
+      }, send || require('./notificationSender').sendNotification, { channels: { email: false } })) n += 1;
+    } catch (e) {
+      logger.warn(`[dates667] prestataire ${who.id} non prévenu du service : ${e && e.message ? e.message : e}`);
+    }
+  }
+  return n;
+}
 
 /**
  * Prévient chaque candidat dont la candidature suit les nouvelles dates (une notification, jamais d'e-mail).
  * @param {object} post
- * @param {{applicationIds:string[], droppedIds?:string[], newDays?:number|null, send?:Function}} p  newDays : compte selon la nouvelle règle, à dire
+ * @param {{applicationIds:string[], droppedIds?:string[], newDays?:number|null, before?:object|null, send?:Function}} p  newDays : compte selon la nouvelle règle, à dire ;
+ *   before (openBefore) : donné = le LIEU a changé, à dire aussi ; un compte fermé (banni, suspendu) n'en est pas prévenu
  * 29/12/2026 (contrôle de ZOE, C2) — demande MASQUÉE : le candidat sans réservation qui tient n'est plus prévenu (l'avis
  * lui donnait les nouvelles dates et son net d'une demande qui n'existe plus pour lui). Le candidat choisi, dont la
  * réservation suit les dates, reste prévenu. Règle : utils/hiddenLink2912.maskedForCandidate2912.
  */
-async function tellProviders(post, { applicationIds = [], droppedIds = [], newDays = null, animals = null, datesChanged = true, send } = {}) {
+async function tellProviders(post, { applicationIds = [], droppedIds = [], newDays = null, animals = null, datesChanged = true, before = null, send } = {}) {
   if (off('DATES_NOTIFY_667') || !applicationIds.length) return 0;
   const fn = send || require('./notificationSender').sendNotification;
   const dropped = new Set(droppedIds.map(String));
   let ownerName = '';
-  if (animals) {
+  if (animals || before) {
     try { ownerName = firstNameOf(await require('../models/Owner').findById(idOf(post.ownerId)).select('firstName name').lean()); } catch (_) { ownerName = ''; }
   }
   let n = 0;
@@ -256,13 +385,21 @@ async function tellProviders(post, { applicationIds = [], droppedIds = [], newDa
       // eslint-disable-next-line no-await-in-loop
       if (await maskedForCandidate2912({ app, post })) continue; // 2912 — demande masquée : rien à dire à ce candidat
       // eslint-disable-next-line no-await-in-loop
+      if (before && await require('../utils/closedAccount3012').isClosed(who.role, who.id)) continue;
+      // eslint-disable-next-line no-await-in-loop
       const p = await loadProvider(who);
       const pr = app.pricing || {};
-      const t = textFor({ lang: (p && (p.appLocale || p.language)) || 'en', post, net: pr.netPayout, currency: pr.currency, dropped: dropped.has(String(app._id)), newDays, animals, datesChanged, ownerName });
+      const was = before && before.apps.get(String(app._id));
+      const place = before ? {
+        point: post.serviceLocation === 'meeting_point' && before.place.startsWith('meeting_point|'),
+        netMoved: !!was && was.net !== (Number(pr.netPayout) || 0),
+        deal: !!was && was.deal && pr.negotiated2211 !== true,
+      } : null;
+      const t = textFor({ lang: (p && (p.appLocale || p.language)) || 'en', post, net: pr.netPayout, currency: pr.currency, dropped: dropped.has(String(app._id)), newDays, animals, datesChanged, ownerName, place });
       // eslint-disable-next-line no-await-in-loop
       await fn({
         userId: who.id, role: who.role, type: 'application_pricing_updated', templateType: 'application_reminder_615', channels: { email: false },
-        data: { postId: String(post._id), applicationId: String(app._id), ...(app.bookingId ? { bookingId: String(app.bookingId) } : {}), ...(datesChanged ? { datesChanged667: '1' } : {}), ...(animals ? { animalsChanged667: '1' } : {}), reminderTitle: t.title, reminderBody: t.body },
+        data: { postId: String(post._id), applicationId: String(app._id), ...(app.bookingId ? { bookingId: String(app.bookingId) } : {}), ...(datesChanged ? { datesChanged667: '1' } : {}), ...(animals ? { animalsChanged667: '1' } : {}), ...(before ? { placeChanged677: '1' } : {}), reminderTitle: t.title, reminderBody: t.body },
       });
       n += 1;
     } catch (e) {
@@ -292,4 +429,4 @@ async function tellOwnerNewRule(post, { days, applicationId, send } = {}) {
   return true;
 }
 
-module.exports = { preflight, repriceChosen, placeChosen, tellProviders, tellOwnerNewRule, textFor, ruleSentence, ownerLang, chosenOf, animalsSentence, openApplicationIds };
+module.exports = { preflight, repriceChosen, placeChosen, tellProviders, tellOwnerNewRule, textFor, ruleSentence, ownerLang, chosenOf, animalsSentence, openApplicationIds, realPlace, openBefore, audience, tellChosenService, notifyOn: () => !off('DATES_NOTIFY_667') };

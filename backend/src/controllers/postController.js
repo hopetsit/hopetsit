@@ -2605,6 +2605,8 @@ const updatePost = async (req, res) => {
     const serviceBefore620b = require('../services/applicationRepricing620').serviceFingerprint(post);
     const placeOf677 = (p) => [p.serviceLocation || '', p.meetingPoint || '', p.houseSittingVenue || ''].join('|');
     const placeBefore677 = placeOf677(post);
+    const realPlaceBefore0101 = require('../services/datesChanged667').realPlace(post);
+    const mainBefore0101 = require('../utils/pricingEngine620').mainService(post);
     // 16/12/2026 (BOB, cas Nina) — dates et quantité facturée AVANT : une demande déjà datée dont les dates changent
     // gardait les anciens prix (1 jour → 15 jours : toujours le prix d'un jour).
     const datesKey1612 = (p) => [p.startDate, p.endDate].map((d) => (d ? new Date(d).getTime() : 0)).join('|');
@@ -2786,10 +2788,21 @@ const updatePost = async (req, res) => {
     const newRule667 = ruleBefore667 !== days667.ruleOf(post) && !wasTbd620 && engine667.effectiveDateMode(post) !== 'tbd'
       && engine667.isStay(engine667.mainService(post)) ? qty1612(post) : null;
     const placeMoved677 = placeOf677(post) !== placeBefore677;
+    // 01/01/2027 (constats de ZOE) — le lieu ou le service change : chaque candidat concerné lit UN avis, après les écritures
+    // (services/datesChanged667.audience). Jamais pour une correction de l'admin. Aucune écriture ici : des lectures et des envois.
+    const placeChanged0101 = placeMoved677 && dates667.realPlace(post) !== realPlaceBefore0101;
+    const sameService0101 = engine667.mainService(post) === mainBefore0101;
     if (moved667 || placeMoved677) { // 677 — le lieu suit la même règle que le prix : paiement en cours = rien ne bouge
       const pre667 = await dates667.preflight(post._id);
       if (!pre667.ok) return res.status(pre667.status).json(pre667.body);
     }
+    // 667 — nombre d'animaux changé : dit dans le MÊME message que les dates ou le lieu s'ils changent aussi, sinon seul.
+    // Le prix des candidats ne bouge pas ; jamais pour une correction de l'admin.
+    const animalsAfter667 = Number(post.animalCount) || 0;
+    const animals667 = animalsBefore667 > 0 && animalsAfter667 > 0 && animalsAfter667 !== animalsBefore667
+      ? { before: animalsBefore667, after: animalsAfter667 } : null;
+    // Lu pendant l'enregistrement, attendu juste avant le premier recalcul : aucune écriture n'est retardée.
+    const reading0101 = req.adminFix1612 !== true && (placeChanged0101 || !sameService0101) ? dates667.openBefore(post._id, realPlaceBefore0101) : null;
 
     await post.save();
     // 677 (D7) — le lieu a changé : les candidatures en attente suivent la demande, avant tout recalcul de prix.
@@ -2808,6 +2821,12 @@ const updatePost = async (req, res) => {
     // 2211 — « Proposer mon prix » : si les dates, le service ou les visites ont changé, toute
     // proposition en attente et tout prix négocié de cette demande sont annulés (le prix redevient
     // celui du moteur). Une modification qui ne touche ni dates ni service ne change rien. Jamais bloquant.
+    const before0101 = await reading0101;
+    // Ces candidats recalculés lisent l'avis du lieu plutôt que « la demande est passée en … » : balade (le service n'a pas
+    // changé), nombre d'animaux changé aussi, ou prix convenu qui tombe.
+    const placeSays0101 = !!before0101 && placeChanged0101 && sameService0101 && dates667.notifyOn();
+    const walk0101 = require('../utils/serviceLocation587').serviceFamily(post.serviceTypes) === 'walk';
+    const quiet0101 = (id) => placeSays0101 && (walk0101 || !!animals667 || !!(before0101.apps.get(id) || {}).deal);
     let dropped667 = []; // 667 — accords de prix tombés avec les anciennes dates : dit au prestataire et au propriétaire
     try {
       dropped667 = (await require('../services/priceOffer2211').onRequestChanged(post)).cancelled || [];
@@ -2821,7 +2840,7 @@ const updatePost = async (req, res) => {
         // 620b — le service, les visites/jour ou le lieu de garde ont changé : chaque
         // candidature en attente est recalculée pour le NOUVEAU service (ou marquée
         // « tarif à venir » si le prestataire n'a pas de tarif), les deux côtés prévenus.
-        serviceChanged620b = await svc.repriceAfterServiceChange(post);
+        serviceChanged620b = await svc.repriceAfterServiceChange(post, { quiet: quiet0101 });
       } else if (engine620.effectiveDateMode(post) !== 'tbd') {
         const datesChanged1612 = datesKey1612(post) !== datesBefore1612;
         repriced620 = await svc.repriceApplicationsForPost(post, {
@@ -2837,22 +2856,26 @@ const updatePost = async (req, res) => {
     // paiement. Puis chaque prestataire concerné est prévenu des nouvelles dates (jamais pour une correction de l'admin).
     const chosen667 = moved667 ? await dates667.repriceChosen(post, { placeMoved: placeMoved677 }) : null;
     if (!moved667 && placeMoved677) await dates667.placeChosen(post); // 677 — lieu changé sans effet sur le prix (point de rendez-vous)
-    // 667 — nombre d'animaux changé : dit dans le MÊME message que les dates si elles changent aussi, sinon seul.
-    // Le prix des candidats ne bouge pas ; jamais pour une correction de l'admin.
-    const animalsAfter667 = Number(post.animalCount) || 0;
-    const animals667 = animalsBefore667 > 0 && animalsAfter667 > 0 && animalsAfter667 !== animalsBefore667
-      ? { before: animalsBefore667, after: animalsAfter667 } : null;
+    const aud0101 = await dates667.audience(post, {
+      before: before0101, placeChanged: placeChanged0101, sameService: sameService0101,
+      told: serviceChanged620b ? [...(serviceChanged620b.told || []), ...serviceChanged620b.skipped] : [],
+    });
+    const serviceIds0101 = aud0101.service.map((x) => String(x.app._id));
+    if (aud0101.service.length) dates667.tellChosenService(post.toObject(), aud0101.service).catch(() => {});
+    const before667 = placeChanged0101 ? before0101 : null;
     let animalsTold667 = false;
+    const droppedIds = [...dropped667, ...(chosen667 && chosen667.negotiationDropped ? [chosen667.applicationId] : [])];
     if (moved667 && req.adminFix1612 !== true && datesKey1612(post) !== datesBefore1612 && !serviceChanged620b && datesBefore1612 !== '0|0') {
       animalsTold667 = !!animals667;
-      const ids667 = [...((repriced620 && repriced620.repriced) || []), ...(chosen667 && chosen667.state === 'ok' ? [chosen667.applicationId] : [])];
-      const droppedIds = [...dropped667, ...(chosen667 && chosen667.negotiationDropped ? [chosen667.applicationId] : [])];
-      dates667.tellProviders(post.toObject(), { applicationIds: ids667, droppedIds, newDays: newRule667, animals: animals667 }).catch(() => {});
+      const ids667 = [...((repriced620 && repriced620.repriced) || []), ...(chosen667 && chosen667.state === 'ok' ? [chosen667.applicationId] : []), ...aud0101.place].filter((x) => !serviceIds0101.includes(x));
+      dates667.tellProviders(post.toObject(), { applicationIds: ids667, droppedIds, newDays: newRule667, animals: animals667, before: before667 }).catch(() => {});
       if (newRule667 !== null && ids667.length) dates667.tellOwnerNewRule(post.toObject(), { days: newRule667, applicationId: ids667[0] }).catch(() => {});
+    } else if (aud0101.place.length) { // le lieu, et dans le même message les dates et le nombre d'animaux s'ils changent aussi
+      dates667.tellProviders(post.toObject(), { applicationIds: aud0101.place, droppedIds, newDays: newRule667, animals: animals667, datesChanged: datesKey1612(post) !== datesBefore1612, before: before667 }).catch(() => {});
     }
     if (animals667 && !animalsTold667 && req.adminFix1612 !== true) {
       dates667.openApplicationIds(post._id)
-        .then((ids) => dates667.tellProviders(post.toObject(), { applicationIds: ids, animals: animals667, datesChanged: false }))
+        .then((ids) => dates667.tellProviders(post.toObject(), { applicationIds: ids.filter((x) => !aud0101.place.includes(x)), animals: animals667, datesChanged: false }))
         .catch((e) => logger.warn(`[updatePost] nombre d'animaux 667 : ${e && e.message ? e.message : e}`));
     }
     await post.populate('ownerId');

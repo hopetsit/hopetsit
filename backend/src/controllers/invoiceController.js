@@ -440,6 +440,24 @@ const getInvoice = async (req, res) => {
 };
 
 /**
+ * 01/01/2027 (BOB) — le nom du service sur une facture, dans la langue de la facture : les mots de locales/<langue>/invoice.json,
+ * et pour une visite (absente de ce fichier) ceux du catalogue 620. Avant, un service non prévu sortait en anglais partout
+ * (« home visit », « long stay »). Clé inconnue : la balade si c'est un promeneur, sinon la garde, et un avertissement au
+ * journal. Rien reçu : « Service », comme avant. Jamais la clé. Pure, hors journal.
+ */
+const invoiceServiceName = (raw, { lang = 'en', texts = invoiceTexts(lang), walker = false } = {}) => {
+  const key = require('../utils/pricingEngine620').serviceKey(raw);
+  if (!key) return texts.serviceGeneric;
+  if (key.includes('walk')) return texts.serviceWalk;
+  if (key.includes('day_care') || key.includes('daycare') || key.includes('garderie')) return texts.serviceDaycare;
+  if (key.includes('boarding') || key.includes('overnight')) return texts.serviceBoarding;
+  if (key === 'home_visit') return require('../services/applicationRepricing620').serviceLabel(key, lang);
+  if (key.includes('sitting') || key === 'long_stay') return texts.serviceSitting;
+  logger.warn(`[invoice] clé de service inconnue, nom court écrit à la place : « ${key.slice(0, 60)} »`);
+  return walker ? texts.serviceWalk : texts.serviceSitting;
+};
+
+/**
  * GET /invoices/:id/html
  * Returns a printable HTML version. The user (or admin) can hit "Imprimer →
  * PDF" from any browser to get a PDF copy. This avoids shipping a PDF
@@ -561,14 +579,7 @@ const renderInvoiceHtml = async (req, res) => {
     // v23.1.175 — helper qui traduit le serviceType brut (ex: 'dog_walk',
     // 'overnight_boarding') en label de la langue courante. Mirror exact
     // du _serviceLabel(raw) côté Flutter PDF (invoice_pdf_generator.dart).
-    const serviceLabelHtml = (raw) => {
-      const s = String(raw || '').toLowerCase();
-      if (s.includes('walk')) return T.serviceWalk;
-      if (s.includes('day_care') || s.includes('garderie')) return T.serviceDaycare;
-      if (s.includes('boarding') || s.includes('overnight')) return T.serviceBoarding;
-      if (s.includes('sitting')) return T.serviceSitting;
-      return raw ? esc(raw.replace(/_/g, ' ')) : T.serviceGeneric;
-    };
+    const serviceLabelHtml = (raw) => esc(invoiceServiceName(raw, { lang, texts: T, walker: inv.providerRole === 'walker' }));
 
     // Rôle du prestataire : traduit, jamais la valeur brute anglaise.
     const roleLabel = inv.providerRole === 'walker'
@@ -966,6 +977,7 @@ module.exports = {
   // v576 — exposés pour les tests (catalogue des libellés, logo embarqué).
   INVOICE_LOCALES,
   invoiceTexts,
+  invoiceServiceName,
   commissionLabel,
   sendInvoiceError,
   CARDELLI_LOGO_DATA_URI,

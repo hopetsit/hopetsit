@@ -41,8 +41,11 @@ const normLocale = (l) => {
 };
 const serviceKey = (s) => {
   const k = String(s || '').trim().toLowerCase();
-  if (SERVICE_NAMES[k]) return k;
-  return SERVICE_ALIASES[k] || '';
+  const has = (o, x) => Object.prototype.hasOwnProperty.call(o, x); // « constructor » n'est pas un service (ZOE, 01/01/2027)
+  if (has(SERVICE_NAMES, k)) return k;
+  if (has(SERVICE_ALIASES, k)) return SERVICE_ALIASES[k];
+  const e = require('./pricingEngine620').serviceKey(k); // « drop_in », « visits »… = une visite, comme pour le prix
+  return has(SERVICE_NAMES, e) ? e : '';
 };
 
 const toDate = (v) => {

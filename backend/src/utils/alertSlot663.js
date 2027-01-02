@@ -22,7 +22,7 @@ const RELATIVE_MAX_MIN = 120;
 
 const NEAR = {
   walker: { fr: 'Promenade près de chez toi', en: 'Dog walk near you', es: 'Paseo cerca de ti', de: 'Gassi-Runde in deiner Nähe', it: 'Passeggiata vicino a te', pt: 'Passeio perto de ti', ko: '내 근처 산책', ja: '近くでお散歩の募集', pl: 'Spacer w Twojej okolicy' },
-  sitter: { fr: 'Garde près de chez toi', en: 'Pet sitting near you', es: 'Cuidado cerca de ti', de: 'Tierbetreuung in deiner Nähe', it: 'Pet sitting vicino a te', pt: 'Cuidado perto de ti', ko: '내 근처 펫시팅', ja: '近くでペットシッターの募集', pl: 'Opieka w Twojej okolicy' },
+  sitter: { fr: 'Garde près de chez toi', en: 'Pet sitting near you', es: 'Cuidado cerca de ti', de: 'Tierbetreuung in deiner Nähe', it: 'Custodia vicino a te', pt: 'Cuidado perto de ti', ko: '내 근처 펫시팅', ja: '近くでペットシッターの募集', pl: 'Opieka w Twojej okolicy' },
 };
 const IN_MIN = {
   walker: { fr: 'Départ dans {n} min', en: 'Starts in {n} min', es: 'Sale en {n} min', de: 'Start in {n} Min.', it: 'Partenza tra {n} min', pt: 'Partida dentro de {n} min', ko: '{n}분 후 출발', ja: '{n}分後に出発', pl: 'Start za {n} min' },

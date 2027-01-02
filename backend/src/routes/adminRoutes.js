@@ -3427,6 +3427,11 @@ router.get('/posts', requireAdmin, async (req, res) => {
       notes: p.notes || '',
       serviceTypes: p.serviceTypes || [],
       serviceLocation: p.serviceLocation,
+      // 01/01/2027 (BOB) — l'autre champ du lieu, le choix du propriétaire, le point de rendez-vous, l'état : lecture seule.
+      houseSittingVenue: p.houseSittingVenue || null,
+      placeChosen667: p.placeChosen667 === true,
+      meetingPoint: p.meetingPoint || '',
+      requestState: p.status === 'closed' || p.closedAt ? 'closed' : (p.reservedBy && p.reservedBy.bookingId ? 'reserved' : 'open'),
       startDate: p.startDate,
       endDate: p.endDate,
       // 620 (ZOE, relevé ADA) — mode de dates, visites/jour, code postal.
